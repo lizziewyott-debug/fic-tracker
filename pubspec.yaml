@@ -1,0 +1,29 @@
+name: fic_tracker
+description: "Fic Tracker - track, download, read and organize my AO3 bookmarks. Unofficial; not affiliated with AO3 or the OTW."
+publish_to: "none"
+version: 0.1.0+1
+
+environment:
+  sdk: ">=3.4.0 <4.0.0"
+
+dependencies:
+  flutter:
+    sdk: flutter
+  sqflite: ^2.3.3
+  sqflite_common_ffi: ^2.3.3
+  path: ^1.9.0
+  path_provider: ^2.1.3
+  archive: ^3.6.1
+  crypto: ^3.0.3
+  intl: ^0.19.0
+  file_picker: ^13.6.0
+
+dev_dependencies:
+  flutter_test:
+    sdk: flutter
+  flutter_lints: ^4.0.0
+
+flutter:
+  uses-material-design: true
+  assets:
+    - assets/

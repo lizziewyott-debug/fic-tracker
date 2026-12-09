@@ -1,0 +1,776 @@
+/// Settings: appearance, backups and sample data.
+library;
+
+import 'dart:io';
+
+import 'package:file_picker/file_picker.dart';
+import 'package:flutter/material.dart';
+import 'package:intl/intl.dart';
+import 'package:path/path.dart' as p;
+
+import '../../app.dart';
+import '../../core/backup/backup_service.dart';
+import '../../core/db/dao/settings_dao.dart';
+import '../../core/models/enums.dart';
+import '../../core/models/work.dart';
+import '../../core/seed/sample_data.dart';
+import '../../theme/palettes.dart';
+import 'backup_screen.dart';
+import 'theme_picker_screen.dart';
+
+class SettingsScreen extends StatefulWidget {
+  const SettingsScreen({super.key});
+
+  @override
+  State<SettingsScreen> createState() => _SettingsScreenState();
+}
+
+class _SettingsScreenState extends State<SettingsScreen> {
+  ThemeBrightnessMode _mode = ThemeBrightnessMode.system;
+  DateTime? _lastBackupAt;
+  bool? _lastCheckOk;
+  BackupFrequency _frequency = BackupFrequency.off;
+  int _keepCount = 10;
+  String? _folderPath;
+  bool _usingDefaultFolder = true;
+  bool _backupRunning = false;
+  String? _lastResult;
+  bool _lastResultOk = true;
+  int _libraryTotal = 0;
+  bool _loaded = false;
+
+  @override
+  void initState() {
+    super.initState();
+    WidgetsBinding.instance.addPostFrameCallback((_) => _load());
+  }
+
+  Future<void> _load() async {
+    if (!mounted) {
+      return;
+    }
+    final AppScope scope = AppScope.of(context);
+    final String? lastBackupText = await scope.settingsDao.read(SettingsKeys.lastBackupAt);
+    final int keep = await scope.backupService.keepCount();
+    final BackupFrequency every = await scope.backupService.frequency();
+    final Directory folder = await scope.backupService.resolveFolder();
+    final int total = await scope.workDao.totalCount();
+    if (!mounted) {
+      return;
+    }
+    setState(() {
+      _mode = scope.themes.mode;
+      _lastBackupAt = lastBackupText == null
+          ? null
+          : DateTime.tryParse(lastBackupText)?.toLocal();
+      _lastCheckOk = null;
+      _frequency = every;
+      _keepCount = keep;
+      _folderPath = folder.path;
+      _libraryTotal = total;
+      _loaded = true;
+      _usingDefaultFolder = !_isCustomFolder(scope, folder.path);
+    });
+    final bool? check = await scope.settingsDao.readBool(SettingsKeys.lastRestoreCheckOk);
+    if (!mounted) {
+      return;
+    }
+    setState(() => _lastCheckOk = check);
+  }
+
+  bool _isCustomFolder(AppScope scope, String path) {
+    return p.normalize(path) != p.normalize(scope.backupService.defaultFolder.path);
+  }
+
+  Future<void> _setMode(ThemeBrightnessMode mode) async {
+    setState(() => _mode = mode);
+    await AppScope.of(context).themes.setMode(mode);
+  }
+
+  Future<void> _backUpNow() async {
+    if (_backupRunning) {
+      return;
+    }
+    final AppScope scope = AppScope.of(context);
+    setState(() {
+      _backupRunning = true;
+      _lastResult = null;
+    });
+    try {
+      final BackupInfo info = await scope.backupService.createBackup(note: 'Backup from Settings');
+      if (!mounted) {
+        return;
+      }
+      setState(() {
+        _backupRunning = false;
+        _lastBackupAt = info.createdAt;
+        _lastCheckOk = info.isVerified;
+        _lastResultOk = info.isVerified;
+        _lastResult = info.isVerified
+            ? 'Checked: OK'
+            : 'Check failed: ${info.note ?? 'the backup did not open.'}';
+      });
+      if (mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(
+            content: Text(
+              'Backup made: ${info.fileName} (${_sizeLabel(info.sizeBytes)}). '
+              '${info.isVerified ? 'It can be restored.' : 'It did not pass its check.'}',
+            ),
+          ),
+        );
+      }
+    } on BackupException catch (error) {
+      if (!mounted) {
+        return;
+      }
+      setState(() {
+        _backupRunning = false;
+        _lastResultOk = false;
+        _lastResult = 'Backup failed: ${error.message}';
+      });
+    } on Object catch (error) {
+      if (!mounted) {
+        return;
+      }
+      setState(() {
+        _backupRunning = false;
+        _lastResultOk = false;
+        _lastResult = 'Backup failed: $error';
+      });
+    }
+  }
+
+  Future<void> _chooseFolder() async {
+    final AppScope scope = AppScope.of(context);
+    try {
+      // getDirectoryPath still gives a real folder path on Windows and
+      // Android. The newer pickDirectory returns a URI, which the backup code
+      // cannot write to on Android, so the folder picker stays as it is until
+      // stage 7 looks at Android storage properly.
+      // ignore: deprecated_member_use
+      final String? chosen = await FilePicker.getDirectoryPath(
+        dialogTitle: 'Where should backups be saved?',
+      );
+      if (chosen == null || !mounted) {
+        return;
+      }
+      await scope.backupService.setSchedule(folder: chosen);
+      if (!mounted) {
+        return;
+      }
+      setState(() {
+        _folderPath = chosen;
+        _usingDefaultFolder = false;
+      });
+    } on Object catch (error) {
+      if (!mounted) {
+        return;
+      }
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(content: Text('The folder could not be chosen: $error')),
+      );
+    }
+  }
+
+  Future<void> _useDefaultFolder() async {
+    final AppScope scope = AppScope.of(context);
+    await scope.backupService.setSchedule(folder: '');
+    final Directory folder = await scope.backupService.resolveFolder();
+    if (!mounted) {
+      return;
+    }
+    setState(() {
+      _folderPath = folder.path;
+      _usingDefaultFolder = true;
+    });
+  }
+
+  Future<void> _setFrequency(BackupFrequency? value) async {
+    if (value == null) {
+      return;
+    }
+    final AppScope scope = AppScope.of(context);
+    await scope.backupService.setSchedule(every: value);
+    if (!mounted) {
+      return;
+    }
+    setState(() => _frequency = value);
+  }
+
+  Future<void> _changeKeepCount(int delta) async {
+    final int next = (_keepCount + delta).clamp(1, 50);
+    if (next == _keepCount) {
+      return;
+    }
+    final AppScope scope = AppScope.of(context);
+    await scope.backupService.setSchedule(keep: next);
+    if (!mounted) {
+      return;
+    }
+    setState(() => _keepCount = next);
+  }
+
+  Future<void> _openThemePicker() async {
+    final AppScope scope = AppScope.of(context);
+    await Navigator.of(context).push(
+      MaterialPageRoute<void>(
+        builder: (BuildContext context) => const ThemePickerScreen(),
+      ),
+    );
+    if (!mounted) {
+      return;
+    }
+    // A theme may have changed inside the picker.
+    await scope.themes.load();
+    if (mounted) {
+      setState(() => _mode = scope.themes.mode);
+    }
+  }
+
+  Future<void> _openBackups() async {
+    await Navigator.of(context).push(
+      MaterialPageRoute<void>(
+        builder: (BuildContext context) => const BackupScreen(),
+      ),
+    );
+    if (mounted) {
+      await _load();
+    }
+  }
+
+  Future<void> _addSampleData(int count) async {
+    final AppScope scope = AppScope.of(context);
+    if (count >= 10000) {
+      final bool? go = await showDialog<bool>(
+        context: context,
+        builder: (BuildContext dialogContext) => AlertDialog(
+          title: const Text('Add 10,000 made-up works?'),
+          content: const Text(
+            'This is a speed test. It adds 10,000 invented works to the library. '
+            'It takes a few seconds and makes a backup first.',
+          ),
+          actions: <Widget>[
+            TextButton(
+              onPressed: () => Navigator.of(dialogContext).pop(false),
+              child: const Text('Cancel'),
+            ),
+            FilledButton(
+              onPressed: () => Navigator.of(dialogContext).pop(true),
+              child: const Text('Add 10,000'),
+            ),
+          ],
+        ),
+      );
+      if (go != true || !mounted) {
+        return;
+      }
+    }
+
+    final int? added = await showDialog<int>(
+      context: context,
+      barrierDismissible: false,
+      builder: (BuildContext dialogContext) => _SampleDataDialog(scope: scope, count: count),
+    );
+    if (!mounted || added == null) {
+      return;
+    }
+    final int total = await scope.workDao.totalCount();
+    scope.libraryRevision.value++;
+    if (!mounted) {
+      return;
+    }
+    setState(() => _libraryTotal = total);
+    ScaffoldMessenger.of(context).showSnackBar(
+      SnackBar(
+        content: Text('Added $added made-up works. The library now has $total works.'),
+      ),
+    );
+  }
+
+  static String _sizeLabel(int bytes) {
+    if (bytes < 1024) {
+      return '$bytes B';
+    }
+    if (bytes < 1024 * 1024) {
+      return '${(bytes / 1024).toStringAsFixed(1)} KB';
+    }
+    return '${(bytes / (1024 * 1024)).toStringAsFixed(1)} MB';
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final AppScope scope = AppScope.of(context);
+    final ThemeData theme = Theme.of(context);
+    final AppPalette palette = scope.themes.paletteFor(theme.brightness);
+    final NumberFormat number = NumberFormat.decimalPattern();
+
+    return Align(
+      alignment: Alignment.topCenter,
+      child: ConstrainedBox(
+        constraints: const BoxConstraints(maxWidth: 820),
+        child: ListView(
+          padding: const EdgeInsets.fromLTRB(16, 16, 16, 32),
+          children: <Widget>[
+            _Section(
+              title: 'Appearance',
+              children: <Widget>[
+                Text(
+                  'Pick how Fic Tracker looks. Each colour theme has a matching '
+                  'light and dark set.',
+                  style: theme.textTheme.bodyMedium,
+                ),
+                const SizedBox(height: 12),
+                Wrap(
+                  spacing: 8,
+                  runSpacing: 8,
+                  children: <Widget>[
+                    SegmentedButton<ThemeBrightnessMode>(
+                      key: const ValueKey<String>('theme-mode'),
+                      segments: const <ButtonSegment<ThemeBrightnessMode>>[
+                        ButtonSegment<ThemeBrightnessMode>(
+                          value: ThemeBrightnessMode.light,
+                          label: Text('Light'),
+                        ),
+                        ButtonSegment<ThemeBrightnessMode>(
+                          value: ThemeBrightnessMode.dark,
+                          label: Text('Dark'),
+                        ),
+                        ButtonSegment<ThemeBrightnessMode>(
+                          value: ThemeBrightnessMode.system,
+                          label: Text('Follow system'),
+                        ),
+                      ],
+                      selected: <ThemeBrightnessMode>{_mode},
+                      showSelectedIcon: false,
+                      onSelectionChanged: (Set<ThemeBrightnessMode> value) {
+                        if (value.isNotEmpty) {
+                          _setMode(value.first);
+                        }
+                      },
+                    ),
+                  ],
+                ),
+                const SizedBox(height: 12),
+                MergeSemantics(
+                  child: InkWell(
+                    key: const ValueKey<String>('open-theme-picker'),
+                    onTap: _openThemePicker,
+                    borderRadius: BorderRadius.circular(8),
+                    child: Padding(
+                      padding: const EdgeInsets.symmetric(vertical: 8, horizontal: 4),
+                      child: Row(
+                        children: <Widget>[
+                          _SwatchRow(palettes: <AppPalette>[
+                            AppPalette.lightPalettes.contains(_lightOf(scope))
+                                ? _lightOf(scope)
+                                : _lightOf(scope),
+                            _darkOf(scope),
+                          ]),
+                          const SizedBox(width: 12),
+                          Expanded(
+                            child: Column(
+                              crossAxisAlignment: CrossAxisAlignment.start,
+                              children: <Widget>[
+                                Text(
+                                  'Light theme: ${_lightOf(scope).name}',
+                                  style: theme.textTheme.bodyMedium,
+                                ),
+                                Text(
+                                  'Dark theme: ${_darkOf(scope).name}',
+                                  style: theme.textTheme.bodySmall?.copyWith(
+                                    color: palette.mutedText,
+                                  ),
+                                ),
+                              ],
+                            ),
+                          ),
+                          const Icon(Icons.chevron_right),
+                        ],
+                      ),
+                    ),
+                  ),
+                ),
+                TextButton.icon(
+                  onPressed: _openThemePicker,
+                  icon: const Icon(Icons.palette_outlined),
+                  label: const Text('Choose a theme'),
+                ),
+              ],
+            ),
+            const SizedBox(height: 16),
+            _Section(
+              title: 'Backups',
+              children: <Widget>[
+                Text(
+                  'A backup is one file that holds your whole library and your '
+                  'settings. Fic Tracker checks every backup by opening it again.',
+                  style: theme.textTheme.bodyMedium,
+                ),
+                const SizedBox(height: 10),
+                _InfoRow(
+                  icon: Icons.schedule,
+                  label: _lastBackupAt == null
+                      ? 'Last backup: never'
+                      : 'Last backup: ${DateFormat.yMMMd().add_Hm().format(_lastBackupAt!)}',
+                ),
+                if (_lastCheckOk != null)
+                  _InfoRow(
+                    icon: _lastCheckOk! ? Icons.check_circle_outline : Icons.error_outline,
+                    label: _lastCheckOk!
+                        ? 'Last backup check: passed'
+                        : 'Last backup check: failed',
+                    color: _lastCheckOk! ? null : theme.colorScheme.error,
+                  ),
+                if (_lastResult != null)
+                  _InfoRow(
+                    key: const ValueKey<String>('backup-result'),
+                    icon: _lastResultOk ? Icons.check_circle : Icons.error,
+                    label: _lastResult!,
+                    color: _lastResultOk ? null : theme.colorScheme.error,
+                  ),
+                const SizedBox(height: 8),
+                Wrap(
+                  spacing: 8,
+                  runSpacing: 8,
+                  children: <Widget>[
+                    FilledButton.icon(
+                      key: const ValueKey<String>('backup-now'),
+                      onPressed: _backupRunning ? null : _backUpNow,
+                      icon: _backupRunning
+                          ? const SizedBox(
+                              width: 16,
+                              height: 16,
+                              child: CircularProgressIndicator(strokeWidth: 2),
+                            )
+                          : const Icon(Icons.save_alt),
+                      label: Text(_backupRunning ? 'Backing up...' : 'Back up now'),
+                    ),
+                    OutlinedButton.icon(
+                      key: const ValueKey<String>('open-backups'),
+                      onPressed: _openBackups,
+                      icon: const Icon(Icons.restore),
+                      label: const Text('Restore a backup'),
+                    ),
+                  ],
+                ),
+                const Divider(height: 28),
+                Text(
+                  'Scheduled backups',
+                  style: theme.textTheme.titleSmall,
+                ),
+                const SizedBox(height: 8),
+                DropdownButtonFormField<BackupFrequency>(
+                  key: const ValueKey<String>('backup-frequency'),
+                  initialValue: _frequency,
+                  decoration: const InputDecoration(
+                    labelText: 'How often',
+                    border: OutlineInputBorder(),
+                    isDense: true,
+                  ),
+                  items: BackupFrequency.values
+                      .map(
+                        (BackupFrequency value) => DropdownMenuItem<BackupFrequency>(
+                          value: value,
+                          child: Text(value.label),
+                        ),
+                      )
+                      .toList(),
+                  onChanged: _setFrequency,
+                ),
+                const SizedBox(height: 12),
+                Row(
+                  children: <Widget>[
+                    Expanded(
+                      child: Text(
+                        'Backups to keep: $_keepCount',
+                        style: theme.textTheme.bodyMedium,
+                      ),
+                    ),
+                    IconButton(
+                      key: const ValueKey<String>('keep-minus'),
+                      onPressed: _keepCount > 1 ? () => _changeKeepCount(-1) : null,
+                      icon: const Icon(Icons.remove_circle_outline),
+                      tooltip: 'Keep fewer backups',
+                    ),
+                    IconButton(
+                      key: const ValueKey<String>('keep-plus'),
+                      onPressed: _keepCount < 50 ? () => _changeKeepCount(1) : null,
+                      icon: const Icon(Icons.add_circle_outline),
+                      tooltip: 'Keep more backups',
+                    ),
+                  ],
+                ),
+                const SizedBox(height: 4),
+                Text(
+                  _usingDefaultFolder ? 'Folder: the app folder' : 'Folder: your chosen folder',
+                  style: theme.textTheme.bodySmall?.copyWith(color: palette.mutedText),
+                ),
+                Text(
+                  _folderPath ?? 'Looking for the backup folder...',
+                  style: theme.textTheme.bodySmall?.copyWith(color: palette.mutedText),
+                  maxLines: 2,
+                  overflow: TextOverflow.ellipsis,
+                ),
+                const SizedBox(height: 8),
+                Wrap(
+                  spacing: 8,
+                  runSpacing: 8,
+                  children: <Widget>[
+                    OutlinedButton.icon(
+                      key: const ValueKey<String>('choose-folder'),
+                      onPressed: _chooseFolder,
+                      icon: const Icon(Icons.folder_open),
+                      label: const Text('Choose folder'),
+                    ),
+                    TextButton(
+                      key: const ValueKey<String>('default-folder'),
+                      onPressed: _usingDefaultFolder ? null : _useDefaultFolder,
+                      child: const Text('Use the app folder'),
+                    ),
+                  ],
+                ),
+              ],
+            ),
+            const SizedBox(height: 16),
+            _Section(
+              title: 'Data',
+              children: <Widget>[
+                Text(
+                  'Sample data is invented test data: made-up fandoms, authors and '
+                  'works. It is not your real AO3 bookmarks and it never goes near AO3.',
+                  style: theme.textTheme.bodyMedium,
+                ),
+                const SizedBox(height: 8),
+                _InfoRow(
+                  icon: Icons.local_library_outlined,
+                  label: _loaded
+                      ? 'Works in this library: ${number.format(_libraryTotal)}'
+                      : 'Counting works...',
+                ),
+                const SizedBox(height: 8),
+                Wrap(
+                  spacing: 8,
+                  runSpacing: 8,
+                  children: <Widget>[
+                    OutlinedButton(
+                      key: const ValueKey<String>('add-sample-10'),
+                      onPressed: () => _addSampleData(10),
+                      child: const Text('Add 10 works'),
+                    ),
+                    OutlinedButton(
+                      key: const ValueKey<String>('add-sample-100'),
+                      onPressed: () => _addSampleData(100),
+                      child: const Text('Add 100 works'),
+                    ),
+                    OutlinedButton(
+                      key: const ValueKey<String>('add-sample-10000'),
+                      onPressed: () => _addSampleData(10000),
+                      child: const Text('Add 10,000 works (speed test)'),
+                    ),
+                  ],
+                ),
+              ],
+            ),
+            const SizedBox(height: 16),
+            _Section(
+              title: 'About',
+              children: <Widget>[
+                _InfoRow(icon: Icons.info_outline, label: 'Fic Tracker ${scope.appVersion}'),
+                const _InfoRow(
+                  icon: Icons.lock_outline,
+                  label: 'Your library and settings stay on this device. '
+                      'Fic Tracker makes no network calls in this stage.',
+                ),
+                const _InfoRow(
+                  icon: Icons.favorite_border,
+                  label: 'Fic Tracker is unofficial and is not affiliated with AO3 '
+                      'or the Organization for Transformative Works.',
+                ),
+              ],
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+
+  AppPalette _lightOf(AppScope scope) => scope.themes.lightPalette;
+  AppPalette _darkOf(AppScope scope) => scope.themes.darkPalette;
+}
+
+class _Section extends StatelessWidget {
+  const _Section({required this.title, required this.children});
+
+  final String title;
+  final List<Widget> children;
+
+  @override
+  Widget build(BuildContext context) {
+    final ThemeData theme = Theme.of(context);
+    return Card(
+      margin: EdgeInsets.zero,
+      child: Padding(
+        padding: const EdgeInsets.fromLTRB(16, 14, 16, 16),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: <Widget>[
+            Text(title, style: theme.textTheme.titleMedium),
+            const SizedBox(height: 8),
+            ...children,
+          ],
+        ),
+      ),
+    );
+  }
+}
+
+class _InfoRow extends StatelessWidget {
+  const _InfoRow({super.key, required this.icon, required this.label, this.color});
+
+  final IconData icon;
+  final String label;
+  final Color? color;
+
+  @override
+  Widget build(BuildContext context) {
+    final ThemeData theme = Theme.of(context);
+    return Padding(
+      padding: const EdgeInsets.symmetric(vertical: 3),
+      child: Row(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: <Widget>[
+          Icon(icon, size: 18, color: color ?? theme.colorScheme.onSurfaceVariant),
+          const SizedBox(width: 8),
+          Expanded(
+            child: Text(
+              label,
+              style: theme.textTheme.bodyMedium?.copyWith(color: color),
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+class _SwatchRow extends StatelessWidget {
+  const _SwatchRow({required this.palettes});
+
+  final List<AppPalette> palettes;
+
+  @override
+  Widget build(BuildContext context) {
+    return Row(
+      mainAxisSize: MainAxisSize.min,
+      children: palettes
+          .map(
+            (AppPalette palette) => Container(
+              width: 22,
+              height: 22,
+              margin: const EdgeInsets.only(right: 4),
+              decoration: BoxDecoration(
+                color: palette.background,
+                borderRadius: BorderRadius.circular(6),
+                border: Border.all(color: palette.border),
+              ),
+              child: Center(
+                child: Container(
+                  width: 8,
+                  height: 8,
+                  decoration: BoxDecoration(
+                    color: palette.primary,
+                    shape: BoxShape.circle,
+                  ),
+                ),
+              ),
+            ),
+          )
+          .toList(),
+    );
+  }
+}
+
+/// Adds made-up works with a progress bar, then closes itself.
+class _SampleDataDialog extends StatefulWidget {
+  const _SampleDataDialog({required this.scope, required this.count});
+
+  final AppScope scope;
+  final int count;
+
+  @override
+  State<_SampleDataDialog> createState() => _SampleDataDialogState();
+}
+
+class _SampleDataDialogState extends State<_SampleDataDialog> {
+  int _added = 0;
+  String? _error;
+
+  @override
+  void initState() {
+    super.initState();
+    _run();
+  }
+
+  Future<void> _run() async {
+    try {
+      const int chunkSize = 500;
+      final String stamp = DateTime.now().millisecondsSinceEpoch.toString();
+      final List<Work> works = SampleData.generate(
+        widget.count,
+        randomSeed: 42 + widget.count,
+      )
+          .map((Work work) => work.copyWith(ao3Id: '${work.ao3Id}-$stamp'))
+          .toList();
+
+      for (int start = 0; start < works.length; start += chunkSize) {
+        final int end =
+            (start + chunkSize) > works.length ? works.length : start + chunkSize;
+        await widget.scope.workDao.insertMany(works.sublist(start, end));
+        if (!mounted) {
+          return;
+        }
+        setState(() => _added = end);
+      }
+      if (!mounted) {
+        return;
+      }
+      Navigator.of(context).pop(widget.count);
+    } on Object catch (error) {
+      if (!mounted) {
+        return;
+      }
+      setState(() => _error = 'The sample data could not be added: $error');
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final double progress =
+        widget.count == 0 ? 0 : (_added / widget.count).clamp(0.0, 1.0);
+    return AlertDialog(
+      title: const Text('Adding made-up works'),
+      content: Column(
+        mainAxisSize: MainAxisSize.min,
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: <Widget>[
+          Text('$_added of ${widget.count}'),
+          const SizedBox(height: 12),
+          LinearProgressIndicator(value: progress),
+          if (_error != null) ...<Widget>[
+            const SizedBox(height: 12),
+            Text(
+              _error!,
+              style: TextStyle(color: Theme.of(context).colorScheme.error),
+            ),
+            const SizedBox(height: 8),
+            TextButton(
+              onPressed: () => Navigator.of(context).pop(),
+              child: const Text('Close'),
+            ),
+          ],
+        ],
+      ),
+    );
+  }
+}

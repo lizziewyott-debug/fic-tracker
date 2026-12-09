@@ -1,0 +1,631 @@
+/// The library: search, filters, sort and the list of works.
+///
+/// Rules from MASTER_PROMPT.md kept here:
+/// - offline only: nothing leaves the device;
+/// - wide tables only on wide windows, cards on phones and tablets;
+/// - keyboard use and screen reader labels;
+/// - no delete or remove action exists anywhere on this screen.
+library;
+
+import 'dart:async';
+
+import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
+
+import '../../app.dart';
+import '../../core/models/enums.dart';
+import '../../core/models/work.dart';
+import '../../core/models/work_query.dart';
+import '../../theme/palettes.dart';
+import '../common/status_chip.dart';
+import '../work/work_detail_screen.dart';
+import 'library_controller.dart';
+import 'work_card.dart';
+import 'work_row.dart';
+
+class LibraryScreen extends StatefulWidget {
+  const LibraryScreen({super.key});
+
+  @override
+  State<LibraryScreen> createState() => _LibraryScreenState();
+}
+
+class _LibraryScreenState extends State<LibraryScreen> {
+  final TextEditingController _search = TextEditingController();
+  final FocusNode _searchFocus = FocusNode(debugLabel: 'library-search');
+  final FocusNode _listFocus = FocusNode(debugLabel: 'library-list');
+  final ScrollController _scroll = ScrollController();
+  final GlobalKey _selectedKey = GlobalKey();
+
+  LibraryController? _controller;
+  Timer? _debounce;
+  int _selectedIndex = -1;
+  bool _started = false;
+
+  @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    if (_started) {
+      return;
+    }
+    _started = true;
+    final AppScope scope = AppScope.of(context);
+    final LibraryController controller = LibraryController(
+      dao: scope.workDao,
+      revision: scope.libraryRevision,
+    );
+    controller.addListener(_onControllerChanged);
+    _controller = controller;
+    _scroll.addListener(_onScroll);
+    controller.initialize();
+  }
+
+  @override
+  void dispose() {
+    _debounce?.cancel();
+    _controller?.removeListener(_onControllerChanged);
+    _controller?.dispose();
+    _search.dispose();
+    _searchFocus.dispose();
+    _listFocus.dispose();
+    _scroll.dispose();
+    super.dispose();
+  }
+
+  void _onControllerChanged() {
+    if (!mounted) {
+      return;
+    }
+    final int length = _controller?.works.length ?? 0;
+    setState(() {
+      if (_selectedIndex >= length) {
+        _selectedIndex = length - 1;
+      }
+    });
+  }
+
+  void _onScroll() {
+    if (!_scroll.hasClients) {
+      return;
+    }
+    if (_scroll.position.extentAfter < 700) {
+      _controller?.loadMore();
+    }
+  }
+
+  void _onSearchChanged(String text) {
+    _debounce?.cancel();
+    _debounce = Timer(const Duration(milliseconds: 250), () {
+      _controller?.setSearch(text);
+    });
+  }
+
+  void _focusSearch() {
+    _searchFocus.requestFocus();
+    _search.selection = TextSelection(
+      baseOffset: 0,
+      extentOffset: _search.text.length,
+    );
+  }
+
+  void _clearSearch() {
+    _debounce?.cancel();
+    if (_search.text.isEmpty) {
+      _searchFocus.unfocus();
+      _listFocus.requestFocus();
+      return;
+    }
+    _search.clear();
+    _controller?.setSearch('');
+    _listFocus.requestFocus();
+  }
+
+  void _moveSelection(int delta) {
+    final LibraryController? controller = _controller;
+    if (controller == null || controller.works.isEmpty) {
+      return;
+    }
+    setState(() {
+      final int next = (_selectedIndex + delta).clamp(0, controller.works.length - 1);
+      _selectedIndex = next;
+    });
+    if (controller.hasMore && _selectedIndex >= controller.works.length - 5) {
+      controller.loadMore();
+    }
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      final BuildContext? target = _selectedKey.currentContext;
+      if (target != null) {
+        Scrollable.ensureVisible(
+          target,
+          alignment: 0.35,
+          duration: const Duration(milliseconds: 120),
+        );
+      }
+    });
+  }
+
+  void _openSelected() {
+    if (_searchFocus.hasFocus || _selectedIndex < 0) {
+      return;
+    }
+    final LibraryController? controller = _controller;
+    if (controller == null || _selectedIndex >= controller.works.length) {
+      return;
+    }
+    _openWork(controller.works[_selectedIndex]);
+  }
+
+  Future<void> _openWork(Work work) async {
+    final int? id = work.id;
+    if (id == null) {
+      return;
+    }
+    // AppScope sits above MaterialApp, so the pushed screen can read it.
+    await Navigator.of(context).push(
+      MaterialPageRoute<void>(
+        builder: (BuildContext context) => WorkDetailScreen(workId: id),
+      ),
+    );
+    if (mounted) {
+      // Details may have changed while the work was open.
+      await _controller?.refresh();
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final LibraryController? controller = _controller;
+    if (controller == null) {
+      return const SizedBox.shrink();
+    }
+    final ThemeData theme = Theme.of(context);
+    final AppPalette palette = AppScope.of(context).themes.paletteFor(theme.brightness);
+    final MediaQueryData media = MediaQuery.of(context);
+    final double width = media.size.width;
+    final bool wide = width >= 900;
+    final bool compact = width < 760;
+    final bool landscape = media.orientation == Orientation.landscape;
+    final int columns = wide ? 1 : (width >= 600 ? 2 : 1);
+
+    return CallbackShortcuts(
+      bindings: <ShortcutActivator, VoidCallback>{
+        const SingleActivator(LogicalKeyboardKey.keyF, control: true): _focusSearch,
+        const SingleActivator(LogicalKeyboardKey.keyF, meta: true): _focusSearch,
+        const SingleActivator(LogicalKeyboardKey.escape): _clearSearch,
+        const SingleActivator(LogicalKeyboardKey.arrowDown): () => _moveSelection(1),
+        const SingleActivator(LogicalKeyboardKey.arrowUp): () => _moveSelection(-1),
+        const SingleActivator(LogicalKeyboardKey.enter): _openSelected,
+        const SingleActivator(LogicalKeyboardKey.numpadEnter): _openSelected,
+      },
+      child: SafeArea(
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: <Widget>[
+            _Toolbar(
+              controller: controller,
+              wide: wide,
+              compact: compact,
+              search: _search,
+              searchFocus: _searchFocus,
+              onSearchChanged: _onSearchChanged,
+              onClearSearch: _clearSearch,
+            ),
+            const SizedBox(height: 8),
+            _StatusFilters(controller: controller),
+            Divider(height: 1, color: palette.border),
+            if (wide) const LibraryTableHeader(),
+            Expanded(
+              child: Focus(
+                focusNode: _listFocus,
+                autofocus: landscape || wide,
+                child: _buildBody(context, controller, wide: wide, columns: columns),
+              ),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+
+  Widget _buildBody(
+    BuildContext context,
+    LibraryController controller, {
+    required bool wide,
+    required int columns,
+  }) {
+    if (controller.loading && controller.works.isEmpty) {
+      return const Center(child: CircularProgressIndicator());
+    }
+    if (controller.error != null && controller.works.isEmpty) {
+      return EmptyState(
+        icon: Icons.error_outline,
+        title: 'The library did not open',
+        message: controller.error!,
+        action: FilledButton(
+          onPressed: controller.refresh,
+          child: const Text('Try again'),
+        ),
+      );
+    }
+    if (controller.works.isEmpty) {
+      if (controller.query.hasFilters) {
+        return EmptyState(
+          icon: Icons.search_off,
+          title: 'No works match',
+          message: 'Nothing in your library matches this search and these filters. '
+              'Change them, or clear them to see every work.',
+          action: FilledButton.tonal(
+            onPressed: () {
+              _search.clear();
+              controller.clearFilters();
+            },
+            child: const Text('Clear filters'),
+          ),
+        );
+      }
+      return const EmptyState(
+        icon: Icons.local_library_outlined,
+        title: 'Your library is empty',
+        message: 'Works you add appear here. Syncing from AO3 and adding a work '
+            'by its link arrive in the next stage. For now you can add made-up '
+            'sample data in Settings to try the app.',
+      );
+    }
+
+    if (wide) {
+      return ListView.builder(
+        controller: _scroll,
+        itemCount: controller.works.length + (controller.hasMore ? 1 : 0),
+        itemBuilder: (BuildContext context, int index) {
+          if (index >= controller.works.length) {
+            return const _LoadingMore();
+          }
+          final Work work = controller.works[index];
+          final Widget row = WorkRow(
+            work: work,
+            selected: index == _selectedIndex,
+            onTap: () => _openWork(work),
+          );
+          return index == _selectedIndex
+              ? KeyedSubtree(key: _selectedKey, child: row)
+              : row;
+        },
+      );
+    }
+
+    final List<Work> works = controller.works;
+    final int rowCount = (works.length / columns).ceil();
+    return ListView.builder(
+      controller: _scroll,
+      padding: const EdgeInsets.fromLTRB(12, 12, 12, 24),
+      itemCount: rowCount + (controller.hasMore ? 1 : 0),
+      itemBuilder: (BuildContext context, int index) {
+        if (index >= rowCount) {
+          return const _LoadingMore();
+        }
+        return Padding(
+          padding: const EdgeInsets.only(bottom: 10),
+          child: Row(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: <Widget>[
+              for (int column = 0; column < columns; column++)
+                Expanded(
+                  child: Padding(
+                    padding: EdgeInsets.only(right: column == columns - 1 ? 0 : 10),
+                    child: _card(controller, index * columns + column),
+                  ),
+                ),
+            ],
+          ),
+        );
+      },
+    );
+  }
+
+  Widget _card(LibraryController controller, int index) {
+    if (index >= controller.works.length) {
+      return const SizedBox.shrink();
+    }
+    final Work work = controller.works[index];
+    final Widget card = WorkCard(
+      work: work,
+      selected: index == _selectedIndex,
+      onTap: () => _openWork(work),
+    );
+    return index == _selectedIndex
+        ? KeyedSubtree(key: _selectedKey, child: card)
+        : card;
+  }
+}
+
+class _LoadingMore extends StatelessWidget {
+  const _LoadingMore();
+
+  @override
+  Widget build(BuildContext context) {
+    return const Padding(
+      padding: EdgeInsets.symmetric(vertical: 18),
+      child: Center(
+        child: SizedBox(
+          width: 20,
+          height: 20,
+          child: CircularProgressIndicator(strokeWidth: 2),
+        ),
+      ),
+    );
+  }
+}
+
+class _Toolbar extends StatelessWidget {
+  const _Toolbar({
+    required this.controller,
+    required this.wide,
+    required this.compact,
+    required this.search,
+    required this.searchFocus,
+    required this.onSearchChanged,
+    required this.onClearSearch,
+  });
+
+  final LibraryController controller;
+  final bool wide;
+  final bool compact;
+  final TextEditingController search;
+  final FocusNode searchFocus;
+  final ValueChanged<String> onSearchChanged;
+  final VoidCallback onClearSearch;
+
+  @override
+  Widget build(BuildContext context) {
+    final ThemeData theme = Theme.of(context);
+    final AppPalette palette = AppScope.of(context).themes.paletteFor(theme.brightness);
+    final WorkQuery query = controller.query;
+
+    return Padding(
+      padding: const EdgeInsets.fromLTRB(12, 10, 12, 0),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: <Widget>[
+          Row(
+            children: <Widget>[
+              if (wide) ...<Widget>[
+                Text(
+                  'My library',
+                  style: theme.textTheme.titleLarge?.copyWith(
+                    fontWeight: FontWeight.w700,
+                    color: palette.text,
+                  ),
+                ),
+                const SizedBox(width: 16),
+              ],
+              Expanded(
+                child: TextField(
+                  controller: search,
+                  focusNode: searchFocus,
+                  onChanged: onSearchChanged,
+                  textInputAction: TextInputAction.search,
+                  decoration: InputDecoration(
+                    isDense: true,
+                    hintText: 'Search title, author, notes or tag',
+                    prefixIcon: const Icon(Icons.search, size: 20),
+                    suffixIcon: search.text.isEmpty
+                        ? null
+                        : IconButton(
+                            tooltip: 'Clear search',
+                            icon: const Icon(Icons.close, size: 18),
+                            onPressed: onClearSearch,
+                          ),
+                    border: OutlineInputBorder(
+                      borderRadius: BorderRadius.circular(10),
+                    ),
+                    contentPadding:
+                        const EdgeInsets.symmetric(horizontal: 10, vertical: 12),
+                  ),
+                ),
+              ),
+              const SizedBox(width: 8),
+              _SortControl(controller: controller, compact: compact),
+              IconButton(
+                tooltip: query.ascending
+                    ? 'Sorted ${query.sort.label}, A first. Switch to Z first'
+                    : 'Sorted ${query.sort.label}, Z first. Switch to A first',
+                onPressed: () =>
+                    controller.setSort(query.sort, ascending: !query.ascending),
+                icon: Icon(
+                  query.ascending ? Icons.arrow_upward : Icons.arrow_downward,
+                  size: 20,
+                ),
+              ),
+              _MoreFiltersMenu(controller: controller),
+            ],
+          ),
+          const SizedBox(height: 6),
+          Row(
+            children: <Widget>[
+              Flexible(
+                child: Text(
+                  controller.total == 1 ? '1 work' : '${controller.total} works',
+                  key: const Key('library-count'),
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  style: theme.textTheme.labelLarge?.copyWith(
+                    color: palette.mutedText,
+                    fontWeight: FontWeight.w600,
+                  ),
+                ),
+              ),
+              if (!compact && controller.works.isNotEmpty) ...<Widget>[
+                const SizedBox(width: 8),
+                Flexible(
+                  child: Text(
+                    'showing ${controller.works.length}',
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                    style: theme.textTheme.labelSmall
+                        ?.copyWith(color: palette.mutedText),
+                  ),
+                ),
+              ],
+              const Spacer(),
+              if (query.hasFilters)
+                TextButton.icon(
+                  onPressed: () {
+                    search.clear();
+                    controller.clearFilters();
+                  },
+                  icon: const Icon(Icons.filter_alt_off, size: 16),
+                  label: const Text('Clear filters'),
+                ),
+            ],
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+class _SortControl extends StatelessWidget {
+  const _SortControl({required this.controller, required this.compact});
+
+  final LibraryController controller;
+  final bool compact;
+
+  @override
+  Widget build(BuildContext context) {
+    final WorkQuery query = controller.query;
+    if (compact) {
+      return PopupMenuButton<WorkSort>(
+        tooltip: 'Sort the list (now ${query.sort.label})',
+        icon: const Icon(Icons.sort, size: 20),
+        initialValue: query.sort,
+        onSelected: (WorkSort value) => controller.setSort(value),
+        itemBuilder: (BuildContext context) => WorkSort.values
+            .map(
+              (WorkSort sort) => PopupMenuItem<WorkSort>(
+                value: sort,
+                child: Text('Sort: ${sort.label}'),
+              ),
+            )
+            .toList(),
+      );
+    }
+    return Tooltip(
+      message: 'Sort the list',
+      child: DropdownButtonHideUnderline(
+        child: DropdownButton<WorkSort>(
+          value: query.sort,
+          borderRadius: BorderRadius.circular(10),
+          items: WorkSort.values
+              .map(
+                (WorkSort sort) => DropdownMenuItem<WorkSort>(
+                  value: sort,
+                  child: Text('Sort: ${sort.label}'),
+                ),
+              )
+              .toList(),
+          onChanged: (WorkSort? value) {
+            if (value != null) {
+              controller.setSort(value);
+            }
+          },
+        ),
+      ),
+    );
+  }
+}
+
+class _MoreFiltersMenu extends StatelessWidget {
+  const _MoreFiltersMenu({required this.controller});
+
+  final LibraryController controller;
+
+  @override
+  Widget build(BuildContext context) {
+    final WorkQuery query = controller.query;
+    final int active = query.fandoms.length + (query.showDeleted ? 1 : 0);
+    return MenuAnchor(
+      builder: (BuildContext context, MenuController menu, Widget? child) {
+        return IconButton(
+          tooltip: 'More filters',
+          onPressed: () => menu.isOpen ? menu.close() : menu.open(),
+          icon: Badge(
+            isLabelVisible: active > 0,
+            label: Text('$active'),
+            child: const Icon(Icons.tune, size: 20),
+          ),
+        );
+      },
+      menuChildren: <Widget>[
+        if (controller.fandoms.isEmpty)
+          const MenuItemButton(
+            onPressed: null,
+            child: Text('No fandoms in the library yet'),
+          )
+        else
+          for (final String fandom in controller.fandoms.take(25))
+            CheckboxMenuButton(
+              value: query.fandoms.contains(fandom),
+              closeOnActivate: false,
+              onChanged: (bool? value) => controller.toggleFandom(fandom),
+              child: Text(fandom),
+            ),
+        const Divider(height: 1),
+        CheckboxMenuButton(
+          value: query.showDeleted,
+          closeOnActivate: false,
+          onChanged: (bool? value) => controller.setShowDeleted(value ?? false),
+          child: const Text('Show removed and hidden works'),
+        ),
+      ],
+    );
+  }
+}
+
+class _StatusFilters extends StatelessWidget {
+  const _StatusFilters({required this.controller});
+
+  final LibraryController controller;
+
+  @override
+  Widget build(BuildContext context) {
+    final WorkQuery query = controller.query;
+    return SizedBox(
+      height: 42,
+      child: ListView(
+        scrollDirection: Axis.horizontal,
+        padding: const EdgeInsets.symmetric(horizontal: 12),
+        children: <Widget>[
+          for (final ReadingStatus status in ReadingStatus.values)
+            Padding(
+              padding: const EdgeInsets.only(right: 6),
+              child: FilterChip(
+                label: Text(status.label),
+                selected: query.statuses.contains(status),
+                onSelected: (bool _) => controller.toggleStatus(status),
+                visualDensity: VisualDensity.compact,
+              ),
+            ),
+          const VerticalDivider(width: 18, indent: 8, endIndent: 8),
+          Padding(
+            padding: const EdgeInsets.only(right: 6),
+            child: FilterChip(
+              label: const Text('Favourites'),
+              selected: query.favoritesOnly,
+              onSelected: controller.setFavoritesOnly,
+              visualDensity: VisualDensity.compact,
+            ),
+          ),
+          Padding(
+            padding: const EdgeInsets.only(right: 6),
+            child: FilterChip(
+              label: const Text('Downloaded'),
+              selected: query.downloadedOnly,
+              onSelected: controller.setDownloadedOnly,
+              visualDensity: VisualDensity.compact,
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+}

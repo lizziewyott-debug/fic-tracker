@@ -1,0 +1,480 @@
+/// Reading and writing works in the library.
+///
+/// There is no delete here on purpose. MASTER_PROMPT.md forbids deleting a
+/// bookmark, so the app has no delete path. A work that AO3 removed is flagged
+/// with [Work.isDeletedOnAo3] and stays in the library.
+library;
+
+import 'package:sqflite/sqflite.dart';
+
+import '../app_database.dart';
+import '../../models/author.dart';
+import '../../models/enums.dart';
+import '../../models/tag.dart';
+import '../../models/work.dart';
+import '../../models/work_query.dart';
+
+class _Where {
+  _Where(this.sql, this.args);
+
+  final String sql;
+  final List<Object?> args;
+}
+
+class WorkDao {
+  WorkDao(Database db) : _db = db, _app = null;
+
+  /// Reads the handle from [AppDatabase] on every call, so the data objects keep
+  /// working after a restore closes and reopens the library.
+  WorkDao.fromAppDatabase(AppDatabase app)
+      : _db = null,
+        _app = app;
+
+  final Database? _db;
+  final AppDatabase? _app;
+
+  Database get _database => _db ?? _app!.db;
+
+  /// SQLite has a limit on the number of host parameters. Stay well under it.
+  static const int _maxInList = 400;
+
+  Future<List<Work>> list(WorkQuery query) async {
+    final _Where where = _buildWhere(query);
+    final List<Map<String, Object?>> rows = await _database.rawQuery(
+      'SELECT w.* FROM works w ${where.sql} ORDER BY ${_orderBy(query)} '
+      'LIMIT ? OFFSET ?',
+      <Object?>[...where.args, query.limit, query.offset],
+    );
+    return _withRelations(rows);
+  }
+
+  Future<int> count(WorkQuery query) async {
+    final _Where where = _buildWhere(query);
+    final List<Map<String, Object?>> rows = await _database.rawQuery(
+      'SELECT COUNT(*) AS n FROM works w ${where.sql}',
+      where.args,
+    );
+    final Object? value = rows.isEmpty ? null : rows.first['n'];
+    return value is int ? value : 0;
+  }
+
+  Future<Work?> findById(int id) async {
+    final List<Map<String, Object?>> rows =
+        await _database.query('works', where: 'id = ?', whereArgs: <Object?>[id], limit: 1);
+    if (rows.isEmpty) {
+      return null;
+    }
+    final List<Work> works = await _withRelations(rows);
+    return works.isEmpty ? null : works.first;
+  }
+
+  Future<Work?> findByAo3Id(String ao3Id) async {
+    final List<Map<String, Object?>> rows = await _database.query(
+      'works',
+      where: 'ao3_id = ?',
+      whereArgs: <Object?>[ao3Id],
+      limit: 1,
+    );
+    if (rows.isEmpty) {
+      return null;
+    }
+    final List<Work> works = await _withRelations(rows);
+    return works.isEmpty ? null : works.first;
+  }
+
+  Future<int> insert(Work work) {
+    return _database.transaction<int>((Transaction txn) async {
+      final int id = await _insertRow(txn, work);
+      await _saveRelations(txn, id, work);
+      return id;
+    });
+  }
+
+  /// Used by the sample data tool and tests. One transaction keeps it quick.
+  Future<void> insertMany(List<Work> works) async {
+    if (works.isEmpty) {
+      return;
+    }
+    await _database.transaction<void>((Transaction txn) async {
+      // Authors and tags repeat a lot, so look them up once and keep them in
+      // memory. This keeps 10,000 works to a few seconds instead of a minute.
+      final Map<String, int> authorCache = <String, int>{};
+      final Map<String, int> tagCache = <String, int>{};
+      for (final Map<String, Object?> row
+          in await txn.query('authors', columns: <String>['id', 'name'])) {
+        authorCache[(row['name'] as String?) ?? ''] = row['id']! as int;
+      }
+      for (final Map<String, Object?> row
+          in await txn.query('tags', columns: <String>['id', 'name', 'kind'])) {
+        tagCache['${row['kind']}\u0000${row['name']}'] = row['id']! as int;
+      }
+      for (final Work work in works) {
+        final int id = await _insertRow(txn, work);
+        await _saveRelations(
+          txn,
+          id,
+          work,
+          authorCache: authorCache,
+          tagCache: tagCache,
+        );
+      }
+    });
+  }
+
+  /// Writes the work row and its tags. Links are rewritten from the model, so
+  /// the tag order in the model is the order that stays.
+  Future<void> update(Work work) async {
+    final int? id = work.id;
+    if (id == null) {
+      throw ArgumentError('Cannot update a work without an id.');
+    }
+    await _database.transaction<void>((Transaction txn) async {
+      final Map<String, Object?> map = work.toMap()
+        ..remove('id')
+        ..['updated_at'] = DateTime.now().millisecondsSinceEpoch;
+      await txn.update('works', map, where: 'id = ?', whereArgs: <Object?>[id]);
+      await txn.delete('work_authors', where: 'work_id = ?', whereArgs: <Object?>[id]);
+      await txn.delete('work_tags', where: 'work_id = ?', whereArgs: <Object?>[id]);
+      await _saveRelations(txn, id, work);
+    });
+  }
+
+  /// Small change, for example a new status or a rating.
+  Future<void> updateFields(int workId, Map<String, Object?> fields) async {
+    if (fields.isEmpty) {
+      return;
+    }
+    await _database.update(
+      'works',
+      <String, Object?>{...fields, 'updated_at': DateTime.now().millisecondsSinceEpoch},
+      where: 'id = ?',
+      whereArgs: <Object?>[workId],
+    );
+  }
+
+  /// Sets the reading status and fills in the start and finish dates once.
+  Future<void> setReadingStatus(int workId, ReadingStatus status) async {
+    final Map<String, Object?> fields = <String, Object?>{
+      'reading_status': status.dbValue,
+    };
+    final int now = DateTime.now().millisecondsSinceEpoch;
+    final List<Map<String, Object?>> rows = await _database.query(
+      'works',
+      columns: <String>['date_started', 'date_finished'],
+      where: 'id = ?',
+      whereArgs: <Object?>[workId],
+      limit: 1,
+    );
+    if (rows.isNotEmpty) {
+      final Map<String, Object?> row = rows.first;
+      if (row['date_started'] == null &&
+          (status == ReadingStatus.reading ||
+              status == ReadingStatus.rereading ||
+              status == ReadingStatus.read)) {
+        fields['date_started'] = now;
+      }
+      if (row['date_finished'] == null && status == ReadingStatus.read) {
+        fields['date_finished'] = now;
+      }
+    }
+    await updateFields(workId, fields);
+  }
+
+  /// Tag names I have used, for suggestions. Sorted by how often I use them.
+  Future<List<String>> tagNames({
+    TagKind? kind,
+    String? contains,
+    int limit = 300,
+  }) async {
+    final List<String> clauses = <String>[];
+    final List<Object?> args = <Object?>[];
+    if (kind != null) {
+      clauses.add('t.kind = ?');
+      args.add(kind.dbValue);
+    }
+    if (contains != null && contains.trim().isNotEmpty) {
+      clauses.add("t.name LIKE ? ESCAPE '\\'");
+      args.add('%${_escapeLike(contains.trim())}%');
+    }
+    final String where = clauses.isEmpty ? '' : 'WHERE ${clauses.join(' AND ')}';
+    final List<Map<String, Object?>> rows = await _database.rawQuery(
+      'SELECT t.name AS name, COUNT(wt.tag_id) AS uses FROM tags t '
+      'LEFT JOIN work_tags wt ON wt.tag_id = t.id $where '
+      'GROUP BY t.id ORDER BY uses DESC, t.name COLLATE NOCASE LIMIT ?',
+      <Object?>[...args, limit],
+    );
+    return rows.map((Map<String, Object?> r) => (r['name'] as String?) ?? '').toList();
+  }
+
+  /// Every fandom in the library, most used first.
+  Future<List<String>> fandomNames({int limit = 100}) {
+    return tagNames(kind: TagKind.fandom, limit: limit);
+  }
+
+  /// Total works, ignoring filters.
+  Future<int> totalCount() async {
+    final List<Map<String, Object?>> rows =
+        await _database.rawQuery('SELECT COUNT(*) AS n FROM works');
+    final Object? value = rows.isEmpty ? null : rows.first['n'];
+    return value is int ? value : 0;
+  }
+
+  Future<int> _insertRow(DatabaseExecutor executor, Work work) async {
+    final int now = DateTime.now().millisecondsSinceEpoch;
+    final Map<String, Object?> map = work.toMap()..remove('id');
+    map['created_at'] = work.createdAt?.toUtc().millisecondsSinceEpoch ?? now;
+    map['updated_at'] = now;
+    return executor.insert('works', map, conflictAlgorithm: ConflictAlgorithm.abort);
+  }
+
+  Future<void> _saveRelations(
+    DatabaseExecutor executor,
+    int workId,
+    Work work, {
+    Map<String, int>? authorCache,
+    Map<String, int>? tagCache,
+  }) async {
+    for (int i = 0; i < work.authors.length; i++) {
+      final Author author = work.authors[i];
+      final String name = author.name.trim();
+      if (name.isEmpty) {
+        continue;
+      }
+      final int authorId =
+          await _ensureAuthor(executor, name, author.ao3Url, authorCache);
+      await executor.insert(
+        'work_authors',
+        <String, Object?>{'work_id': workId, 'author_id': authorId, 'position': i},
+        conflictAlgorithm: ConflictAlgorithm.replace,
+      );
+    }
+    for (int i = 0; i < work.tags.length; i++) {
+      final Tag tag = work.tags[i];
+      final String name = tag.name.trim();
+      if (name.isEmpty) {
+        continue;
+      }
+      final int tagId = await _ensureTag(executor, name, tag.kind, tagCache);
+      await executor.insert(
+        'work_tags',
+        <String, Object?>{'work_id': workId, 'tag_id': tagId, 'position': i},
+        conflictAlgorithm: ConflictAlgorithm.replace,
+      );
+    }
+  }
+
+  Future<int> _ensureAuthor(
+    DatabaseExecutor executor,
+    String name,
+    String? ao3Url,
+    Map<String, int>? cache,
+  ) async {
+    final int? known = cache?[name];
+    if (known != null) {
+      return known;
+    }
+    final List<Map<String, Object?>> found = await executor.query(
+      'authors',
+      columns: <String>['id'],
+      where: 'name = ?',
+      whereArgs: <Object?>[name],
+      limit: 1,
+    );
+    if (found.isNotEmpty) {
+      final int id = found.first['id']! as int;
+      cache?[name] = id;
+      if (ao3Url != null) {
+        await executor.update(
+          'authors',
+          <String, Object?>{'ao3_url': ao3Url},
+          where: 'id = ? AND (ao3_url IS NULL OR ao3_url = \'\')',
+          whereArgs: <Object?>[id],
+        );
+      }
+      return id;
+    }
+    final int created = await executor.insert(
+      'authors',
+      <String, Object?>{'name': name, 'ao3_url': ao3Url},
+    );
+    cache?[name] = created;
+    return created;
+  }
+
+  Future<int> _ensureTag(
+    DatabaseExecutor executor,
+    String name,
+    TagKind kind,
+    Map<String, int>? cache,
+  ) async {
+    final String key = '${kind.dbValue}\u0000$name';
+    final int? known = cache?[key];
+    if (known != null) {
+      return known;
+    }
+    final List<Map<String, Object?>> found = await executor.query(
+      'tags',
+      columns: <String>['id'],
+      where: 'name = ? AND kind = ?',
+      whereArgs: <Object?>[name, kind.dbValue],
+      limit: 1,
+    );
+    if (found.isNotEmpty) {
+      final int id = found.first['id']! as int;
+      cache?[key] = id;
+      return id;
+    }
+    final int created = await executor.insert(
+      'tags',
+      <String, Object?>{'name': name, 'kind': kind.dbValue},
+    );
+    cache?[key] = created;
+    return created;
+  }
+
+  Future<List<Work>> _withRelations(List<Map<String, Object?>> rows) async {
+    if (rows.isEmpty) {
+      return <Work>[];
+    }
+    final List<int> ids =
+        rows.map((Map<String, Object?> r) => r['id']! as int).toList();
+    final Map<int, List<Author>> authors = <int, List<Author>>{};
+    final Map<int, List<Tag>> tags = <int, List<Tag>>{};
+
+    for (int start = 0; start < ids.length; start += _maxInList) {
+      final List<int> slice = ids.sublist(
+        start,
+        (start + _maxInList) > ids.length ? ids.length : start + _maxInList,
+      );
+      final String marks = List<String>.filled(slice.length, '?').join(',');
+
+      final List<Map<String, Object?>> authorRows = await _database.rawQuery(
+        'SELECT wa.work_id AS work_id, a.id AS id, a.name AS name, a.ao3_url AS ao3_url '
+        'FROM work_authors wa JOIN authors a ON a.id = wa.author_id '
+        'WHERE wa.work_id IN ($marks) ORDER BY wa.work_id, wa.position',
+        slice,
+      );
+      for (final Map<String, Object?> row in authorRows) {
+        final int workId = row['work_id']! as int;
+        authors.putIfAbsent(workId, () => <Author>[]).add(Author.fromMap(row));
+      }
+
+      final List<Map<String, Object?>> tagRows = await _database.rawQuery(
+        'SELECT wt.work_id AS work_id, t.id AS id, t.name AS name, t.kind AS kind, '
+        'wt.position AS position FROM work_tags wt JOIN tags t ON t.id = wt.tag_id '
+        'WHERE wt.work_id IN ($marks) ORDER BY wt.work_id, wt.position',
+        slice,
+      );
+      for (final Map<String, Object?> row in tagRows) {
+        final int workId = row['work_id']! as int;
+        tags.putIfAbsent(workId, () => <Tag>[]).add(Tag.fromMap(row));
+      }
+    }
+
+    return rows.map((Map<String, Object?> row) {
+      final int id = row['id']! as int;
+      return Work.fromMap(
+        row,
+        authors: authors[id] ?? const <Author>[],
+        tags: tags[id] ?? const <Tag>[],
+      );
+    }).toList();
+  }
+
+  _Where _buildWhere(WorkQuery query) {
+    final List<String> parts = <String>[];
+    final List<Object?> args = <Object?>[];
+
+    if (!query.showDeleted) {
+      parts.add('w.is_deleted_on_ao3 = 0');
+      parts.add('w.is_hidden = 0');
+    }
+    final String? search = query.search?.trim();
+    if (search != null && search.isNotEmpty) {
+      final String like = '%${_escapeLike(search)}%';
+      parts.add(
+        "(w.title LIKE ? ESCAPE '\\' OR IFNULL(w.notes, '') LIKE ? ESCAPE '\\' "
+        "OR IFNULL(w.summary, '') LIKE ? ESCAPE '\\' "
+        'OR EXISTS(SELECT 1 FROM work_authors wa JOIN authors a ON a.id = wa.author_id '
+        "WHERE wa.work_id = w.id AND a.name LIKE ? ESCAPE '\\') "
+        'OR EXISTS(SELECT 1 FROM work_tags wt JOIN tags t ON t.id = wt.tag_id '
+        "WHERE wt.work_id = w.id AND t.name LIKE ? ESCAPE '\\'))",
+      );
+      args.addAll(<Object?>[like, like, like, like, like]);
+    }
+    if (query.statuses.isNotEmpty) {
+      parts.add(
+        'w.reading_status IN (${List<String>.filled(query.statuses.length, '?').join(',')})',
+      );
+      args.addAll(query.statuses.map((ReadingStatus s) => s.dbValue));
+    }
+    if (query.workStatuses.isNotEmpty) {
+      parts.add(
+        'w.work_status IN (${List<String>.filled(query.workStatuses.length, '?').join(',')})',
+      );
+      args.addAll(query.workStatuses.map((WorkStatus s) => s.dbValue));
+    }
+    if (query.fandoms.isNotEmpty) {
+      parts.add(
+        'EXISTS(SELECT 1 FROM work_tags wt JOIN tags t ON t.id = wt.tag_id '
+        "WHERE wt.work_id = w.id AND t.kind = '${TagKind.fandom.dbValue}' "
+        'AND t.name IN (${List<String>.filled(query.fandoms.length, '?').join(',')}))',
+      );
+      args.addAll(query.fandoms);
+    }
+    if (query.tags.isNotEmpty) {
+      parts.add(
+        'EXISTS(SELECT 1 FROM work_tags wt JOIN tags t ON t.id = wt.tag_id '
+        'WHERE wt.work_id = w.id AND t.name IN '
+        '(${List<String>.filled(query.tags.length, '?').join(',')}))',
+      );
+      args.addAll(query.tags);
+    }
+    if (query.favoritesOnly) {
+      parts.add('w.is_favorite = 1');
+    }
+    if (query.downloadedOnly) {
+      parts.add('w.is_downloaded = 1');
+    }
+    if (query.priority != null) {
+      parts.add('w.tbr_priority = ?');
+      args.add(query.priority!.dbValue);
+    }
+
+    final String sql = parts.isEmpty ? '' : 'WHERE ${parts.join(' AND ')}';
+    return _Where(sql, args);
+  }
+
+  String _orderBy(WorkQuery query) {
+    final String direction = query.ascending ? 'ASC' : 'DESC';
+    switch (query.sort) {
+      case WorkSort.title:
+        return 'w.title COLLATE NOCASE $direction';
+      case WorkSort.author:
+        return '(SELECT a.name FROM work_authors wa JOIN authors a ON a.id = wa.author_id '
+            'WHERE wa.work_id = w.id ORDER BY wa.position LIMIT 1) COLLATE NOCASE '
+            '$direction, w.title COLLATE NOCASE ASC';
+      case WorkSort.words:
+        return 'w.word_count IS NULL, w.word_count $direction';
+      case WorkSort.updated:
+        return 'w.last_updated IS NULL, w.last_updated $direction, '
+            'w.title COLLATE NOCASE ASC';
+      case WorkSort.added:
+        return 'w.created_at $direction, w.title COLLATE NOCASE ASC';
+      case WorkSort.rating:
+        return 'w.personal_rating IS NULL, w.personal_rating $direction, '
+            'w.title COLLATE NOCASE ASC';
+      case WorkSort.status:
+        return "CASE w.reading_status WHEN 'reading' THEN 0 WHEN 'rereading' THEN 1 "
+            "WHEN 'toBeRead' THEN 2 WHEN 'unread' THEN 3 WHEN 'onHold' THEN 4 "
+            "WHEN 'dropped' THEN 5 ELSE 6 END $direction, w.title COLLATE NOCASE ASC";
+    }
+  }
+
+  static String _escapeLike(String value) {
+    return value
+        .replaceAll('\\', '\\\\')
+        .replaceAll('%', '\\%')
+        .replaceAll('_', '\\_');
+  }
+}

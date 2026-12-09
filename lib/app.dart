@@ -1,0 +1,235 @@
+/// The app widget, the shared scope and the start-up notice bar.
+library;
+
+import 'package:flutter/material.dart';
+
+import 'core/backup/backup_service.dart';
+import 'core/db/app_database.dart';
+import 'core/db/dao/settings_dao.dart';
+import 'core/db/dao/work_dao.dart';
+import 'theme/app_theme.dart';
+import 'theme/theme_controller.dart';
+import 'ui/library/library_screen.dart';
+import 'ui/settings/settings_screen.dart';
+
+/// Everything the screens need, passed down through the widget tree.
+class AppScope extends InheritedWidget {
+  const AppScope({
+    super.key,
+    required this.database,
+    required this.workDao,
+    required this.settingsDao,
+    required this.backupService,
+    required this.themes,
+    required this.rootFolder,
+    required this.appVersion,
+    required this.libraryRevision,
+    this.startupNotice,
+    required super.child,
+  });
+
+  final AppDatabase database;
+  final WorkDao workDao;
+  final SettingsDao settingsDao;
+  final BackupService backupService;
+  final ThemeController themes;
+
+  /// Folder where the app keeps its own files (library, backups, logs).
+  final String rootFolder;
+
+  final String appVersion;
+
+  /// Bump this to tell every screen to read the library again, for example
+  /// after sample data was added or a backup was restored.
+  final ValueNotifier<int> libraryRevision;
+
+  /// A plain message about start-up, for example a restored copy.
+  final String? startupNotice;
+
+  static AppScope of(BuildContext context) {
+    final AppScope? scope = context.dependOnInheritedWidgetOfExactType<AppScope>();
+    assert(scope != null, 'AppScope is missing above this widget.');
+    return scope!;
+  }
+
+  @override
+  bool updateShouldNotify(AppScope oldWidget) {
+    return oldWidget.database != database ||
+        oldWidget.startupNotice != startupNotice ||
+        oldWidget.themes != themes;
+  }
+}
+
+class FicTrackerApp extends StatelessWidget {
+  const FicTrackerApp({
+    super.key,
+    required this.database,
+    required this.workDao,
+    required this.settingsDao,
+    required this.backupService,
+    required this.themes,
+    required this.rootFolder,
+    required this.appVersion,
+    required this.libraryRevision,
+    this.startupNotice,
+  });
+
+  final AppDatabase database;
+  final WorkDao workDao;
+  final SettingsDao settingsDao;
+  final BackupService backupService;
+  final ThemeController themes;
+  final String rootFolder;
+  final String appVersion;
+  final ValueNotifier<int> libraryRevision;
+  final String? startupNotice;
+
+  @override
+  Widget build(BuildContext context) {
+    // AppScope sits above MaterialApp on purpose: the router is built by
+    // MaterialApp, so a scope inside `home` would not reach pushed screens.
+    return AppScope(
+      database: database,
+      workDao: workDao,
+      settingsDao: settingsDao,
+      backupService: backupService,
+      themes: themes,
+      rootFolder: rootFolder,
+      appVersion: appVersion,
+      libraryRevision: libraryRevision,
+      startupNotice: startupNotice,
+      child: AnimatedBuilder(
+        animation: themes,
+        builder: (BuildContext context, Widget? child) {
+          return MaterialApp(
+            title: 'Fic Tracker',
+            debugShowCheckedModeBanner: false,
+            theme: buildAppTheme(themes.lightPalette),
+            darkTheme: buildAppTheme(themes.darkPalette),
+            themeMode: themes.themeMode,
+            home: const HomeShell(),
+          );
+        },
+      ),
+    );
+  }
+}
+
+/// The two places in stage 1: the library and the settings.
+class HomeShell extends StatefulWidget {
+  const HomeShell({super.key});
+
+  @override
+  State<HomeShell> createState() => _HomeShellState();
+}
+
+class _HomeShellState extends State<HomeShell> {
+  int _index = 0;
+  bool _noticeShown = false;
+
+  static const List<String> _titles = <String>['My library', 'Settings'];
+
+  @override
+  void initState() {
+    super.initState();
+    WidgetsBinding.instance.addPostFrameCallback((_) => _showStartupNotice());
+  }
+
+  void _showStartupNotice() {
+    if (_noticeShown || !mounted) {
+      return;
+    }
+    final String? notice = AppScope.of(context).startupNotice;
+    if (notice == null || notice.isEmpty) {
+      return;
+    }
+    _noticeShown = true;
+    final ThemeData theme = Theme.of(context);
+    ScaffoldMessenger.of(context).showSnackBar(
+      SnackBar(
+        content: Text(notice),
+        duration: const Duration(seconds: 12),
+        backgroundColor: theme.colorScheme.errorContainer,
+        showCloseIcon: true,
+      ),
+    );
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final bool wide = MediaQuery.sizeOf(context).width >= 900;
+    const List<Widget> pages = <Widget>[LibraryScreen(), SettingsScreen()];
+
+    final Widget body = IndexedStack(index: _index, children: pages);
+
+    if (wide) {
+      return Scaffold(
+        body: Row(
+          children: <Widget>[
+            NavigationRail(
+              selectedIndex: _index,
+              onDestinationSelected: (int value) => setState(() => _index = value),
+              labelType: NavigationRailLabelType.all,
+              leading: const Padding(
+                padding: EdgeInsets.symmetric(vertical: 12),
+                child: _AppMark(),
+              ),
+              destinations: const <NavigationRailDestination>[
+                NavigationRailDestination(
+                  icon: Icon(Icons.local_library_outlined),
+                  selectedIcon: Icon(Icons.local_library),
+                  label: Text('Library'),
+                ),
+                NavigationRailDestination(
+                  icon: Icon(Icons.settings_outlined),
+                  selectedIcon: Icon(Icons.settings),
+                  label: Text('Settings'),
+                ),
+              ],
+            ),
+            const VerticalDivider(width: 1),
+            Expanded(child: body),
+          ],
+        ),
+      );
+    }
+
+    return Scaffold(
+      appBar: AppBar(title: Text(_titles[_index])),
+      body: body,
+      bottomNavigationBar: NavigationBar(
+        selectedIndex: _index,
+        onDestinationSelected: (int value) => setState(() => _index = value),
+        destinations: const <NavigationDestination>[
+          NavigationDestination(
+            icon: Icon(Icons.local_library_outlined),
+            selectedIcon: Icon(Icons.local_library),
+            label: 'Library',
+          ),
+          NavigationDestination(
+            icon: Icon(Icons.settings_outlined),
+            selectedIcon: Icon(Icons.settings),
+            label: 'Settings',
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+class _AppMark extends StatelessWidget {
+  const _AppMark();
+
+  @override
+  Widget build(BuildContext context) {
+    return Container(
+      width: 36,
+      height: 36,
+      decoration: BoxDecoration(
+        color: const Color(0xFF5B2A5E),
+        borderRadius: BorderRadius.circular(9),
+      ),
+      child: const Icon(Icons.menu_book, color: Color(0xFFF2B33D), size: 20),
+    );
+  }
+}

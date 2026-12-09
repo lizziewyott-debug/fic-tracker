@@ -1,0 +1,376 @@
+/// One work in my library: AO3 details, my progress and my notes.
+library;
+
+import 'author.dart';
+import 'enums.dart';
+import 'tag.dart';
+
+class Work {
+  const Work({
+    this.id,
+    this.ao3Id,
+    required this.title,
+    this.summary,
+    this.workUrl,
+    this.rating,
+    this.language,
+    this.wordCount,
+    this.chaptersPosted,
+    this.chaptersTotal,
+    this.workStatus = WorkStatus.unknown,
+    this.lastUpdated,
+    this.isExternal = false,
+    this.isDeletedOnAo3 = false,
+    this.isHidden = false,
+    this.seriesName,
+    this.seriesUrl,
+    this.seriesPosition,
+    this.readingStatus = ReadingStatus.unread,
+    this.isFavorite = false,
+    this.currentChapter,
+    this.personalRating,
+    this.dateStarted,
+    this.dateFinished,
+    this.timesRead = 0,
+    this.notes,
+    this.dropReason,
+    this.droppedAtChapter,
+    this.priority = Priority.none,
+    this.recommendedBy,
+    this.isDownloaded = false,
+    this.downloadFormat,
+    this.downloadedAt,
+    this.filePath,
+    this.createdAt,
+    this.updatedAt,
+    this.lastSyncedAt,
+    this.authors = const <Author>[],
+    this.tags = const <Tag>[],
+  });
+
+  final int? id;
+
+  /// The work id on AO3, for example "1234567". Null for a hand-made entry.
+  final String? ao3Id;
+
+  final String title;
+  final String? summary;
+  final String? workUrl;
+
+  /// AO3 rating, for example "Teen And Up Audiences".
+  final String? rating;
+
+  /// AO3 language, for example "English".
+  final String? language;
+
+  final int? wordCount;
+  final int? chaptersPosted;
+  final int? chaptersTotal;
+
+  final WorkStatus workStatus;
+  final DateTime? lastUpdated;
+
+  /// True for an external bookmark (a link AO3 does not host).
+  final bool isExternal;
+
+  /// True when AO3 no longer shows the work. The entry stays in the library.
+  final bool isDeletedOnAo3;
+
+  /// True when I hid the work in the app. Hiding never deletes.
+  final bool isHidden;
+
+  final String? seriesName;
+  final String? seriesUrl;
+  final int? seriesPosition;
+
+  final ReadingStatus readingStatus;
+  final bool isFavorite;
+  final int? currentChapter;
+  final int? personalRating;
+  final DateTime? dateStarted;
+  final DateTime? dateFinished;
+  final int timesRead;
+  final String? notes;
+  final String? dropReason;
+  final String? droppedAtChapter;
+  final Priority priority;
+  final String? recommendedBy;
+
+  final bool isDownloaded;
+  final DownloadFormat? downloadFormat;
+  final DateTime? downloadedAt;
+  final String? filePath;
+
+  final DateTime? createdAt;
+  final DateTime? updatedAt;
+  final DateTime? lastSyncedAt;
+
+  final List<Author> authors;
+  final List<Tag> tags;
+
+  bool get isComplete =>
+      chaptersTotal != null &&
+      chaptersPosted != null &&
+      chaptersTotal! > 0 &&
+      chaptersPosted! >= chaptersTotal!;
+
+  bool get isWip => !isComplete;
+
+  bool get isDropped => readingStatus == ReadingStatus.dropped;
+
+  /// Progress through the work as a fraction from 0 to 1.
+  double get progress {
+    final int total = chaptersTotal ?? 0;
+    final int at = currentChapter ?? 0;
+    if (total <= 0) {
+      return readingStatus == ReadingStatus.read ? 1 : 0;
+    }
+    return (at / total).clamp(0.0, 1.0);
+  }
+
+  String get authorLine {
+    if (authors.isEmpty) {
+      return 'Unknown author';
+    }
+    return authors.map((Author a) => a.name).join(', ');
+  }
+
+  String get chapterLabel {
+    final int posted = chaptersPosted ?? 0;
+    final int total = chaptersTotal ?? 0;
+    if (posted == 0 && total == 0) {
+      return '';
+    }
+    if (total == 0) {
+      return '$posted/?';
+    }
+    return '$posted/$total';
+  }
+
+  String get wordLabel {
+    final int words = wordCount ?? 0;
+    return '${words ~/ 1000}k';
+  }
+
+  /// Bookmark tags only (mine), in display order.
+  List<Tag> get bookmarkTags =>
+      tags.where((Tag t) => t.kind == TagKind.bookmark).toList(growable: false);
+
+  /// Work tags only (AO3's), in display order.
+  List<Tag> get workTags =>
+      tags.where((Tag t) => t.kind.isWorkTag).toList(growable: false);
+
+  List<Tag> get customLabels =>
+      tags.where((Tag t) => t.kind == TagKind.customLabel).toList(growable: false);
+
+  /// Fandoms in AO3 order. A crossover has more than one.
+  List<Tag> get fandoms =>
+      tags.where((Tag t) => t.kind == TagKind.fandom).toList(growable: false);
+
+  /// Relationships in AO3 order. The first one is the main pairing.
+  List<Tag> get relationships => tags
+      .where((Tag t) => t.kind == TagKind.relationship)
+      .toList(growable: false);
+
+  Tag? get mainPairing {
+    final List<Tag> rels = relationships;
+    return rels.isEmpty ? null : rels.first;
+  }
+
+  Work copyWith({
+    int? id,
+    String? ao3Id,
+    String? title,
+    String? summary,
+    String? workUrl,
+    String? rating,
+    String? language,
+    int? wordCount,
+    int? chaptersPosted,
+    int? chaptersTotal,
+    WorkStatus? workStatus,
+    DateTime? lastUpdated,
+    bool? isExternal,
+    bool? isDeletedOnAo3,
+    bool? isHidden,
+    String? seriesName,
+    String? seriesUrl,
+    int? seriesPosition,
+    ReadingStatus? readingStatus,
+    bool? isFavorite,
+    int? currentChapter,
+    int? personalRating,
+    DateTime? dateStarted,
+    DateTime? dateFinished,
+    int? timesRead,
+    String? notes,
+    String? dropReason,
+    String? droppedAtChapter,
+    Priority? priority,
+    String? recommendedBy,
+    bool? isDownloaded,
+    DownloadFormat? downloadFormat,
+    DateTime? downloadedAt,
+    String? filePath,
+    DateTime? createdAt,
+    DateTime? updatedAt,
+    DateTime? lastSyncedAt,
+    List<Author>? authors,
+    List<Tag>? tags,
+  }) {
+    return Work(
+      id: id ?? this.id,
+      ao3Id: ao3Id ?? this.ao3Id,
+      title: title ?? this.title,
+      summary: summary ?? this.summary,
+      workUrl: workUrl ?? this.workUrl,
+      rating: rating ?? this.rating,
+      language: language ?? this.language,
+      wordCount: wordCount ?? this.wordCount,
+      chaptersPosted: chaptersPosted ?? this.chaptersPosted,
+      chaptersTotal: chaptersTotal ?? this.chaptersTotal,
+      workStatus: workStatus ?? this.workStatus,
+      lastUpdated: lastUpdated ?? this.lastUpdated,
+      isExternal: isExternal ?? this.isExternal,
+      isDeletedOnAo3: isDeletedOnAo3 ?? this.isDeletedOnAo3,
+      isHidden: isHidden ?? this.isHidden,
+      seriesName: seriesName ?? this.seriesName,
+      seriesUrl: seriesUrl ?? this.seriesUrl,
+      seriesPosition: seriesPosition ?? this.seriesPosition,
+      readingStatus: readingStatus ?? this.readingStatus,
+      isFavorite: isFavorite ?? this.isFavorite,
+      currentChapter: currentChapter ?? this.currentChapter,
+      personalRating: personalRating ?? this.personalRating,
+      dateStarted: dateStarted ?? this.dateStarted,
+      dateFinished: dateFinished ?? this.dateFinished,
+      timesRead: timesRead ?? this.timesRead,
+      notes: notes ?? this.notes,
+      dropReason: dropReason ?? this.dropReason,
+      droppedAtChapter: droppedAtChapter ?? this.droppedAtChapter,
+      priority: priority ?? this.priority,
+      recommendedBy: recommendedBy ?? this.recommendedBy,
+      isDownloaded: isDownloaded ?? this.isDownloaded,
+      downloadFormat: downloadFormat ?? this.downloadFormat,
+      downloadedAt: downloadedAt ?? this.downloadedAt,
+      filePath: filePath ?? this.filePath,
+      createdAt: createdAt ?? this.createdAt,
+      updatedAt: updatedAt ?? this.updatedAt,
+      lastSyncedAt: lastSyncedAt ?? this.lastSyncedAt,
+      authors: authors ?? this.authors,
+      tags: tags ?? this.tags,
+    );
+  }
+
+  /// Row for the `works` table. Tags and authors are saved by their own DAOs.
+  Map<String, Object?> toMap() {
+    return <String, Object?>{
+      if (id != null) 'id': id,
+      'ao3_id': ao3Id,
+      'title': title,
+      'summary': summary,
+      'work_url': workUrl,
+      'rating': rating,
+      'language': language,
+      'word_count': wordCount,
+      'chapters_posted': chaptersPosted,
+      'chapters_total': chaptersTotal,
+      'work_status': workStatus.dbValue,
+      'last_updated': lastUpdated?.toUtc().millisecondsSinceEpoch,
+      'is_external': isExternal ? 1 : 0,
+      'is_deleted_on_ao3': isDeletedOnAo3 ? 1 : 0,
+      'is_hidden': isHidden ? 1 : 0,
+      'series_name': seriesName,
+      'series_url': seriesUrl,
+      'series_position': seriesPosition,
+      'reading_status': readingStatus.dbValue,
+      'is_favorite': isFavorite ? 1 : 0,
+      'current_chapter': currentChapter,
+      'personal_rating': personalRating,
+      'date_started': dateStarted?.toUtc().millisecondsSinceEpoch,
+      'date_finished': dateFinished?.toUtc().millisecondsSinceEpoch,
+      'times_read': timesRead,
+      'notes': notes,
+      'drop_reason': dropReason,
+      'dropped_at_chapter': droppedAtChapter,
+      'tbr_priority': priority.dbValue,
+      'recommended_by': recommendedBy,
+      'is_downloaded': isDownloaded ? 1 : 0,
+      'download_format': downloadFormat?.dbValue,
+      'downloaded_at': downloadedAt?.toUtc().millisecondsSinceEpoch,
+      'file_path': filePath,
+      'created_at': createdAt?.toUtc().millisecondsSinceEpoch,
+      'updated_at': updatedAt?.toUtc().millisecondsSinceEpoch,
+      'last_synced_at': lastSyncedAt?.toUtc().millisecondsSinceEpoch,
+    };
+  }
+
+  static DateTime? _date(Object? value) {
+    if (value == null) {
+      return null;
+    }
+    if (value is int) {
+      return DateTime.fromMillisecondsSinceEpoch(value, isUtc: true).toLocal();
+    }
+    return null;
+  }
+
+  static int? _int(Object? value) {
+    if (value is int) {
+      return value;
+    }
+    if (value is num) {
+      return value.toInt();
+    }
+    return null;
+  }
+
+  static bool _bool(Object? value) => value == 1 || value == true;
+
+  static Work fromMap(
+    Map<String, Object?> map, {
+    List<Author> authors = const <Author>[],
+    List<Tag> tags = const <Tag>[],
+  }) {
+    return Work(
+      id: _int(map['id']),
+      ao3Id: map['ao3_id'] as String?,
+      title: (map['title'] as String?) ?? '',
+      summary: map['summary'] as String?,
+      workUrl: map['work_url'] as String?,
+      rating: map['rating'] as String?,
+      language: map['language'] as String?,
+      wordCount: _int(map['word_count']),
+      chaptersPosted: _int(map['chapters_posted']),
+      chaptersTotal: _int(map['chapters_total']),
+      workStatus: WorkStatus.fromDb(map['work_status']),
+      lastUpdated: _date(map['last_updated']),
+      isExternal: _bool(map['is_external']),
+      isDeletedOnAo3: _bool(map['is_deleted_on_ao3']),
+      isHidden: _bool(map['is_hidden']),
+      seriesName: map['series_name'] as String?,
+      seriesUrl: map['series_url'] as String?,
+      seriesPosition: _int(map['series_position']),
+      readingStatus: ReadingStatus.fromDb(map['reading_status']),
+      isFavorite: _bool(map['is_favorite']),
+      currentChapter: _int(map['current_chapter']),
+      personalRating: _int(map['personal_rating']),
+      dateStarted: _date(map['date_started']),
+      dateFinished: _date(map['date_finished']),
+      timesRead: _int(map['times_read']) ?? 0,
+      notes: map['notes'] as String?,
+      dropReason: map['drop_reason'] as String?,
+      droppedAtChapter: map['dropped_at_chapter'] as String?,
+      priority: Priority.fromDb(map['tbr_priority']),
+      recommendedBy: map['recommended_by'] as String?,
+      isDownloaded: _bool(map['is_downloaded']),
+      downloadFormat: DownloadFormat.fromDb(map['download_format']),
+      downloadedAt: _date(map['downloaded_at']),
+      filePath: map['file_path'] as String?,
+      createdAt: _date(map['created_at']),
+      updatedAt: _date(map['updated_at']),
+      lastSyncedAt: _date(map['last_synced_at']),
+      authors: authors,
+      tags: tags,
+    );
+  }
+}

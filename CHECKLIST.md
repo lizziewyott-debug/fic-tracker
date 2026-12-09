@@ -1,0 +1,326 @@
+# Fic Tracker — Requirement Checklist
+
+Every requirement from [MASTER_PROMPT.md](MASTER_PROMPT.md), as a tick list.
+`S1`–`S11` = the build stage that delivers it. `[x]` = built and tested.
+
+## How to work
+- [x] S1 Prompt saved as MASTER_PROMPT.md; this checklist kept up to date
+- [x] S1 Re-read the prompt before each stage
+- [x] S1 If an old project exists: back it up, check it, recommend extend or rebuild, no rebuild without OK (none found — new build)
+- [x] S1 Plan shown before building; one stage at a time in order
+- [x] S1 After each stage: test, say how to try it, wait for OK
+- [x] S1 Say clearly what cannot work on a device or was not tested; warn before changing a requirement
+
+## AO3 rules (always apply)
+- [ ] S2 One request at a time across the whole app, 5+ seconds apart
+- [ ] S2 Honor "retry later" answers
+- [ ] S2 Import and sync are one way only: AO3 → app
+- [ ] S8 Only change to the account: bookmark tag edits I confirm
+- [ ] S2 Never post kudos, comments or anything else
+- [x] S1 No delete or remove-bookmark action, in app or on AO3
+- [ ] S8 Never delete and recreate a bookmark to edit it
+- [ ] S2 AO3 parsing tested on saved sample pages, not repeated live requests
+
+## My data rules (always apply)
+- [x] S1 All data stays on the device unless I export or share it
+- [x] S1 No ads, analytics or hidden data sending
+- [ ] S2 Never store the AO3 password
+- [ ] S2 Sync never duplicates works and never overwrites my tags, notes or details
+- [ ] S2 "Reset a field to AO3's version" per field
+- [ ] S3 Keep old downloaded copies; never overwrite or delete them automatically
+- [x] S1 Backup before any database change, import or app update
+- [x] S1 Automatic restore if a database change fails
+- [ ] S4 Bulk changes: preview first, then undo
+- [x] S1 All library data included in backups, exports and sync files
+
+## Everywhere rules (always apply)
+- [x] S1 Library and downloaded stories work offline, no sign-in needed
+- [x] S1 Responsive with 10,000 works; tested with made-up data
+- [ ] S1 Every theme matches on PC, phone and tablet
+- [ ] S1 Full keyboard use on Windows
+- [ ] S1 Screen reader support on Windows and Android
+
+## Tech
+- [x] S1 Flutter + SQLite, one codebase for Windows and Android
+- [ ] S5 Windows double-click installer, nothing else to install
+- [ ] S5 Signed, installable Android APK, nothing else to install
+- [x] S1 "Fic Tracker icon.ico" used, or created to the spec below
+- [x] S1 Matching Android icon
+- [x] S1 Icon spec: deep plum #5B2A5E rounded square, open book with cream pages #FFF6EC and #F6E7D8, pink cover edge #E9A6B8, curved text lines #B98FB0 on the left page, notched gold bookmark #F2B33D on the right, flat, no words, no AO3 logo
+
+## Android
+- [x] S1 Phone and tablet layouts
+- [x] S1 Touch-friendly cards instead of wide tables
+- [ ] S3 Swipe page turns in the reader
+- [x] S1 Working back button
+- [ ] S2 Background sync that respects battery limits
+- [ ] S2 Wi-Fi only option
+- [ ] S3 Downloads saved somewhere I can find
+- [ ] S3 Only needed permissions asked
+
+## Sign-in
+- [ ] S2 Sign in on AO3's own login page in a built-in browser window
+- [ ] S2 Private bookmarks work after sign-in
+- [ ] S2 Session saved with Windows encryption / Android secure storage
+- [ ] S2 Ask me to sign in again when the session expires
+- [ ] S2 Sign Out deletes the saved session
+
+## Importing and auto sync
+- [ ] S2 Import all bookmarks, every page
+- [ ] S2 Add one work by pasting its link
+- [ ] S2 Capture fields: title, authors, author links, work link, fandoms, relationships, characters, rating, warnings, tags, summary, words, chapters posted/total, language, complete/WIP, last updated, series, my bookmark tags, my bookmark notes
+- [ ] S2 Series bookmarks
+- [ ] S2 External bookmarks
+- [ ] S2 Restricted works
+- [ ] S2 Adult-content warning
+- [ ] S2 Sync on open and every 24 hours while running
+- [ ] S2 Change the frequency or turn sync off
+- [ ] S2 "Sync Now"
+- [ ] S2 Routine sync fetches only new or changed items where possible
+- [ ] S2 Full sync option to catch edits and removals
+- [ ] S2 Keep and flag deleted or hidden works
+- [ ] S2 Notify new chapters on followed WIPs
+- [ ] S2 Notify new works by followed authors
+- [ ] S2 Background run with progress, pause and resume
+- [ ] S2 Show last sync time, changes and errors
+- [ ] S2 Optional AO3 History import
+- [ ] S2 Optional "Marked for Later" import into TBR
+- [ ] S2 History works never marked Read without asking
+- [ ] S2 Tell me if AO3 history is turned off
+- [ ] S2 Quick add by Android share from the browser into TBR
+- [ ] S2 Quick add by paste or drag on Windows
+
+## Statuses
+- [x] S1 Reading status: Unread, To Be Read, Reading, Read, Re-reading, On Hold, Dropped
+- [x] S1 Downloaded: yes/no, format, date, file location
+- [x] S1 Work status: Finished, WIP, Hiatus, Deleted
+- [x] S1 Favorite
+- [x] S1 Current chapter
+- [x] S1 Personal rating
+- [x] S1 Date started, date finished
+- [x] S1 Times read
+- [x] S1 Notes
+- [x] S1 Custom labels
+- [x] S1 Dropped stories: record why and where I stopped
+
+## Bookmark tag editing
+- [ ] S8 Add, rename and remove bookmark tags on one bookmark or many
+- [ ] S8 Suggest tags I have used; avoid duplicates
+- [ ] S8 Edit only my bookmark tags, never the author's work tags
+- [ ] S8 Keep notes, collections, private and rec settings exactly as they are
+- [ ] S8 Nothing sent until "Save to AO3", after a before-and-after preview
+- [ ] S8 Check the current bookmark first; if changed, show both versions and let me choose
+- [ ] S8 Progress with pause and cancel
+- [ ] S8 Confirm each save
+- [ ] S8 Failed or offline edits stay "Pending" until I review and retry
+- [ ] S8 Tag history with "Undo" that saves the previous tags back
+- [ ] S8 Backup or sync import never sends edits to AO3 by itself
+- [ ] S8 Saved edits are never sent twice
+- [ ] S8 One live test bookmark before bulk edits are allowed
+
+## Downloads
+- [ ] S3 Use AO3's EPUB, PDF, MOBI, AZW3 and HTML options
+- [ ] S3 Link files I already have
+- [ ] S3 Flag missing and outdated files
+- [ ] S3 Optional auto-download of new bookmarks and updated works (off by default)
+- [ ] S3 Optional offline queue of next TBR stories, I choose how many (off by default)
+- [ ] S3 "Mass Download" for all, filtered list or selected works
+- [ ] S3 Choose file types and folder; remember the choices
+- [ ] S3 Skip current files, with a re-download option
+- [ ] S3 Show file count and estimated time
+- [ ] S3 Pause, resume and cancel, even after closing
+- [ ] S3 Failure list with "Retry Failed"
+- [ ] S3 Storage manager: space used, clear selected files after confirming
+- [ ] S3 Clear old copies too
+- [ ] S3 Send to e-reader: copy to Kindle or Kobo in a supported format
+- [ ] S3 Explain Send to Kindle
+
+## Reader
+- [ ] S3 Open EPUB, PDF, MOBI, AZW3, HTML, TXT and DOCX
+- [ ] S3 Never change original files
+- [ ] S3 Block scripts
+- [ ] S3 If a file won't open: say why, offer another program or format
+- [ ] S3 Chapter list, next/previous
+- [ ] S3 Search within a story
+- [ ] S3 Scroll or page view
+- [ ] S3 Zoom and fit-to-width for PDFs
+- [ ] S3 Adjustable font, size, spacing and margins
+- [ ] S3 App themes plus sepia in the reader
+- [ ] S3 Dyslexia-friendly font
+- [ ] S3 High contrast
+- [ ] S3 Movable reading ruler
+- [ ] S3 Remember exact place; update progress
+- [ ] S3 Opening an Unread story marks it Reading
+- [ ] S3 Ask before marking Read
+- [ ] S3 Bookmarks inside a story
+- [ ] S3 Highlights and notes in a story
+- [ ] S3 Searchable quote collection linking back to each story
+- [ ] S10 Read aloud: device voices, voice, speed, play/pause, skip
+- [ ] S10 Read aloud: sentence highlighting, sleep timer, saved position
+- [ ] S10 Reading time estimate from my own adjustable speed
+- [ ] S10 Focus timer
+- [ ] S10 Optional bedtime reminder
+- [ ] S10 "Previously on…" with my highlights, notes and the end of the last chapter; no AI summaries
+- [ ] S3 Alert when chapters I read are edited or removed, found on a new download
+- [ ] S10 Word replacement for Y/N and other placeholders, per story or everywhere
+- [ ] S10 Character and ship notes per story or series
+- [ ] S3 On finish: remind me to leave kudos or a comment, with an AO3 link
+
+## Screens
+- [ ] S4 Dashboard: stories and words read this year
+- [ ] S4 Dashboard: chapters read, fandoms, currently reading, WIPs followed
+- [ ] S4 Dashboard: % of goal, words by month, status breakdown, updates due this week
+- [ ] S4 Library: search, sort, filter
+- [ ] S4 Library: bulk editing
+- [ ] S4 Library: custom columns, choose which columns show
+- [ ] S4 Currently Reading with chapter progress bars
+- [ ] S4 WIP Tracker: update frequency and day, last update, next expected, overdue flag, calendar
+- [ ] S4 TBR List: High/Medium/Low priority, who recommended it
+- [ ] S4 Reading Goals: annual word goal, default 1,200,000
+- [ ] S4 Reading Goals: monthly table, ahead/behind pace
+- [ ] S4 Fandom and Tag Stats: top tags per fandom
+- [ ] S4 Crossover counts under each of its fandoms
+- [ ] S4 Reading Bingo: editable, saved 5x5 card
+- [ ] S4 Bingo row 1: Rarepair; Under 5k; Over 100k; New-to-you fandom; Enemies to lovers
+- [ ] S4 Bingo row 2: Fake dating; Podfic or fanart-inspired; Canon divergence AU; Found family; Five+1
+- [ ] S4 Bingo row 3: Epistolary; Time travel/fix-it; FREE SPACE; Hurt/comfort; Recced by a friend
+- [ ] S4 Bingo row 4: Modern AU; Soulmate AU; Finished in one sitting; Crossover; Slow burn (20+ chapters)
+- [ ] S4 Bingo row 5: Has fanart; WIP caught up on; Historical AU; Non-English or translated; Rival fandom's big ship
+
+## Organizing and finding
+- [ ] S9 Shelves with drag-and-drop order; a work can be on several
+- [ ] S9 Smart shelves built from my rules
+- [ ] S9 Saved searches
+- [ ] S9 "Where was that fic?" full-text search of downloaded stories, jumps to the passage
+- [ ] S9 "Pick My Next Read": random TBR, filter by fandom, length, mood, trope or time available
+- [ ] S9 "Pick Again"
+- [ ] S9 My own mood and trope tags
+- [ ] S9 Series tracking: reading order, progress, missing works, prompt to start the next
+- [ ] S9 Bookmark cleanup: unread over a year, WIPs with no recent update (adjustable), review only
+- [ ] S9 Duplicate finder across spreadsheet, linked files and AO3
+- [ ] S9 I choose what to merge; all notes and progress kept
+- [ ] S9 Blocked authors and tags; hide filters for random picks; hiding never deletes
+- [ ] S9 Spoiler control: optionally hide tags and summaries for unread works
+- [ ] S9 Private notes about authors
+
+## Tag rules (display, filters, stats; original AO3 tags stay saved)
+- [ ] S9 Combine relationship tags with the same names in another order, including 3+ names
+- [ ] S9 Keep "/" romantic and "&" platonic separate
+- [ ] S9 Ignore capitalization and extra spaces
+- [ ] S9 Combine character names only when I mark them as the same person; never guess
+- [ ] S9 Merge and unmerge characters
+- [ ] S9 Count each work once under a combined tag; show the most common order
+- [ ] S9 First relationship tag is the main pairing unless I change it
+
+## Looking back
+- [ ] S10 Reading calendar: what I read each day
+- [ ] S10 Reread history with date, rating and thoughts
+- [ ] S10 Year in Review as a shareable image
+- [ ] S10 Year in Review: fandoms, ships, authors, longest read, words, stories
+- [ ] S10 Hide items before sharing
+- [ ] S10 Rec cards: title, author, link, my recommendation, private notes only if I add them
+- [ ] S10 Reading streaks and badges, which I can turn off
+
+## Themes
+- [x] S1 Light, Dark and "Follow system"
+- [x] S1 In color themes the background itself is a color, with matching accents
+- [x] S1 Light themes: Blush, Sage, Sky, Lavender, Butter, Peach, Mint, Rose, Periwinkle, Seafoam, Apricot, Lilac, Sand, Coral
+- [x] S1 Dark themes: Plum, Forest, Midnight Blue, Wine, Deep Teal, Cocoa, Eggplant, Moss, Navy, Crimson, Slate Blue, Espresso, Mulberry, Burnt Orange
+- [x] S1 AO3 Light: white, deep red #990000, similar fonts and tag styling
+- [x] S1 AO3 Dark: like Reversi; no AO3 logo
+- [x] S1 Custom themes with a readability warning
+- [x] S1 Save, rename and delete custom themes
+- [x] S1 Color-coded statuses, ratings and priorities that match the theme
+- [x] S1 Status colors easy to tell apart, with text labels
+- [x] S1 Theme picker with live previews
+- [x] S1 Text readable everywhere
+
+## Exports, backups and spreadsheet
+- [ ] S4 Export to CSV
+- [ ] S4 Export to Excel
+- [ ] S4 Import my tracker spreadsheet (.xlsx)
+- [ ] S4 "Export for Google Sheets" .xlsx with tabs: Dashboard, Story Log, Currently Reading, WIP Tracker, TBR List, Reading Goals, Fandom and Tag Stats, Reading Bingo
+- [ ] S4 Keep links, colors, formulas and charts that work in Sheets
+- [ ] S4 Show me how to open it in Google Sheets
+- [x] S1 One-click backup and restore
+- [x] S1 Scheduled backups: how often, where, how many
+- [x] S1 Check each backup can be restored; warn me if one fails
+
+## Syncing between devices
+- [ ] S7 Versioned .ficsync file, the same on both devices
+- [ ] S7 All library data and shared settings inside
+- [ ] S7 Downloaded files optional, off by default, show size first
+- [ ] S7 Never include passwords, sign-in sessions, PIN or device folder paths
+- [ ] S7 "Export Sync File" and "Import Sync File"
+- [ ] S7 Windows: file picker and drag-and-drop
+- [ ] S7 Android: share sheet, file picker and direct opening
+- [ ] S7 Optional automatic cloud export, off by default, to Google Drive, OneDrive, Dropbox or another folder
+- [ ] S7 Android: check what actually works first
+- [ ] S7 If direct sign-in is needed: explain setup, access only this app's files, store the sign-in securely
+- [ ] S7 Export after changes and on close
+- [ ] S7 "Export Now" and Wi-Fi only
+- [ ] S7 Each device writes its own file, keeps 5 versions
+- [ ] S7 Retry and tell me if it keeps failing
+- [ ] S7 Offer to import a newer file from my other device
+- [ ] S7 Optional auto-import still asks about conflicts
+- [ ] S7 Merge, never replace
+- [ ] S7 Match by AO3 ID and permanent IDs
+- [ ] S7 Newest change wins per field; if both edited the same text, let me choose
+- [ ] S7 Use the most recently read position
+- [ ] S7 Carry deletions of notes, shelves and the like
+- [ ] S7 Importing twice changes nothing
+- [ ] S7 Preview manual or offered imports
+- [ ] S7 Back up before import; "Undo Last Import"
+- [ ] S7 Reject damaged or newer-version files without half-importing
+
+## Privacy, safety and help
+- [ ] S11 Privacy lock: PIN, fingerprint or Windows Hello where supported
+- [ ] S11 Auto-lock
+- [ ] S11 Safe PIN reset that keeps data
+- [ ] S11 Option to hide titles and mature works in notifications
+- [ ] S11 Trash bin: recover deleted notes, shelves and items for 30 days
+- [ ] S11 Keyboard shortcuts I can view and change
+- [ ] S11 Skippable, replayable first-run tutorial
+- [ ] S11 Help page for each screen
+- [ ] S11 "Report a Problem": error log without sign-in data, notes, titles or personal paths
+- [ ] S11 I review the log before sharing
+
+## GitHub (open source)
+- [ ] S6 Help me set up Git and sign in
+- [ ] S6 Never ask me to paste a password or token into the chat
+- [ ] S6 Wait for my OK before making anything public
+- [ ] S6 Check files and Git history for secrets
+- [ ] S6 Never upload keys, tokens, sessions, database, bookmarks, spreadsheet, stories, backups, sync files, logs or personal paths
+- [ ] S6 Made-up sample data only
+- [ ] S6 Push to public repository "fic-tracker" with a .gitignore
+- [ ] S6 Check licenses of everything used, recommend a compatible one, let me choose
+- [ ] S6 Add LICENSE and third-party notices
+- [ ] S6 README: working features, screenshots with made-up data, install and build steps, privacy note, link to MASTER_PROMPT.md
+- [ ] S6 State that this is unofficial and not affiliated with AO3 or the OTW
+- [ ] S6 Add CONTRIBUTING.md
+- [ ] S6 Add bug and feature request forms
+- [ ] S6 Contributions must follow the AO3 rules
+
+## Releases and auto updates
+- [ ] S6 Windows installer and signed APK under GitHub Releases with version numbers and notes
+- [ ] S6 Check for updates on opening and daily
+- [ ] S6 "Check for Updates", "Update Now", "Later" and an off switch
+- [ ] S6 Windows installs and restarts after I agree
+- [ ] S6 Android opens the installer for me to confirm
+- [ ] S6 Verify downloads; a failed update keeps the current version and my data
+- [ ] S6 Sign every APK with the same key; tell me how to back it up
+- [ ] S6 One command or button builds and publishes both
+- [ ] S6 Keys in GitHub secrets, never exposed to pull requests
+
+## Build stages
+- [x] S1 Stage 1: database, library, themes and backups on Windows and Android
+- [ ] S2 Stage 2: sign-in, import and auto sync
+- [ ] S3 Stage 3: downloads and reader
+- [ ] S4 Stage 4: main screens, spreadsheet import and exports
+- [ ] S5 Stage 5: Windows installer and signed APK, then a trial period
+- [ ] S6 Stage 6: GitHub and auto updates
+- [ ] S7 Stage 7: syncing between devices
+- [ ] S8 Stage 8: bookmark tag editing
+- [ ] S9 Stage 9: organizing, finding and tag rules
+- [ ] S10 Stage 10: extra reading features and looking back
+- [ ] S11 Stage 11: privacy, safety, help and final testing
