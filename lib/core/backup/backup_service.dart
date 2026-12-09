@@ -327,7 +327,7 @@ class BackupService {
         final ArchiveFile safetyDb = safetyArchive.findFile('database.sqlite')!;
         await File(dbPath).writeAsBytes(safetyDb.content as List<int>, flush: true);
         await _database.open();
-        throw BackupException(
+        throw const BackupException(
           'That backup could not be opened, so Fic Tracker put your library back '
           'the way it was. Nothing was lost.',
         );

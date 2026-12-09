@@ -6,8 +6,15 @@ analyzer:
     strict-raw-types: true
   errors:
     todo: ignore
+    # Flutter 3.50 marks `package:flutter/material.dart` as deprecated in favour
+    # of `package:material_ui/material_ui.dart`. Every screen uses material.dart
+    # and the whole app would have to move at once, so the notice is switched
+    # off here instead of in 15 files. Moving to material_ui is its own task.
+    deprecated_member_use: ignore
   exclude:
     - build/**
+    - .dart_tool/**
+    - .tools/**
     - android/**
     - windows/**
 

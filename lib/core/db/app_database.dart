@@ -11,7 +11,10 @@ import 'dart:io';
 
 import 'package:flutter/foundation.dart';
 import 'package:path/path.dart' as p;
-import 'package:sqflite/sqflite.dart';
+// The mobile factory and the desktop factory live in different packages. The
+// prefix keeps the Android one exact: the app must not fall back to an
+// uninitialised desktop factory on a phone.
+import 'package:sqflite/sqflite.dart' as sqflite;
 import 'package:sqflite_common_ffi/sqflite_ffi.dart';
 
 import 'schema.dart';
@@ -81,7 +84,7 @@ class AppDatabase {
       sqfliteFfiInit();
       return databaseFactoryFfi;
     }
-    return databaseFactory;
+    return sqflite.databaseFactory;
   }
 
   Future<Database> open() async {
