@@ -44,6 +44,14 @@ class Work {
     this.createdAt,
     this.updatedAt,
     this.lastSyncedAt,
+    this.ao3FetchedAt,
+    this.bookmarkId,
+    this.bookmarkPrivate = false,
+    this.bookmarkRec = false,
+    this.bookmarkCollections,
+    this.isMarkedForLater = false,
+    this.ao3SeriesId,
+    this.hiddenAt,
     this.authors = const <Author>[],
     this.tags = const <Tag>[],
   });
@@ -100,6 +108,30 @@ class Work {
   final DownloadFormat? downloadFormat;
   final DateTime? downloadedAt;
   final String? filePath;
+
+  /// The bookmark's own id on AO3, when the work came from my bookmarks.
+  final String? bookmarkId;
+
+  /// True when the bookmark is visible to me only.
+  final bool bookmarkPrivate;
+
+  /// True when I recommended the bookmark.
+  final bool bookmarkRec;
+
+  /// Collection names on the bookmark, as one line of text.
+  final String? bookmarkCollections;
+
+  /// True for a work I put in Marked for Later.
+  final bool isMarkedForLater;
+
+  /// The series id in an AO3 link, kept so the series stays linked.
+  final String? ao3SeriesId;
+
+  /// When AO3 stopped showing the work. The work stays in the library.
+  final DateTime? hiddenAt;
+
+  /// When the app last read this work's own page on AO3.
+  final DateTime? ao3FetchedAt;
 
   final DateTime? createdAt;
   final DateTime? updatedAt;
@@ -215,6 +247,14 @@ class Work {
     DateTime? createdAt,
     DateTime? updatedAt,
     DateTime? lastSyncedAt,
+    DateTime? ao3FetchedAt,
+    String? bookmarkId,
+    bool? bookmarkPrivate,
+    bool? bookmarkRec,
+    String? bookmarkCollections,
+    bool? isMarkedForLater,
+    String? ao3SeriesId,
+    DateTime? hiddenAt,
     List<Author>? authors,
     List<Tag>? tags,
   }) {
@@ -256,6 +296,14 @@ class Work {
       createdAt: createdAt ?? this.createdAt,
       updatedAt: updatedAt ?? this.updatedAt,
       lastSyncedAt: lastSyncedAt ?? this.lastSyncedAt,
+      bookmarkId: bookmarkId ?? this.bookmarkId,
+      bookmarkPrivate: bookmarkPrivate ?? this.bookmarkPrivate,
+      bookmarkRec: bookmarkRec ?? this.bookmarkRec,
+      bookmarkCollections: bookmarkCollections ?? this.bookmarkCollections,
+      isMarkedForLater: isMarkedForLater ?? this.isMarkedForLater,
+      ao3SeriesId: ao3SeriesId ?? this.ao3SeriesId,
+      hiddenAt: hiddenAt ?? this.hiddenAt,
+      ao3FetchedAt: ao3FetchedAt ?? this.ao3FetchedAt,
       authors: authors ?? this.authors,
       tags: tags ?? this.tags,
     );
@@ -301,6 +349,14 @@ class Work {
       'created_at': createdAt?.toUtc().millisecondsSinceEpoch,
       'updated_at': updatedAt?.toUtc().millisecondsSinceEpoch,
       'last_synced_at': lastSyncedAt?.toUtc().millisecondsSinceEpoch,
+      'bookmark_id': bookmarkId,
+      'bookmark_private': bookmarkPrivate ? 1 : 0,
+      'bookmark_rec': bookmarkRec ? 1 : 0,
+      'bookmark_collections': bookmarkCollections,
+      'is_marked_for_later': isMarkedForLater ? 1 : 0,
+      'ao3_series_id': ao3SeriesId,
+      'hidden_at': hiddenAt?.toUtc().millisecondsSinceEpoch,
+      'ao3_fetched_at': ao3FetchedAt?.toUtc().millisecondsSinceEpoch,
     };
   }
 
@@ -369,6 +425,14 @@ class Work {
       createdAt: _date(map['created_at']),
       updatedAt: _date(map['updated_at']),
       lastSyncedAt: _date(map['last_synced_at']),
+      bookmarkId: map['bookmark_id'] as String?,
+      bookmarkPrivate: _bool(map['bookmark_private']),
+      bookmarkRec: _bool(map['bookmark_rec']),
+      bookmarkCollections: map['bookmark_collections'] as String?,
+      isMarkedForLater: _bool(map['is_marked_for_later']),
+      ao3SeriesId: map['ao3_series_id'] as String?,
+      hiddenAt: _date(map['hidden_at']),
+      ao3FetchedAt: _date(map['ao3_fetched_at']),
       authors: authors,
       tags: tags,
     );

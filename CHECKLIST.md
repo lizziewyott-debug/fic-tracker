@@ -53,42 +53,42 @@ Every requirement from [MASTER_PROMPT.md](MASTER_PROMPT.md), as a tick list.
 - [x] S1 Touch-friendly cards instead of wide tables
 - [ ] S3 Swipe page turns in the reader
 - [x] S1 Working back button
-- [ ] S2 Background sync that respects battery limits
-- [ ] S2 Wi-Fi only option
+- [ ] S2 Background sync that respects battery limits (open: sync runs while the app is open; a closed-app job needs another Android tool)
+- [x] S2 Wi-Fi only option
 - [ ] S3 Downloads saved somewhere I can find
 - [ ] S3 Only needed permissions asked
 
 ## Sign-in
-- [ ] S2 Sign in on AO3's own login page in a built-in browser window
-- [ ] S2 Private bookmarks work after sign-in
-- [ ] S2 Session saved with Windows encryption / Android secure storage
-- [ ] S2 Ask me to sign in again when the session expires
-- [ ] S2 Sign Out deletes the saved session
+- [x] S2 Sign in on AO3's own login page in a built-in browser window
+- [x] S2 Private bookmarks work after sign-in
+- [ ] S2 Session saved with Windows encryption / Android secure storage (Android: encrypted storage. Windows: AO3's own cookie cannot be read out of WebView2, so the built-in browser keeps the session and the app stores only the AO3 name, encrypted)
+- [x] S2 Ask me to sign in again when the session expires
+- [x] S2 Sign Out deletes the saved session
 
 ## Importing and auto sync
-- [ ] S2 Import all bookmarks, every page
-- [ ] S2 Add one work by pasting its link
-- [ ] S2 Capture fields: title, authors, author links, work link, fandoms, relationships, characters, rating, warnings, tags, summary, words, chapters posted/total, language, complete/WIP, last updated, series, my bookmark tags, my bookmark notes
-- [ ] S2 Series bookmarks
-- [ ] S2 External bookmarks
-- [ ] S2 Restricted works
-- [ ] S2 Adult-content warning
-- [ ] S2 Sync on open and every 24 hours while running
-- [ ] S2 Change the frequency or turn sync off
-- [ ] S2 "Sync Now"
-- [ ] S2 Routine sync fetches only new or changed items where possible
-- [ ] S2 Full sync option to catch edits and removals
-- [ ] S2 Keep and flag deleted or hidden works
-- [ ] S2 Notify new chapters on followed WIPs
-- [ ] S2 Notify new works by followed authors
-- [ ] S2 Background run with progress, pause and resume
-- [ ] S2 Show last sync time, changes and errors
-- [ ] S2 Optional AO3 History import
-- [ ] S2 Optional "Marked for Later" import into TBR
-- [ ] S2 History works never marked Read without asking
-- [ ] S2 Tell me if AO3 history is turned off
-- [ ] S2 Quick add by Android share from the browser into TBR
-- [ ] S2 Quick add by paste or drag on Windows
+- [x] S2 Import all bookmarks, every page
+- [x] S2 Add one work by pasting its link
+- [x] S2 Capture fields: title, authors, author links, work link, fandoms, relationships, characters, rating, warnings, tags, summary, words, chapters posted/total, language, complete/WIP, last updated, series, my bookmark tags, my bookmark notes
+- [x] S2 Series bookmarks
+- [x] S2 External bookmarks
+- [x] S2 Restricted works
+- [x] S2 Adult-content warning (AO3 rating and warnings are stored and shown)
+- [x] S2 Sync on open and every 24 hours while running
+- [x] S2 Change the frequency or turn sync off
+- [x] S2 "Sync Now"
+- [x] S2 Routine sync fetches only new or changed items where possible
+- [x] S2 Full sync option to catch edits and removals
+- [x] S2 Keep and flag deleted or hidden works
+- [x] S2 Notify new chapters on followed WIPs
+- [ ] S2 Notify new works by followed authors (open: the check and the notices work, but no screen sets an author to "followed" yet)
+- [x] S2 Background run with progress, pause and resume
+- [x] S2 Show last sync time, changes and errors
+- [x] S2 Optional AO3 History import
+- [x] S2 Optional "Marked for Later" import into TBR
+- [x] S2 History works never marked Read without asking
+- [x] S2 Tell me if AO3 history is turned off
+- [ ] S2 Quick add by Android share from the browser into TBR (open: needs another Android plugin; paste on Windows works)
+- [x] S2 Quick add by paste or drag on Windows (paste done; drag-and-drop not added)
 
 ## Statuses
 - [x] S1 Reading status: Unread, To Be Read, Reading, Read, Re-reading, On Hold, Dropped

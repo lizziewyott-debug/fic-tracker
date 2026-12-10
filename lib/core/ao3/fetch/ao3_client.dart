@@ -1,0 +1,174 @@
+/// Reads pages from AO3 with the saved session.
+///
+/// The app has no API key and AO3 has no official API, so this reads the same
+/// pages a browser reads. Every request goes through [RequestGate], which keeps
+/// one request at a time and at least 5 seconds between them.
+///
+/// The session cookie is read through a function, so this class never stores
+/// it. Nothing here posts anything to AO3.
+library;
+
+import 'dart:async';
+
+import 'package:http/http.dart' as http;
+
+import '../../auth/session.dart';
+import 'page_source.dart';
+import 'request_gate.dart';
+
+/// Talks to AO3. Tests give it a fake [http.Client].
+class Ao3Client implements Ao3PageSource {
+  Ao3Client({
+    required Future<Ao3Session?> Function() session,
+    http.Client? httpClient,
+    RequestGate? gate,
+    String userAgent = kUserAgent,
+    Duration timeout = const Duration(seconds: 60),
+  })  : _session = session,
+        _http = httpClient ?? http.Client(),
+        gate = gate ?? RequestGate(),
+        _userAgent = userAgent,
+        _timeout = timeout;
+
+  /// The address of AO3, without a trailing slash.
+  static const String kBase = 'https://archiveofourown.org';
+
+  /// AO3 asks each app to say who it is. No other header is needed.
+  static const String kUserAgent =
+      'FicTracker/0.2 (personal AO3 bookmark tracker; one request at a time)';
+
+  final Future<Ao3Session?> Function() _session;
+  final http.Client _http;
+  final String _userAgent;
+  final Duration _timeout;
+
+  /// The shared queue. One gate per app, so two screens cannot both ask AO3.
+  final RequestGate gate;
+
+  /// Stops further requests, for example when I press Pause and Cancel.
+  void cancel() => gate.cancel();
+
+  /// Lets requests run again after a pause.
+  void resume() => gate.reset();
+
+  void close() => _http.close();
+
+  @override
+  Future<String> pageOfPath(String path) {
+    final String clean = path.startsWith('/') ? path : '/$path';
+    return page(Uri.parse('$kBase$clean'));
+  }
+
+  @override
+  Future<String> page(Uri uri) async {
+    if (!uri.host.contains('archiveofourown.org')) {
+      throw Ao3NetworkError('Not an AO3 address: $uri');
+    }
+
+    final Ao3Session? session = await _session();
+    final String cookie = session != null && session.isSignedIn ? session.cookie : '';
+
+    final http.Response response;
+    try {
+      response = await gate.run<http.Response>(() {
+        return _http.get(
+          uri,
+          headers: <String, String>{
+            'user-agent': _userAgent,
+            'accept': 'text/html,application/xhtml+xml',
+            if (cookie.isNotEmpty) 'cookie': cookie,
+          },
+        ).timeout(_timeout);
+      });
+    } on TimeoutException {
+      throw const Ao3NetworkError('AO3 did not answer in time.');
+    } on http.ClientException catch (error) {
+      throw Ao3NetworkError('The request did not reach AO3: ${error.message}');
+    } on Object catch (error) {
+      if (error is Ao3RequestCancelled ||
+          error is Ao3RateLimited ||
+          error is Ao3NeedsSignIn ||
+          error is Ao3NotFound ||
+          error is Ao3NetworkError) {
+        rethrow;
+      }
+      throw Ao3NetworkError('The request did not reach AO3: $error');
+    }
+
+    final String body = response.body;
+    final int status = response.statusCode;
+
+    if (status >= 200 && status < 300) {
+      if (_looksLikeSignInPage(body, response)) {
+        throw const Ao3NeedsSignIn('AO3 asked for a sign-in. Please sign in again.');
+      }
+      return body;
+    }
+
+    if (status == 404) {
+      throw Ao3NotFound(uri.toString());
+    }
+
+    if (status == 429 || status == 503 || (status == 403 && _saysRetryLater(body))) {
+      final Duration wait = _retryAfter(response) ?? const Duration(seconds: 60);
+      gate.blockFor(wait);
+      throw Ao3RateLimited(
+        retryAfter: wait,
+        message: 'AO3 asked the app to try again later.',
+      );
+    }
+
+    if (status == 401 || status == 403) {
+      throw const Ao3NeedsSignIn('AO3 did not accept the saved session.');
+    }
+
+    throw Ao3NetworkError('AO3 answered with status $status.');
+  }
+
+  @override
+  Future<String?> maybeMissingPage(Uri uri) async {
+    try {
+      return await page(uri);
+    } on Ao3NotFound {
+      return null;
+    }
+  }
+
+  /// True for AO3's sign-in page: the session is gone or never existed.
+  bool _looksLikeSignInPage(String body, http.Response response) {
+    final Uri? finalUrl = response.request?.url;
+    if (finalUrl != null && finalUrl.path.contains('/users/login')) {
+      return true;
+    }
+    final bool hasUserField = body.contains('name="user[username]"');
+    final bool hasPasswordField = body.contains('name="user[password]"');
+    if (!hasUserField || !hasPasswordField) {
+      return false;
+    }
+    // A signed-in page offers Log Out. The sign-in page does not.
+    return !body.contains('/users/logout');
+  }
+
+  bool _saysRetryLater(String body) {
+    final String text = body.toLowerCase();
+    return text.contains('retry later') || text.contains('try again later');
+  }
+
+  /// The wait AO3 asked for, from the Retry-After header.
+  Duration? _retryAfter(http.Response response) {
+    final String? raw = response.headers['retry-after'];
+    if (raw == null || raw.trim().isEmpty) {
+      return null;
+    }
+    final int? seconds = int.tryParse(raw.trim());
+    if (seconds != null) {
+      return seconds < 0 ? Duration.zero : Duration(seconds: seconds);
+    }
+    final DateTime? when = DateTime.tryParse(raw.trim());
+    if (when == null) {
+      return null;
+    }
+    final Duration wait = when.difference(DateTime.now().toUtc());
+    return wait.isNegative ? Duration.zero : wait;
+  }
+}

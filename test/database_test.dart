@@ -127,7 +127,7 @@ void main() {
 
     // The next version has a broken statement, as a bad update would.
     const List<MigrationStep> broken = <MigrationStep>[
-      MigrationStep(2, <String>[
+      MigrationStep(kSchemaVersion + 1, <String>[
         'ALTER TABLE works ADD COLUMN shelf TEXT',
         'CREATE TABLE oops(',
       ], title: 'broken'),
@@ -135,7 +135,7 @@ void main() {
     final AppDatabase upgraded = AppDatabase(
       filePath: path,
       factory: library.database.factory,
-      schemaVersion: 2,
+      schemaVersion: kSchemaVersion + 1,
       migrationSteps: broken,
     );
 

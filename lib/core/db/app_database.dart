@@ -169,9 +169,25 @@ class AppDatabase {
             await database.execute(sql);
           }
           await database.insert('schema_migrations', <String, Object?>{
-            'version': newVersion,
+            'version': 1,
             'applied_at': DateTime.now().millisecondsSinceEpoch,
           });
+          // A brand new file holds no data, so the later version steps run on
+          // it too. One list of changes serves both new and old libraries.
+          final List<MigrationStep> steps = migrationSteps
+              .where((MigrationStep s) => s.version > 1 && s.version <= newVersion)
+              .toList()
+            ..sort((MigrationStep a, MigrationStep b) =>
+                a.version.compareTo(b.version));
+          for (final MigrationStep step in steps) {
+            for (final String sql in step.statements) {
+              await database.execute(sql);
+            }
+            await database.insert('schema_migrations', <String, Object?>{
+              'version': step.version,
+              'applied_at': DateTime.now().millisecondsSinceEpoch,
+            });
+          }
         },
         onUpgrade: !withSteps ? null : (Database database, int from, int to) async {
           final List<MigrationStep> steps = migrationSteps

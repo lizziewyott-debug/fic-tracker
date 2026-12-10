@@ -1,0 +1,353 @@
+/// Reading AO3 pages through the built-in browser on Windows.
+///
+/// Why this exists: AO3's session cookie is HttpOnly, and webview_windows 0.4.0
+/// cannot read cookies. So on Windows the app does not send a cookie with a
+/// normal request. It asks the signed-in browser engine to read the page
+/// instead: a `fetch` inside the AO3 page sends the session by itself.
+///
+/// The one-at-a-time rule and the 5 second gap still apply, because every read
+/// goes through the same [RequestGate] as the plain HTTP client.
+library;
+
+import 'dart:async';
+import 'dart:convert';
+
+import '../../auth/secure_session_store.dart';
+import '../../auth/session.dart';
+import 'page_source.dart';
+import 'request_gate.dart';
+
+/// The few browser calls this file needs.
+///
+/// A test passes a fake, so no real browser is needed to test the reader.
+abstract class Ao3BrowserChannel {
+  /// Runs one short script and gives back its text result, or null when the
+  /// browser is not ready.
+  Future<String?> runScript(String script);
+
+  Future<bool> isReady();
+
+  /// Deletes the browser's cookies, for Sign Out.
+  Future<void> clearCookies();
+}
+
+/// Reads AO3 pages inside the built-in browser.
+class WebViewPageSource implements Ao3PageSource {
+  WebViewPageSource({
+    required this.channel,
+    RequestGate? gate,
+    this.pollInterval = const Duration(milliseconds: 250),
+    this.timeout = const Duration(seconds: 90),
+  }) : gate = gate ?? RequestGate();
+
+  /// The browser that runs the scripts.
+  final Ao3BrowserChannel channel;
+
+  /// The shared queue: one request at a time, 5 seconds apart.
+  final RequestGate gate;
+
+  /// How often the app looks for the answer.
+  final Duration pollInterval;
+
+  /// How long one page read may take before the app gives up.
+  final Duration timeout;
+
+  static const String site = 'https://archiveofourown.org';
+
+  /// Stops further reads, for example when I press Cancel.
+  void cancel() => gate.cancel();
+
+  /// Lets reads happen again after a stop.
+  void resume() => gate.reset();
+
+  @override
+  Future<String> pageOfPath(String path) {
+    final String clean = path.startsWith('/') ? path : '/$path';
+    return page(Uri.parse('$site$clean'));
+  }
+
+  @override
+  Future<String> page(Uri uri) {
+    if (!isAo3Address(uri)) {
+      return Future<String>.error(
+        Ao3NetworkError('Not an AO3 address: $uri'),
+      );
+    }
+    return gate.run<String>(() => _read(uri));
+  }
+
+  @override
+  Future<String?> maybeMissingPage(Uri uri) async {
+    try {
+      return await page(uri);
+    } on Ao3NotFound {
+      return null;
+    }
+  }
+
+  /// True for archiveofourown.org and its subdomains. Nothing else is read.
+  static bool isAo3Address(Uri uri) {
+    final String host = uri.host.toLowerCase();
+    return host == 'archiveofourown.org' ||
+        host.endsWith('.archiveofourown.org');
+  }
+
+  Future<String> _read(Uri uri) async {
+    if (!await channel.isReady()) {
+      throw const Ao3NetworkError(
+        'The built-in browser is not ready yet. Open Fic Tracker again.',
+      );
+    }
+    final String? started = await channel.runScript(_startScript(uri));
+    if (started == null) {
+      throw const Ao3NetworkError(
+        'The built-in browser is not ready yet. Open Fic Tracker again.',
+      );
+    }
+    final Map<String, Object?> answer = await _waitForAnswer();
+    return _understand(uri, answer);
+  }
+
+  /// Looks for the answer until the browser has one, or time runs out.
+  Future<Map<String, Object?>> _waitForAnswer() async {
+    final DateTime deadline = DateTime.now().add(timeout);
+    while (DateTime.now().isBefore(deadline)) {
+      final String? raw = await channel.runScript(_pollScript);
+      if (raw == null) {
+        throw const Ao3NetworkError('The built-in browser closed.');
+      }
+      final String text = raw.trim();
+      if (text.isEmpty || text == 'null' || text == 'undefined') {
+        await Future<void>.delayed(pollInterval);
+        continue;
+      }
+      Object? decoded;
+      try {
+        decoded = jsonDecode(text);
+      } on FormatException {
+        throw const Ao3NetworkError(
+          'The built-in browser gave an answer the app could not read.',
+        );
+      }
+      if (decoded is Map) {
+        return <String, Object?>{
+          for (final MapEntry<Object?, Object?> entry in decoded.entries)
+            '${entry.key}': entry.value,
+        };
+      }
+      await Future<void>.delayed(pollInterval);
+    }
+    throw const Ao3NetworkError('AO3 did not answer in time.');
+  }
+
+  /// Turns the browser's answer into a page, or into the right problem.
+  String _understand(Uri uri, Map<String, Object?> answer) {
+    final Object? error = answer['error'];
+    if (error != null) {
+      throw Ao3NetworkError('The request did not reach AO3: $error');
+    }
+
+    final int status = answer['status'] is num
+        ? (answer['status']! as num).toInt()
+        : 0;
+    final String finalUrl = answer['url'] is String
+        ? answer['url']! as String
+        : uri.toString();
+    final String body = _decodeBody(answer['body']);
+    final String? retryAfter =
+        answer['retryAfter'] is String ? answer['retryAfter']! as String : null;
+
+    if (status >= 200 && status < 300) {
+      if (_needsSignIn(body, finalUrl)) {
+        throw const Ao3NeedsSignIn(
+          'AO3 asked for a sign-in. Please sign in again.',
+        );
+      }
+      return body;
+    }
+
+    if (status == 404) {
+      throw Ao3NotFound(uri.toString());
+    }
+
+    if (status == 429 || status == 503 || (status == 403 && _saysRetryLater(body))) {
+      final Duration wait = _parseRetryAfter(retryAfter) ?? const Duration(seconds: 60);
+      gate.blockFor(wait);
+      throw Ao3RateLimited(
+        retryAfter: wait,
+        message: 'AO3 asked the app to try again later.',
+      );
+    }
+
+    if (status == 401 || status == 403) {
+      throw const Ao3NeedsSignIn('AO3 did not accept the saved session.');
+    }
+
+    throw Ao3NetworkError('AO3 answered with status $status.');
+  }
+
+  /// The page body comes back as base64, so quotes and newlines survive.
+  static String _decodeBody(Object? value) {
+    if (value is! String || value.isEmpty) {
+      return '';
+    }
+    try {
+      return utf8.decode(base64.decode(value));
+    } on Object {
+      return '';
+    }
+  }
+
+  /// True for AO3's sign-in page: the session is gone or never existed.
+  static bool _needsSignIn(String body, String finalUrl) {
+    if (finalUrl.contains('/users/login')) {
+      return true;
+    }
+    final bool hasUserField = body.contains('name="user[username]"');
+    final bool hasPasswordField = body.contains('name="user[password]"');
+    if (!hasUserField || !hasPasswordField) {
+      return false;
+    }
+    // A signed-in page offers Log Out. The sign-in page does not.
+    return !body.contains('/users/logout');
+  }
+
+  static bool _saysRetryLater(String body) {
+    final String text = body.toLowerCase();
+    return text.contains('retry later') || text.contains('try again later');
+  }
+
+  static Duration? _parseRetryAfter(String? raw) {
+    if (raw == null || raw.trim().isEmpty) {
+      return null;
+    }
+    final String text = raw.trim();
+    final int? seconds = int.tryParse(text);
+    if (seconds != null) {
+      return seconds < 0 ? Duration.zero : Duration(seconds: seconds);
+    }
+    final DateTime? when = DateTime.tryParse(text);
+    if (when == null) {
+      return null;
+    }
+    final Duration wait = when.difference(DateTime.now().toUtc());
+    return wait.isNegative ? Duration.zero : wait;
+  }
+
+  /// The script that starts the read inside the AO3 page.
+  static String _startScript(Uri uri) {
+    final String url = jsonEncode(uri.toString());
+    return '''
+(function () {
+  window.__ficTrackerResult = null;
+  try {
+    fetch($url, {
+      credentials: 'include',
+      redirect: 'follow',
+      headers: {'Accept': 'text/html,application/xhtml+xml'}
+    }).then(function (r) {
+      return r.text().then(function (t) {
+        window.__ficTrackerResult = {
+          status: r.status,
+          url: r.url,
+          retryAfter: r.headers.get('retry-after'),
+          body: btoa(unescape(encodeURIComponent(t)))
+        };
+      });
+    }).catch(function (e) {
+      window.__ficTrackerResult = {error: String(e && e.message ? e.message : e)};
+    });
+  } catch (e) {
+    window.__ficTrackerResult = {error: String(e)};
+  }
+  return 'started';
+})();
+''';
+  }
+
+  /// Asks for the answer. This script only reads a value, so it returns at once.
+  static const String _pollScript =
+      'window.__ficTrackerResult ? JSON.stringify(window.__ficTrackerResult) : null';
+}
+
+/// The session on Windows.
+///
+/// There is no cookie for the app to keep: the signed-in browser engine holds
+/// it. So this store keeps only the AO3 user name and the times, and reports
+/// "signed in" while the browser still has its session. Nothing secret is kept
+/// here, and no password is ever stored.
+class Ao3BrowserSessionStore implements SessionStore {
+  Ao3BrowserSessionStore({
+    SecureKeyValueStore? storage,
+    Ao3BrowserChannel? browser,
+  })  : _storage = storage ?? const FlutterSecureKeyValueStore(),
+        _browser = browser;
+
+  final SecureKeyValueStore _storage;
+  final Ao3BrowserChannel? _browser;
+
+  /// Stands for "the browser has the session". It is never sent anywhere.
+  static const String marker = 'built-in-browser';
+
+  static const String _usernameKey = 'ao3.browser.username';
+  static const String _savedAtKey = 'ao3.browser.savedAt';
+  static const String _checkedAtKey = 'ao3.browser.checkedAt';
+
+  @override
+  Future<Ao3Session?> load() async {
+    try {
+      final String? username = await _storage.read(_usernameKey);
+      if (username == null || username.trim().isEmpty) {
+        return null;
+      }
+      final String? savedAt = await _storage.read(_savedAtKey);
+      final String? checkedAt = await _storage.read(_checkedAtKey);
+      return Ao3Session(
+        cookie: marker,
+        username: username,
+        savedAt: savedAt == null ? null : DateTime.tryParse(savedAt),
+        lastCheckedAt: checkedAt == null ? null : DateTime.tryParse(checkedAt),
+      );
+    } on Object {
+      return null;
+    }
+  }
+
+  @override
+  Future<void> save(Ao3Session session) async {
+    final String? username = session.username;
+    if (username == null || username.trim().isEmpty) {
+      throw ArgumentError('The AO3 user name is needed on Windows.');
+    }
+    await _storage.write(_usernameKey, username.trim());
+    final DateTime savedAt = session.savedAt ?? DateTime.now();
+    await _storage.write(_savedAtKey, savedAt.toUtc().toIso8601String());
+    final DateTime? checkedAt = session.lastCheckedAt;
+    if (checkedAt == null) {
+      try {
+        await _storage.delete(_checkedAtKey);
+      } on Object {
+        // A missing key is not a problem.
+      }
+    } else {
+      await _storage.write(_checkedAtKey, checkedAt.toUtc().toIso8601String());
+    }
+  }
+
+  /// Sign Out: the browser cookies go and the name is deleted.
+  @override
+  Future<void> clear() async {
+    for (final String key in <String>[_usernameKey, _savedAtKey, _checkedAtKey]) {
+      try {
+        await _storage.delete(key);
+      } on Object {
+        // A missing key is not a problem.
+      }
+    }
+    try {
+      await _browser?.clearCookies();
+    } on Object {
+      // No browser, or it is already shut: nothing else to clear.
+    }
+  }
+}

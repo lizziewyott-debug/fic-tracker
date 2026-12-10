@@ -6,18 +6,32 @@ library;
 
 import 'dart:io';
 
+import 'package:connectivity_plus/connectivity_plus.dart';
 import 'package:flutter/material.dart';
 import 'package:path/path.dart' as p;
 import 'package:path_provider/path_provider.dart';
 
 import 'app.dart';
+import 'core/ao3/fetch/ao3_client.dart';
+import 'core/ao3/fetch/page_source.dart';
+import 'core/ao3/fetch/webview_page_source.dart';
+import 'core/auth/secure_session_store.dart';
+import 'core/auth/session.dart';
 import 'core/backup/backup_service.dart';
 import 'core/db/app_database.dart';
 import 'core/db/dao/settings_dao.dart';
+import 'core/db/dao/sync_dao.dart';
 import 'core/db/dao/work_dao.dart';
+import 'core/sync/sync_scheduler.dart';
+import 'core/sync/sync_service.dart';
 import 'theme/theme_controller.dart';
+import 'ui/common/ao3_browser.dart';
 
-const String kAppVersion = '0.1.0';
+const String kAppVersion = '0.2.0';
+
+/// The in-app sync timer. Held here so the timer keeps running for the life of
+/// the app, and so the next start-up step can find it.
+SyncScheduler? syncScheduler;
 
 Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
@@ -74,6 +88,47 @@ Future<void> main() async {
     ].join('\n');
   }
 
+  // AO3 has no API. On Windows the session cookie cannot be read out of the
+  // built-in browser, so pages are read inside that browser, where the
+  // signed-in session already lives. On Android the cookie is read and kept
+  // in secure storage, and pages are read normally.
+  final SyncDao syncDao = SyncDao(database);
+  final SessionStore sessionStore;
+  final Ao3PageSource pageSource;
+  if (Platform.isWindows) {
+    sessionStore = Ao3BrowserSessionStore(browser: Ao3Browser.instance);
+    pageSource = WebViewPageSource(channel: Ao3Browser.instance);
+  } else {
+    final SecureSessionStore secure = SecureSessionStore();
+    sessionStore = secure;
+    pageSource = Ao3Client(session: secure.load);
+  }
+
+  final SyncService syncService = SyncService(
+    source: pageSource,
+    sessionStore: sessionStore,
+    workDao: workDao,
+    syncDao: syncDao,
+    settings: settings,
+    backupService: backups,
+  );
+  // The "Wi-Fi only" switch needs a network check. It is set here so the
+  // sync engine itself stays free of platform code.
+  final Connectivity connectivity = Connectivity();
+  syncService.isOnWifi = () async {
+    final List<ConnectivityResult> results =
+        await connectivity.checkConnectivity();
+    return results.contains(ConnectivityResult.wifi);
+  };
+
+  try {
+    await syncService.loadSettings();
+  } on Object {
+    // The saved sync settings could not be read. Defaults are safe, and the
+    // settings screen can save them again.
+  }
+  syncScheduler = SyncScheduler(syncService)..start();
+
   runApp(FicTrackerApp(
     database: database,
     workDao: workDao,
@@ -84,6 +139,8 @@ Future<void> main() async {
     appVersion: kAppVersion,
     libraryRevision: ValueNotifier<int>(0),
     startupNotice: startupNotice,
+    syncService: syncService,
+    ao3SessionStore: sessionStore,
   ));
 }
 

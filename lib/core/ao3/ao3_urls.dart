@@ -1,0 +1,59 @@
+/// AO3 addresses, built and read in one place.
+///
+/// AO3 has no API, so the app uses the same web addresses a browser uses. These
+/// helpers keep the address shapes in one file instead of in every screen.
+library;
+
+class Ao3Urls {
+  const Ao3Urls._();
+
+  static const String site = 'https://archiveofourown.org';
+
+  /// My bookmarks, one page at a time.
+  static Uri bookmarkPage(int page) =>
+      Uri.parse('$site/users/me/bookmarks?page=$page');
+
+  /// My reading history, one page at a time.
+  static Uri historyPage(int page) =>
+      Uri.parse('$site/users/me/readings?page=$page');
+
+  static Uri workPage(String ao3Id) => Uri.parse('$site/works/$ao3Id');
+
+  /// An author's works, used to look for new works by an author I follow.
+  static Uri authorWorksPage(String authorName, {int page = 1}) {
+    final String name = Uri.encodeComponent(authorName.trim());
+    return Uri.parse('$site/users/$name/works?page=$page');
+  }
+
+  static final RegExp _workPattern = RegExp(r'/works/(\d+)');
+  static final RegExp _seriesPattern = RegExp(r'/series/(\d+)');
+
+  /// The work id in a link, for example "1234567". Null for other links.
+  static String? workIdFromUrl(String url) {
+    final RegExpMatch? match = _workPattern.firstMatch(url);
+    return match?.group(1);
+  }
+
+  static String? seriesIdFromUrl(String url) {
+    final RegExpMatch? match = _seriesPattern.firstMatch(url);
+    return match?.group(1);
+  }
+
+  static bool isAo3Url(String url) {
+    final Uri? uri = Uri.tryParse(url.trim());
+    if (uri == null || !uri.hasScheme) {
+      return false;
+    }
+    final String host = uri.host.toLowerCase();
+    return host == 'archiveofourown.org' || host.endsWith('.archiveofourown.org');
+  }
+
+  /// Turns a link from a page ("/works/123") into a full address.
+  static String absolute(String href) {
+    final String link = href.trim();
+    if (link.isEmpty) {
+      return site;
+    }
+    return Uri.parse(site).resolve(link).toString();
+  }
+}

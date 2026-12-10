@@ -1,4 +1,8 @@
 <manifest xmlns:android="http://schemas.android.com/apk/res/android">
+    <!-- Reading AO3 and checking the network are the only reasons Fic Tracker
+         goes online. There is no analytics and no other permission. -->
+    <uses-permission android:name="android.permission.INTERNET"/>
+    <uses-permission android:name="android.permission.ACCESS_NETWORK_STATE"/>
     <application
         android:label="Fic Tracker"
         android:name="${applicationName}"

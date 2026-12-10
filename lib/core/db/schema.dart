@@ -16,7 +16,7 @@ class MigrationStep {
 }
 
 /// The version this build expects.
-const int kSchemaVersion = 1;
+const int kSchemaVersion = 2;
 
 /// Statements for a brand new database.
 const List<String> kCreateStatements = <String>[
@@ -124,12 +124,67 @@ const List<String> kCreateStatements = <String>[
 ];
 
 /// Version steps after version 1. Keep them in version order.
-const List<MigrationStep> kMigrationSteps = <MigrationStep>[];
+///
+/// Version 2 (stage 2) adds what an import from AO3 needs: bookmark details,
+/// the AO3 series link, flags for works AO3 no longer shows, followed authors,
+/// a sync log and a list of notices.
+const List<MigrationStep> kMigrationSteps = <MigrationStep>[
+  MigrationStep(2, <String>[
+    'ALTER TABLE works ADD COLUMN bookmark_id TEXT',
+    'ALTER TABLE works ADD COLUMN bookmark_private INTEGER NOT NULL DEFAULT 0',
+    'ALTER TABLE works ADD COLUMN bookmark_rec INTEGER NOT NULL DEFAULT 0',
+    'ALTER TABLE works ADD COLUMN bookmark_collections TEXT',
+    'ALTER TABLE works ADD COLUMN is_marked_for_later INTEGER NOT NULL DEFAULT 0',
+    'ALTER TABLE works ADD COLUMN ao3_series_id TEXT',
+    'ALTER TABLE works ADD COLUMN hidden_at INTEGER',
+    'ALTER TABLE works ADD COLUMN ao3_fetched_at INTEGER',
+    'ALTER TABLE authors ADD COLUMN is_followed INTEGER NOT NULL DEFAULT 0',
+    'ALTER TABLE authors ADD COLUMN last_checked_at INTEGER',
+    'CREATE INDEX idx_authors_followed ON authors(is_followed)',
+    '''
+    CREATE TABLE sync_runs(
+      id INTEGER PRIMARY KEY AUTOINCREMENT,
+      kind TEXT NOT NULL,
+      started_at INTEGER NOT NULL,
+      finished_at INTEGER,
+      signed_in INTEGER NOT NULL DEFAULT 0,
+      pages_read INTEGER NOT NULL DEFAULT 0,
+      works_seen INTEGER NOT NULL DEFAULT 0,
+      works_new INTEGER NOT NULL DEFAULT 0,
+      works_changed INTEGER NOT NULL DEFAULT 0,
+      works_flagged INTEGER NOT NULL DEFAULT 0,
+      notices_made INTEGER NOT NULL DEFAULT 0,
+      state TEXT NOT NULL DEFAULT 'running',
+      error TEXT
+    )
+    ''',
+    'CREATE INDEX idx_sync_runs_started ON sync_runs(started_at DESC)',
+    '''
+    CREATE TABLE notices(
+      id INTEGER PRIMARY KEY AUTOINCREMENT,
+      kind TEXT NOT NULL,
+      work_id INTEGER,
+      author_name TEXT,
+      title TEXT NOT NULL,
+      detail TEXT,
+      created_at INTEGER NOT NULL,
+      is_read INTEGER NOT NULL DEFAULT 0
+    )
+    ''',
+    'CREATE INDEX idx_notices_created ON notices(created_at DESC)',
+  ], title: 'Stage 2: AO3 sync'),
+];
 
-/// SQL for a new database: the create statements plus the version stamp.
+/// SQL for a new database: the create statements plus every version stamp.
+///
+/// A brand new file never holds data, so the version steps run on it too. That
+/// keeps one list of changes instead of two copies of the schema.
 List<String> buildFreshSchemaStatements() {
   return <String>[
     ...kCreateStatements,
-    'INSERT INTO schema_migrations(version, applied_at) VALUES(1, ${DateTime.now().millisecondsSinceEpoch})',
+    for (final MigrationStep step in kMigrationSteps) ...step.statements,
+    for (int version = 1; version <= kSchemaVersion; version++)
+      'INSERT INTO schema_migrations(version, applied_at) '
+          'VALUES($version, ${DateTime.now().millisecondsSinceEpoch})',
   ];
 }

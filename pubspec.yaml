@@ -1,7 +1,7 @@
 name: fic_tracker
 description: "Fic Tracker - track, download, read and organize my AO3 bookmarks. Unofficial; not affiliated with AO3 or the OTW."
 publish_to: "none"
-version: 0.1.0+1
+version: 0.2.0+2
 
 environment:
   sdk: ">=3.4.0 <4.0.0"
@@ -17,6 +17,18 @@ dependencies:
   crypto: ^3.0.3
   intl: ^0.19.0
   file_picker: ^13.6.0
+  # Reading AO3 pages and talking to AO3. AO3 has no API, so the app reads
+  # the same pages a browser would.
+  html: ^0.15.4
+  http: ^1.2.2
+  # Encrypted storage for the AO3 session: DPAPI on Windows, Keystore on
+  # Android. The password is never stored.
+  flutter_secure_storage: ^11.2.0
+  # The AO3 sign-in page shown inside the app.
+  webview_flutter: ^4.10.0
+  webview_windows: ^0.4.0
+  # Tells the app whether the device is on Wi-Fi, for the "Wi-Fi only" switch.
+  connectivity_plus: ^6.0.5
 
 dev_dependencies:
   flutter_test:

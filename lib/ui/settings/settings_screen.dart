@@ -15,6 +15,7 @@ import '../../core/models/enums.dart';
 import '../../core/models/work.dart';
 import '../../core/seed/sample_data.dart';
 import '../../theme/palettes.dart';
+import 'ao3_screen.dart';
 import 'backup_screen.dart';
 import 'theme_picker_screen.dart';
 
@@ -228,6 +229,17 @@ class _SettingsScreenState extends State<SettingsScreen> {
     }
   }
 
+  Future<void> _openAo3() async {
+    await Navigator.of(context).push(
+      MaterialPageRoute<void>(
+        builder: (BuildContext context) => const Ao3Screen(),
+      ),
+    );
+    if (mounted) {
+      await _load();
+    }
+  }
+
   Future<void> _openBackups() async {
     await Navigator.of(context).push(
       MaterialPageRoute<void>(
@@ -312,6 +324,24 @@ class _SettingsScreenState extends State<SettingsScreen> {
         child: ListView(
           padding: const EdgeInsets.fromLTRB(16, 16, 16, 32),
           children: <Widget>[
+            _Section(
+              title: 'AO3 and sync',
+              children: <Widget>[
+                Text(
+                  'Sign in to AO3, import your bookmarks and choose how often '
+                  'Fic Tracker checks for new chapters.',
+                  style: theme.textTheme.bodyMedium,
+                ),
+                const SizedBox(height: 10),
+                OutlinedButton.icon(
+                  key: const ValueKey<String>('open-ao3'),
+                  onPressed: _openAo3,
+                  icon: const Icon(Icons.cloud_sync_outlined),
+                  label: const Text('Open AO3 and sync'),
+                ),
+              ],
+            ),
+            const SizedBox(height: 16),
             _Section(
               title: 'Appearance',
               children: <Widget>[
@@ -579,8 +609,10 @@ class _SettingsScreenState extends State<SettingsScreen> {
                 _InfoRow(icon: Icons.info_outline, label: 'Fic Tracker ${scope.appVersion}'),
                 const _InfoRow(
                   icon: Icons.lock_outline,
-                  label: 'Your library and settings stay on this device. '
-                      'Fic Tracker makes no network calls in this stage.',
+                  label: 'Your library and settings stay on this device. Fic '
+                      'Tracker reads AO3 only when you import or sync, one '
+                      'request at a time, at least 5 seconds apart, and never '
+                      'changes anything on AO3.',
                 ),
                 const _InfoRow(
                   icon: Icons.favorite_border,

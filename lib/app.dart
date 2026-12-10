@@ -3,13 +3,16 @@ library;
 
 import 'package:flutter/material.dart';
 
+import 'core/auth/session.dart';
 import 'core/backup/backup_service.dart';
 import 'core/db/app_database.dart';
 import 'core/db/dao/settings_dao.dart';
 import 'core/db/dao/work_dao.dart';
+import 'core/sync/sync_service.dart';
 import 'theme/app_theme.dart';
 import 'theme/theme_controller.dart';
 import 'ui/library/library_screen.dart';
+import 'ui/common/ao3_browser.dart';
 import 'ui/settings/settings_screen.dart';
 
 /// Everything the screens need, passed down through the widget tree.
@@ -25,6 +28,8 @@ class AppScope extends InheritedWidget {
     required this.appVersion,
     required this.libraryRevision,
     this.startupNotice,
+    this.syncService,
+    this.ao3SessionStore,
     required super.child,
   });
 
@@ -45,6 +50,13 @@ class AppScope extends InheritedWidget {
 
   /// A plain message about start-up, for example a restored copy.
   final String? startupNotice;
+
+  /// Import and AO3 sync. Null until start-up passes it in.
+  final SyncService? syncService;
+
+  /// Where the AO3 session is kept: encrypted storage on Android, the
+  /// built-in browser session on Windows.
+  final SessionStore? ao3SessionStore;
 
   static AppScope of(BuildContext context) {
     final AppScope? scope = context.dependOnInheritedWidgetOfExactType<AppScope>();
@@ -72,6 +84,8 @@ class FicTrackerApp extends StatelessWidget {
     required this.appVersion,
     required this.libraryRevision,
     this.startupNotice,
+    this.syncService,
+    this.ao3SessionStore,
   });
 
   final AppDatabase database;
@@ -83,6 +97,8 @@ class FicTrackerApp extends StatelessWidget {
   final String appVersion;
   final ValueNotifier<int> libraryRevision;
   final String? startupNotice;
+  final SyncService? syncService;
+  final SessionStore? ao3SessionStore;
 
   @override
   Widget build(BuildContext context) {
@@ -98,6 +114,8 @@ class FicTrackerApp extends StatelessWidget {
       appVersion: appVersion,
       libraryRevision: libraryRevision,
       startupNotice: startupNotice,
+      syncService: syncService,
+      ao3SessionStore: ao3SessionStore,
       child: AnimatedBuilder(
         animation: themes,
         builder: (BuildContext context, Widget? child) {
@@ -133,6 +151,10 @@ class _HomeShellState extends State<HomeShell> {
   void initState() {
     super.initState();
     WidgetsBinding.instance.addPostFrameCallback((_) => _showStartupNotice());
+    // Windows reads AO3 inside the built-in browser, so start it early.
+    if (Ao3Browser.supported) {
+      Ao3Browser.instance.ensureStarted();
+    }
   }
 
   void _showStartupNotice() {
@@ -160,7 +182,14 @@ class _HomeShellState extends State<HomeShell> {
     final bool wide = MediaQuery.sizeOf(context).width >= 900;
     const List<Widget> pages = <Widget>[LibraryScreen(), SettingsScreen()];
 
-    final Widget body = IndexedStack(index: _index, children: pages);
+    final Widget body = Stack(
+      children: <Widget>[
+        IndexedStack(index: _index, children: pages),
+        // The AO3 browser is invisible. It keeps the signed-in session and
+        // reads AO3 pages on Windows, where the cookie cannot be read out.
+        if (Ao3Browser.supported) Ao3Browser.instance.buildHost(),
+      ],
+    );
 
     if (wide) {
       return Scaffold(
