@@ -10,6 +10,7 @@ import 'dart:io';
 
 import 'package:file_picker/file_picker.dart';
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 
 import '../../app.dart';
 import '../../core/models/work.dart';
@@ -43,6 +44,7 @@ class _ShareScreenState extends State<ShareScreen> {
   List<Work> _works = const <Work>[];
   Map<int, WorkReview> _reviews = const <int, WorkReview>{};
   Set<int> _chosen = <int>{};
+  // The safe ticks come from the field itself, so there is one default.
   final Set<ShareField> _fields = <ShareField>{
     for (final ShareField field in ShareField.values)
       if (field.onByDefault) field,
@@ -290,170 +292,200 @@ class _ShareScreenState extends State<ShareScreen> {
 
     return Scaffold(
       appBar: AppBar(title: const Text('Share a list')),
-      body: ListView(
-        padding: const EdgeInsets.all(16),
-        children: <Widget>[
-          Text(
-            'A share file is a small text file of works you choose. It leaves '
-            'this device only when you send it yourself. It holds no password, '
-            'no session and no database.',
-            style:
-                theme.textTheme.bodyMedium?.copyWith(color: palette.mutedText),
-          ),
-          const SizedBox(height: 16),
-          _card(
-            palette,
-            title: 'Send works to a friend',
-            children: <Widget>[
-              Text(_chosen.isEmpty
-                  ? 'No works chosen yet.'
-                  : '${_chosen.length} works chosen.'),
-              const SizedBox(height: 8),
-              FilledButton.icon(
-                key: const ValueKey<String>('share-choose-works'),
-                onPressed: _busy ? null : _pickWorks,
-                icon: const Icon(Icons.checklist),
-                label: const Text('Choose works'),
-              ),
-              const SizedBox(height: 12),
-              Text('What the file holds', style: theme.textTheme.titleSmall),
-              const SizedBox(height: 4),
-              Text(
-                'Your notes are not a field of their own. A review is off '
-                'unless you tick it. Your friend can read everything you tick.',
-                style: theme.textTheme.bodySmall
-                    ?.copyWith(color: palette.mutedText),
-              ),
-              for (final ShareField field in ShareField.values)
-                CheckboxListTile(
-                  key: ValueKey<String>('share-field-${field.name}'),
-                  dense: true,
-                  contentPadding: EdgeInsets.zero,
-                  value: _fields.contains(field),
-                  title: Text(field.label),
-                  onChanged: _busy
-                      ? null
-                      : (bool? value) => _toggleField(field, value ?? false),
-                ),
-              const SizedBox(height: 8),
-              FilledButton.icon(
-                key: const ValueKey<String>('share-save'),
-                onPressed: _busy ||
-                        _chosen.isEmpty ||
-                        !_fields.contains(ShareField.title)
-                    ? null
-                    : _share,
-                icon: const Icon(Icons.save_alt),
-                label: const Text('Save the share file'),
-              ),
-              if (_sentMessage != null) ...<Widget>[
-                const SizedBox(height: 8),
-                SelectableText(
-                  _sentPath == null
-                      ? _sentMessage!
-                      : '$_sentMessage\n$_sentPath',
-                ),
-              ],
-            ],
-          ),
-          const SizedBox(height: 16),
-          _card(
-            palette,
-            title: 'Open a share file',
+      body: CallbackShortcuts(
+        bindings: <ShortcutActivator, VoidCallback>{
+          const SingleActivator(LogicalKeyboardKey.escape): () =>
+              Navigator.of(context).maybePop(),
+        },
+        child: Focus(
+          autofocus: true,
+          child: ListView(
+            padding: const EdgeInsets.all(16),
             children: <Widget>[
               Text(
-                'Choose the .json file a friend sent. You see every work before '
-                'anything is written.',
-                style: theme.textTheme.bodySmall
-                    ?.copyWith(color: palette.mutedText),
-              ),
-              const SizedBox(height: 8),
-              FilledButton.tonalIcon(
-                key: const ValueKey<String>('share-open-file'),
-                onPressed: _busy ? null : _pickIncoming,
-                icon: const Icon(Icons.folder_open),
-                label: const Text('Choose a share file'),
-              ),
-              if (_incomingName != null) ...<Widget>[
-                const SizedBox(height: 8),
-                Text(_incomingName!, style: theme.textTheme.bodySmall),
-              ],
-              if (incoming != null) ...<Widget>[
-                const SizedBox(height: 12),
-                Text(
-                  '${incoming.count} works in the file. Fields the sender '
-                  'shared: ${incoming.fields.isEmpty ? 'not named' : incoming.fields.map((ShareField f) => f.label).join(', ')}.',
-                  style: theme.textTheme.bodyMedium,
-                ),
-                const SizedBox(height: 8),
-                for (final ShareMode mode in ShareMode.values)
-                  RadioListTile<ShareMode>(
-                    key: ValueKey<String>('share-mode-${mode.name}'),
-                    contentPadding: EdgeInsets.zero,
-                    dense: true,
-                    value: mode,
-                    groupValue: _mode,
-                    title: Text(mode.label),
-                    onChanged: (ShareMode? value) {
-                      if (value != null) {
-                        _setMode(value);
-                      }
-                    },
-                  ),
-                if (plan != null)
-                  Text(
-                    '${plan.addCount} new, ${plan.fillCount} to fill, '
-                    '${plan.skipCount} I already have.',
-                    style: theme.textTheme.titleSmall,
-                  ),
-                const SizedBox(height: 4),
-                for (final ShareCandidate candidate
-                    in (plan?.candidates ?? const <ShareCandidate>[]).take(50))
-                  ListTile(
-                    dense: true,
-                    contentPadding: EdgeInsets.zero,
-                    leading: Icon(_iconFor(candidate.action), size: 20),
-                    title: Text(candidate.entry.label),
-                    subtitle: Text(_lineFor(candidate)),
-                  ),
-                const SizedBox(height: 8),
-                FilledButton.icon(
-                  key: const ValueKey<String>('share-add'),
-                  onPressed: _busy ||
-                          plan == null ||
-                          plan.addCount + plan.fillCount == 0
-                      ? null
-                      : _apply,
-                  icon: const Icon(Icons.library_add_outlined),
-                  label: const Text('Add these works'),
-                ),
-              ],
-            ],
-          ),
-          if (_busy) ...<Widget>[
-            const SizedBox(height: 12),
-            const LinearProgressIndicator(semanticsLabel: 'Working'),
-          ],
-          if (_error != null) ...<Widget>[
-            const SizedBox(height: 12),
-            Text(_error!,
+                'A share file is a small text file of works you choose. It leaves '
+                'this device only when you send it yourself. It holds no password, '
+                'no session and no database.',
                 style: theme.textTheme.bodyMedium
-                    ?.copyWith(color: theme.colorScheme.error)),
-          ],
-          if (_report != null) ...<Widget>[
-            const SizedBox(height: 12),
-            Card(
-              color: palette.surface,
-              child: Padding(
-                padding: const EdgeInsets.all(12),
-                child: Text(
-                  'Done. ${_report!.summary}'
-                  '${_report!.problems.isEmpty ? '' : '\n${_report!.problems.join('\n')}'}',
-                ),
+                    ?.copyWith(color: palette.mutedText),
               ),
-            ),
-          ],
-        ],
+              const SizedBox(height: 16),
+              _card(
+                palette,
+                title: 'Send works to a friend',
+                children: <Widget>[
+                  Text(_chosen.isEmpty
+                      ? 'No works chosen yet.'
+                      : '${_chosen.length} works chosen.'),
+                  const SizedBox(height: 8),
+                  FilledButton.icon(
+                    key: const ValueKey<String>('share-choose-works'),
+                    onPressed: _busy ? null : _pickWorks,
+                    icon: const Icon(Icons.checklist),
+                    label: const Text('Choose works'),
+                  ),
+                  const SizedBox(height: 12),
+                  Text('What the file holds',
+                      style: theme.textTheme.titleSmall),
+                  const SizedBox(height: 4),
+                  Text(
+                    'Your notes are not a field of their own. A review is off '
+                    'unless you tick it. Your friend can read everything you tick.',
+                    style: theme.textTheme.bodySmall
+                        ?.copyWith(color: palette.mutedText),
+                  ),
+                  for (final ShareField field in ShareField.values)
+                    CheckboxListTile(
+                      key: ValueKey<String>('share-field-${field.name}'),
+                      dense: true,
+                      contentPadding: EdgeInsets.zero,
+                      value: _fields.contains(field),
+                      title: Text(field.label),
+                      onChanged: _busy
+                          ? null
+                          : (bool? value) =>
+                              _toggleField(field, value ?? false),
+                    ),
+                  const SizedBox(height: 8),
+                  FilledButton.icon(
+                    key: const ValueKey<String>('share-save'),
+                    onPressed: _busy ||
+                            _chosen.isEmpty ||
+                            !_fields.contains(ShareField.title)
+                        ? null
+                        : _share,
+                    icon: const Icon(Icons.save_alt),
+                    label: const Text('Save the share file'),
+                  ),
+                  if (_sentMessage != null) ...<Widget>[
+                    const SizedBox(height: 8),
+                    SelectableText(
+                      _sentPath == null
+                          ? _sentMessage!
+                          : '$_sentMessage\n$_sentPath',
+                    ),
+                  ],
+                ],
+              ),
+              const SizedBox(height: 16),
+              _card(
+                palette,
+                title: 'Open a share file',
+                children: <Widget>[
+                  Text(
+                    'Choose the .json file a friend sent. You see every work before '
+                    'anything is written.',
+                    style: theme.textTheme.bodySmall
+                        ?.copyWith(color: palette.mutedText),
+                  ),
+                  const SizedBox(height: 8),
+                  FilledButton.tonalIcon(
+                    key: const ValueKey<String>('share-open-file'),
+                    onPressed: _busy ? null : _pickIncoming,
+                    icon: const Icon(Icons.folder_open),
+                    label: const Text('Choose a share file'),
+                  ),
+                  if (_incomingName != null) ...<Widget>[
+                    const SizedBox(height: 8),
+                    Text(_incomingName!, style: theme.textTheme.bodySmall),
+                  ],
+                  if (incoming != null) ...<Widget>[
+                    const SizedBox(height: 12),
+                    Semantics(
+                      label: '${incoming.count} works in the file, and '
+                          '${incoming.fields.isEmpty ? 'no fields named' : incoming.fields.map((ShareField f) => f.label).join(', ')}',
+                      child: Text(
+                        '${incoming.count} works in the file. Fields the sender '
+                        'shared: ${incoming.fields.isEmpty ? 'not named' : incoming.fields.map((ShareField f) => f.label).join(', ')}.',
+                        style: theme.textTheme.bodyMedium,
+                      ),
+                    ),
+                    if (incoming.skippedBadEntries > 0)
+                      Padding(
+                        padding: const EdgeInsets.only(top: 4),
+                        child: Text(
+                          '${incoming.skippedBadEntries} works in this file are '
+                          'damaged and were left out.',
+                          style: theme.textTheme.bodySmall
+                              ?.copyWith(color: theme.colorScheme.error),
+                        ),
+                      ),
+                    const SizedBox(height: 8),
+                    for (final ShareMode mode in ShareMode.values)
+                      RadioListTile<ShareMode>(
+                        key: ValueKey<String>('share-mode-${mode.name}'),
+                        contentPadding: EdgeInsets.zero,
+                        dense: true,
+                        value: mode,
+                        groupValue: _mode,
+                        title: Text(mode.label),
+                        onChanged: (ShareMode? value) {
+                          if (value != null) {
+                            _setMode(value);
+                          }
+                        },
+                      ),
+                    if (plan != null)
+                      Text(
+                        '${plan.addCount} new, ${plan.fillCount} to fill, '
+                        '${plan.skipCount} I already have.',
+                        style: theme.textTheme.titleSmall,
+                      ),
+                    const SizedBox(height: 4),
+                    for (final ShareCandidate candidate
+                        in (plan?.candidates ?? const <ShareCandidate>[])
+                            .take(50))
+                      Semantics(
+                        label:
+                            '${candidate.entry.label}. ${_lineFor(candidate)}',
+                        child: ListTile(
+                          dense: true,
+                          contentPadding: EdgeInsets.zero,
+                          leading: Icon(_iconFor(candidate.action), size: 20),
+                          title: Text(candidate.entry.label),
+                          subtitle: Text(_lineFor(candidate)),
+                        ),
+                      ),
+                    const SizedBox(height: 8),
+                    FilledButton.icon(
+                      key: const ValueKey<String>('share-add'),
+                      onPressed: _busy ||
+                              plan == null ||
+                              plan.addCount + plan.fillCount == 0
+                          ? null
+                          : _apply,
+                      icon: const Icon(Icons.library_add_outlined),
+                      label: const Text('Add these works'),
+                    ),
+                  ],
+                ],
+              ),
+              if (_busy) ...<Widget>[
+                const SizedBox(height: 12),
+                const LinearProgressIndicator(semanticsLabel: 'Working'),
+              ],
+              if (_error != null) ...<Widget>[
+                const SizedBox(height: 12),
+                Text(_error!,
+                    style: theme.textTheme.bodyMedium
+                        ?.copyWith(color: theme.colorScheme.error)),
+              ],
+              if (_report != null) ...<Widget>[
+                const SizedBox(height: 12),
+                Card(
+                  color: palette.surface,
+                  child: Padding(
+                    padding: const EdgeInsets.all(12),
+                    child: Text(
+                      'Done. ${_report!.summary}'
+                      '${_report!.problems.isEmpty ? '' : '\n${_report!.problems.join('\n')}'}',
+                    ),
+                  ),
+                ),
+              ],
+            ],
+          ),
+        ),
       ),
     );
   }

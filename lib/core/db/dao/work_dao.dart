@@ -531,6 +531,14 @@ class WorkDao {
       case WorkSort.rating:
         return 'w.personal_rating IS NULL, w.personal_rating $direction, '
             'w.title COLLATE NOCASE ASC';
+      case WorkSort.lastRead:
+        // The reader writes this time when it saves my place, so it is the
+        // closest thing to "when I last read this". A work never opened has
+        // no row here and goes last in both directions.
+        return '(SELECT rp.updated_at FROM reading_positions rp '
+            'WHERE rp.work_id = w.id) IS NULL, '
+            '(SELECT rp.updated_at FROM reading_positions rp '
+            'WHERE rp.work_id = w.id) $direction, w.title COLLATE NOCASE ASC';
       case WorkSort.status:
         return "CASE w.reading_status WHEN 'reading' THEN 0 WHEN 'rereading' THEN 1 "
             "WHEN 'toBeRead' THEN 2 WHEN 'unread' THEN 3 WHEN 'onHold' THEN 4 "

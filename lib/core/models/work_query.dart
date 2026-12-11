@@ -10,7 +10,8 @@ enum WorkSort {
   updated('Last updated'),
   added('Date added'),
   rating('My rating'),
-  status('Status');
+  status('Status'),
+  lastRead('Last read');
 
   const WorkSort(this.label);
 

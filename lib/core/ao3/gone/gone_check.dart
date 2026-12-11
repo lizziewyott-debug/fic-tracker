@@ -6,10 +6,9 @@
 /// database does not change.
 library;
 
-import 'dart:convert';
-
 import '../../db/dao/settings_dao.dart';
 import '../../models/work.dart';
+import '../../settings/json_map_store.dart';
 
 /// What the last check found.
 enum GoneStatus {
@@ -75,28 +74,16 @@ class GoneCheck {
 const String kGoneCheckKey = 'ao3.gone_check';
 
 class GoneCheckStore {
-  GoneCheckStore(this._settings);
+  GoneCheckStore(SettingsDao settings)
+      : _map = JsonMapStore(settings, kGoneCheckKey);
 
-  final SettingsDao _settings;
+  final JsonMapStore _map;
 
   Future<Map<int, GoneCheck>> all() async {
-    final String? text = await _settings.read(kGoneCheckKey);
-    if (text == null || text.isEmpty) {
-      return <int, GoneCheck>{};
-    }
-    final Object? data;
-    try {
-      data = jsonDecode(text);
-    } on FormatException {
-      // A damaged line must never stop a screen from opening.
-      return <int, GoneCheck>{};
-    }
-    if (data is! Map) {
-      return <int, GoneCheck>{};
-    }
+    final Map<String, Object?> data = await _map.read();
     final Map<int, GoneCheck> result = <int, GoneCheck>{};
-    for (final MapEntry<Object?, Object?> entry in data.entries) {
-      final int? id = int.tryParse('${entry.key}');
+    for (final MapEntry<String, Object?> entry in data.entries) {
+      final int? id = int.tryParse(entry.key);
       final GoneCheck? check = GoneCheck.fromJson(entry.value);
       if (id != null && check != null) {
         result[id] = check;
@@ -113,8 +100,12 @@ class GoneCheckStore {
         '${entry.key}': entry.value.toJson(),
       '$workId': check.toJson(),
     };
-    await _settings.write(kGoneCheckKey, jsonEncode(raw));
+    await _map.write(raw);
   }
+
+  /// Drops checks for works that are no longer in the library, so the key does
+  /// not grow for ever. A check is only a record; no work is deleted here.
+  Future<void> prune(Set<int> liveWorkIds) => _map.prune(liveWorkIds);
 }
 
 /// The works to check, oldest checked first, with a name for each.

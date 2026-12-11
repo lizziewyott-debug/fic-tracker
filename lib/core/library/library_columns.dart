@@ -7,6 +7,7 @@ library;
 import 'dart:convert';
 
 import '../db/dao/settings_dao.dart';
+import '../settings/json_map_store.dart';
 
 /// One column in the library table or on the phone card.
 class LibraryColumn {
@@ -211,33 +212,34 @@ class LibraryColumnStore {
   Future<void> save(ColumnConfig config) =>
       _settings.write(kColumnSettingsKey, jsonEncode(config.toJson()));
 
+  late final JsonMapStore _values = JsonMapStore(_settings, kCustomValuesKey);
+
   /// Every custom value: work id, then column name, then the words I typed.
   Future<Map<String, Map<String, String>>> allValues() async {
-    final String? text = await _settings.read(kCustomValuesKey);
-    if (text == null || text.isEmpty) {
-      return <String, Map<String, String>>{};
-    }
-    try {
-      final Object? data = jsonDecode(text);
-      if (data is! Map) {
-        return <String, Map<String, String>>{};
-      }
-      return <String, Map<String, String>>{
-        for (final MapEntry<Object?, Object?> work in data.entries)
-          if (work.key is String)
-            work.key! as String: <String, String>{
-              for (final MapEntry<Object?, Object?> field in (work.value is Map
-                      ? work.value as Map
-                      : <String, Object?>{})
+    final Map<String, Object?> data = await _values.read();
+    return <String, Map<String, String>>{
+      for (final MapEntry<String, Object?> work in data.entries)
+        work.key: <String, String>{
+          for (final MapEntry<Object?, Object?> field
+              in (work.value is Map ? work.value as Map : <String, Object?>{})
                   .entries)
-                if (field.key is String)
-                  field.key! as String: '${field.value ?? ''}',
-            },
-      };
-    } on FormatException {
-      return <String, Map<String, String>>{};
-    }
+            if (field.key is String)
+              field.key! as String: '${field.value ?? ''}',
+        },
+    };
   }
+
+  Future<void> _writeValues(Map<String, Map<String, String>> all) async {
+    final Map<String, Object?> raw = <String, Object?>{
+      for (final MapEntry<String, Map<String, String>> work in all.entries)
+        work.key: work.value,
+    };
+    await _values.write(raw);
+  }
+
+  /// Drops my column words for works that are no longer in the library. No
+  /// work is deleted here.
+  Future<void> pruneValues(Set<int> liveWorkIds) => _values.prune(liveWorkIds);
 
   Future<Map<String, String>> valuesFor(int workId) async =>
       (await allValues())['$workId'] ?? <String, String>{};
@@ -258,7 +260,7 @@ class LibraryColumnStore {
     } else {
       all['$workId'] = forWork;
     }
-    await _settings.write(kCustomValuesKey, jsonEncode(all));
+    await _writeValues(all);
   }
 
   /// Leaves the column out of the order and forgets its values. The works are
@@ -269,7 +271,7 @@ class LibraryColumnStore {
       forWork.remove(name);
     }
     all.removeWhere((_, Map<String, String> forWork) => forWork.isEmpty);
-    await _settings.write(kCustomValuesKey, jsonEncode(all));
+    await _writeValues(all);
     final String key = '$kCustomPrefix$name';
     await save(ColumnConfig(
       order: <String>[
@@ -298,7 +300,7 @@ class LibraryColumnStore {
         forWork[clean] = forWork.remove(from)!;
       }
     }
-    await _settings.write(kCustomValuesKey, jsonEncode(all));
+    await _writeValues(all);
     await save(ColumnConfig(
       order: <String>[
         for (final String k in config.order)

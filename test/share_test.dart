@@ -218,4 +218,45 @@ void main() {
     expect(report.skipped, 1);
     expect(await library.workDao.all(), hasLength(3));
   });
+
+  test('a damaged entry is skipped and counted', () {
+    const String text = '{"format":"fic-tracker-share","version":1,'
+        '"works":[{"title":5},{"title":"Good Work","url":"https://example/1"}]}';
+    final ShareFile file = decodeShareFile(text);
+    expect(file.count, 1);
+    expect(file.entries.single.title, 'Good Work');
+    expect(file.skippedBadEntries, 1);
+  });
+
+  test('a file with only damaged entries is refused', () {
+    const String text = '{"format":"fic-tracker-share","version":1,'
+        '"works":[{"title":5},{"author":"No title"}]}';
+    expect(
+      () => decodeShareFile(text),
+      throwsA(isA<ShareFileException>()),
+    );
+  });
+
+  test('a link that is not text makes the entry bad', () {
+    const String text = '{"format":"fic-tracker-share","version":1,'
+        '"works":[{"title":"Good","url":7}]}';
+    expect(
+      () => decodeShareFile(text),
+      throwsA(isA<ShareFileException>()),
+    );
+  });
+
+  test('the safe field defaults live on the field', () {
+    final Set<ShareField> defaults = <ShareField>{
+      for (final ShareField field in ShareField.values)
+        if (field.onByDefault) field,
+    };
+    expect(defaults, <ShareField>{
+      ShareField.title,
+      ShareField.author,
+      ShareField.link,
+    });
+    expect(defaults.contains(ShareField.review), isFalse);
+    expect(defaults.contains(ShareField.rating), isFalse);
+  });
 }

@@ -13,6 +13,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 
 import '../../app.dart';
+import '../../core/ao3/extras/work_extras.dart';
 import '../../core/ao3/gone/gone_check.dart';
 import '../../core/models/enums.dart';
 import '../../core/models/work.dart';
@@ -27,6 +28,8 @@ import 'bulk_edit_bar.dart';
 import 'column_chooser_dialog.dart';
 import 'column_values.dart';
 import 'library_controller.dart';
+import 'saved_search_store.dart';
+import 'saved_searches_sheet.dart';
 import 'tag_filter_bar.dart';
 import 'work_card.dart';
 import 'work_row.dart';
@@ -57,8 +60,14 @@ class _LibraryScreenState extends State<LibraryScreen> {
   // Bulk editing: the works I ticked, with history for Undo.
   final Set<int> _bulk = <int>{};
 
+  // The last bulk change, kept until another one replaces it or I undo it.
+  BulkUndo? _lastUndo;
+
   // Works the last AO3 check found gone. They stay in the list with a badge.
   Set<int> _goneWorks = <int>{};
+
+  // True once the stores have dropped notes for works that left the library.
+  bool _pruned = false;
 
   // The columns I chose, and the words in my own columns.
   LibraryColumnStore? _columnStore;
@@ -149,12 +158,43 @@ class _LibraryScreenState extends State<LibraryScreen> {
       return;
     }
     _loadGoneWorks();
+    _pruneStoresOnce();
     final int length = _controller?.works.length ?? 0;
     setState(() {
       if (_selectedIndex >= length) {
         _selectedIndex = length - 1;
       }
     });
+  }
+
+  /// Drops extra facts and my own column values for works that are no longer
+  /// here. It runs once, and only when the list holds every work, so a filter
+  /// or a half-loaded list can never remove a note that is still in use.
+  Future<void> _pruneStoresOnce() async {
+    if (_pruned || _controller == null) {
+      return;
+    }
+    final LibraryController controller = _controller!;
+    if (controller.hasMore || controller.query.hasFilters) {
+      return;
+    }
+    if (controller.works.isEmpty) {
+      return;
+    }
+    _pruned = true;
+    final Set<int> live = <int>{
+      for (final Work work in controller.works)
+        if (work.id != null) work.id!,
+    };
+    if (live.isEmpty) {
+      return;
+    }
+    final AppScope scope = AppScope.of(context);
+    await WorkExtrasStore(scope.settingsDao).prune(live);
+    final LibraryColumnStore? columns = _columnStore;
+    if (columns != null) {
+      await columns.pruneValues(live);
+    }
   }
 
   void _onScroll() {
@@ -269,7 +309,10 @@ class _LibraryScreenState extends State<LibraryScreen> {
     if (!mounted) {
       return;
     }
-    setState(_bulk.clear);
+    setState(() {
+      _bulk.clear();
+      _lastUndo = undo;
+    });
     final ScaffoldMessengerState messenger = ScaffoldMessenger.of(context);
     messenger.hideCurrentSnackBar();
     messenger.showSnackBar(SnackBar(
@@ -286,6 +329,33 @@ class _LibraryScreenState extends State<LibraryScreen> {
               },
             ),
     ));
+  }
+
+  /// Puts the last bulk change back. It stays until another change replaces it.
+  Future<void> _undoLast() async {
+    final BulkUndo? undo = _lastUndo;
+    if (undo == null) {
+      return;
+    }
+    setState(() => _lastUndo = null);
+    await undo.apply();
+    await _controller?.refresh();
+  }
+
+  /// Opens the list of saved searches and puts the one I tap on the library.
+  Future<void> _openSavedSearches() async {
+    final AppScope scope = AppScope.of(context);
+    final SavedSearch? picked = await showSavedSearches(
+      context,
+      store: SavedSearchStore(scope.database.db),
+    );
+    final LibraryController? controller = _controller;
+    if (picked == null || !mounted || controller == null) {
+      return;
+    }
+    _search.clear();
+    await controller.setQuery(picked.applyTo(controller.query));
+    await scope.settingsDao.write(kTagSortKey, picked.sort.name);
   }
 
   Future<void> _chooseColumns() async {
@@ -375,11 +445,18 @@ class _LibraryScreenState extends State<LibraryScreen> {
               onSearchChanged: _onSearchChanged,
               onClearSearch: _clearSearch,
               onChooseColumns: _chooseColumns,
+              onOpenSaved: _openSavedSearches,
             ),
             const SizedBox(height: 8),
             _StatusFilters(controller: controller),
             if (_hasTagFilter(controller.query))
               TagFilterBar(controller: controller),
+            if (_lastUndo != null && _bulk.isEmpty)
+              BulkUndoBar(
+                undo: _lastUndo!,
+                onUndo: _undoLast,
+                onDismiss: () => setState(() => _lastUndo = null),
+              ),
             if (_bulk.isNotEmpty)
               BulkEditBar(
                 works: <Work>[
@@ -560,6 +637,7 @@ class _Toolbar extends StatelessWidget {
     required this.onSearchChanged,
     required this.onClearSearch,
     required this.onChooseColumns,
+    required this.onOpenSaved,
   });
 
   final LibraryController controller;
@@ -570,6 +648,7 @@ class _Toolbar extends StatelessWidget {
   final ValueChanged<String> onSearchChanged;
   final VoidCallback onClearSearch;
   final VoidCallback onChooseColumns;
+  final VoidCallback onOpenSaved;
 
   @override
   Widget build(BuildContext context) {
@@ -634,6 +713,12 @@ class _Toolbar extends StatelessWidget {
                 ),
               ),
               _MoreFiltersMenu(controller: controller),
+              IconButton(
+                key: const ValueKey<String>('library-saved-searches'),
+                tooltip: 'Saved searches',
+                onPressed: onOpenSaved,
+                icon: const Icon(Icons.bookmark_outline, size: 20),
+              ),
               IconButton(
                 key: const ValueKey<String>('library-columns'),
                 tooltip: 'Choose which columns show',

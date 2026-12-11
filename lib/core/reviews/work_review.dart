@@ -6,10 +6,9 @@
 /// key, so a backup carries it and the database does not change.
 library;
 
-import 'dart:convert';
-
 import '../db/dao/settings_dao.dart';
 import '../models/work.dart';
+import '../settings/json_map_store.dart';
 
 /// What I thought of a work, in my own words.
 enum ReviewVerdict {
@@ -135,28 +134,16 @@ class WorkReview {
 const String kWorkReviewsKey = 'work.reviews';
 
 class ReviewStore {
-  ReviewStore(this._settings);
+  ReviewStore(SettingsDao settings)
+      : _map = JsonMapStore(settings, kWorkReviewsKey);
 
-  final SettingsDao _settings;
+  final JsonMapStore _map;
 
   Future<Map<int, WorkReview>> all() async {
-    final String? text = await _settings.read(kWorkReviewsKey);
-    if (text == null || text.isEmpty) {
-      return <int, WorkReview>{};
-    }
-    final Object? data;
-    try {
-      data = jsonDecode(text);
-    } on FormatException {
-      // A damaged line must never stop a screen from opening.
-      return <int, WorkReview>{};
-    }
-    if (data is! Map) {
-      return <int, WorkReview>{};
-    }
+    final Map<String, Object?> data = await _map.read();
     final Map<int, WorkReview> result = <int, WorkReview>{};
-    for (final MapEntry<Object?, Object?> entry in data.entries) {
-      final int? id = int.tryParse('${entry.key}');
+    for (final MapEntry<String, Object?> entry in data.entries) {
+      final int? id = int.tryParse(entry.key);
       if (id == null) {
         continue;
       }
@@ -183,8 +170,12 @@ class ReviewStore {
       for (final MapEntry<int, WorkReview> entry in every.entries)
         '${entry.key}': entry.value.toJson(),
     };
-    await _settings.write(kWorkReviewsKey, jsonEncode(raw));
+    await _map.write(raw);
   }
+
+  /// Drops reviews whose work is no longer in the library. Nothing else is
+  /// removed, and no work is deleted here.
+  Future<void> prune(Set<int> liveWorkIds) => _map.prune(liveWorkIds);
 }
 
 /// One review with the work it belongs to, for the Reviews screen.

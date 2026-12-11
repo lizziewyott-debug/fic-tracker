@@ -17,19 +17,39 @@ import '../models/work.dart';
 
 /// The rules of a smart shelf. Every field is optional; null means "no rule".
 class ShelfRules {
-  const ShelfRules(
-      {this.fandom, this.status, this.tag, this.minWords, this.maxWords});
+  const ShelfRules({
+    this.fandom,
+    this.status,
+    this.tag,
+    this.tags = const <String>[],
+    this.minWords,
+    this.maxWords,
+  });
 
   final String? fandom;
   final ReadingStatus? status;
+
+  /// One tag, from shelves made before a shelf could hold several.
   final String? tag;
+
+  /// Every one of these tags must be on the work.
+  final List<String> tags;
+
   final int? minWords;
   final int? maxWords;
+
+  /// Every tag in [tag] and [tags], kept once each, in order.
+  List<String> get allTags => <String>[
+        if (tag != null && tag!.trim().isNotEmpty) tag!.trim(),
+        for (final String name in tags)
+          if (name.trim().isNotEmpty) name.trim(),
+      ];
 
   bool get isEmpty =>
       fandom == null &&
       status == null &&
       tag == null &&
+      tags.isEmpty &&
       minWords == null &&
       maxWords == null;
 
@@ -37,6 +57,7 @@ class ShelfRules {
         'fandom': fandom,
         'status': status?.name,
         'tag': tag,
+        if (tags.isNotEmpty) 'tags': tags,
         'minWords': minWords,
         'maxWords': maxWords,
       };
@@ -59,9 +80,21 @@ class ShelfRules {
             )
           : null,
       tag: decoded['tag'] as String?,
+      tags: _tags(decoded['tags']),
       minWords: (decoded['minWords'] as num?)?.toInt(),
       maxWords: (decoded['maxWords'] as num?)?.toInt(),
     );
+  }
+
+  /// Reads a list of tag names, and leaves out anything that is not text.
+  static List<String> _tags(Object? value) {
+    if (value is! List) {
+      return const <String>[];
+    }
+    return <String>[
+      for (final Object? item in value)
+        if (item is String && item.trim().isNotEmpty) item.trim(),
+    ];
   }
 
   /// True when [work] matches every rule that is set.
@@ -85,6 +118,14 @@ class ShelfRules {
         return false;
       }
     }
+    for (final String name in tags) {
+      final String want = name.toLowerCase().trim();
+      final bool found =
+          work.tags.any((Tag t) => t.name.toLowerCase().trim() == want);
+      if (!found) {
+        return false;
+      }
+    }
     final int words = work.wordCount ?? 0;
     if (minWords != null && words > 0 && words < minWords!) {
       return false;
@@ -100,6 +141,7 @@ class ShelfRules {
       if (fandom != null) fandom!,
       if (status != null) status!.label,
       if (tag != null) tag!,
+      if (tags.isNotEmpty) tags.join(' and '),
       if (minWords != null || maxWords != null) _words(minWords ?? 0, maxWords),
     ];
     return parts.isEmpty ? 'Every work' : parts.join(' · ');

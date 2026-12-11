@@ -2,6 +2,7 @@
 /// exports so the two always carry the same columns.
 library;
 
+import '../format/display.dart';
 import '../models/enums.dart';
 import '../models/tag.dart';
 import '../models/work.dart';
@@ -68,15 +69,6 @@ const List<String> kExportHeaders = <String>[
   'Review written',
 ];
 
-String _date(DateTime? value) {
-  if (value == null) {
-    return '';
-  }
-  final String month = value.month.toString().padLeft(2, '0');
-  final String day = value.day.toString().padLeft(2, '0');
-  return '${value.year}-$month-$day';
-}
-
 String _names(Iterable<Tag> tags) => tags.map((Tag t) => t.name).join(' | ');
 
 List<Tag> _ofKind(Work work, TagKind kind) =>
@@ -137,12 +129,12 @@ List<List<ExportCell>> exportRows(
         else
           ExportCell.number(work.currentChapter!),
         ExportCell.number(work.timesRead),
-        ExportCell.text(_date(work.createdAt)),
-        ExportCell.text(_date(work.dateStarted)),
-        ExportCell.text(_date(work.dateFinished)),
-        ExportCell.text(_date(work.updatedAt)),
-        ExportCell.text(_date(work.lastUpdated)),
-        ExportCell.text(_date(work.lastSyncedAt)),
+        ExportCell.text(formatDayIso(work.createdAt)),
+        ExportCell.text(formatDayIso(work.dateStarted)),
+        ExportCell.text(formatDayIso(work.dateFinished)),
+        ExportCell.text(formatDayIso(work.updatedAt)),
+        ExportCell.text(formatDayIso(work.lastUpdated)),
+        ExportCell.text(formatDayIso(work.lastSyncedAt)),
         ExportCell.text(work.notes ?? ''),
         ExportCell.text(work.dropReason ?? ''),
         ExportCell.text(work.recommendedBy ?? ''),
@@ -164,7 +156,7 @@ List<List<ExportCell>> exportRows(
         ExportCell.text(
             work.id == null ? '' : (reviews[work.id]?.notWorked ?? '')),
         ExportCell.text(
-            _date(work.id == null ? null : reviews[work.id]?.writtenAt)),
+            formatDayIso(work.id == null ? null : reviews[work.id]?.writtenAt)),
       ],
   ];
 }

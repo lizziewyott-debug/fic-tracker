@@ -195,6 +195,22 @@ class ShareEntry {
         if (review != null) 'review': review!.toJson(),
       };
 
+  /// True when the entry is safe to read: a real title is there, and a link
+  /// or an AO3 id is text when the sender put one in.
+  static bool isUsable(Map<String, Object?> map) {
+    final Object? title = map['title'];
+    if (title is! String || title.trim().isEmpty) {
+      return false;
+    }
+    for (final String key in const <String>['url', 'ao3Id']) {
+      final Object? value = map[key];
+      if (value != null && value is! String) {
+        return false;
+      }
+    }
+    return true;
+  }
+
   static ShareEntry fromJson(Map<String, Object?> map) {
     final List<ShareTag> tags = <ShareTag>[
       for (final Object? value
@@ -234,11 +250,15 @@ class ShareFile {
     required this.entries,
     this.fields = const <ShareField>{},
     this.createdAt,
+    this.skippedBadEntries = 0,
   });
 
   final List<ShareEntry> entries;
   final Set<ShareField> fields;
   final DateTime? createdAt;
+
+  /// Entries that were damaged and left out. They are never read.
+  final int skippedBadEntries;
 
   int get count => entries.length;
 
@@ -322,11 +342,23 @@ ShareFile decodeShareFile(String text) {
       'choose the file again.',
     );
   }
-  final List<ShareEntry> entries = <ShareEntry>[
-    for (final Object? value
-        in (data['works'] as List<Object?>?) ?? const <Object?>[])
-      if (value is Map<String, Object?>) ShareEntry.fromJson(value),
-  ];
+  final List<Object?> rawWorks =
+      (data['works'] as List<Object?>?) ?? const <Object?>[];
+  final List<ShareEntry> entries = <ShareEntry>[];
+  int skipped = 0;
+  for (final Object? value in rawWorks) {
+    if (value is Map<String, Object?> && ShareEntry.isUsable(value)) {
+      entries.add(ShareEntry.fromJson(value));
+    } else {
+      skipped++;
+    }
+  }
+  if (skipped > 0 && entries.isEmpty) {
+    throw const ShareFileException(
+      'This share file has no work the app can read. Ask your friend to send '
+      'it again.',
+    );
+  }
   final Set<ShareField> fields = <ShareField>{
     for (final Object? value
         in (data['fields'] as List<Object?>?) ?? const <Object?>[])
@@ -336,5 +368,6 @@ ShareFile decodeShareFile(String text) {
     entries: entries,
     fields: fields,
     createdAt: DateTime.tryParse((data['createdAt'] as String?) ?? ''),
+    skippedBadEntries: skipped,
   );
 }

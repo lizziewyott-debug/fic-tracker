@@ -14,6 +14,65 @@ import '../../core/models/work.dart';
 import '../../theme/palettes.dart';
 import '../share/share_screen.dart';
 
+/// The line that keeps the last bulk change undoable, after the works are
+/// unticked. It stays until I undo it, dismiss it, or make another change.
+class BulkUndoBar extends StatelessWidget {
+  const BulkUndoBar({
+    super.key,
+    required this.undo,
+    required this.onUndo,
+    required this.onDismiss,
+  });
+
+  final BulkUndo undo;
+  final Future<void> Function() onUndo;
+  final VoidCallback onDismiss;
+
+  @override
+  Widget build(BuildContext context) {
+    final ThemeData theme = Theme.of(context);
+    final AppPalette palette =
+        AppScope.of(context).themes.paletteFor(theme.brightness);
+    return Semantics(
+      container: true,
+      label: 'Last change. ${undo.label}. You can undo it.',
+      child: Material(
+        color: palette.surfaceAlt,
+        child: Padding(
+          padding: const EdgeInsets.fromLTRB(12, 4, 4, 4),
+          child: Row(
+            children: <Widget>[
+              Icon(Icons.history, size: 18, color: palette.mutedText),
+              const SizedBox(width: 8),
+              Expanded(
+                child: Text(
+                  'Last change: ${undo.label}',
+                  maxLines: 2,
+                  overflow: TextOverflow.ellipsis,
+                  style: theme.textTheme.labelLarge
+                      ?.copyWith(color: palette.mutedText),
+                ),
+              ),
+              TextButton.icon(
+                key: const ValueKey<String>('bulk-undo'),
+                onPressed: () => onUndo(),
+                icon: const Icon(Icons.undo, size: 18),
+                label: const Text('Undo'),
+              ),
+              IconButton(
+                key: const ValueKey<String>('bulk-undo-dismiss'),
+                tooltip: 'Keep this change',
+                onPressed: onDismiss,
+                icon: const Icon(Icons.close, size: 18),
+              ),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+}
+
 class BulkEditBar extends StatelessWidget {
   const BulkEditBar({
     super.key,

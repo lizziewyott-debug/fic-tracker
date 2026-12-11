@@ -54,6 +54,12 @@ class _GoneCheckScreenState extends State<GoneCheckScreen> {
     _store = store;
     final Map<int, GoneCheck> checks = await store.all();
     final List<Work> works = await scope.workDao.all();
+    // Checks for works that left the library are dropped, so the key does not
+    // grow for ever. No work is deleted.
+    await store.prune(<int>{
+      for (final Work work in works)
+        if (work.id != null) work.id!,
+    });
     if (!mounted) {
       return;
     }
@@ -88,7 +94,17 @@ class _GoneCheckScreenState extends State<GoneCheckScreen> {
         break;
       }
       setState(() => _current = work.title);
-      final GoneCheck check = await service.check(work);
+      GoneCheck check;
+      try {
+        check = await service.check(work);
+      } on Object {
+        // One bad work must not stop the run or leave the screen stuck.
+        check = GoneCheck(
+          status: GoneStatus.couldNotCheck,
+          checkedAt: DateTime.now(),
+          reason: 'Something went wrong while checking. Nothing was changed.',
+        );
+      }
       if (!mounted) {
         return;
       }

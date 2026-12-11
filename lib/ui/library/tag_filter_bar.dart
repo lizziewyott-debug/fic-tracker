@@ -5,8 +5,6 @@
 /// the combination as a saved search or a smart shelf.
 library;
 
-import 'dart:convert';
-
 import 'package:flutter/material.dart';
 import 'package:flutter/semantics.dart';
 import 'package:flutter/services.dart';
@@ -17,6 +15,7 @@ import '../../core/org/org_store.dart';
 import '../../theme/palettes.dart';
 import '../tags/tag_actions.dart';
 import 'library_controller.dart';
+import 'saved_search_store.dart';
 
 /// The key the chosen sort is kept under.
 const String kTagSortKey = 'library.tag_sort';
@@ -144,21 +143,14 @@ class _TagFilterBarState extends State<TagFilterBar> {
       return;
     }
     final AppScope scope = AppScope.of(context);
-    await scope.database.db.insert('saved_searches', <String, Object?>{
-      'name': name.trim(),
-      'filter_json': jsonEncode(<String, Object?>{
-        'allTags': _query.allTags.toList(),
-        'tags': _query.tags.toList(),
-        'excludedTags': _query.excludedTags.toList(),
-        'tagMatchAll': _query.tagMatchAll,
-        'sort': _query.sort.name,
-        'ascending': _query.ascending,
-      }),
-      'created_at': DateTime.now().millisecondsSinceEpoch,
-    });
+    await SavedSearchStore(scope.database.db).add(name, _query);
     if (mounted) {
       ScaffoldMessenger.maybeOf(context)?.showSnackBar(
-        SnackBar(content: Text('Search “${name.trim()}” saved.')),
+        SnackBar(
+          content: Text(
+            'Search “${name.trim()}” saved. Open it again from Saved searches.',
+          ),
+        ),
       );
     }
   }
@@ -168,13 +160,25 @@ class _TagFilterBarState extends State<TagFilterBar> {
     if (name == null || name.trim().isEmpty || !mounted) {
       return;
     }
+    if (_included.isEmpty) {
+      // A shelf keeps the tags a work must have, so a filter with only
+      // excluded tags cannot be a shelf.
+      ScaffoldMessenger.maybeOf(context)?.showSnackBar(const SnackBar(
+        content: Text('Add at least one tag before you save a smart shelf.'),
+      ));
+      return;
+    }
     final AppScope scope = AppScope.of(context);
     final OrgStore org = OrgStore(scope.database, scope.workDao);
-    // A smart shelf takes one tag rule, so the first tag is used.
-    final String? first = _included.isEmpty
-        ? (_query.excludedTags.isEmpty ? null : _query.excludedTags.first)
-        : _included.first;
-    await org.createShelf(name.trim(), rules: ShelfRules(tag: first));
+    // Every tag in the bar must be on a work for it to be on the shelf.
+    final List<String> names = _included.toList()..sort();
+    await org.createShelf(
+      name.trim(),
+      rules: ShelfRules(
+        tag: names.length == 1 ? names.first : null,
+        tags: names,
+      ),
+    );
     scope.libraryRevision.value++;
     if (mounted) {
       ScaffoldMessenger.maybeOf(context)?.showSnackBar(

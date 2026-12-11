@@ -1,10 +1,10 @@
 /// One chosen library column turned into words for a row or a card.
 library;
 
-import 'package:intl/intl.dart';
-
+import '../../core/format/display.dart';
 import '../../core/library/library_columns.dart';
 import '../../core/models/enums.dart';
+import '../../core/models/tag.dart';
 import '../../core/models/work.dart';
 
 /// The text for [column] on [work]. A custom column reads from [customValues].
@@ -19,33 +19,23 @@ String columnText(
     case 'author':
       return work.authorLine;
     case 'fandom':
-      return work.fandoms.map((_) => '').isEmpty
-          ? ''
-          : work.fandoms.map((dynamic tag) => tag.name as String).join(', ');
+      return work.fandoms.map((Tag tag) => tag.name).join(', ');
     case 'relationship':
-      return work.relationships
-          .map((dynamic tag) => tag.name as String)
-          .join(', ');
+      return work.relationships.map((Tag tag) => tag.name).join(', ');
     case 'status':
       return work.readingStatus.label;
     case 'workStatus':
       return work.workStatus.label;
     case 'words':
-      return work.wordCount == null
-          ? ''
-          : NumberFormat.decimalPattern().format(work.wordCount);
+      return formatCount(work.wordCount);
     case 'rating':
-      return work.personalRating == null ? '' : '${work.personalRating}/5';
+      return formatRating(work.personalRating);
     case 'priority':
       return work.priority == Priority.none ? '' : work.priority.label;
     case 'added':
-      return work.createdAt == null
-          ? ''
-          : DateFormat.yMMMd().format(work.createdAt!);
+      return formatDayShort(work.createdAt);
     case 'updated':
-      return work.lastUpdated == null
-          ? ''
-          : DateFormat.yMMMd().format(work.lastUpdated!);
+      return formatDayShort(work.lastUpdated);
     default:
       return customValues[column.label] ?? '';
   }

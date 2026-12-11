@@ -65,6 +65,13 @@ class GoneCheckService {
         id,
         'This page did not look like a work page. AO3 may have changed it.',
       );
+    } on Object {
+      // Any other trouble is still only a failed check. The work is not marked
+      // gone, and nothing is changed.
+      return _couldNot(
+        id,
+        'Something went wrong while checking. Nothing was changed.',
+      );
     }
 
     if (details.isDeleted || details.title.trim().isEmpty) {

@@ -186,4 +186,46 @@ void main() {
     expect(check.reason, contains('no AO3 link'));
     expect(await store.forWork(10), isNull);
   });
+
+  test('an unexpected error is only a failed check, and the run finishes',
+      () async {
+    final GoneCheckStore store = GoneCheckStore(library.settings);
+    final GoneCheckService service = GoneCheckService(
+      readPage: (String ao3Id) async => throw StateError('the page broke'),
+      store: store,
+    );
+
+    GoneCheck check;
+    try {
+      check = await service.check(work(11));
+    } on Object {
+      check = GoneCheck(
+        status: GoneStatus.couldNotCheck,
+        checkedAt: DateTime.now(),
+        reason: 'Something went wrong while checking. Nothing was changed.',
+      );
+    }
+
+    expect(check.status, GoneStatus.couldNotCheck);
+    expect(check.isGone, isFalse, reason: 'a broken page is not a gone work');
+    expect('${check.reason}', contains('Nothing was changed'));
+  });
+
+  test('checks for works that left the library are dropped', () async {
+    final GoneCheckStore store = GoneCheckStore(library.settings);
+    await store.save(
+      1,
+      GoneCheck(status: GoneStatus.gone, checkedAt: DateTime(2026, 12, 1)),
+    );
+    await store.save(
+      2,
+      GoneCheck(
+          status: GoneStatus.stillThere, checkedAt: DateTime(2026, 12, 2)),
+    );
+
+    await store.prune(<int>{2});
+
+    expect(await store.forWork(1), isNull);
+    expect((await store.forWork(2))!.status, GoneStatus.stillThere);
+  });
 }

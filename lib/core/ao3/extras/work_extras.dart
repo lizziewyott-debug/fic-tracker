@@ -4,9 +4,8 @@
 /// the same library file as everything else, so a backup carries them.
 library;
 
-import 'dart:convert';
-
 import '../../db/dao/settings_dao.dart';
+import '../../settings/json_map_store.dart';
 
 /// AO3's own numbers for a work, read from its page, with the time I read them.
 class WorkExtras {
@@ -123,27 +122,18 @@ class WorkExtrasStore {
 
   final SettingsDao _settings;
 
-  Future<Map<String, dynamic>> _readMap(String key) async {
-    final String? text = await _settings.read(key);
-    if (text == null || text.isEmpty) {
-      return <String, dynamic>{};
-    }
-    try {
-      final Object? data = jsonDecode(text);
-      if (data is Map) {
-        return <String, dynamic>{
-          for (final MapEntry<Object?, Object?> entry in data.entries)
-            if (entry.key is String) entry.key! as String: entry.value,
-        };
-      }
-    } on FormatException {
-      // A damaged line must never stop the work page from opening.
-    }
-    return <String, dynamic>{};
+  late final JsonMapStore _extras = JsonMapStore(_settings, kWorkExtrasKey);
+  late final JsonMapStore _facts = JsonMapStore(_settings, kMyFactsKey);
+
+  /// Drops AO3 numbers and my facts for works that are no longer in the
+  /// library. No work is deleted here.
+  Future<void> prune(Set<int> liveWorkIds) async {
+    await _extras.prune(liveWorkIds);
+    await _facts.prune(liveWorkIds);
   }
 
   Future<WorkExtras?> statsFor(int workId) async {
-    final Map<String, dynamic> all = await _readMap(kWorkExtrasKey);
+    final Map<String, Object?> all = await _extras.read();
     if (!all.containsKey('$workId')) {
       return null;
     }
@@ -151,14 +141,14 @@ class WorkExtrasStore {
   }
 
   Future<void> saveStats(int workId, WorkExtras extras) async {
-    final Map<String, dynamic> all = await _readMap(kWorkExtrasKey);
+    final Map<String, Object?> all = await _extras.read();
     all['$workId'] = extras.toJson();
-    await _settings.write(kWorkExtrasKey, jsonEncode(all));
+    await _extras.write(all);
   }
 
   /// My own facts, in the order I added them.
   Future<List<MyFact>> factsFor(int workId) async {
-    final Map<String, dynamic> all = await _readMap(kMyFactsKey);
+    final Map<String, Object?> all = await _facts.read();
     final Object? raw = all['$workId'];
     if (raw is! Map) {
       return const <MyFact>[];
@@ -180,8 +170,8 @@ class WorkExtrasStore {
       return;
     }
     final String lower = cleanLabel.toLowerCase();
-    final Map<String, dynamic> all = await _readMap(kMyFactsKey);
-    final Map<String, dynamic> forWork = <String, dynamic>{};
+    final Map<String, Object?> all = await _facts.read();
+    final Map<String, Object?> forWork = <String, Object?>{};
     bool replaced = false;
     if (all['$workId'] is Map) {
       for (final MapEntry<Object?, Object?> entry
@@ -208,7 +198,7 @@ class WorkExtrasStore {
     } else {
       all['$workId'] = forWork;
     }
-    await _settings.write(kMyFactsKey, jsonEncode(all));
+    await _facts.write(all);
   }
 
   Future<void> removeFact(int workId, String label) =>
