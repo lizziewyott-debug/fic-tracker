@@ -17,11 +17,23 @@ class WorkCard extends StatelessWidget {
     required this.work,
     required this.onTap,
     this.selected = false,
+    this.bulkSelected = false,
+    this.onLongPress,
+    this.extra = const <(String, String)>[],
   });
 
   final Work work;
   final VoidCallback onTap;
   final bool selected;
+
+  /// True when this work is ticked for a bulk change.
+  final bool bulkSelected;
+
+  /// Hold this card to tick it for a bulk change.
+  final VoidCallback? onLongPress;
+
+  /// The columns I chose, as a label and its value.
+  final List<(String, String)> extra;
 
   @override
   Widget build(BuildContext context) {
@@ -42,12 +54,15 @@ class WorkCard extends StatelessWidget {
           clipBehavior: Clip.antiAlias,
           child: InkWell(
             onTap: onTap,
+            onLongPress: onLongPress,
             child: Container(
               decoration: BoxDecoration(
                 borderRadius: BorderRadius.circular(12),
                 border: Border.all(
-                  color: selected ? palette.primary : palette.border,
-                  width: selected ? 2 : 1,
+                  color: (selected || bulkSelected)
+                      ? palette.primary
+                      : palette.border,
+                  width: (selected || bulkSelected) ? 2 : 1,
                 ),
               ),
               padding: const EdgeInsets.fromLTRB(14, 12, 14, 12),
@@ -143,6 +158,34 @@ class WorkCard extends StatelessWidget {
                         color: palette.mutedText,
                         icon: Icons.visibility_off_outlined,
                       ),
+                  ],
+                  if (bulkSelected) ...<Widget>[
+                    const SizedBox(height: 8),
+                    Row(
+                      children: <Widget>[
+                        Icon(Icons.check_circle,
+                            size: 16, color: palette.primary),
+                        const SizedBox(width: 4),
+                        Text('Ticked for a bulk change',
+                            style: theme.textTheme.bodySmall
+                                ?.copyWith(color: palette.primary)),
+                      ],
+                    ),
+                  ],
+                  if (extra.isNotEmpty) ...<Widget>[
+                    const SizedBox(height: 6),
+                    Wrap(
+                      spacing: 12,
+                      runSpacing: 2,
+                      children: <Widget>[
+                        for (final (String, String) pair in extra)
+                          Text(
+                            '${pair.$1}: ${pair.$2}',
+                            style: theme.textTheme.bodySmall
+                                ?.copyWith(color: palette.mutedText),
+                          ),
+                      ],
+                    ),
                   ],
                 ],
               ),

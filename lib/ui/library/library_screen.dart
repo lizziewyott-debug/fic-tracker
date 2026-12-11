@@ -16,10 +16,15 @@ import '../../app.dart';
 import '../../core/models/enums.dart';
 import '../../core/models/work.dart';
 import '../../core/org/org_store.dart';
+import '../../core/library/bulk_edit.dart';
+import '../../core/library/library_columns.dart';
 import '../../core/models/work_query.dart';
 import '../../theme/palettes.dart';
 import '../common/status_chip.dart';
 import '../work/work_detail_screen.dart';
+import 'bulk_edit_bar.dart';
+import 'column_chooser_dialog.dart';
+import 'column_values.dart';
 import 'library_controller.dart';
 import 'tag_filter_bar.dart';
 import 'work_card.dart';
@@ -48,6 +53,15 @@ class _LibraryScreenState extends State<LibraryScreen> {
   int _selectedIndex = -1;
   bool _started = false;
 
+  // Bulk editing: the works I ticked, with history for Undo.
+  final Set<int> _bulk = <int>{};
+
+  // The columns I chose, and the words in my own columns.
+  LibraryColumnStore? _columnStore;
+  ColumnConfig _columns = ColumnConfig.defaults();
+  Map<String, Map<String, String>> _customValues =
+      <String, Map<String, String>>{};
+
   @override
   void didChangeDependencies() {
     super.didChangeDependencies();
@@ -75,6 +89,16 @@ class _LibraryScreenState extends State<LibraryScreen> {
         return;
       }
       // The last chosen sort is used again next time.
+      final LibraryColumnStore store = LibraryColumnStore(scope.settingsDao);
+      final ColumnConfig config = await store.load();
+      final Map<String, Map<String, String>> values = await store.allValues();
+      if (mounted) {
+        setState(() {
+          _columnStore = store;
+          _columns = config;
+          _customValues = values;
+        });
+      }
       final String? saved = await scope.settingsDao.read(kTagSortKey);
       if (saved != null && mounted) {
         for (final WorkSort sort in WorkSort.values) {
@@ -203,6 +227,88 @@ class _LibraryScreenState extends State<LibraryScreen> {
     }
   }
 
+  /// Ticks or unticks a work for a bulk change. Nothing is changed yet.
+  void _toggleBulk(Work work) {
+    final int? id = work.id;
+    if (id == null) {
+      return;
+    }
+    setState(() {
+      if (!_bulk.remove(id)) {
+        _bulk.add(id);
+      }
+    });
+  }
+
+  /// After a bulk change: read the library again and offer Undo.
+  Future<void> _afterBulk(BulkUndo? undo) async {
+    await _controller?.refresh();
+    if (!mounted) {
+      return;
+    }
+    setState(_bulk.clear);
+    final ScaffoldMessengerState messenger = ScaffoldMessenger.of(context);
+    messenger.hideCurrentSnackBar();
+    messenger.showSnackBar(SnackBar(
+      content: Text(undo == null
+          ? 'Nothing needed to change.'
+          : 'Updated. ${undo.label} if you change your mind.'),
+      action: undo == null
+          ? null
+          : SnackBarAction(
+              label: 'Undo',
+              onPressed: () async {
+                await undo.apply();
+                await _controller?.refresh();
+              },
+            ),
+    ));
+  }
+
+  Future<void> _chooseColumns() async {
+    final LibraryColumnStore? store = _columnStore;
+    if (store == null) {
+      return;
+    }
+    final ColumnConfig? result = await showColumnChooser(context, store: store);
+    if (result == null || !mounted) {
+      return;
+    }
+    final Map<String, Map<String, String>> values = await store.allValues();
+    if (!mounted) {
+      return;
+    }
+    setState(() {
+      _columns = result;
+      _customValues = values;
+    });
+  }
+
+  /// The chosen columns that the row and the card do not already show.
+  static const Set<String> _alwaysShown = <String>{
+    'title',
+    'author',
+    'status',
+    'words',
+    'rating',
+    'updated',
+  };
+
+  List<(String, String)> _extrasFor(Work work) {
+    final List<LibraryColumn> extra = <LibraryColumn>[
+      for (final LibraryColumn column in _columns.shownColumns)
+        if (!_alwaysShown.contains(column.key)) column,
+    ];
+    if (extra.isEmpty) {
+      return const <(String, String)>[];
+    }
+    return extraColumnPairs(
+      work,
+      extra,
+      _customValues['${work.id}'] ?? <String, String>{},
+    );
+  }
+
   @override
   Widget build(BuildContext context) {
     final LibraryController? controller = _controller;
@@ -245,11 +351,22 @@ class _LibraryScreenState extends State<LibraryScreen> {
               searchFocus: _searchFocus,
               onSearchChanged: _onSearchChanged,
               onClearSearch: _clearSearch,
+              onChooseColumns: _chooseColumns,
             ),
             const SizedBox(height: 8),
             _StatusFilters(controller: controller),
             if (_hasTagFilter(controller.query))
               TagFilterBar(controller: controller),
+            if (_bulk.isNotEmpty)
+              BulkEditBar(
+                works: <Work>[
+                  for (final Work work in controller.works)
+                    if (_bulk.contains(work.id)) work,
+                ],
+                columnNames: _columns.custom,
+                onChanged: _afterBulk,
+                onClear: () => setState(_bulk.clear),
+              ),
             Divider(height: 1, color: palette.border),
             if (wide) const LibraryTableHeader(),
             Expanded(
@@ -329,6 +446,9 @@ class _LibraryScreenState extends State<LibraryScreen> {
           final Widget row = WorkRow(
             work: work,
             selected: index == _selectedIndex,
+            bulkSelected: _bulk.contains(work.id),
+            onLongPress: () => _toggleBulk(work),
+            extra: _extrasFor(work),
             onTap: () => _openWork(work),
           );
           return index == _selectedIndex
@@ -376,6 +496,9 @@ class _LibraryScreenState extends State<LibraryScreen> {
     final Widget card = WorkCard(
       work: work,
       selected: index == _selectedIndex,
+      bulkSelected: _bulk.contains(work.id),
+      onLongPress: () => _toggleBulk(work),
+      extra: _extrasFor(work),
       onTap: () => _openWork(work),
     );
     return index == _selectedIndex
@@ -411,6 +534,7 @@ class _Toolbar extends StatelessWidget {
     required this.searchFocus,
     required this.onSearchChanged,
     required this.onClearSearch,
+    required this.onChooseColumns,
   });
 
   final LibraryController controller;
@@ -420,6 +544,7 @@ class _Toolbar extends StatelessWidget {
   final FocusNode searchFocus;
   final ValueChanged<String> onSearchChanged;
   final VoidCallback onClearSearch;
+  final VoidCallback onChooseColumns;
 
   @override
   Widget build(BuildContext context) {
@@ -484,6 +609,12 @@ class _Toolbar extends StatelessWidget {
                 ),
               ),
               _MoreFiltersMenu(controller: controller),
+              IconButton(
+                key: const ValueKey<String>('library-columns'),
+                tooltip: 'Choose which columns show',
+                onPressed: onChooseColumns,
+                icon: const Icon(Icons.view_column_outlined, size: 20),
+              ),
             ],
           ),
           const SizedBox(height: 6),

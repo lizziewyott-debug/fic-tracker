@@ -69,11 +69,24 @@ class WorkRow extends StatelessWidget {
     required this.work,
     required this.onTap,
     this.selected = false,
+    this.bulkSelected = false,
+    this.onLongPress,
+    this.extra = const <(String, String)>[],
   });
 
   final Work work;
   final VoidCallback onTap;
   final bool selected;
+
+  /// True when this work is ticked for a bulk change.
+  final bool bulkSelected;
+
+  /// Hold on a phone, or right-click on Windows, to tick this work for a bulk
+  /// change.
+  final VoidCallback? onLongPress;
+
+  /// The columns I chose, as a label and its value.
+  final List<(String, String)> extra;
 
   @override
   Widget build(BuildContext context) {
@@ -88,11 +101,12 @@ class WorkRow extends StatelessWidget {
       label: describeWorkForScreenReader(work),
       child: ExcludeSemantics(
         child: Material(
-          color: selected
+          color: (selected || bulkSelected)
               ? palette.primary.withValues(alpha: 0.12)
               : Colors.transparent,
           child: InkWell(
             onTap: onTap,
+            onLongPress: onLongPress,
             child: Container(
               constraints: const BoxConstraints(minHeight: 56),
               padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 8),
@@ -106,83 +120,110 @@ class WorkRow extends StatelessWidget {
                   ),
                 ),
               ),
-              child: Row(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                mainAxisSize: MainAxisSize.min,
                 children: <Widget>[
-                  Expanded(
-                    flex: LibraryColumns.title,
-                    child: Row(
-                      children: <Widget>[
-                        if (work.isFavorite) ...<Widget>[
-                          Icon(Icons.favorite,
-                              size: 13, color: colors.priorityHigh),
-                          const SizedBox(width: 4),
-                        ],
-                        Expanded(
-                          child: Text(
-                            work.title,
-                            maxLines: 1,
-                            overflow: TextOverflow.ellipsis,
-                            style: theme.textTheme.bodyMedium?.copyWith(
-                              fontWeight: FontWeight.w600,
-                              color: palette.text,
+                  Row(
+                    children: <Widget>[
+                      Expanded(
+                        flex: LibraryColumns.title,
+                        child: Row(
+                          children: <Widget>[
+                            if (work.isFavorite) ...<Widget>[
+                              Icon(Icons.favorite,
+                                  size: 13, color: colors.priorityHigh),
+                              const SizedBox(width: 4),
+                            ],
+                            Expanded(
+                              child: Text(
+                                work.title,
+                                maxLines: 1,
+                                overflow: TextOverflow.ellipsis,
+                                style: theme.textTheme.bodyMedium?.copyWith(
+                                  fontWeight: FontWeight.w600,
+                                  color: palette.text,
+                                ),
+                              ),
                             ),
-                          ),
+                          ],
                         ),
+                      ),
+                      Expanded(
+                        flex: LibraryColumns.author,
+                        child: Text(
+                          work.authorLine,
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
+                          style: theme.textTheme.bodySmall
+                              ?.copyWith(color: palette.mutedText),
+                        ),
+                      ),
+                      Expanded(
+                        flex: LibraryColumns.words,
+                        child: Text(
+                          work.wordCount == null
+                              ? '-'
+                              : NumberFormat.decimalPattern()
+                                  .format(work.wordCount),
+                          textAlign: TextAlign.right,
+                          style: theme.textTheme.bodySmall
+                              ?.copyWith(color: palette.mutedText),
+                        ),
+                      ),
+                      Expanded(
+                        flex: LibraryColumns.status,
+                        child: Align(
+                          alignment: Alignment.centerLeft,
+                          child: StatusChip.readingStatus(
+                              context, work.readingStatus),
+                        ),
+                      ),
+                      Expanded(
+                        flex: LibraryColumns.rating,
+                        child: work.personalRating == null
+                            ? Text(
+                                '-',
+                                style: theme.textTheme.bodySmall
+                                    ?.copyWith(color: palette.mutedText),
+                              )
+                            : StatusChip.rating(context, work.personalRating),
+                      ),
+                      Expanded(
+                        flex: LibraryColumns.updated,
+                        child: Text(
+                          work.lastUpdated == null
+                              ? '-'
+                              : DateFormat.yMMMd().format(work.lastUpdated!),
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
+                          style: theme.textTheme.bodySmall
+                              ?.copyWith(color: palette.mutedText),
+                        ),
+                      ),
+                      if (bulkSelected) ...<Widget>[
+                        const SizedBox(width: 8),
+                        Icon(Icons.check_circle,
+                            size: 18, color: palette.primary),
                       ],
+                    ],
+                  ),
+                  if (extra.isNotEmpty)
+                    Padding(
+                      padding: const EdgeInsets.only(top: 4, left: 2),
+                      child: Wrap(
+                        spacing: 12,
+                        runSpacing: 2,
+                        children: <Widget>[
+                          for (final (String, String) pair in extra)
+                            Text(
+                              '${pair.$1}: ${pair.$2}',
+                              style: theme.textTheme.bodySmall
+                                  ?.copyWith(color: palette.mutedText),
+                            ),
+                        ],
+                      ),
                     ),
-                  ),
-                  Expanded(
-                    flex: LibraryColumns.author,
-                    child: Text(
-                      work.authorLine,
-                      maxLines: 1,
-                      overflow: TextOverflow.ellipsis,
-                      style: theme.textTheme.bodySmall
-                          ?.copyWith(color: palette.mutedText),
-                    ),
-                  ),
-                  Expanded(
-                    flex: LibraryColumns.words,
-                    child: Text(
-                      work.wordCount == null
-                          ? '-'
-                          : NumberFormat.decimalPattern()
-                              .format(work.wordCount),
-                      textAlign: TextAlign.right,
-                      style: theme.textTheme.bodySmall
-                          ?.copyWith(color: palette.mutedText),
-                    ),
-                  ),
-                  Expanded(
-                    flex: LibraryColumns.status,
-                    child: Align(
-                      alignment: Alignment.centerLeft,
-                      child:
-                          StatusChip.readingStatus(context, work.readingStatus),
-                    ),
-                  ),
-                  Expanded(
-                    flex: LibraryColumns.rating,
-                    child: work.personalRating == null
-                        ? Text(
-                            '-',
-                            style: theme.textTheme.bodySmall
-                                ?.copyWith(color: palette.mutedText),
-                          )
-                        : StatusChip.rating(context, work.personalRating),
-                  ),
-                  Expanded(
-                    flex: LibraryColumns.updated,
-                    child: Text(
-                      work.lastUpdated == null
-                          ? '-'
-                          : DateFormat.yMMMd().format(work.lastUpdated!),
-                      maxLines: 1,
-                      overflow: TextOverflow.ellipsis,
-                      style: theme.textTheme.bodySmall
-                          ?.copyWith(color: palette.mutedText),
-                    ),
-                  ),
                 ],
               ),
             ),
