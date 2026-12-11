@@ -1,7 +1,7 @@
 name: fic_tracker
 description: "Fic Tracker - track, download, read and organize my AO3 bookmarks. Unofficial; not affiliated with AO3 or the OTW."
 publish_to: "none"
-version: 0.7.0+8
+version: 0.8.0+9
 
 environment:
   sdk: ">=3.4.0 <4.0.0"
