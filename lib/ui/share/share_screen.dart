@@ -1,0 +1,601 @@
+/// Share a small list of works with a friend, and open a list a friend sends.
+///
+/// Nothing leaves the device until I tick the fields, save the file and send it
+/// myself. A share file holds no password, no session, no database, no backup
+/// and no folder path. Opening one never replaces a value I have and never
+/// deletes anything.
+library;
+
+import 'dart:io';
+
+import 'package:file_picker/file_picker.dart';
+import 'package:flutter/material.dart';
+
+import '../../app.dart';
+import '../../core/models/work.dart';
+import '../../core/reviews/work_review.dart';
+import '../../core/share/share_file.dart';
+import '../../core/share/share_import.dart';
+import '../../theme/palettes.dart';
+import '../downloads/folder_picker.dart';
+
+class ShareScreen extends StatefulWidget {
+  const ShareScreen({super.key, this.preselected = const <int>{}});
+
+  /// Works already ticked when the screen opens, from the library selection.
+  final Set<int> preselected;
+
+  static Future<void> open(
+    BuildContext context, {
+    Set<int> preselected = const <int>{},
+  }) =>
+      Navigator.of(context).push(
+        MaterialPageRoute<void>(
+          builder: (BuildContext _) => ShareScreen(preselected: preselected),
+        ),
+      );
+
+  @override
+  State<ShareScreen> createState() => _ShareScreenState();
+}
+
+class _ShareScreenState extends State<ShareScreen> {
+  List<Work> _works = const <Work>[];
+  Map<int, WorkReview> _reviews = const <int, WorkReview>{};
+  Set<int> _chosen = <int>{};
+  final Set<ShareField> _fields = <ShareField>{
+    for (final ShareField field in ShareField.values)
+      if (field.onByDefault) field,
+  };
+
+  bool _busy = false;
+  String? _sentMessage;
+  String? _sentPath;
+
+  ShareFile? _incoming;
+  String? _incomingName;
+  SharePlan? _plan;
+  ShareMode _mode = ShareMode.addOnly;
+  ShareReport? _report;
+  String? _error;
+
+  @override
+  void initState() {
+    super.initState();
+    _chosen = <int>{...widget.preselected};
+    WidgetsBinding.instance.addPostFrameCallback((_) => _load());
+  }
+
+  Future<void> _load() async {
+    final AppScope scope = AppScope.of(context);
+    final List<Work> works = await scope.workDao.all();
+    final Map<int, WorkReview> reviews =
+        await ReviewStore(scope.settingsDao).all();
+    if (!mounted) {
+      return;
+    }
+    setState(() {
+      _works = works;
+      _reviews = reviews;
+    });
+  }
+
+  List<Work> get _chosenWorks => <Work>[
+        for (final Work work in _works)
+          if (work.id != null && _chosen.contains(work.id)) work,
+      ];
+
+  String _fileName(DateTime now) {
+    final String day =
+        '${now.year}-${now.month.toString().padLeft(2, '0')}-${now.day.toString().padLeft(2, '0')}';
+    return '$kShareFileNamePrefix-$day.json';
+  }
+
+  Future<void> _share() async {
+    final Set<int> chosen = _chosen;
+    if (chosen.isEmpty) {
+      return;
+    }
+    final String? folder = await pickWritableFolder(
+      context,
+      title: 'Where should the share file go?',
+      refusal: 'That folder cannot be written to. Choose another.',
+    );
+    if (folder == null || !mounted) {
+      return;
+    }
+    setState(() {
+      _busy = true;
+      _error = null;
+      _sentMessage = null;
+      _sentPath = null;
+    });
+    try {
+      final String name = _fileName(DateTime.now());
+      final String path = '$folder${Platform.pathSeparator}$name';
+      final String text = shareFileJson(
+        works: _chosenWorks,
+        fields: _fields,
+        reviews: _reviews,
+        deviceName: 'A friend',
+      );
+      await File(path).writeAsString(text, flush: true);
+      if (!mounted) {
+        return;
+      }
+      setState(() {
+        _busy = false;
+        _sentMessage = 'Saved $name with ${chosen.length} works. Send it to '
+            'your friend yourself. Nothing was uploaded.';
+        _sentPath = path;
+      });
+    } on Object catch (error) {
+      if (!mounted) {
+        return;
+      }
+      setState(() {
+        _busy = false;
+        _error = 'The file could not be written: $error';
+      });
+    }
+  }
+
+  Future<void> _pickIncoming() async {
+    setState(() {
+      _error = null;
+      _report = null;
+      _incoming = null;
+      _plan = null;
+    });
+    final AppScope scope = AppScope.of(context);
+    try {
+      final PlatformFile? picked = await FilePicker.pickFile(
+        dialogTitle: 'Choose the share file',
+        type: FileType.custom,
+        allowedExtensions: <String>['json'],
+      );
+      final String? path = picked?.path;
+      if (picked == null || path == null || !mounted) {
+        return;
+      }
+      setState(() => _busy = true);
+      final ShareFile file = decodeShareFile(await File(path).readAsString());
+      final List<Work> existing = await scope.workDao.all();
+      final ShareImporter importer = ShareImporter(
+        dao: scope.workDao,
+        reviews: await ReviewStore(scope.settingsDao).all(),
+      );
+      final SharePlan plan = importer.preview(file, existing, mode: _mode);
+      if (!mounted) {
+        return;
+      }
+      setState(() {
+        _busy = false;
+        _incoming = file;
+        _incomingName = path.split(RegExp(r'[/\\]')).last;
+        _plan = plan;
+      });
+    } on ShareFileException catch (error) {
+      if (!mounted) {
+        return;
+      }
+      setState(() {
+        _busy = false;
+        _error = error.message;
+      });
+    } on Object catch (error) {
+      if (!mounted) {
+        return;
+      }
+      setState(() {
+        _busy = false;
+        _error = 'The file could not be read: $error';
+      });
+    }
+  }
+
+  void _setMode(ShareMode mode) {
+    setState(() {
+      _mode = mode;
+      _plan = _plan?.withMode(mode);
+    });
+  }
+
+  Future<void> _apply() async {
+    final SharePlan? plan = _plan;
+    final ShareFile? file = _incoming;
+    if (plan == null || file == null) {
+      return;
+    }
+    final AppScope scope = AppScope.of(context);
+    final bool? go = await showDialog<bool>(
+      context: context,
+      builder: (BuildContext context) => AlertDialog(
+        title: const Text('Add these works?'),
+        content: Text(
+          'A backup is made first. ${plan.addCount} works are added and '
+          '${plan.fillCount} are filled in. A value you already have is never '
+          'replaced, and nothing is deleted. Nothing is sent to AO3.',
+        ),
+        actions: <Widget>[
+          TextButton(
+            onPressed: () => Navigator.of(context).pop(false),
+            child: const Text('Cancel'),
+          ),
+          FilledButton(
+            onPressed: () => Navigator.of(context).pop(true),
+            child: const Text('Add them'),
+          ),
+        ],
+      ),
+    );
+    if (go != true || !mounted) {
+      return;
+    }
+    final ShareImporter importer = ShareImporter(
+      dao: scope.workDao,
+      reviews: await ReviewStore(scope.settingsDao).all(),
+    );
+    setState(() {
+      _busy = true;
+      _error = null;
+    });
+    try {
+      await scope.backupService
+          .createBackup(note: 'Before adding a share file');
+      final ShareReport report = await importer.apply(
+        plan,
+        await scope.workDao.all(),
+        saveReview: (int id, WorkReview review) =>
+            ReviewStore(scope.settingsDao).save(id, review),
+      );
+      if (!mounted) {
+        return;
+      }
+      scope.libraryRevision.value++;
+      setState(() {
+        _busy = false;
+        _report = report;
+        _incoming = null;
+        _plan = null;
+      });
+    } on Object catch (error) {
+      if (!mounted) {
+        return;
+      }
+      setState(() {
+        _busy = false;
+        _error = 'The works could not be added: $error. The backup is there.';
+      });
+    }
+  }
+
+  void _toggleField(ShareField field, bool value) {
+    setState(() {
+      if (value) {
+        _fields.add(field);
+      } else {
+        _fields.remove(field);
+      }
+    });
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final ThemeData theme = Theme.of(context);
+    final AppPalette palette =
+        AppScope.of(context).themes.paletteFor(theme.brightness);
+    final SharePlan? plan = _plan;
+    final ShareFile? incoming = _incoming;
+
+    return Scaffold(
+      appBar: AppBar(title: const Text('Share a list')),
+      body: ListView(
+        padding: const EdgeInsets.all(16),
+        children: <Widget>[
+          Text(
+            'A share file is a small text file of works you choose. It leaves '
+            'this device only when you send it yourself. It holds no password, '
+            'no session and no database.',
+            style:
+                theme.textTheme.bodyMedium?.copyWith(color: palette.mutedText),
+          ),
+          const SizedBox(height: 16),
+          _card(
+            palette,
+            title: 'Send works to a friend',
+            children: <Widget>[
+              Text(_chosen.isEmpty
+                  ? 'No works chosen yet.'
+                  : '${_chosen.length} works chosen.'),
+              const SizedBox(height: 8),
+              FilledButton.icon(
+                key: const ValueKey<String>('share-choose-works'),
+                onPressed: _busy ? null : _pickWorks,
+                icon: const Icon(Icons.checklist),
+                label: const Text('Choose works'),
+              ),
+              const SizedBox(height: 12),
+              Text('What the file holds', style: theme.textTheme.titleSmall),
+              const SizedBox(height: 4),
+              Text(
+                'Your notes are not a field of their own. A review is off '
+                'unless you tick it. Your friend can read everything you tick.',
+                style: theme.textTheme.bodySmall
+                    ?.copyWith(color: palette.mutedText),
+              ),
+              for (final ShareField field in ShareField.values)
+                CheckboxListTile(
+                  key: ValueKey<String>('share-field-${field.name}'),
+                  dense: true,
+                  contentPadding: EdgeInsets.zero,
+                  value: _fields.contains(field),
+                  title: Text(field.label),
+                  onChanged: _busy
+                      ? null
+                      : (bool? value) => _toggleField(field, value ?? false),
+                ),
+              const SizedBox(height: 8),
+              FilledButton.icon(
+                key: const ValueKey<String>('share-save'),
+                onPressed: _busy ||
+                        _chosen.isEmpty ||
+                        !_fields.contains(ShareField.title)
+                    ? null
+                    : _share,
+                icon: const Icon(Icons.save_alt),
+                label: const Text('Save the share file'),
+              ),
+              if (_sentMessage != null) ...<Widget>[
+                const SizedBox(height: 8),
+                SelectableText(
+                  _sentPath == null
+                      ? _sentMessage!
+                      : '$_sentMessage\n$_sentPath',
+                ),
+              ],
+            ],
+          ),
+          const SizedBox(height: 16),
+          _card(
+            palette,
+            title: 'Open a share file',
+            children: <Widget>[
+              Text(
+                'Choose the .json file a friend sent. You see every work before '
+                'anything is written.',
+                style: theme.textTheme.bodySmall
+                    ?.copyWith(color: palette.mutedText),
+              ),
+              const SizedBox(height: 8),
+              FilledButton.tonalIcon(
+                key: const ValueKey<String>('share-open-file'),
+                onPressed: _busy ? null : _pickIncoming,
+                icon: const Icon(Icons.folder_open),
+                label: const Text('Choose a share file'),
+              ),
+              if (_incomingName != null) ...<Widget>[
+                const SizedBox(height: 8),
+                Text(_incomingName!, style: theme.textTheme.bodySmall),
+              ],
+              if (incoming != null) ...<Widget>[
+                const SizedBox(height: 12),
+                Text(
+                  '${incoming.count} works in the file. Fields the sender '
+                  'shared: ${incoming.fields.isEmpty ? 'not named' : incoming.fields.map((ShareField f) => f.label).join(', ')}.',
+                  style: theme.textTheme.bodyMedium,
+                ),
+                const SizedBox(height: 8),
+                for (final ShareMode mode in ShareMode.values)
+                  RadioListTile<ShareMode>(
+                    key: ValueKey<String>('share-mode-${mode.name}'),
+                    contentPadding: EdgeInsets.zero,
+                    dense: true,
+                    value: mode,
+                    groupValue: _mode,
+                    title: Text(mode.label),
+                    onChanged: (ShareMode? value) {
+                      if (value != null) {
+                        _setMode(value);
+                      }
+                    },
+                  ),
+                if (plan != null)
+                  Text(
+                    '${plan.addCount} new, ${plan.fillCount} to fill, '
+                    '${plan.skipCount} I already have.',
+                    style: theme.textTheme.titleSmall,
+                  ),
+                const SizedBox(height: 4),
+                for (final ShareCandidate candidate
+                    in (plan?.candidates ?? const <ShareCandidate>[]).take(50))
+                  ListTile(
+                    dense: true,
+                    contentPadding: EdgeInsets.zero,
+                    leading: Icon(_iconFor(candidate.action), size: 20),
+                    title: Text(candidate.entry.label),
+                    subtitle: Text(_lineFor(candidate)),
+                  ),
+                const SizedBox(height: 8),
+                FilledButton.icon(
+                  key: const ValueKey<String>('share-add'),
+                  onPressed: _busy ||
+                          plan == null ||
+                          plan.addCount + plan.fillCount == 0
+                      ? null
+                      : _apply,
+                  icon: const Icon(Icons.library_add_outlined),
+                  label: const Text('Add these works'),
+                ),
+              ],
+            ],
+          ),
+          if (_busy) ...<Widget>[
+            const SizedBox(height: 12),
+            const LinearProgressIndicator(semanticsLabel: 'Working'),
+          ],
+          if (_error != null) ...<Widget>[
+            const SizedBox(height: 12),
+            Text(_error!,
+                style: theme.textTheme.bodyMedium
+                    ?.copyWith(color: theme.colorScheme.error)),
+          ],
+          if (_report != null) ...<Widget>[
+            const SizedBox(height: 12),
+            Card(
+              color: palette.surface,
+              child: Padding(
+                padding: const EdgeInsets.all(12),
+                child: Text(
+                  'Done. ${_report!.summary}'
+                  '${_report!.problems.isEmpty ? '' : '\n${_report!.problems.join('\n')}'}',
+                ),
+              ),
+            ),
+          ],
+        ],
+      ),
+    );
+  }
+
+  IconData _iconFor(ShareAction action) {
+    switch (action) {
+      case ShareAction.add:
+        return Icons.add_circle_outline;
+      case ShareAction.fill:
+        return Icons.edit_outlined;
+      case ShareAction.skip:
+        return Icons.check_circle_outline;
+    }
+  }
+
+  String _lineFor(ShareCandidate candidate) {
+    switch (candidate.action) {
+      case ShareAction.add:
+        return 'New to your library';
+      case ShareAction.fill:
+        final List<String> parts = <String>[
+          ...candidate.fills,
+          if (candidate.addsReview) 'Review',
+        ];
+        return parts.isEmpty
+            ? 'Nothing to fill'
+            : 'Fills only what is empty: ${parts.join(', ')}';
+      case ShareAction.skip:
+        return 'You already have this one';
+    }
+  }
+
+  Future<void> _pickWorks() async {
+    final Set<int>? chosen = await Navigator.of(context).push<Set<int>>(
+      MaterialPageRoute<Set<int>>(
+        builder: (BuildContext _) =>
+            _ChooseWorksScreen(works: _works, chosen: _chosen),
+      ),
+    );
+    if (chosen != null && mounted) {
+      setState(() => _chosen = chosen);
+    }
+  }
+
+  Widget _card(
+    AppPalette palette, {
+    required String title,
+    required List<Widget> children,
+  }) {
+    return Card(
+      color: palette.surface,
+      child: Padding(
+        padding: const EdgeInsets.all(16),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: <Widget>[
+            Text(title, style: Theme.of(context).textTheme.titleMedium),
+            const SizedBox(height: 8),
+            ...children,
+          ],
+        ),
+      ),
+    );
+  }
+}
+
+/// Tick the works to share. Search keeps a big library quick.
+class _ChooseWorksScreen extends StatefulWidget {
+  const _ChooseWorksScreen({required this.works, required this.chosen});
+
+  final List<Work> works;
+  final Set<int> chosen;
+
+  @override
+  State<_ChooseWorksScreen> createState() => _ChooseWorksScreenState();
+}
+
+class _ChooseWorksScreenState extends State<_ChooseWorksScreen> {
+  late final Set<int> _chosen = <int>{...widget.chosen};
+  String _search = '';
+
+  @override
+  Widget build(BuildContext context) {
+    final String needle = _search.trim().toLowerCase();
+    final List<Work> shown = <Work>[
+      for (final Work work in widget.works)
+        if (needle.isEmpty ||
+            work.title.toLowerCase().contains(needle) ||
+            work.authorLine.toLowerCase().contains(needle))
+          work,
+    ];
+    return Scaffold(
+      appBar: AppBar(
+        title: Text('${_chosen.length} chosen'),
+        actions: <Widget>[
+          TextButton(
+            key: const ValueKey<String>('share-choose-done'),
+            onPressed: () => Navigator.of(context).pop(_chosen),
+            child: const Text('Done'),
+          ),
+        ],
+      ),
+      body: Column(
+        children: <Widget>[
+          Padding(
+            padding: const EdgeInsets.all(12),
+            child: TextField(
+              decoration: const InputDecoration(
+                labelText: 'Search your library',
+                prefixIcon: Icon(Icons.search),
+              ),
+              onChanged: (String value) => setState(() => _search = value),
+            ),
+          ),
+          Expanded(
+            child: ListView.builder(
+              itemCount: shown.length,
+              itemBuilder: (BuildContext context, int index) {
+                final Work work = shown[index];
+                final int? id = work.id;
+                return CheckboxListTile(
+                  key: ValueKey<String>('share-work-${id ?? index}'),
+                  value: id != null && _chosen.contains(id),
+                  title: Text(work.title,
+                      maxLines: 1, overflow: TextOverflow.ellipsis),
+                  subtitle: Text(work.authorLine,
+                      maxLines: 1, overflow: TextOverflow.ellipsis),
+                  onChanged: id == null
+                      ? null
+                      : (bool? value) => setState(() {
+                            if (value ?? false) {
+                              _chosen.add(id);
+                            } else {
+                              _chosen.remove(id);
+                            }
+                          }),
+                );
+              },
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+}

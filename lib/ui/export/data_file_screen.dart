@@ -7,6 +7,7 @@ import '../../app.dart';
 import '../../theme/palettes.dart';
 import 'export_screen.dart';
 import 'import_screen.dart';
+import '../share/share_screen.dart';
 
 class DataFileScreen extends StatelessWidget {
   const DataFileScreen({super.key});
@@ -55,6 +56,20 @@ class DataFileScreen extends StatelessWidget {
                   'From an .xlsx tracker. See it first, then choose.'),
               trailing: const Icon(Icons.chevron_right),
               onTap: () => ImportScreen.open(context),
+            ),
+          ),
+          const SizedBox(height: 8),
+          Card(
+            color: palette.surface,
+            child: ListTile(
+              key: const ValueKey<String>('open-share'),
+              leading: const Icon(Icons.ios_share),
+              title: const Text('Share a list with a friend'),
+              subtitle: const Text(
+                  'Save a few works as a small file, or open one a friend '
+                  'sends. Your notes stay here.'),
+              trailing: const Icon(Icons.chevron_right),
+              onTap: () => ShareScreen.open(context),
             ),
           ),
         ],

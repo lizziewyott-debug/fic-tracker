@@ -12,6 +12,7 @@ import '../../core/org/org_store.dart';
 import '../../core/models/enums.dart';
 import '../../core/models/work.dart';
 import '../../theme/palettes.dart';
+import '../share/share_screen.dart';
 
 class BulkEditBar extends StatelessWidget {
   const BulkEditBar({
@@ -102,6 +103,18 @@ class BulkEditBar extends StatelessWidget {
                 onPressed: () => _shelf(context),
                 icon: const Icon(Icons.collections_bookmark_outlined, size: 18),
                 label: const Text('Shelf'),
+              ),
+              OutlinedButton.icon(
+                key: const ValueKey<String>('bulk-share'),
+                onPressed: () => ShareScreen.open(
+                  context,
+                  preselected: <int>{
+                    for (final Work work in works)
+                      if (work.id != null) work.id!,
+                  },
+                ),
+                icon: const Icon(Icons.ios_share, size: 18),
+                label: const Text('Share'),
               ),
               if (columnNames.isNotEmpty)
                 OutlinedButton.icon(
