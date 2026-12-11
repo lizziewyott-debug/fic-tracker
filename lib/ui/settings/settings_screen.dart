@@ -41,6 +41,7 @@ import '../series/series_screen.dart';
 import '../duplicates/duplicates_screen.dart';
 import '../notes/author_notes_screen.dart';
 import '../tags/tag_rules_screen.dart';
+import '../reviews/reviews_screen.dart';
 import '../taste/taste_screen.dart';
 
 class SettingsScreen extends StatefulWidget {
@@ -837,6 +838,12 @@ class _SettingsScreenState extends State<SettingsScreen> {
                       onPressed: () => TagRulesScreen.open(context),
                       icon: const Icon(Icons.rule_outlined, size: 18),
                       label: const Text('Tag rules'),
+                    ),
+                    OutlinedButton.icon(
+                      key: const ValueKey<String>('open-reviews'),
+                      onPressed: () => ReviewsScreen.open(context),
+                      icon: const Icon(Icons.rate_review_outlined, size: 18),
+                      label: const Text('My reviews'),
                     ),
                     OutlinedButton.icon(
                       key: const ValueKey<String>('open-taste'),

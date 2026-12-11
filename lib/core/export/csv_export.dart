@@ -5,6 +5,7 @@ import 'dart:convert';
 import 'dart:io';
 
 import '../models/work.dart';
+import '../reviews/work_review.dart';
 import 'export_rows.dart';
 
 /// One field, quoted the way RFC 4180 asks.
@@ -21,12 +22,15 @@ String csvField(String value) {
 ///
 /// The text starts with a byte order mark so Excel reads the letters correctly,
 /// and lines end with CRLF, which every spreadsheet accepts.
-String csvFor(List<Work> works) {
+String csvFor(
+  List<Work> works, {
+  Map<int, WorkReview> reviews = const <int, WorkReview>{},
+}) {
   final StringBuffer buffer = StringBuffer();
   buffer.write('\uFEFF');
   buffer.write(kExportHeaders.map(csvField).join(','));
   buffer.write('\r\n');
-  for (final List<ExportCell> row in exportRows(works)) {
+  for (final List<ExportCell> row in exportRows(works, reviews: reviews)) {
     buffer.write(
       row
           .map((ExportCell cell) =>

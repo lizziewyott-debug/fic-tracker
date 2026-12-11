@@ -5,6 +5,7 @@ library;
 import '../models/enums.dart';
 import '../models/tag.dart';
 import '../models/work.dart';
+import '../reviews/work_review.dart';
 
 /// One cell. A cell holds text or a number; the writer picks the right type.
 class ExportCell {
@@ -60,6 +61,11 @@ const List<String> kExportHeaders = <String>[
   'Deleted on AO3',
   'Hidden in my library',
   'Favourite',
+  'My verdict',
+  'Read again?',
+  'What I liked',
+  'What did not work',
+  'Review written',
 ];
 
 String _date(DateTime? value) {
@@ -77,7 +83,13 @@ List<Tag> _ofKind(Work work, TagKind kind) =>
     work.tags.where((Tag tag) => tag.kind == kind).toList();
 
 /// One row per work, in the same order as [kExportHeaders].
-List<List<ExportCell>> exportRows(List<Work> works) {
+///
+/// [reviews] adds my own review of a work to its row. A work with no review
+/// leaves those five cells blank.
+List<List<ExportCell>> exportRows(
+  List<Work> works, {
+  Map<int, WorkReview> reviews = const <int, WorkReview>{},
+}) {
   return <List<ExportCell>>[
     for (final Work work in works)
       <ExportCell>[
@@ -140,6 +152,19 @@ List<List<ExportCell>> exportRows(List<Work> works) {
         ExportCell.text(work.isDeletedOnAo3 ? 'Yes' : 'No'),
         ExportCell.text(work.isHidden ? 'Yes' : 'No'),
         ExportCell.text(work.isFavorite ? 'Yes' : 'No'),
+        ExportCell.text(
+            work.id == null ? '' : (reviews[work.id]?.verdict?.label ?? '')),
+        ExportCell.text(
+            switch (work.id == null ? null : reviews[work.id]?.readAgain) {
+          true => 'Yes',
+          false => 'No',
+          null => '',
+        }),
+        ExportCell.text(work.id == null ? '' : (reviews[work.id]?.liked ?? '')),
+        ExportCell.text(
+            work.id == null ? '' : (reviews[work.id]?.notWorked ?? '')),
+        ExportCell.text(
+            _date(work.id == null ? null : reviews[work.id]?.writtenAt)),
       ],
   ];
 }

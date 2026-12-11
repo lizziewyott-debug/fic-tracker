@@ -12,10 +12,12 @@ import '../../core/export/export_rows.dart';
 import '../../core/export/sheets_export.dart';
 import '../../core/export/xlsx_writer.dart';
 import '../../core/models/work.dart';
+import '../../core/reviews/review_export.dart';
+import '../../core/reviews/work_review.dart';
 import '../../theme/palettes.dart';
 import '../downloads/folder_picker.dart';
 
-enum ExportKind { csv, excel, sheets }
+enum ExportKind { csv, reviews, excel, sheets }
 
 class ExportScreen extends StatefulWidget {
   const ExportScreen({super.key});
@@ -34,6 +36,7 @@ class _ExportScreenState extends State<ExportScreen> {
   String? _status;
   String? _error;
   List<Work> _works = const <Work>[];
+  Map<int, WorkReview> _reviews = const <int, WorkReview>{};
 
   @override
   void didChangeDependencies() {
@@ -44,11 +47,17 @@ class _ExportScreenState extends State<ExportScreen> {
   }
 
   Future<void> _load() async {
-    final List<Work> works = await AppScope.of(context).workDao.all();
+    final AppScope scope = AppScope.of(context);
+    final List<Work> works = await scope.workDao.all();
+    final Map<int, WorkReview> reviews =
+        await ReviewStore(scope.settingsDao).all();
     if (!mounted) {
       return;
     }
-    setState(() => _works = works);
+    setState(() {
+      _works = works;
+      _reviews = reviews;
+    });
   }
 
   String _name(ExportKind kind, DateTime now) {
@@ -57,6 +66,8 @@ class _ExportScreenState extends State<ExportScreen> {
     switch (kind) {
       case ExportKind.csv:
         return 'fic-tracker-$day.csv';
+      case ExportKind.reviews:
+        return 'fic-tracker-reviews-$day.csv';
       case ExportKind.excel:
         return 'fic-tracker-$day.xlsx';
       case ExportKind.sheets:
@@ -85,7 +96,11 @@ class _ExportScreenState extends State<ExportScreen> {
       final File file = File(path);
       switch (kind) {
         case ExportKind.csv:
-          await file.writeAsString(csvFor(_works));
+          await file.writeAsString(csvFor(_works, reviews: _reviews));
+        case ExportKind.reviews:
+          await file.writeAsString(
+            reviewsCsv(reviewEntries(_works, _reviews)),
+          );
         case ExportKind.excel:
           await file.writeAsBytes(_excelBytes());
         case ExportKind.sheets:
@@ -143,7 +158,8 @@ class _ExportScreenState extends State<ExportScreen> {
             for (final String header in kExportHeaders)
               SheetCell.text(header, bold: true),
           ],
-          for (final List<ExportCell> row in exportRows(_works))
+          for (final List<ExportCell> row
+              in exportRows(_works, reviews: _reviews))
             <SheetCell>[
               for (final ExportCell cell in row)
                 if (cell.number != null)
@@ -173,7 +189,7 @@ class _ExportScreenState extends State<ExportScreen> {
     final ThemeData theme = Theme.of(context);
     final AppPalette palette =
         AppScope.of(context).themes.paletteFor(theme.brightness);
-    final List<List<ExportCell>> rows = exportRows(_works);
+    final List<List<ExportCell>> rows = exportRows(_works, reviews: _reviews);
     return Scaffold(
       appBar: AppBar(title: const Text('Export my library')),
       body: ListView(
@@ -190,6 +206,12 @@ class _ExportScreenState extends State<ExportScreen> {
             'Export CSV',
             'One table. Opens in Excel or Google Sheets.',
             ExportKind.csv,
+            palette,
+          ),
+          _button(
+            'Export my reviews',
+            'One CSV table of the reviews you wrote, newest first.',
+            ExportKind.reviews,
             palette,
           ),
           _button(
