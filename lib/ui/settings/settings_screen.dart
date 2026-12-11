@@ -41,6 +41,7 @@ import '../series/series_screen.dart';
 import '../duplicates/duplicates_screen.dart';
 import '../notes/author_notes_screen.dart';
 import '../tags/tag_rules_screen.dart';
+import '../taste/taste_screen.dart';
 
 class SettingsScreen extends StatefulWidget {
   const SettingsScreen({super.key});
@@ -798,8 +799,9 @@ class _SettingsScreenState extends State<SettingsScreen> {
               children: <Widget>[
                 const Text(
                   'Shelves, a random pick, series, copies of the same work, a '
-                  'clean-up list and blocked names. Looking back has your '
-                  'reading calendar, rereads and the year in review.',
+                  'clean-up list and blocked names. My taste shows what you '
+                  'rate high and low. Looking back has your reading calendar, '
+                  'rereads and the year in review.',
                 ),
                 const SizedBox(height: 10),
                 Wrap(
@@ -835,6 +837,12 @@ class _SettingsScreenState extends State<SettingsScreen> {
                       onPressed: () => TagRulesScreen.open(context),
                       icon: const Icon(Icons.rule_outlined, size: 18),
                       label: const Text('Tag rules'),
+                    ),
+                    OutlinedButton.icon(
+                      key: const ValueKey<String>('open-taste'),
+                      onPressed: () => TasteScreen.open(context),
+                      icon: const Icon(Icons.favorite_outline, size: 18),
+                      label: const Text('My taste'),
                     ),
                     OutlinedButton.icon(
                       key: const ValueKey<String>('open-author-notes'),
