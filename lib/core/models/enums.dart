@@ -104,7 +104,9 @@ enum TagKind {
   warning('Warning'),
   rating('Rating'),
   bookmark('My bookmark tag'),
-  customLabel('My label');
+  customLabel('My label'),
+  mood('My mood tag'),
+  trope('My trope tag');
 
   const TagKind(this.label);
 
@@ -121,7 +123,11 @@ enum TagKind {
   }
 
   /// Tags that belong to the work on AO3. These are never edited by the app.
-  bool get isWorkTag => this != TagKind.bookmark && this != TagKind.customLabel;
+  bool get isWorkTag =>
+      this != TagKind.bookmark &&
+      this != TagKind.customLabel &&
+      this != TagKind.mood &&
+      this != TagKind.trope;
 }
 
 /// TBR priority.

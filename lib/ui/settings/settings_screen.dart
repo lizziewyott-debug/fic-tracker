@@ -22,6 +22,18 @@ import 'backup_screen.dart';
 import 'theme_picker_screen.dart';
 import 'updates_section.dart';
 import '../sync/sync_devices_screen.dart';
+import '../org/organize_screen.dart';
+import '../looking/looking_back_screen.dart';
+import '../looking/badges_screen.dart';
+import '../looking/reading_calendar_screen.dart';
+import '../looking/rec_card_screen.dart';
+import '../looking/rereads_screen.dart';
+import '../looking/word_replacements_screen.dart';
+import '../looking/year_in_review_screen.dart';
+import '../series/series_screen.dart';
+import '../duplicates/duplicates_screen.dart';
+import '../notes/author_notes_screen.dart';
+import '../tags/tag_rules_screen.dart';
 
 class SettingsScreen extends StatefulWidget {
   const SettingsScreen({super.key});
@@ -689,6 +701,96 @@ class _SettingsScreenState extends State<SettingsScreen> {
                       onPressed: () => SyncDevicesScreen.open(context),
                       icon: const Icon(Icons.compare_arrows, size: 18),
                       label: const Text('Export or import a sync file'),
+                    ),
+                  ],
+                ),
+              ],
+            ),
+            const SizedBox(height: 16),
+            _Section(
+              title: 'Organize and look back',
+              children: <Widget>[
+                const Text(
+                  'Shelves, a random pick, series, copies of the same work, a '
+                  'clean-up list and blocked names. Looking back has your '
+                  'reading calendar, rereads and the year in review.',
+                ),
+                const SizedBox(height: 10),
+                Wrap(
+                  spacing: 8,
+                  runSpacing: 8,
+                  children: <Widget>[
+                    OutlinedButton.icon(
+                      key: const ValueKey<String>('open-organize'),
+                      onPressed: () => OrganizeScreen.open(context),
+                      icon: const Icon(Icons.shelves, size: 18),
+                      label: const Text('Organize'),
+                    ),
+                    OutlinedButton.icon(
+                      key: const ValueKey<String>('open-looking-back'),
+                      onPressed: () => LookingBackScreen.open(context),
+                      icon: const Icon(Icons.calendar_month_outlined, size: 18),
+                      label: const Text('Looking back'),
+                    ),
+                    OutlinedButton.icon(
+                      key: const ValueKey<String>('open-series'),
+                      onPressed: () => SeriesScreen.open(context),
+                      icon: const Icon(Icons.library_books_outlined, size: 18),
+                      label: const Text('Series'),
+                    ),
+                    OutlinedButton.icon(
+                      key: const ValueKey<String>('open-duplicates'),
+                      onPressed: () => DuplicatesScreen.open(context),
+                      icon: const Icon(Icons.content_copy_outlined, size: 18),
+                      label: const Text('Copies of a work'),
+                    ),
+                    OutlinedButton.icon(
+                      key: const ValueKey<String>('open-tag-rules'),
+                      onPressed: () => TagRulesScreen.open(context),
+                      icon: const Icon(Icons.rule_outlined, size: 18),
+                      label: const Text('Tag rules'),
+                    ),
+                    OutlinedButton.icon(
+                      key: const ValueKey<String>('open-author-notes'),
+                      onPressed: () => AuthorNotesScreen.open(context),
+                      icon: const Icon(Icons.edit_note_outlined, size: 18),
+                      label: const Text('Author notes'),
+                    ),
+                    OutlinedButton.icon(
+                      key: const ValueKey<String>('open-reading-calendar'),
+                      onPressed: () => ReadingCalendarScreen.open(context),
+                      icon: const Icon(Icons.calendar_today_outlined, size: 18),
+                      label: const Text('Reading calendar'),
+                    ),
+                    OutlinedButton.icon(
+                      key: const ValueKey<String>('open-year-review'),
+                      onPressed: () => YearInReviewScreen.open(context),
+                      icon: const Icon(Icons.auto_awesome_outlined, size: 18),
+                      label: const Text('Year in review'),
+                    ),
+                    OutlinedButton.icon(
+                      key: const ValueKey<String>('open-rec-cards'),
+                      onPressed: () => RecCardScreen.open(context),
+                      icon: const Icon(Icons.card_giftcard_outlined, size: 18),
+                      label: const Text('Rec cards'),
+                    ),
+                    OutlinedButton.icon(
+                      key: const ValueKey<String>('open-rereads'),
+                      onPressed: () => RereadsScreen.open(context),
+                      icon: const Icon(Icons.repeat_outlined, size: 18),
+                      label: const Text('Rereads'),
+                    ),
+                    OutlinedButton.icon(
+                      key: const ValueKey<String>('open-badges'),
+                      onPressed: () => BadgesScreen.open(context),
+                      icon: const Icon(Icons.military_tech_outlined, size: 18),
+                      label: const Text('Streaks and badges'),
+                    ),
+                    OutlinedButton.icon(
+                      key: const ValueKey<String>('open-word-replacements'),
+                      onPressed: () => WordReplacementsScreen.open(context),
+                      icon: const Icon(Icons.find_replace_outlined, size: 18),
+                      label: const Text('Word replacements'),
                     ),
                   ],
                 ),

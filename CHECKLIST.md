@@ -321,6 +321,20 @@ Every requirement from [MASTER_PROMPT.md](MASTER_PROMPT.md), as a tick list.
 - [ ] S6 Stage 6: GitHub and auto updates
 - [x] S7 Stage 7: syncing between devices (.ficsync file, merge, preview, undo)
 - [x] S8 Stage 8: bookmark tag editing (preview, pending, history, undo)
+- [x] S9 Stage 9: shelves (plain and smart), series, copies of a work, blocked
+  authors and tags, clean-up lists, a random pick, my own mood and trope tags,
+  tag rules for pairings (one entry per pairing, main pairing, character merge)
+  - still open: saved searches, full-text search of downloaded stories,
+    private notes about authors are stored but only reachable from Settings,
+    spoiler hiding is not applied to the work page yet, blocked names do not
+    hide works from the library list yet, Add to shelf is on the shelf screen
+    only (not on the work page)
+- [x] S10 Stage 10: reading calendar, rereads with rating and thoughts, year in
+  review with a saved picture, streaks and badges with an off switch, word
+  replacements
+  - still open: rec cards are a text card to copy, not a share sheet; reader
+    extras (read aloud, focus timer, bedtime reminder, chapter alerts,
+    "Previously on") are not built
   - Open after these stages: story files in a sync file are saved to a
     `sync-files` folder but not linked to a work; a bulk tag edit asks once for
     the batch plus once per conflicting bookmark, not once per bookmark;

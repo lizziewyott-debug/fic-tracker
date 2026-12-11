@@ -16,7 +16,7 @@ class MigrationStep {
 }
 
 /// The version this build expects.
-const int kSchemaVersion = 6;
+const int kSchemaVersion = 7;
 
 /// Statements for a brand new database.
 const List<String> kCreateStatements = <String>[
@@ -342,6 +342,100 @@ const List<MigrationStep> kMigrationSteps = <MigrationStep>[
         'CREATE INDEX idx_bookmark_tag_history_saved ON bookmark_tag_history(saved_at DESC)',
       ],
       title: 'Stage 8: bookmark tag editing'),
+  //
+  // Version 7 (stages 9 and 10) adds organizing and looking back: shelves and
+  // their order, smart shelves and saved searches kept as rules, the authors
+  // and tags I block, my notes about authors, character names I have merged,
+  // my rereads, word replacements, and a day-by-day reading record.
+  MigrationStep(
+      7,
+      <String>[
+        '''
+    CREATE TABLE shelves(
+      id INTEGER PRIMARY KEY AUTOINCREMENT,
+      name TEXT NOT NULL,
+      position INTEGER NOT NULL DEFAULT 0,
+      filter_json TEXT,
+      created_at INTEGER NOT NULL,
+      updated_at INTEGER NOT NULL
+    )
+    ''',
+        '''
+    CREATE TABLE shelf_works(
+      shelf_id INTEGER NOT NULL REFERENCES shelves(id) ON DELETE CASCADE,
+      work_id INTEGER NOT NULL REFERENCES works(id) ON DELETE CASCADE,
+      position INTEGER NOT NULL DEFAULT 0,
+      added_at INTEGER NOT NULL,
+      PRIMARY KEY(shelf_id, work_id)
+    )
+    ''',
+        '''
+    CREATE TABLE saved_searches(
+      id INTEGER PRIMARY KEY AUTOINCREMENT,
+      name TEXT NOT NULL,
+      filter_json TEXT NOT NULL,
+      created_at INTEGER NOT NULL
+    )
+    ''',
+        '''
+    CREATE TABLE blocked_terms(
+      id INTEGER PRIMARY KEY AUTOINCREMENT,
+      kind TEXT NOT NULL,
+      name TEXT NOT NULL,
+      created_at INTEGER NOT NULL,
+      UNIQUE(kind, name)
+    )
+    ''',
+        '''
+    CREATE TABLE author_notes(
+      author_id INTEGER PRIMARY KEY REFERENCES authors(id) ON DELETE CASCADE,
+      note TEXT NOT NULL,
+      updated_at INTEGER NOT NULL
+    )
+    ''',
+        '''
+    CREATE TABLE tag_merges(
+      id INTEGER PRIMARY KEY AUTOINCREMENT,
+      kind TEXT NOT NULL,
+      from_name TEXT NOT NULL,
+      to_name TEXT NOT NULL,
+      created_at INTEGER NOT NULL,
+      UNIQUE(kind, from_name)
+    )
+    ''',
+        '''
+    CREATE TABLE rereads(
+      id INTEGER PRIMARY KEY AUTOINCREMENT,
+      work_id INTEGER NOT NULL REFERENCES works(id) ON DELETE CASCADE,
+      started_at INTEGER,
+      finished_at INTEGER,
+      personal_rating INTEGER,
+      thoughts TEXT,
+      created_at INTEGER NOT NULL
+    )
+    ''',
+        '''
+    CREATE TABLE word_replacements(
+      id INTEGER PRIMARY KEY AUTOINCREMENT,
+      work_id INTEGER,
+      from_text TEXT NOT NULL,
+      to_text TEXT NOT NULL,
+      created_at INTEGER NOT NULL
+    )
+    ''',
+        '''
+    CREATE TABLE reading_events(
+      id INTEGER PRIMARY KEY AUTOINCREMENT,
+      work_id INTEGER NOT NULL REFERENCES works(id) ON DELETE CASCADE,
+      day TEXT NOT NULL,
+      at INTEGER NOT NULL,
+      chapters INTEGER NOT NULL DEFAULT 0,
+      words INTEGER NOT NULL DEFAULT 0
+    )
+    ''',
+        'CREATE INDEX idx_reading_events_day ON reading_events(day)',
+      ],
+      title: 'Stages 9 and 10: organizing and looking back'),
 ];
 
 /// SQL for a new database: the create statements plus every version stamp.
