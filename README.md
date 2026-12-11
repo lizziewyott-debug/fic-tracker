@@ -79,6 +79,34 @@ Your library stays on your device. There are no ads and no analytics.
 - Custom themes, with a readability warning.
 - Colour-coded statuses, ratings and priorities, each with a text label.
 
+**Between my devices**
+- One `.ficsync` file carries the whole library: every work, notes, tags, the
+  reading place and shared settings.
+- "Export Now" and "Import a file" in Settings, with a preview of what an
+  import would change before it changes anything.
+- A backup is made before every import, and "Undo last import" puts the library
+  back.
+- It merges, never replaces: newest change wins per field, and when both
+  devices changed the same text you choose which words stay. Importing the same
+  file twice changes nothing.
+- A damaged file, or one from a newer Fic Tracker, is refused whole.
+- No AO3 password, no AO3 session, no PIN, no folder path and no story file
+  path ever goes into the file. Story files are optional, off by default.
+- The newest five exports are kept. A cloud folder (Drive, OneDrive, Dropbox)
+  works when you choose the folder it keeps on the device.
+
+**Bookmark tags on AO3**
+- Edit my own bookmark tags on one work or on many, with suggestions and no
+  duplicates.
+- A before-and-after preview. Nothing is sent until "Save to AO3".
+- Only the bookmark tags change. AO3's own work tags, my notes, collections,
+  private and rec settings stay exactly as they are.
+- AO3 is asked for the current bookmark first. If it changed since the last
+  sync, I see both and choose.
+- For a bulk change I first try one bookmark, then decide about the rest.
+- A failed edit waits as "Pending" until I send it again. Every accepted change
+  has an Undo in the history.
+
 **Updates**
 - Fic Tracker looks for a new version when it opens and once a day. You can
   turn this off.
@@ -101,8 +129,9 @@ Your library stays on your device. There are no ads and no analytics.
 - Exports to CSV and Excel, spreadsheet import, and the extra screens
   (dashboard, To Be Read list, reading goals, fandom and tag stats, reading
   bingo). This is stage 4.
-- Syncing between your devices with a `.ficsync` file (stage 7).
-- Editing your bookmark tags on AO3 (stage 8).
+- Reading positions travel between devices, but the story files travel only
+  when you turn on "Include downloaded story files"; files from an import are
+  put in a `sync-files` folder and are not linked to a work automatically.
 - Shelves, saved searches, "Pick My Next Read", series tracking, duplicate
   finder and the other stage 9 features.
 - Read aloud, reading time estimates, focus timer, word replacement and the

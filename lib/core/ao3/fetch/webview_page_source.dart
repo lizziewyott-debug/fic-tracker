@@ -33,7 +33,7 @@ abstract class Ao3BrowserChannel {
 }
 
 /// Reads AO3 pages inside the built-in browser.
-class WebViewPageSource implements Ao3PageSource {
+class WebViewPageSource implements Ao3PageSource, Ao3FormPoster {
   WebViewPageSource({
     required this.channel,
     RequestGate? gate,
@@ -97,6 +97,81 @@ class WebViewPageSource implements Ao3PageSource {
       return Future<Ao3File>.error(Ao3NetworkError('Not an AO3 address: $uri'));
     }
     return gate.run<Ao3File>(() => _readFile(uri));
+  }
+
+  /// Sends one form inside the signed-in browser on Windows.
+  ///
+  /// The session cookie cannot be read out of this browser, so a change has to
+  /// be made from inside the page, exactly like a read. It uses the same queue,
+  /// so the 5 second rule holds, and the same answer reading, so a "retry
+  /// later" or a lost session is reported the same way.
+  @override
+  Future<String> postForm(Uri uri, Map<String, String> fields) {
+    if (!isAo3Address(uri)) {
+      return Future<String>.error(
+        Ao3NetworkError('Not an AO3 address: $uri'),
+      );
+    }
+    return gate.run<String>(() => _post(uri, fields));
+  }
+
+  Future<String> _post(Uri uri, Map<String, String> fields) async {
+    if (!await channel.isReady()) {
+      throw const Ao3NetworkError(
+        'The built-in browser is not ready yet. Open Fic Tracker again.',
+      );
+    }
+    final String? started = await channel.runScript(_postScript(uri, fields));
+    if (started == null) {
+      throw const Ao3NetworkError(
+        'The built-in browser is not ready yet. Open Fic Tracker again.',
+      );
+    }
+    final Map<String, Object?> answer = await _waitForAnswer();
+    return _understand(uri, answer);
+  }
+
+  /// The script that sends the form from inside the AO3 page.
+  ///
+  /// The body is sent as a plain form, and the browser adds the session cookie
+  /// itself because the request comes from AO3's own page.
+  static String _postScript(Uri uri, Map<String, String> fields) {
+    final String url = jsonEncode(uri.toString());
+    final String body = jsonEncode(Uri(queryParameters: fields).query);
+    final String token = jsonEncode(fields['authenticity_token'] ?? '');
+    return '''
+(function () {
+  window.__ficTrackerResult = null;
+  try {
+    var headers = {
+      'Content-Type': 'application/x-www-form-urlencoded',
+      'Accept': 'text/html,application/xhtml+xml'
+    };
+    if ($token) { headers['X-CSRF-Token'] = $token; }
+    fetch($url, {
+      method: 'POST',
+      credentials: 'include',
+      redirect: 'follow',
+      headers: headers,
+      body: $body
+    }).then(function (r) {
+      return r.text().then(function (t) {
+        window.__ficTrackerResult = {
+          status: r.status,
+          url: r.url,
+          retryAfter: r.headers.get('retry-after'),
+          body: btoa(unescape(encodeURIComponent(t)))
+        };
+      });
+    }).catch(function (e) {
+      window.__ficTrackerResult = {error: String(e && e.message ? e.message : e)};
+    });
+  } catch (e) {
+    window.__ficTrackerResult = {error: String(e)};
+  }
+  return 'started';
+})();
+''';
   }
 
   /// How much base64 text is read from the browser in one go.

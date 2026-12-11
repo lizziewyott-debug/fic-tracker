@@ -1,0 +1,59 @@
+<!DOCTYPE html>
+<!-- A made-up copy of AO3's bookmark edit page, for parser tests only.
+     It copies the shape of AO3's form (Rails): a _method field, the
+     authenticity token, a tag line, notes, collections and two checkboxes.
+     No real AO3 page is saved in this repository. -->
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="csrf-param" content="authenticity_token">
+  <meta name="csrf-token" content="meta-token-not-used-because-the-form-has-one">
+  <title>Editing Bookmark | Archive of Our Own</title>
+</head>
+<body>
+<div id="main" class="bookmark-index wrapper">
+  <h2 class="landmark heading">Editing Bookmark</h2>
+  <div class="bookmark" role="article">
+    <h3 class="title"><a href="/works/1234567">The Lantern Keeper</a></h3>
+  </div>
+
+  <form class="bookmark edit" id="edit_bookmark_9001" action="/bookmarks/9001"
+        accept-charset="UTF-8" method="post">
+    <input type="hidden" name="_method" value="put">
+    <input type="hidden" name="authenticity_token" value="token-abc-123">
+    <dl>
+      <dt><label for="bookmark_tag_string">Tags</label></dt>
+      <dd>
+        <input type="text" name="bookmark[tag_string]"
+               id="bookmark_tag_string" class="text"
+               value="comfort read, slow burn">
+      </dd>
+
+      <dt><label for="bookmark_bookmarker_notes">Notes</label></dt>
+      <dd>
+        <textarea name="bookmark[bookmarker_notes]" id="bookmark_bookmarker_notes"
+                  rows="4">Read this on the train.</textarea>
+      </dd>
+
+      <dt><label for="bookmark_collection_names">Collections</label></dt>
+      <dd>
+        <input type="text" name="bookmark[collection_names]"
+               id="bookmark_collection_names" value="Cozy Reads">
+      </dd>
+
+      <dt>Private bookmark</dt>
+      <dd>
+        <input type="checkbox" name="bookmark[private]" id="bookmark_private"
+               value="1" checked="checked">
+      </dd>
+
+      <dt>Recommendation</dt>
+      <dd>
+        <input type="checkbox" name="bookmark[rec]" id="bookmark_rec" value="1">
+      </dd>
+    </dl>
+    <p class="submit"><input type="submit" value="Update"></p>
+  </form>
+</div>
+</body>
+</html>

@@ -9,6 +9,7 @@ class Work {
   const Work({
     this.id,
     this.ao3Id,
+    this.syncId,
     required this.title,
     this.summary,
     this.workUrl,
@@ -61,6 +62,10 @@ class Work {
 
   /// The work id on AO3, for example "1234567". Null for a hand-made entry.
   final String? ao3Id;
+
+  /// One permanent id that every device agrees on, so a work matches itself
+  /// across devices even when AO3 has no id for it. It never changes.
+  final String? syncId;
 
   final String title;
   final String? summary;
@@ -218,6 +223,7 @@ class Work {
   Work copyWith({
     int? id,
     String? ao3Id,
+    String? syncId,
     String? title,
     String? summary,
     String? workUrl,
@@ -268,6 +274,7 @@ class Work {
     return Work(
       id: id ?? this.id,
       ao3Id: ao3Id ?? this.ao3Id,
+      syncId: syncId ?? this.syncId,
       title: title ?? this.title,
       summary: summary ?? this.summary,
       workUrl: workUrl ?? this.workUrl,
@@ -322,6 +329,7 @@ class Work {
     return <String, Object?>{
       if (id != null) 'id': id,
       'ao3_id': ao3Id,
+      'sync_id': syncId,
       'title': title,
       'summary': summary,
       'work_url': workUrl,
@@ -410,6 +418,7 @@ class Work {
     return Work(
       id: _int(map['id']),
       ao3Id: map['ao3_id'] as String?,
+      syncId: map['sync_id'] as String?,
       title: (map['title'] as String?) ?? '',
       summary: map['summary'] as String?,
       workUrl: map['work_url'] as String?,

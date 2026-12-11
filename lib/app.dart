@@ -1,6 +1,8 @@
 /// The app widget, the shared scope and the start-up notice bar.
 library;
 
+import 'dart:ui' show AppExitResponse;
+
 import 'package:flutter/material.dart';
 
 import 'core/auth/session.dart';
@@ -12,6 +14,7 @@ import 'core/downloads/download_queue.dart';
 import 'core/downloads/download_service.dart';
 import 'core/downloads/download_store.dart';
 import 'core/reader/reader_store.dart';
+import 'core/ficsync/sync_service.dart';
 import 'core/sync/sync_service.dart';
 import 'core/updates/update_controller.dart';
 import 'theme/app_theme.dart';
@@ -191,6 +194,7 @@ class HomeShell extends StatefulWidget {
 class _HomeShellState extends State<HomeShell> {
   int _index = 0;
   bool _noticeShown = false;
+  late final AppLifecycleListener _lifecycle;
 
   static const List<String> _titles = <String>['My library', 'Settings'];
 
@@ -201,6 +205,46 @@ class _HomeShellState extends State<HomeShell> {
     // Windows reads AO3 inside the built-in browser, so start it early.
     if (Ao3Browser.supported) {
       Ao3Browser.instance.ensureStarted();
+    }
+    // A sync file can be written when the app closes, when I turned that on.
+    _lifecycle = AppLifecycleListener(
+      onStateChange: (AppLifecycleState state) {
+        if (state == AppLifecycleState.paused ||
+            state == AppLifecycleState.detached) {
+          _writeSyncFileOnClose();
+        }
+      },
+      onExitRequested: () async {
+        await _writeSyncFileOnClose();
+        return AppExitResponse.exit;
+      },
+    );
+  }
+
+  @override
+  void dispose() {
+    _lifecycle.dispose();
+    super.dispose();
+  }
+
+  /// Writes the sync file if the switch is on. A failure is quiet on purpose:
+  /// closing the app must never wait on it or lose data.
+  Future<void> _writeSyncFileOnClose() async {
+    if (!mounted) {
+      return;
+    }
+    final AppScope scope = AppScope.of(context);
+    try {
+      final SyncFileService service = SyncFileService(
+        database: scope.database,
+        workDao: scope.workDao,
+        backups: scope.backupService,
+        rootFolder: scope.rootFolder,
+        appVersion: scope.appVersion,
+      );
+      await service.exportIfEnabled();
+    } on Object {
+      // Nothing is lost: the library is already saved.
     }
   }
 

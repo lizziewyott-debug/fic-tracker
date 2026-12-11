@@ -66,6 +66,18 @@ class Ao3File {
   int get length => bytes.length;
 }
 
+/// A reader that can also send the one form the app may send.
+///
+/// The only form is the tag change on my own bookmark, after I confirm it. It
+/// is a separate interface on purpose: a reader that only reads (a test, or a
+/// screen that must not write) simply does not have it, and the app refuses the
+/// change instead of sending it.
+abstract class Ao3FormPoster {
+  /// Sends one form to AO3. Goes through the same queue as every read, so it is
+  /// still one request at a time, at least 5 seconds apart.
+  Future<String> postForm(Uri uri, Map<String, String> fields);
+}
+
 /// Reads AO3 pages. One implementation talks to AO3; tests use a fake.
 abstract class Ao3PageSource {
   /// Reads one page. Waits for the 5 second gap and the single-request rule.

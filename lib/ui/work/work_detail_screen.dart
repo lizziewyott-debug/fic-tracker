@@ -23,6 +23,7 @@ import '../common/status_chip.dart';
 import '../downloads/downloads_screen.dart' show kDownloadFormats;
 import '../reader/quotes_screen.dart';
 import '../reader/reader_screen.dart';
+import '../tags/bookmark_tag_edit_screen.dart';
 import 'work_edit_screen.dart';
 import 'work_format.dart';
 
@@ -215,6 +216,22 @@ class _WorkDetailScreenState extends State<WorkDetailScreen> {
             icon: const Icon(Icons.edit_outlined),
             onPressed: _edit,
           ),
+          if (work.bookmarkId != null)
+            IconButton(
+              tooltip: 'Edit my bookmark tags on AO3',
+              icon: const Icon(Icons.sell_outlined),
+              onPressed: () async {
+                // Taken before the wait, so the screen below is told to read
+                // the library again without touching this context later.
+                final ValueNotifier<int> revision =
+                    AppScope.of(context).libraryRevision;
+                final bool? saved =
+                    await BookmarkTagEditScreen.open(context, <Work>[work]);
+                if (saved == true) {
+                  revision.value++;
+                }
+              },
+            ),
         ],
       ),
       body: ListView(

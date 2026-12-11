@@ -19,7 +19,7 @@ import 'page_source.dart';
 import 'request_gate.dart';
 
 /// Talks to AO3. Tests give it a fake [http.Client].
-class Ao3Client implements Ao3PageSource {
+class Ao3Client implements Ao3PageSource, Ao3FormPoster {
   Ao3Client({
     required Future<Ao3Session?> Function() session,
     http.Client? httpClient,
@@ -232,6 +232,101 @@ class Ao3Client implements Ao3PageSource {
       bytes: bytes,
       contentType: type,
       fileName: _fileName(response.headers['content-disposition']),
+    );
+  }
+
+  /// Sends one form to AO3, with the saved session.
+  ///
+  /// This is used for one thing only: saving the tags on my own bookmark. The
+  /// queue is the same one every read uses, so this waits its turn and keeps
+  /// the 5 second gap. AO3's own answer decides the result: a sign-in page, a
+  /// "retry later" and a missing bookmark each become their own problem type.
+  @override
+  Future<String> postForm(Uri uri, Map<String, String> fields) async {
+    if (!uri.host.contains('archiveofourown.org')) {
+      throw Ao3NetworkError('Not an AO3 address: $uri');
+    }
+
+    final Ao3Session? session = await _session();
+    if (session == null || !session.isSignedIn) {
+      throw const Ao3NeedsSignIn(
+        'Please sign in to AO3 before changing a bookmark.',
+      );
+    }
+
+    final http.Response response;
+    try {
+      response = await gate.run<http.Response>(() {
+        return _http
+            .post(
+              uri,
+              headers: <String, String>{
+                'user-agent': _userAgent,
+                'accept': 'text/html,application/xhtml+xml',
+                'content-type': 'application/x-www-form-urlencoded',
+                'cookie': session.cookie,
+              },
+              body: fields,
+            )
+            .timeout(_timeout);
+      });
+    } on TimeoutException {
+      throw const Ao3NetworkError(
+        'AO3 did not answer the change in time. Nothing was sent twice; try '
+        'again.',
+      );
+    } on Object catch (error) {
+      if (error is Ao3RequestCancelled ||
+          error is Ao3RateLimited ||
+          error is Ao3NeedsSignIn ||
+          error is Ao3NotFound ||
+          error is Ao3NetworkError) {
+        rethrow;
+      }
+      throw Ao3NetworkError('The change did not reach AO3: $error');
+    }
+
+    final String body = response.body;
+    final int status = response.statusCode;
+
+    if (status >= 200 && status < 300) {
+      if (_looksLikeSignInPage(body, response)) {
+        throw const Ao3NeedsSignIn(
+          'AO3 asked for a sign-in. Please sign in again.',
+        );
+      }
+      return body;
+    }
+
+    if (status == 404) {
+      throw Ao3NotFound(uri.toString());
+    }
+
+    if (status == 429 ||
+        status == 503 ||
+        (status == 403 && _saysRetryLater(body))) {
+      final Duration wait =
+          _retryAfter(response) ?? const Duration(seconds: 60);
+      gate.blockFor(wait);
+      throw Ao3RateLimited(
+        retryAfter: wait,
+        message: 'AO3 asked the app to try again later.',
+      );
+    }
+
+    if (status == 401 || status == 403) {
+      throw const Ao3NeedsSignIn('AO3 did not accept the saved session.');
+    }
+
+    if (status == 422) {
+      throw const Ao3NetworkError(
+        'AO3 did not accept the change. Nothing was saved. Check the tags and '
+        'try again.',
+      );
+    }
+
+    throw Ao3NetworkError(
+      'AO3 answered the change with status $status. Nothing was saved.',
     );
   }
 

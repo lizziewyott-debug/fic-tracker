@@ -50,6 +50,15 @@ class WorkDao {
     return _withRelations(rows);
   }
 
+  /// Every work, including the ones AO3 removed or I hid. Used by an export,
+  /// so a sync file always carries the whole library.
+  Future<List<Work>> all() async {
+    final List<Map<String, Object?>> rows = await _database.rawQuery(
+      'SELECT w.* FROM works w ORDER BY w.id',
+    );
+    return _withRelations(rows);
+  }
+
   Future<int> count(WorkQuery query) async {
     final _Where where = _buildWhere(query);
     final List<Map<String, Object?>> rows = await _database.rawQuery(

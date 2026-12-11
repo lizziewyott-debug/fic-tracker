@@ -21,6 +21,7 @@ import 'ao3_screen.dart';
 import 'backup_screen.dart';
 import 'theme_picker_screen.dart';
 import 'updates_section.dart';
+import '../sync/sync_devices_screen.dart';
 
 class SettingsScreen extends StatefulWidget {
   const SettingsScreen({super.key});
@@ -666,6 +667,28 @@ class _SettingsScreenState extends State<SettingsScreen> {
                       key: const ValueKey<String>('add-sample-10000'),
                       onPressed: () => _addSampleData(10000),
                       child: const Text('Add 10,000 works (speed test)'),
+                    ),
+                  ],
+                ),
+              ],
+            ),
+            const SizedBox(height: 16),
+            _Section(
+              title: 'Between my devices',
+              children: <Widget>[
+                const Text(
+                  'One .ficsync file carries your library to your other device. '
+                  'It merges, never replaces. It never holds your AO3 password, '
+                  'your AO3 session, a PIN or a folder path.',
+                ),
+                const SizedBox(height: 10),
+                Row(
+                  children: <Widget>[
+                    OutlinedButton.icon(
+                      key: const ValueKey<String>('open-sync-devices'),
+                      onPressed: () => SyncDevicesScreen.open(context),
+                      icon: const Icon(Icons.compare_arrows, size: 18),
+                      label: const Text('Export or import a sync file'),
                     ),
                   ],
                 ),

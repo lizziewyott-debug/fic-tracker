@@ -319,8 +319,14 @@ Every requirement from [MASTER_PROMPT.md](MASTER_PROMPT.md), as a tick list.
 - [ ] S4 Stage 4: main screens, spreadsheet import and exports
 - [ ] S5 Stage 5: Windows installer and signed APK, then a trial period
 - [ ] S6 Stage 6: GitHub and auto updates
-- [ ] S7 Stage 7: syncing between devices
-- [ ] S8 Stage 8: bookmark tag editing
+- [x] S7 Stage 7: syncing between devices (.ficsync file, merge, preview, undo)
+- [x] S8 Stage 8: bookmark tag editing (preview, pending, history, undo)
+  - Open after these stages: story files in a sync file are saved to a
+    `sync-files` folder but not linked to a work; a bulk tag edit asks once for
+    the batch plus once per conflicting bookmark, not once per bookmark;
+    nothing has been sent to live AO3, so the write path is untested against
+    the real site. Stage 4 (CSV/Excel export and spreadsheet import) is still
+    open and still comes before stages 9 to 11.
 - [ ] S9 Stage 9: organizing, finding and tag rules
 - [ ] S10 Stage 10: extra reading features and looking back
 - [ ] S11 Stage 11: privacy, safety, help and final testing

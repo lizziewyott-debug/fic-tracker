@@ -17,6 +17,7 @@ import 'app.dart';
 import 'core/ao3/fetch/ao3_client.dart';
 import 'core/ao3/fetch/page_source.dart';
 import 'core/ao3/fetch/webview_page_source.dart';
+import 'core/ao3/write/bookmark_tag_writer.dart';
 import 'core/auth/secure_session_store.dart';
 import 'core/auth/session.dart';
 import 'core/backup/backup_service.dart';
@@ -115,6 +116,10 @@ Future<void> main() async {
     sessionStore = secure;
     pageSource = Ao3Client(session: secure.load);
   }
+
+  // Bookmark tag editing waits in the same queue as every other AO3 request,
+  // so the one-at-a-time rule holds for a write too.
+  Ao3WriteSource.shared = pageSource;
 
   final SyncService syncService = SyncService(
     source: pageSource,

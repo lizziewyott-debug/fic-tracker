@@ -16,7 +16,7 @@ class MigrationStep {
 }
 
 /// The version this build expects.
-const int kSchemaVersion = 4;
+const int kSchemaVersion = 6;
 
 /// Statements for a brand new database.
 const List<String> kCreateStatements = <String>[
@@ -281,6 +281,67 @@ const List<MigrationStep> kMigrationSteps = <MigrationStep>[
         'ALTER TABLE works ADD COLUMN local_overrides TEXT',
       ],
       title: 'Stage 4: my corrections stay'),
+  //
+  // Version 5 (stage 7) adds what syncing between my devices needs: one
+  // permanent id per work that both devices agree on, the last agreed state of
+  // each work (so a field can be merged three ways), and a few notes about the
+  // last export and import.
+  MigrationStep(
+      5,
+      <String>[
+        'ALTER TABLE works ADD COLUMN sync_id TEXT',
+        'CREATE UNIQUE INDEX idx_works_sync_id ON works(sync_id)',
+        '''
+    CREATE TABLE sync_base(
+      sync_id TEXT PRIMARY KEY,
+      data TEXT NOT NULL,
+      updated_at INTEGER NOT NULL
+    )
+    ''',
+        '''
+    CREATE TABLE sync_state(
+      key TEXT PRIMARY KEY,
+      value TEXT NOT NULL
+    )
+    ''',
+      ],
+      title: 'Stage 7: syncing between devices'),
+  //
+  // Version 6 (stage 8) adds bookmark tag editing: the edits I have planned
+  // but not yet sent, the ones that failed and wait for me, and the history of
+  // every tag change that AO3 accepted.
+  MigrationStep(
+      6,
+      <String>[
+        '''
+    CREATE TABLE bookmark_tag_edits(
+      id INTEGER PRIMARY KEY AUTOINCREMENT,
+      bookmark_id TEXT NOT NULL,
+      work_id INTEGER,
+      work_title TEXT NOT NULL,
+      before_tags TEXT NOT NULL,
+      after_tags TEXT NOT NULL,
+      state TEXT NOT NULL DEFAULT 'pending',
+      created_at INTEGER NOT NULL,
+      updated_at INTEGER NOT NULL,
+      error TEXT
+    )
+    ''',
+        'CREATE INDEX idx_bookmark_tag_edits_state ON bookmark_tag_edits(state)',
+        '''
+    CREATE TABLE bookmark_tag_history(
+      id INTEGER PRIMARY KEY AUTOINCREMENT,
+      bookmark_id TEXT NOT NULL,
+      work_title TEXT NOT NULL,
+      before_tags TEXT NOT NULL,
+      after_tags TEXT NOT NULL,
+      saved_at INTEGER NOT NULL,
+      undone INTEGER NOT NULL DEFAULT 0
+    )
+    ''',
+        'CREATE INDEX idx_bookmark_tag_history_saved ON bookmark_tag_history(saved_at DESC)',
+      ],
+      title: 'Stage 8: bookmark tag editing'),
 ];
 
 /// SQL for a new database: the create statements plus every version stamp.
