@@ -230,14 +230,14 @@ class _DownloadsScreenState extends State<DownloadsScreen> {
     final AppScope scope = AppScope.of(context);
     setState(() => _busy = true);
     final List<Work> works =
-        await scope.downloads.nextToBeRead(_settings.offlineQueueCount);
+        await scope.downloads.offlineQueueWorks(_settings.offlineQueueCount);
     if (!mounted) {
       return;
     }
     if (works.isEmpty) {
       setState(() => _busy = false);
-      _say(
-          'Your To Be Read list is empty, so there is nothing to keep offline.');
+      _say('Nothing to keep offline: your To Be Read list is empty, or every '
+          'story on it already has a file.');
       return;
     }
     final int jobId = await scope.downloadQueue.createJob(

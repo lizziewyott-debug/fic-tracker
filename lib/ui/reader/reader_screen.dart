@@ -106,24 +106,27 @@ class _ReaderScreenState extends State<ReaderScreen> {
   }
 
   void _jumpToStart(ReaderController controller) {
-    if (!_pager.hasClients) {
+    if (controller.settings.flow == ReaderFlow.pages) {
+      if (!_pager.hasClients) {
+        return;
+      }
+      if (controller.pageIndex > 0) {
+        _pager.jumpToPage(controller.pageIndex);
+      }
       return;
     }
-    final int index = controller.settings.flow == ReaderFlow.pages
-        ? controller.pageIndex
-        : controller.chapterIndex;
-    if (index > 0) {
-      _pager.jumpToPage(index);
+    // One chapter at a time: the chapter is a page, and the place inside it is
+    // a scroll offset. The offset is restored even when no page view is built.
+    if (_pager.hasClients && controller.chapterIndex > 0) {
+      _pager.jumpToPage(controller.chapterIndex);
     }
-    if (controller.settings.flow == ReaderFlow.scroll) {
-      final double offset = controller.startOffset;
-      if (offset > 0) {
-        WidgetsBinding.instance.addPostFrameCallback((_) {
-          if (_scroll.hasClients) {
-            _scroll.jumpTo(offset.clamp(0, _scroll.position.maxScrollExtent));
-          }
-        });
-      }
+    final double offset = controller.startOffset;
+    if (offset > 0) {
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        if (_scroll.hasClients) {
+          _scroll.jumpTo(offset.clamp(0, _scroll.position.maxScrollExtent));
+        }
+      });
     }
   }
 
@@ -444,24 +447,13 @@ class _ReaderScreenState extends State<ReaderScreen> {
     if (controller == null) {
       return;
     }
-    final int page =
-        ReaderPager.pageForPlace(controller.pages, chapterIndex, 0);
-    await controller.goToPage(page);
-    if (!mounted) {
-      return;
-    }
-    if (_shownFlow == ReaderFlow.pages) {
-      if (_pager.hasClients) {
-        _pager.jumpToPage(page);
-      }
-    } else if (_scroll.hasClients) {
-      _scroll.jumpTo(0);
-    }
-    _maybeAskAboutRead(controller);
+    await _jumpToPlace(
+      ReaderPager.pageForPlace(controller.pages, chapterIndex, 0),
+    );
   }
 
   /// Jumps to a page, or to a chapter when the reader scrolls by chapter.
-  Future<void> _jumpToPlace(int page, int chapterIndex) async {
+  Future<void> _jumpToPlace(int page) async {
     final ReaderController? controller = _reader;
     if (controller == null) {
       return;
@@ -543,8 +535,7 @@ class _ReaderScreenState extends State<ReaderScreen> {
                                       hit.place.chapterIndex,
                                       hit.place.paragraphIndex,
                                     );
-                                    await _jumpToPlace(
-                                        page, hit.place.chapterIndex);
+                                    await _jumpToPlace(page);
                                   },
                                 );
                               },
@@ -591,8 +582,9 @@ class _ReaderScreenState extends State<ReaderScreen> {
                   ),
                   trailing: TextButton(
                     onPressed: () {
-                      Navigator.of(context).pop();
-                      Navigator.of(context).push(
+                      final NavigatorState navigator = Navigator.of(context);
+                      navigator.pop();
+                      navigator.push(
                         MaterialPageRoute<void>(
                           builder: (BuildContext context) =>
                               const QuotesScreen(),
@@ -697,10 +689,7 @@ class _ReaderScreenState extends State<ReaderScreen> {
                           Navigator.of(context).pop();
                           final bool found = await controller.goToMark(mark);
                           if (found && mounted) {
-                            await _jumpToPlace(
-                              controller.pageIndex,
-                              mark.chapterIndex,
-                            );
+                            await _jumpToPlace(controller.pageIndex);
                           }
                         }
                       },
@@ -720,10 +709,7 @@ class _ReaderScreenState extends State<ReaderScreen> {
                       Navigator.of(context).pop();
                       await controller.goToMark(mark);
                       if (mounted) {
-                        await _jumpToPlace(
-                          controller.pageIndex,
-                          mark.chapterIndex,
-                        );
+                        await _jumpToPlace(controller.pageIndex);
                       }
                     },
                   ),
@@ -1292,8 +1278,9 @@ class _ReaderScreenState extends State<ReaderScreen> {
     final DownloadFormat format = scope.downloads.settings.formats.isEmpty
         ? DownloadFormat.epub
         : scope.downloads.settings.formats.first;
+    // A file that will not open is still "current", so ask for a new copy.
     final DownloadResult result =
-        await scope.downloads.downloadOne(work, format);
+        await scope.downloads.downloadOne(work, format, skipCurrent: false);
     if (!mounted) {
       return;
     }
@@ -1408,7 +1395,7 @@ class _ProblemView extends StatelessWidget {
                     key: const ValueKey<String>('reader-download'),
                     onPressed: () => onDownload(),
                     icon: const Icon(Icons.download),
-                    label: const Text('Download the EPUB'),
+                    label: const Text('Download from AO3'),
                   ),
                   OutlinedButton(
                     onPressed: () => Navigator.of(context).maybePop(),

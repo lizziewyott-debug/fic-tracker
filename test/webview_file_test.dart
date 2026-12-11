@@ -127,6 +127,14 @@ void main() {
     expect(utf8.decode(file.bytes), contains('Chapter One'));
   });
 
+  test('an empty file is handed over, so the app can say it is empty',
+      () async {
+    final Ao3File file = await sourceFor(FakeBrowser(bytes: Uint8List(0)))
+        .file(Uri.parse('https://archiveofourown.org/downloads/1/story.epub'));
+
+    expect(file.bytes, isEmpty);
+  });
+
   test('a sign-in page is not handed over as a file', () async {
     final FakeBrowser browser = FakeBrowser(
       bytes: Uint8List.fromList(utf8.encode('<html>sign in</html>')),

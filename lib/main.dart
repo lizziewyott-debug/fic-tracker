@@ -173,15 +173,9 @@ Future<void> main() async {
   if (downloads.settings.offlineQueueOn) {
     try {
       if (await downloadQueue.openJob() == null) {
-        final List<Work> next =
-            await downloads.nextToBeRead(downloads.settings.offlineQueueCount);
-        final List<Work> missing = <Work>[];
-        for (final Work work in next) {
-          final int? id = work.id;
-          if (id != null && await downloadStore.currentFor(id) == null) {
-            missing.add(work);
-          }
-        }
+        final List<Work> missing = await downloads.offlineQueueWorks(
+          downloads.settings.offlineQueueCount,
+        );
         if (missing.isNotEmpty) {
           final int jobId = await downloadQueue.createJob(
             works: missing,

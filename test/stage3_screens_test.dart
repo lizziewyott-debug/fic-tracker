@@ -13,6 +13,7 @@ import 'package:fic_tracker/core/db/dao/work_dao.dart';
 import 'package:fic_tracker/core/downloads/download_models.dart';
 import 'package:fic_tracker/core/models/enums.dart';
 import 'package:fic_tracker/core/models/work.dart';
+import 'package:fic_tracker/core/reader/reader_store.dart';
 import 'package:fic_tracker/theme/app_theme.dart';
 import 'package:fic_tracker/theme/palettes.dart';
 import 'package:fic_tracker/theme/theme_controller.dart';
@@ -176,6 +177,52 @@ void main() {
     expect(find.text('The Lantern Keeper'), findsWidgets);
     final Work? after = await workDao.findById(id);
     expect(after!.readingStatus, ReadingStatus.reading);
+  });
+
+  testWidgets('the reader returns to the place inside a chapter',
+      (WidgetTester tester) async {
+    useTallSurface(tester);
+    late int id;
+    await tester.runAsync(() async {
+      id = await workDao.insert(makeWork());
+      final StringBuffer text =
+          StringBuffer('A Made Up Story\n\nChapter 1\n\n');
+      for (int i = 0; i < 300; i++) {
+        text
+          ..writeln('Paragraph $i of the invented story about a lighthouse.')
+          ..writeln();
+      }
+      final File file = File(p.join(tempDir.path, 'stories', 'Long_Story.txt'));
+      await file.parent.create(recursive: true);
+      await file.writeAsString(text.toString());
+      final TestDownloads parts = TestDownloads.forAppDatabase(
+        database: database,
+        workDao: workDao,
+        settings: settingsDao,
+        rootFolder: tempDir.path,
+      );
+      final DownloadResult linked = await parts.downloads
+          .linkFile((await workDao.findById(id))!, file.path);
+      expect(linked.ok, isTrue, reason: linked.error);
+      // The place I stopped at, saved the way the reader saves it.
+      await ReaderStore(database.db)
+          .savePosition(ReadingPosition(workId: id, scrollOffset: 600));
+    });
+
+    await tester.pumpWidget(harness(ReaderScreen(workId: id)));
+    await pumpUntil(
+      tester,
+      find.textContaining('lighthouse', findRichText: true),
+    );
+    await tester.pump(const Duration(milliseconds: 100));
+
+    final Iterable<ScrollableState> scrollables =
+        tester.stateList<ScrollableState>(find.byType(Scrollable));
+    expect(
+      scrollables.any((ScrollableState s) => s.position.pixels > 100),
+      isTrue,
+      reason: 'the reader should scroll back to the saved place',
+    );
   });
 
   testWidgets('a work with no file says so instead of showing a blank page',

@@ -129,7 +129,7 @@ class WebViewPageSource implements Ao3PageSource {
       );
       bodyLength = int.tryParse(length ?? '') ?? 0;
     }
-    if (bodyLength <= 0) {
+    if (bodyLength <= 0 && size > 0) {
       throw const Ao3NetworkError(
         'The file did not arrive complete. Try the download again.',
       );

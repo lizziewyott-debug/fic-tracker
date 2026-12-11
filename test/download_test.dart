@@ -341,6 +341,44 @@ void main() {
       expect(after.downloadFormat, DownloadFormat.epub);
     });
 
+    test('a file that was already gone is not counted as removed', () async {
+      final Work work = (await set.library.workDao.findById(workId))!;
+      final DownloadResult saved =
+          await set.service.downloadOne(work, DownloadFormat.epub);
+      File(saved.record!.filePath).deleteSync();
+
+      final int removed =
+          await set.service.clearFiles(<DownloadRecord>[saved.record!]);
+
+      expect(removed, 0);
+      expect(await set.store.recordsFor(workId), isEmpty);
+    });
+
+    test('the offline fill asks only for works with no file', () async {
+      final int withFile = await set.library.workDao.insert(const Work(
+        ao3Id: '1111',
+        title: 'Has a file',
+        readingStatus: ReadingStatus.toBeRead,
+        workUrl: 'https://archiveofourown.org/works/1111',
+      ));
+      final int withoutFile = await set.library.workDao.insert(const Work(
+        ao3Id: '2222',
+        title: 'No file yet',
+        readingStatus: ReadingStatus.toBeRead,
+        workUrl: 'https://archiveofourown.org/works/2222',
+      ));
+      await set.service.downloadOne(
+        (await set.library.workDao.findById(withFile))!,
+        DownloadFormat.epub,
+      );
+
+      final List<Work> works = await set.service.offlineQueueWorks(10);
+      final List<int?> ids = works.map((Work w) => w.id).toList();
+
+      expect(ids, contains(withoutFile));
+      expect(ids, isNot(contains(withFile)));
+    });
+
     test('the storage summary counts old copies', () async {
       final Work work = (await set.library.workDao.findById(workId))!;
       await set.service.downloadOne(work, DownloadFormat.epub);

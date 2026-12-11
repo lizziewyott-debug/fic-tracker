@@ -547,21 +547,24 @@ class DownloadService extends ChangeNotifier {
       }
       final Work? work = works[record.workId];
       final bool exists = await File(record.filePath).exists();
-      FileState state;
-      if (!exists) {
-        state = FileState.missing;
-      } else if (work != null && _looksOutdated(work, record)) {
-        state = FileState.outdated;
-      } else {
-        state = FileState.current;
-      }
       checks.add(DownloadCheck(
         record: record,
-        state: state,
+        state: _stateFor(work, record, exists),
         workTitle: work?.title ?? 'Work ${record.workId}',
       ));
     }
     return checks;
+  }
+
+  /// Missing, outdated or current: the one place that decides.
+  FileState _stateFor(Work? work, DownloadRecord record, bool exists) {
+    if (!exists) {
+      return FileState.missing;
+    }
+    if (work != null && _looksOutdated(work, record)) {
+      return FileState.outdated;
+    }
+    return FileState.current;
   }
 
   bool _looksOutdated(Work work, DownloadRecord record) {
@@ -592,11 +595,7 @@ class DownloadService extends ChangeNotifier {
       final bool exists = await File(record.filePath).exists();
       checks.add(DownloadCheck(
         record: record,
-        state: !exists
-            ? FileState.missing
-            : _looksOutdated(work, record)
-                ? FileState.outdated
-                : FileState.current,
+        state: _stateFor(work, record, exists),
         workTitle: work.title,
       ));
     }
@@ -633,14 +632,17 @@ class DownloadService extends ChangeNotifier {
     final Set<int> works = <int>{};
     for (final DownloadRecord record in records) {
       final File file = File(record.filePath);
+      final bool existed = await file.exists();
       try {
-        if (await file.exists()) {
+        if (existed) {
           await file.delete();
         }
-        removed++;
       } on FileSystemException {
         // A file in use stays: the app never forces it.
         continue;
+      }
+      if (existed) {
+        removed++;
       }
       final int? id = record.id;
       if (id != null) {
@@ -809,5 +811,21 @@ class DownloadService extends ChangeNotifier {
       ..sort((Work a, Work b) =>
           (order[a.priority] ?? 3).compareTo(order[b.priority] ?? 3));
     return sorted.take(want).toList();
+  }
+
+  /// The next To Be Read works that have no file yet, up to [count].
+  ///
+  /// Both the start-up fill and the Downloads screen use this, so they always
+  /// ask for the same works.
+  Future<List<Work>> offlineQueueWorks(int count) async {
+    final List<Work> next = await nextToBeRead(count);
+    final List<Work> missing = <Work>[];
+    for (final Work work in next) {
+      final int? id = work.id;
+      if (id != null && await _store.currentFor(id) == null) {
+        missing.add(work);
+      }
+    }
+    return missing;
   }
 }
