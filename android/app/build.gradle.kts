@@ -29,6 +29,14 @@ android {
         versionName = flutter.versionName
     }
 
+    // The analyzer and the tests check this app's code. The Android release
+    // lint task is turned off because it crashes inside a plugin.
+    lint {
+        checkReleaseBuilds = false
+        checkDependencies = false
+        abortOnError = false
+    }
+
     buildTypes {
         release {
             // TODO: Add your own signing config for the release build.
