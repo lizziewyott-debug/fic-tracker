@@ -80,6 +80,10 @@ jobs:
           Copy-Item build\app\outputs\flutter-apk\app-release.apk "out\fic-tracker-$v.apk"
           Copy-Item "dist\fic-tracker-$v-setup.exe" "out\fic-tracker-$v-setup.exe"
           Compress-Archive -Path build\windows\x64\runner\Release\* -DestinationPath "out\fic-tracker-$v-windows.zip"
+          # Stable names, so the README links never change between releases.
+          Copy-Item "out\fic-tracker-$v-setup.exe" "out\FicTracker-Setup.exe"
+          Copy-Item "out\fic-tracker-$v.apk" "out\FicTracker.apk"
+          Copy-Item "out\fic-tracker-$v-windows.zip" "out\FicTracker-Windows.zip"
           $apksigner = Get-ChildItem "$env:ANDROID_HOME\build-tools\*\apksigner.bat" | Sort-Object FullName | Select-Object -Last 1
           & $apksigner.FullName verify --print-certs "out\fic-tracker-$v.apk"
           Get-ChildItem out | Get-FileHash -Algorithm SHA256 | Format-Table -AutoSize
@@ -90,6 +94,6 @@ jobs:
         run: |
           $tag = "${{ steps.version.outputs.tag }}"
           $notes = "tool/release_notes/${{ steps.version.outputs.version }}.md"
-          $args = @($tag, "out/fic-tracker-${{ steps.version.outputs.version }}.apk", "out/fic-tracker-${{ steps.version.outputs.version }}-setup.exe", "out/fic-tracker-${{ steps.version.outputs.version }}-windows.zip", "--title", "Fic Tracker ${{ steps.version.outputs.version }}")
+          $args = @($tag, "out/fic-tracker-${{ steps.version.outputs.version }}.apk", "out/fic-tracker-${{ steps.version.outputs.version }}-setup.exe", "out/fic-tracker-${{ steps.version.outputs.version }}-windows.zip", "out/FicTracker-Setup.exe", "out/FicTracker.apk", "out/FicTracker-Windows.zip", "--title", "Fic Tracker ${{ steps.version.outputs.version }}")
           if (Test-Path $notes) { $args += @("--notes-file", $notes) } else { $args += "--generate-notes" }
           gh release create @args

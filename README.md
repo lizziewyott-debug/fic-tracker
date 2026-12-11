@@ -10,6 +10,47 @@ for Transformative Works (OTW).**
 
 Your library stays on your device. There are no ads and no analytics.
 
+## Download
+
+[**Get the latest release**](https://github.com/lizziewyott-debug/fic-tracker/releases/latest) — Windows and Android, free.
+
+- [Windows installer](https://github.com/lizziewyott-debug/fic-tracker/releases/latest/download/FicTracker-Setup.exe) (`.exe`)
+- [Android app](https://github.com/lizziewyott-debug/fic-tracker/releases/latest/download/FicTracker.apk) (`.apk`)
+- [Portable Windows zip](https://github.com/lizziewyott-debug/fic-tracker/releases/latest/download/FicTracker-Windows.zip) (`.zip`, no install)
+- [All releases and release notes](https://github.com/lizziewyott-debug/fic-tracker/releases)
+
+These links always point at the newest release. You never need to change them.
+
+<!-- release-info:start -->
+**Latest: v0.9.0 · 11 December 2026**
+
+| File | Size | SHA-256 |
+| --- | --- | --- |
+| `FicTracker-Setup.exe` | see the release page | see the release page |
+| `FicTracker.apk` | see the release page | see the release page |
+
+<!-- release-info:end -->
+
+**Windows:** run `FicTracker-Setup.exe`. If Windows says “Windows protected your
+PC” and names an unknown publisher, this is normal for a new app that has no
+paid Windows signing certificate. Press **More info**, then **Run anyway**. The
+installer asks for no administrator password.
+
+**Android:** open the `.apk` from your browser or file manager. If Android asks,
+allow “Install unknown apps” for that app only. Play Protect may warn that the
+app is not from Google Play; choose **Install anyway**. After that the app
+updates itself from inside the app.
+
+**Check the file:** in Windows PowerShell run
+`Get-FileHash .\FicTracker-Setup.exe -Algorithm SHA256`. On Android or Linux run
+`sha256sum FicTracker.apk`. The result must match the value in the release notes.
+
+Full steps, including how to update and how to keep your library: [How to
+install](#how-to-install).
+
+Fic Tracker is unofficial. There is no AO3 logo anywhere in the app or in these
+files.
+
 ## What works today
 
 **My library**

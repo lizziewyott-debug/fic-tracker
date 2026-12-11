@@ -1,0 +1,200 @@
+# Keeps the "Download" block in README.md and the checksum block in the release
+# notes up to date. It reads the real files on the release, never the tag name.
+#
+# Run it by hand: Actions -> "Update README download info" -> Run workflow.
+# Turn it off: the same page -> "..." -> Disable workflow. Nothing else changes.
+#
+# It only has permission to write repository contents. It uses no secrets.
+name: Update README download info
+
+on:
+  release:
+    types: [published]
+  workflow_dispatch:
+    inputs:
+      tag:
+        description: Release tag to read (empty means the latest stable one)
+        required: false
+        default: ''
+      dry_run:
+        description: Only print the block, do not write files
+        type: boolean
+        default: false
+      allow_prerelease:
+        description: Accept a draft or pre-release (for testing only)
+        type: boolean
+        default: false
+
+permissions:
+  contents: write
+
+concurrency:
+  group: readme-release
+  cancel-in-progress: false
+
+jobs:
+  update:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Get the repository
+        uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683 # v4.2.2
+        with:
+          fetch-depth: 1
+
+      - name: Read the release, check the files and update the text
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          GH_REPOSITORY: ${{ github.repository }}
+          EVENT_NAME: ${{ github.event_name }}
+          EVENT_PATH: ${{ github.event_path }}
+          IN_TAG: ${{ inputs.tag }}
+          IN_DRY_RUN: ${{ inputs.dry_run }}
+          IN_ALLOW_PRE: ${{ inputs.allow_prerelease }}
+        run: python3 - <<'PY'
+          import hashlib, json, os, re, sys, urllib.error, urllib.request
+          from datetime import datetime
+
+          token = os.environ["GH_TOKEN"]
+          repo = os.environ["GH_REPOSITORY"]
+          api = f"https://api.github.com/repos/{repo}"
+
+          def call(url, method="GET", data=None, raw=False):
+              body = None if data is None else json.dumps(data).encode()
+              req = urllib.request.Request(url, data=body, method=method, headers={
+                  "Authorization": "Bearer " + token,
+                  "Accept": "application/vnd.github+json",
+                  "Content-Type": "application/json",
+                  "X-GitHub-Api-Version": "2022-11-28"})
+              with urllib.request.urlopen(req) as r:
+                  return r.read() if raw else json.load(r)
+
+          def stop(message):
+              print("::error::" + message)
+              sys.exit(1)
+
+          dry_run = str(os.environ.get("IN_DRY_RUN", "")).lower() == "true"
+          allow_pre = str(os.environ.get("IN_ALLOW_PRE", "")).lower() == "true"
+          tag = os.environ.get("IN_TAG", "").strip()
+
+          if os.environ.get("EVENT_NAME") == "release":
+              event = json.load(open(os.environ["EVENT_PATH"]))
+              release = event["release"]
+              tag = release["tag_name"]
+          else:
+              if tag:
+                  try:
+                      release = call(f"{api}/releases/tags/{tag}")
+                  except urllib.error.HTTPError as e:
+                      stop(f"No release with tag {tag} ({e.code}).")
+              else:
+                  try:
+                      release = call(f"{api}/releases/latest")
+                  except urllib.error.HTTPError as e:
+                      stop(f"GitHub has no latest release ({e.code}).")
+
+          if release.get("draft"):
+              stop("The release is a draft. Nothing was changed.")
+          if release.get("prerelease") and not allow_pre:
+              stop("The release is a pre-release. The README keeps the last stable one.")
+
+          wanted = {"FicTracker-Setup.exe": "Windows installer",
+                    "FicTracker.apk": "Android app"}
+          assets = {a["name"]: a for a in release.get("assets", [])}
+          for name in wanted:
+              if name not in assets:
+                  stop(f"The release {release['tag_name']} has no file named {name}. "
+                       "Nothing was changed.")
+
+          files = {}
+          for name in wanted:
+              asset = assets[name]
+              blob = call(asset["url"].replace("https://api.github.com", api) if False
+                          else asset["browser_download_url"], raw=True)
+              digest = hashlib.sha256(blob).hexdigest()
+              size = len(blob)
+              if asset.get("size") and asset["size"] != size:
+                  stop(f"{name}: downloaded {size} bytes, GitHub says {asset['size']}.")
+              if asset.get("digest") and asset["digest"] != "sha256:" + digest:
+                  stop(f"{name}: the file does not match its recorded checksum. "
+                       "Nothing was changed.")
+              files[name] = {"size": size, "sha256": digest}
+
+          version = release["tag_name"].lstrip("vV")
+          if not re.fullmatch(r"\d+\.\d+\.\d+", version):
+              stop(f"The tag {release['tag_name']} is not a version like v1.2.3.")
+          when = release.get("published_at") or release.get("created_at")
+          date = datetime.fromisoformat(when.replace("Z", "+00:00")).strftime("%d %B %Y").lstrip("0")
+
+          def human(n):
+              return f"{n:,} bytes ({n / 1024 / 1024:.1f} MiB)"
+
+          def release_notes_block():
+              lines = [f"**Version {version} · {date}**", "",
+                       "| File | Size | SHA-256 |", "| --- | --- | --- |"]
+              for name, label in wanted.items():
+                  lines.append(f"| `{name}` ({label}) | {human(files[name]['size'])} "
+                               f"| `{files[name]['sha256']}` |")
+              lines += ["", "Check a download: in Windows PowerShell run "
+                        "`Get-FileHash .\\FicTracker-Setup.exe -Algorithm SHA256`; "
+                        "on Android or Linux run `sha256sum FicTracker.apk`."]
+              return "\n".join(lines)
+
+          def readme_block():
+              lines = [f"**Latest: v{version} · {date}**", "",
+                       "| File | Size | SHA-256 |", "| --- | --- | --- |"]
+              for name in wanted:
+                  lines.append(f"| `{name}` | {human(files[name]['size'])} "
+                               f"| `{files[name]['sha256']}` |")
+              return "\n".join(lines)
+
+          readme = open("README.md", encoding="utf-8").read()
+          start, end = "<!-- release-info:start -->", "<!-- release-info:end -->"
+          if start not in readme or end not in readme:
+              stop("README.md has no release-info markers. Nothing was changed.")
+          new_readme, n = re.subn(
+              re.escape(start) + r".*?" + re.escape(end),
+              start + "\n" + readme_block() + "\n" + end,
+              readme, count=1, flags=re.S)
+          if n != 1:
+              stop("The release-info block in README.md could not be replaced.")
+
+          body = release.get("body") or ""
+          ns, ne = "<!-- checksums:start -->", "<!-- checksums:end -->"
+          note = ns + "\n" + release_notes_block() + "\n" + ne
+          if ns in body and ne in body:
+              new_body = re.sub(re.escape(ns) + r".*?" + re.escape(ne), note, body,
+                                count=1, flags=re.S)
+          else:
+              new_body = (body.rstrip() + "\n\n## Download files and checksums\n\n" + note)
+
+          print("---- README block ----")
+          print(readme_block())
+          print("----------------------")
+          if dry_run:
+              print("Dry run: nothing was written.")
+              sys.exit(0)
+
+          if new_readme != readme:
+              open("README.md", "w", encoding="utf-8").write(new_readme)
+          if new_body != body:
+              call(f"{api}/releases/{release['id']}", "PATCH", {"body": new_body})
+          print(f"Release notes now show v{version}.")
+          PY
+
+      - name: Commit the README when it changed
+        if: ${{ !inputs.dry_run }}
+        run: |
+          set -euo pipefail
+          if git diff --quiet README.md; then
+            echo "The README already shows this release. No commit."
+            exit 0
+          fi
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add README.md
+          TAG="${{ inputs.tag }}"
+          git commit -m "Update download info for v${TAG:-latest}"
+          if ! git push origin HEAD:main; then
+            echo "::error::Could not push to main. If main is protected, open a pull request from this branch instead."
+            exit 1
+          fi
