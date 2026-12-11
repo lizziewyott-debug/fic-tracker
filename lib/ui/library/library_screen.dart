@@ -15,6 +15,7 @@ import 'package:flutter/services.dart';
 import '../../app.dart';
 import '../../core/models/enums.dart';
 import '../../core/models/work.dart';
+import '../../core/org/org_store.dart';
 import '../../core/models/work_query.dart';
 import '../../theme/palettes.dart';
 import '../common/status_chip.dart';
@@ -50,9 +51,11 @@ class _LibraryScreenState extends State<LibraryScreen> {
     }
     _started = true;
     final AppScope scope = AppScope.of(context);
+    final OrgStore org = OrgStore(scope.database, scope.workDao);
     final LibraryController controller = LibraryController(
       dao: scope.workDao,
       revision: scope.libraryRevision,
+      blockLoader: org.blockFilter,
     );
     controller.addListener(_onControllerChanged);
     _controller = controller;

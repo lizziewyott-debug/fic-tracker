@@ -7,6 +7,7 @@ library;
 import 'package:flutter/foundation.dart';
 
 import '../../core/db/dao/work_dao.dart';
+import '../../core/safety/block_filter.dart';
 import '../../core/models/enums.dart';
 import '../../core/models/work.dart';
 import '../../core/models/work_query.dart';
@@ -15,8 +16,10 @@ class LibraryController extends ChangeNotifier {
   LibraryController({
     required WorkDao dao,
     required ValueNotifier<int> revision,
+    Future<BlockFilter> Function()? blockLoader,
   })  : _dao = dao,
-        _revision = revision {
+        _revision = revision,
+        _blockLoader = blockLoader {
     _revision.addListener(_onLibraryChanged);
   }
 
@@ -24,6 +27,11 @@ class LibraryController extends ChangeNotifier {
 
   final WorkDao _dao;
   final ValueNotifier<int> _revision;
+
+  /// Reads the names I asked to hide, or null when hiding is not set up.
+  final Future<BlockFilter> Function()? _blockLoader;
+  BlockFilter _blockFilter = BlockFilter.none;
+  int _hidden = 0;
 
   WorkQuery _query = const WorkQuery(limit: pageSize);
   List<Work> _works = <Work>[];
@@ -44,6 +52,9 @@ class LibraryController extends ChangeNotifier {
   String? get error => _error;
   bool get hasMore => _works.length < _total;
   bool get isEmpty => !_loading && _works.isEmpty;
+
+  /// How many works the current page left out because I hid them.
+  int get hiddenCount => _hidden;
 
   Future<void> initialize() async {
     await _loadFandoms();
@@ -137,12 +148,15 @@ class LibraryController extends ChangeNotifier {
     }
     try {
       final WorkQuery page = _query.copyWith(limit: pageSize, offset: 0);
-      final List<Work> rows = await _dao.list(page);
+      final List<Work> rawRows = await _dao.list(page);
       final int count = await _dao.count(_query);
+      _blockFilter = await _loadBlockFilter();
+      final List<Work> rows = _blockFilter.apply(rawRows);
       if (_disposed || request != _requestId) {
         return;
       }
       _works = rows;
+      _hidden = rawRows.length - rows.length;
       _total = count;
     } on Object catch (error) {
       if (_disposed || request != _requestId) {
@@ -168,12 +182,14 @@ class LibraryController extends ChangeNotifier {
     _loadingMore = true;
     notifyListeners();
     try {
-      final List<Work> rows = await _dao.list(
+      final List<Work> rawRows = await _dao.list(
         _query.copyWith(limit: pageSize, offset: _works.length),
       );
+      final List<Work> rows = _blockFilter.apply(rawRows);
       if (_disposed || request != _requestId) {
         return;
       }
+      _hidden += rawRows.length - rows.length;
       _works = <Work>[..._works, ...rows];
       if (rows.isEmpty) {
         _total = _works.length;
@@ -187,6 +203,18 @@ class LibraryController extends ChangeNotifier {
         _loadingMore = false;
         notifyListeners();
       }
+    }
+  }
+
+  Future<BlockFilter> _loadBlockFilter() async {
+    final Future<BlockFilter> Function()? loader = _blockLoader;
+    if (loader == null) {
+      return BlockFilter.none;
+    }
+    try {
+      return await loader();
+    } on Object {
+      return BlockFilter.none;
     }
   }
 

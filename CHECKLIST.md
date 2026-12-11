@@ -343,7 +343,18 @@ Every requirement from [MASTER_PROMPT.md](MASTER_PROMPT.md), as a tick list.
     open and still comes before stages 9 to 11.
 - [ ] S9 Stage 9: organizing, finding and tag rules
 - [ ] S10 Stage 10: extra reading features and looking back
-- [ ] S11 Stage 11: privacy, safety, help and final testing
+- [x] S11 Stage 11: privacy, safety, help and final testing
+  - Help inside the app with a search, Privacy with the real sizes and an
+    erase that keeps one backup, a Health check that reads only, About, and a
+    "Hiding and spoilers" page.
+  - The blocked authors and tags list and spoiler control now work: blocked
+    works leave the library list (the heading count does not change), and the
+    work page hides tags and summary for a work I have not started until I
+    press "Show anyway".
+  - Open: no search inside downloaded stories, no reader extras (read aloud,
+    focus timer, bedtime reminder, "Previously on...", chapter alerts, kudos
+    reminder), rec cards copy text only, and none of the new screens was
+    looked at on a real device.
 
 ## Stage 5 and 6: what is made, and what waits for you
 

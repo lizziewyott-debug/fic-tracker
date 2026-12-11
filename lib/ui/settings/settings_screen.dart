@@ -21,6 +21,11 @@ import 'ao3_screen.dart';
 import 'backup_screen.dart';
 import 'theme_picker_screen.dart';
 import 'updates_section.dart';
+import '../help/help_screen.dart';
+import 'about_screen.dart';
+import 'health_check_screen.dart';
+import 'privacy_screen.dart';
+import 'safety_screen.dart';
 import '../sync/sync_devices_screen.dart';
 import '../org/organize_screen.dart';
 import '../looking/looking_back_screen.dart';
@@ -701,6 +706,54 @@ class _SettingsScreenState extends State<SettingsScreen> {
                       onPressed: () => SyncDevicesScreen.open(context),
                       icon: const Icon(Icons.compare_arrows, size: 18),
                       label: const Text('Export or import a sync file'),
+                    ),
+                  ],
+                ),
+              ],
+            ),
+            const SizedBox(height: 16),
+            _Section(
+              title: 'Help and safety',
+              children: <Widget>[
+                const Text(
+                  'Short answers inside the app, what is kept on this device, a '
+                  'self-test, hiding works, and what this app never does.',
+                ),
+                const SizedBox(height: 10),
+                Wrap(
+                  spacing: 8,
+                  runSpacing: 8,
+                  children: <Widget>[
+                    OutlinedButton.icon(
+                      key: const ValueKey<String>('open-help'),
+                      onPressed: () => HelpScreen.open(context),
+                      icon: const Icon(Icons.help_outline, size: 18),
+                      label: const Text('Help'),
+                    ),
+                    OutlinedButton.icon(
+                      key: const ValueKey<String>('open-privacy'),
+                      onPressed: () => PrivacyScreen.open(context),
+                      icon: const Icon(Icons.shield_outlined, size: 18),
+                      label: const Text('Privacy'),
+                    ),
+                    OutlinedButton.icon(
+                      key: const ValueKey<String>('open-health-check'),
+                      onPressed: () => HealthCheckScreen.open(context),
+                      icon: const Icon(Icons.health_and_safety_outlined,
+                          size: 18),
+                      label: const Text('Health check'),
+                    ),
+                    OutlinedButton.icon(
+                      key: const ValueKey<String>('open-safety'),
+                      onPressed: () => SafetyScreen.open(context),
+                      icon: const Icon(Icons.visibility_off_outlined, size: 18),
+                      label: const Text('Hiding and spoilers'),
+                    ),
+                    OutlinedButton.icon(
+                      key: const ValueKey<String>('open-about'),
+                      onPressed: () => AboutScreen.open(context),
+                      icon: const Icon(Icons.info_outline, size: 18),
+                      label: const Text('About Fic Tracker'),
                     ),
                   ],
                 ),

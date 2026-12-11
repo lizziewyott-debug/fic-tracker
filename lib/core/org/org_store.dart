@@ -4,6 +4,8 @@ library;
 
 import 'dart:convert';
 
+import '../safety/block_filter.dart';
+
 import 'package:sqflite/sqflite.dart';
 
 import '../db/app_database.dart';
@@ -344,6 +346,40 @@ class OrgStore {
     }
     await batch.commit(noResult: true);
   }
+
+  // ------------------------------------------------------------- switches
+
+  Future<bool> _settingOn(String key) async {
+    final List<Map<String, Object?>> rows = await _db.query('settings',
+        columns: <String>['value'],
+        where: 'key = ?',
+        whereArgs: <Object?>[key],
+        limit: 1);
+    return rows.isNotEmpty && rows.first['value'] == 'true';
+  }
+
+  Future<void> _setSwitch(String key, bool on) async {
+    await _db.insert(
+      'settings',
+      <String, Object?>{'key': key, 'value': on ? 'true' : 'false'},
+      conflictAlgorithm: ConflictAlgorithm.replace,
+    );
+  }
+
+  Future<bool> showBlocked() => _settingOn(showBlockedKey);
+
+  Future<void> setShowBlocked(bool on) => _setSwitch(showBlockedKey, on);
+
+  Future<bool> spoilersOn() => _settingOn(spoilersKey);
+
+  Future<void> setSpoilers(bool on) => _setSwitch(spoilersKey, on);
+
+  /// Everything the library list needs to hide works in one read.
+  Future<BlockFilter> blockFilter() async => BlockFilter(
+        authors: (await blocked('author')).toSet(),
+        tags: (await blocked('tag')).toSet(),
+        showBlocked: await showBlocked(),
+      );
 
   // ---------------------------------------------------------- blocked names
 

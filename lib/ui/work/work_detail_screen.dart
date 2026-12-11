@@ -24,6 +24,8 @@ import '../downloads/downloads_screen.dart' show kDownloadFormats;
 import '../reader/quotes_screen.dart';
 import '../reader/reader_screen.dart';
 import '../tags/bookmark_tag_edit_screen.dart';
+import '../../core/org/org_store.dart';
+import '../../core/safety/block_filter.dart';
 import 'work_edit_screen.dart';
 import 'work_format.dart';
 
@@ -44,6 +46,16 @@ class _WorkDetailScreenState extends State<WorkDetailScreen> {
   bool _started = false;
   String? _error;
 
+  /// Spoiler control, and whether I asked to see this work's tags anyway.
+  bool _spoilers = false;
+  bool _revealed = false;
+
+  bool _hideForSpoilers(Work work) => hideForSpoilers(
+        spoilersOn: _spoilers,
+        status: work.readingStatus,
+        revealed: _revealed,
+      );
+
   @override
   void didChangeDependencies() {
     super.didChangeDependencies();
@@ -60,12 +72,15 @@ class _WorkDetailScreenState extends State<WorkDetailScreen> {
       final List<DownloadCheck> downloads = work == null
           ? const <DownloadCheck>[]
           : await scope.downloads.checksFor(work);
+      final bool spoilers =
+          await OrgStore(scope.database, scope.workDao).spoilersOn();
       if (!mounted) {
         return;
       }
       setState(() {
         _work = work;
         _downloads = downloads;
+        _spoilers = spoilers;
         _error = null;
         _loading = false;
       });
@@ -237,7 +252,7 @@ class _WorkDetailScreenState extends State<WorkDetailScreen> {
       body: ListView(
         padding: const EdgeInsets.fromLTRB(16, 12, 16, 32),
         children: <Widget>[
-          _Header(work: work),
+          _Header(work: work, hideSummary: _hideForSpoilers(work)),
           const SizedBox(height: 12),
           _workSection(context, work),
           _readingSection(context, work, palette),
@@ -272,19 +287,26 @@ class _WorkDetailScreenState extends State<WorkDetailScreen> {
             link: work.workUrl!,
             onCopy: () => _copyLink(work.workUrl!),
           ),
-        if (work.fandoms.isNotEmpty)
-          _TagRow(label: 'Fandoms', tags: work.fandoms, emphasis: true),
-        if (work.relationships.isNotEmpty)
-          _TagRow(
-            label: 'Relationships',
-            tags: work.relationships,
-            mainPairing: work.mainPairing,
-          ),
-        if (characters.isNotEmpty)
-          _TagRow(label: 'Characters', tags: characters),
-        if (freeform.isNotEmpty)
-          _TagRow(label: 'Additional tags', tags: freeform),
-        if (warnings.isNotEmpty) _TagRow(label: 'Warnings', tags: warnings),
+        if (_hideForSpoilers(work))
+          _SpoilerNote(
+            key: const ValueKey<String>('spoiler-note'),
+            onShow: () => setState(() => _revealed = true),
+          )
+        else ...<Widget>[
+          if (work.fandoms.isNotEmpty)
+            _TagRow(label: 'Fandoms', tags: work.fandoms, emphasis: true),
+          if (work.relationships.isNotEmpty)
+            _TagRow(
+              label: 'Relationships',
+              tags: work.relationships,
+              mainPairing: work.mainPairing,
+            ),
+          if (characters.isNotEmpty)
+            _TagRow(label: 'Characters', tags: characters),
+          if (freeform.isNotEmpty)
+            _TagRow(label: 'Additional tags', tags: freeform),
+          if (warnings.isNotEmpty) _TagRow(label: 'Warnings', tags: warnings),
+        ],
         _InfoRow(label: 'Rating', value: work.rating ?? 'Not rated'),
         _InfoRow(label: 'Language', value: work.language ?? 'Unknown'),
         _InfoRow(label: 'Words', value: formatWordCount(work.wordCount)),
@@ -706,10 +728,40 @@ class _WorkDetailScreenState extends State<WorkDetailScreen> {
   }
 }
 
+class _SpoilerNote extends StatelessWidget {
+  const _SpoilerNote({super.key, required this.onShow});
+
+  final VoidCallback onShow;
+
+  @override
+  Widget build(BuildContext context) {
+    final ThemeData theme = Theme.of(context);
+    final AppPalette palette =
+        AppScope.of(context).themes.paletteFor(theme.brightness);
+    return Row(
+      children: <Widget>[
+        Expanded(
+          child: Text(
+            'Tags and summary are hidden while spoiler control is on.',
+            style:
+                theme.textTheme.bodySmall?.copyWith(color: palette.mutedText),
+          ),
+        ),
+        TextButton(
+          key: const ValueKey<String>('spoiler-show'),
+          onPressed: onShow,
+          child: const Text('Show anyway'),
+        ),
+      ],
+    );
+  }
+}
+
 class _Header extends StatelessWidget {
-  const _Header({required this.work});
+  const _Header({required this.work, this.hideSummary = false});
 
   final Work work;
+  final bool hideSummary;
 
   @override
   Widget build(BuildContext context) {
@@ -746,7 +798,8 @@ class _Header extends StatelessWidget {
             ],
           ),
         ],
-        if (work.summary != null &&
+        if (!hideSummary &&
+            work.summary != null &&
             work.summary!.trim().isNotEmpty) ...<Widget>[
           const SizedBox(height: 10),
           Text(work.summary!, style: theme.textTheme.bodyMedium),
