@@ -8,6 +8,7 @@ library;
 import 'package:sqflite/sqflite.dart';
 
 import '../app_database.dart';
+import '../../tags/tag_rules.dart';
 import '../../models/author.dart';
 import '../../models/enums.dart';
 import '../../models/tag.dart';
@@ -446,13 +447,34 @@ class WorkDao {
       );
       args.addAll(query.fandoms);
     }
-    if (query.tags.isNotEmpty) {
-      parts.add(
-        'EXISTS(SELECT 1 FROM work_tags wt JOIN tags t ON t.id = wt.tag_id '
-        'WHERE wt.work_id = w.id AND t.name IN '
-        '(${List<String>.filled(query.tags.length, '?').join(',')}))',
-      );
-      args.addAll(query.tags);
+    // Tag filters. A relationship tag matches in either order, so "A/B" and
+    // "B/A" are the same tag here. Case and extra spaces do not matter.
+    if (query.tags.isNotEmpty || query.allTags.isNotEmpty) {
+      if (query.tagMatchAll) {
+        for (final String tag in <String>{...query.tags, ...query.allTags}) {
+          final String? sql = _hasTag(tag, args);
+          if (sql != null) {
+            parts.add(sql);
+          }
+        }
+      } else {
+        final List<String> or = <String>[];
+        for (final String tag in <String>{...query.tags, ...query.allTags}) {
+          final String? sql = _hasTag(tag, args);
+          if (sql != null) {
+            or.add(sql);
+          }
+        }
+        if (or.isNotEmpty) {
+          parts.add('(${or.join(' OR ')})');
+        }
+      }
+    }
+    for (final String tag in query.excludedTags) {
+      final String? sql = _hasTag(tag, args);
+      if (sql != null) {
+        parts.add('NOT $sql');
+      }
     }
     if (query.favoritesOnly) {
       parts.add('w.is_favorite = 1');
@@ -467,6 +489,27 @@ class WorkDao {
 
     final String sql = parts.isEmpty ? '' : 'WHERE ${parts.join(' AND ')}';
     return _Where(sql, args);
+  }
+
+  /// One "this work has this tag" test, with the A/B and B/A pair rule.
+  String? _hasTag(String tag, List<Object?> args) {
+    final String clean = tag.trim();
+    if (clean.isEmpty) {
+      return null;
+    }
+    final List<String> names = <String>[clean];
+    if (TagRules.hasSlash(clean) || TagRules.hasAmpersand(clean)) {
+      final List<String> parts = TagRules.pairParts(clean);
+      if (parts.length == 2) {
+        final String joiner = clean.contains('/') ? '/' : '&';
+        names.add('${parts[1]}$joiner${parts[0]}');
+      }
+    }
+    final String placeholders =
+        List<String>.filled(names.length, '?').join(',');
+    args.addAll(names.map((String n) => n.trim().toLowerCase()));
+    return 'EXISTS(SELECT 1 FROM work_tags wt JOIN tags t ON t.id = wt.tag_id '
+        'WHERE wt.work_id = w.id AND LOWER(TRIM(t.name)) IN ($placeholders))';
   }
 
   String _orderBy(WorkQuery query) {

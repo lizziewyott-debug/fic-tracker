@@ -21,11 +21,16 @@ import '../../theme/palettes.dart';
 import '../common/status_chip.dart';
 import '../work/work_detail_screen.dart';
 import 'library_controller.dart';
+import 'tag_filter_bar.dart';
 import 'work_card.dart';
 import 'work_row.dart';
 
 class LibraryScreen extends StatefulWidget {
-  const LibraryScreen({super.key});
+  const LibraryScreen({super.key, this.initialQuery});
+
+  /// A filter to start with, such as one tag from a work page. Back returns to
+  /// the screen that opened this one.
+  final WorkQuery? initialQuery;
 
   @override
   State<LibraryScreen> createState() => _LibraryScreenState();
@@ -60,7 +65,25 @@ class _LibraryScreenState extends State<LibraryScreen> {
     controller.addListener(_onControllerChanged);
     _controller = controller;
     _scroll.addListener(_onScroll);
-    controller.initialize();
+    controller.initialize().then((_) async {
+      if (!mounted) {
+        return;
+      }
+      final WorkQuery? start = widget.initialQuery;
+      if (start != null) {
+        await controller.setQuery(start);
+        return;
+      }
+      // The last chosen sort is used again next time.
+      final String? saved = await scope.settingsDao.read(kTagSortKey);
+      if (saved != null && mounted) {
+        for (final WorkSort sort in WorkSort.values) {
+          if (sort.name == saved && sort != controller.query.sort) {
+            await controller.setSort(sort);
+          }
+        }
+      }
+    });
   }
 
   @override
@@ -225,6 +248,8 @@ class _LibraryScreenState extends State<LibraryScreen> {
             ),
             const SizedBox(height: 8),
             _StatusFilters(controller: controller),
+            if (_hasTagFilter(controller.query))
+              TagFilterBar(controller: controller),
             Divider(height: 1, color: palette.border),
             if (wide) const LibraryTableHeader(),
             Expanded(
@@ -240,6 +265,11 @@ class _LibraryScreenState extends State<LibraryScreen> {
       ),
     );
   }
+
+  static bool _hasTagFilter(WorkQuery query) =>
+      query.allTags.isNotEmpty ||
+      query.tags.isNotEmpty ||
+      query.excludedTags.isNotEmpty;
 
   Widget _buildBody(
     BuildContext context,

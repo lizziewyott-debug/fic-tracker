@@ -1,0 +1,481 @@
+/// The filter bar that shows the tags the list is filtered by.
+///
+/// It sits above the library list, shows one chip per tag, lets me remove a
+/// chip, choose "all of these" or "any of these", exclude a tag, sort, and save
+/// the combination as a saved search or a smart shelf.
+library;
+
+import 'dart:convert';
+
+import 'package:flutter/material.dart';
+import 'package:flutter/semantics.dart';
+import 'package:flutter/services.dart';
+
+import '../../app.dart';
+import '../../core/models/work_query.dart';
+import '../../core/org/org_store.dart';
+import '../../theme/palettes.dart';
+import '../tags/tag_actions.dart';
+import 'library_controller.dart';
+
+/// The key the chosen sort is kept under.
+const String kTagSortKey = 'library.tag_sort';
+
+class TagFilterBar extends StatefulWidget {
+  const TagFilterBar({super.key, required this.controller});
+
+  final LibraryController controller;
+
+  @override
+  State<TagFilterBar> createState() => _TagFilterBarState();
+}
+
+class _TagFilterBarState extends State<TagFilterBar> {
+  final FocusNode _addFocus = FocusNode(debugLabel: 'tag-filter-add');
+  int _lastTotal = -1;
+
+  WorkQuery get _query => widget.controller.query;
+
+  /// The tags that must be present: all of them, or any of them.
+  Set<String> get _included =>
+      _query.tagMatchAll ? _query.allTags : _query.tags;
+
+  Future<void> _setIncluded(Set<String> next) {
+    return widget.controller.setQuery(
+      _query.tagMatchAll
+          ? _query.copyWith(allTags: next)
+          : _query.copyWith(tags: next),
+    );
+  }
+
+  Future<void> _remove(String tag) =>
+      _setIncluded(<String>{..._included}..remove(tag));
+
+  Future<void> _exclude(String tag) => widget.controller.setQuery(
+        _query.copyWith(
+          excludedTags: <String>{..._query.excludedTags, tag},
+          allTags: <String>{..._query.allTags}..remove(tag),
+          tags: <String>{..._query.tags}..remove(tag),
+        ),
+      );
+
+  Future<void> _includeAgain(String tag) => widget.controller.setQuery(
+        _query.copyWith(
+          excludedTags: <String>{..._query.excludedTags}..remove(tag),
+          allTags: _query.tagMatchAll
+              ? <String>{..._query.allTags, tag}
+              : _query.allTags,
+          tags:
+              _query.tagMatchAll ? _query.tags : <String>{..._query.tags, tag},
+        ),
+      );
+
+  Future<void> _clearTags() => widget.controller.setQuery(
+        _query.copyWith(
+          tags: const <String>{},
+          allTags: const <String>{},
+          excludedTags: const <String>{},
+        ),
+      );
+
+  Future<void> _setMode(bool all) async {
+    if (all == _query.tagMatchAll) {
+      return;
+    }
+    // Moving between the two modes keeps every tag I already chose.
+    final Set<String> tags = <String>{..._query.allTags, ..._query.tags};
+    await widget.controller.setQuery(
+      _query.copyWith(
+        tagMatchAll: all,
+        allTags: all ? tags : const <String>{},
+        tags: all ? const <String>{} : tags,
+      ),
+    );
+  }
+
+  @override
+  void initState() {
+    super.initState();
+    widget.controller.addListener(_announceCount);
+  }
+
+  @override
+  void dispose() {
+    widget.controller.removeListener(_announceCount);
+    _addFocus.dispose();
+    super.dispose();
+  }
+
+  void _announceCount() {
+    final int total = widget.controller.total;
+    if (total == _lastTotal || !mounted) {
+      return;
+    }
+    _lastTotal = total;
+    // Screen readers hear the new number without moving focus.
+    SemanticsService.announce(
+      total == 1 ? '1 work matches' : '$total works match',
+      Directionality.of(context),
+    );
+  }
+
+  Future<void> _openAddTag() async {
+    final AppScope scope = AppScope.of(context);
+    final List<TagSuggestion> all = await tagSuggestions(scope.database);
+    if (!mounted) {
+      return;
+    }
+    final Set<String>? picked = await showDialog<Set<String>>(
+      context: context,
+      builder: (BuildContext context) => _AddTagDialog(
+        suggestions: all,
+        already: <String>{..._included, ..._query.excludedTags},
+      ),
+    );
+    if (picked == null || picked.isEmpty || !mounted) {
+      return;
+    }
+    await _setIncluded(<String>{..._included, ...picked});
+  }
+
+  Future<void> _saveSearch() async {
+    final String? name = await askText(context, 'Name this search', '');
+    if (name == null || name.trim().isEmpty || !mounted) {
+      return;
+    }
+    final AppScope scope = AppScope.of(context);
+    await scope.database.db.insert('saved_searches', <String, Object?>{
+      'name': name.trim(),
+      'filter_json': jsonEncode(<String, Object?>{
+        'allTags': _query.allTags.toList(),
+        'tags': _query.tags.toList(),
+        'excludedTags': _query.excludedTags.toList(),
+        'tagMatchAll': _query.tagMatchAll,
+        'sort': _query.sort.name,
+        'ascending': _query.ascending,
+      }),
+      'created_at': DateTime.now().millisecondsSinceEpoch,
+    });
+    if (mounted) {
+      ScaffoldMessenger.maybeOf(context)?.showSnackBar(
+        SnackBar(content: Text('Search “${name.trim()}” saved.')),
+      );
+    }
+  }
+
+  Future<void> _saveShelf() async {
+    final String? name = await askText(context, 'Name the smart shelf', '');
+    if (name == null || name.trim().isEmpty || !mounted) {
+      return;
+    }
+    final AppScope scope = AppScope.of(context);
+    final OrgStore org = OrgStore(scope.database, scope.workDao);
+    // A smart shelf takes one tag rule, so the first tag is used.
+    final String? first = _included.isEmpty
+        ? (_query.excludedTags.isEmpty ? null : _query.excludedTags.first)
+        : _included.first;
+    await org.createShelf(name.trim(), rules: ShelfRules(tag: first));
+    scope.libraryRevision.value++;
+    if (mounted) {
+      ScaffoldMessenger.maybeOf(context)?.showSnackBar(
+        SnackBar(content: Text('Smart shelf “${name.trim()}” saved.')),
+      );
+    }
+  }
+
+  Future<void> _sort(WorkSort sort) async {
+    final AppScope scope = AppScope.of(context);
+    await scope.settingsDao.write(kTagSortKey, sort.name);
+    if (mounted) {
+      await widget.controller.setSort(sort);
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final ThemeData theme = Theme.of(context);
+    final AppPalette palette =
+        AppScope.of(context).themes.paletteFor(theme.brightness);
+    final Set<String> included = _included;
+    final bool any = !_query.tagMatchAll;
+    final bool empty = included.isEmpty && _query.excludedTags.isEmpty;
+
+    return Material(
+      color: palette.surfaceAlt,
+      child: Padding(
+        padding: const EdgeInsets.fromLTRB(12, 8, 12, 8),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: <Widget>[
+            Wrap(
+              spacing: 6,
+              runSpacing: 6,
+              crossAxisAlignment: WrapCrossAlignment.center,
+              children: <Widget>[
+                if (!empty)
+                  SegmentedButton<bool>(
+                    key: const Key('tag-match-mode'),
+                    segments: const <ButtonSegment<bool>>[
+                      ButtonSegment<bool>(
+                          value: true, label: Text('All of these')),
+                      ButtonSegment<bool>(
+                          value: false, label: Text('Any of these')),
+                    ],
+                    selected: <bool>{_query.tagMatchAll},
+                    onSelectionChanged: (Set<bool> value) =>
+                        _setMode(value.first),
+                    showSelectedIcon: false,
+                    style:
+                        const ButtonStyle(visualDensity: VisualDensity.compact),
+                  ),
+                for (final String tag in included)
+                  _TagChip(
+                    key: ValueKey<String>('include-$tag'),
+                    label: tag,
+                    excluded: false,
+                    onRemove: () => _remove(tag),
+                    onExclude: () => _exclude(tag),
+                  ),
+                for (final String tag in _query.excludedTags)
+                  _TagChip(
+                    key: ValueKey<String>('exclude-$tag'),
+                    label: tag,
+                    excluded: true,
+                    onRemove: () => _includeAgain(tag),
+                    onExclude: () => _remove(tag),
+                  ),
+                ActionChip(
+                  key: const Key('tag-add'),
+                  avatar: const Icon(Icons.add, size: 16),
+                  label: const Text('Add tag'),
+                  onPressed: _openAddTag,
+                  visualDensity: VisualDensity.compact,
+                ),
+                if (!empty)
+                  TextButton.icon(
+                    key: const Key('tag-clear-all'),
+                    onPressed: _clearTags,
+                    icon: const Icon(Icons.filter_alt_off, size: 16),
+                    label: const Text('Clear all'),
+                  ),
+                PopupMenuButton<String>(
+                  key: const Key('tag-save-menu'),
+                  tooltip: 'Save this combination',
+                  icon: const Icon(Icons.bookmark_add_outlined, size: 20),
+                  onSelected: (String value) {
+                    if (value == 'search') {
+                      _saveSearch();
+                    } else {
+                      _saveShelf();
+                    }
+                  },
+                  itemBuilder: (BuildContext context) =>
+                      const <PopupMenuEntry<String>>[
+                    PopupMenuItem<String>(
+                      value: 'search',
+                      child: Text('Save this search'),
+                    ),
+                    PopupMenuItem<String>(
+                      value: 'shelf',
+                      child: Text('Save as smart shelf'),
+                    ),
+                  ],
+                ),
+                PopupMenuButton<WorkSort>(
+                  key: const Key('tag-sort'),
+                  tooltip: 'Sort the filtered list',
+                  icon: const Icon(Icons.sort, size: 20),
+                  initialValue: _query.sort,
+                  onSelected: _sort,
+                  itemBuilder: (BuildContext context) =>
+                      <PopupMenuEntry<WorkSort>>[
+                    for (final WorkSort sort in WorkSort.values)
+                      PopupMenuItem<WorkSort>(
+                        value: sort,
+                        child: Text('Sort: ${sort.label}'),
+                      ),
+                  ],
+                ),
+                Text(
+                  any ? 'any of these' : 'all of these',
+                  style: theme.textTheme.labelSmall
+                      ?.copyWith(color: palette.mutedText),
+                ),
+              ],
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+}
+
+class _TagChip extends StatefulWidget {
+  const _TagChip({
+    super.key,
+    required this.label,
+    required this.excluded,
+    required this.onRemove,
+    required this.onExclude,
+  });
+
+  final String label;
+  final bool excluded;
+  final VoidCallback onRemove;
+  final VoidCallback onExclude;
+
+  @override
+  State<_TagChip> createState() => _TagChipState();
+}
+
+class _TagChipState extends State<_TagChip> {
+  final FocusNode _focus = FocusNode(debugLabel: 'tag-chip');
+
+  @override
+  void dispose() {
+    _focus.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final ThemeData theme = Theme.of(context);
+    final String said = widget.excluded
+        ? '${widget.label}, excluded'
+        : '${widget.label}, included';
+
+    return Focus(
+      focusNode: _focus,
+      onKeyEvent: (FocusNode node, KeyEvent event) {
+        final bool delete = event is KeyDownEvent &&
+            (event.logicalKey == LogicalKeyboardKey.delete ||
+                event.logicalKey == LogicalKeyboardKey.backspace);
+        if (delete) {
+          widget.onRemove();
+          return KeyEventResult.handled;
+        }
+        return KeyEventResult.ignored;
+      },
+      child: Semantics(
+        label: said,
+        button: true,
+        child: InputChip(
+          key: ValueKey<String>('tag-chip-${widget.label}'),
+          label: Text(
+            widget.label,
+            style: widget.excluded
+                ? theme.textTheme.labelMedium?.copyWith(
+                    decoration: TextDecoration.lineThrough,
+                  )
+                : theme.textTheme.labelMedium,
+          ),
+          avatar: widget.excluded ? const Icon(Icons.block, size: 16) : null,
+          onDeleted: widget.onRemove,
+          deleteButtonTooltipMessage:
+              widget.excluded ? 'Include this tag again' : 'Remove this tag',
+          onPressed: widget.onExclude,
+          tooltip: widget.excluded
+              ? 'Left out. Press to change.'
+              : 'Included. Press to exclude.',
+          visualDensity: VisualDensity.compact,
+        ),
+      ),
+    );
+  }
+}
+
+class _AddTagDialog extends StatefulWidget {
+  const _AddTagDialog({required this.suggestions, required this.already});
+
+  final List<TagSuggestion> suggestions;
+  final Set<String> already;
+
+  @override
+  State<_AddTagDialog> createState() => _AddTagDialogState();
+}
+
+class _AddTagDialogState extends State<_AddTagDialog> {
+  final TextEditingController _text = TextEditingController();
+  final FocusNode _focus = FocusNode(debugLabel: 'tag-search');
+  final Set<String> _picked = <String>{};
+
+  @override
+  void dispose() {
+    _text.dispose();
+    _focus.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final String typed = _text.text.trim().toLowerCase();
+    final List<TagSuggestion> matches = widget.suggestions
+        .where((TagSuggestion s) =>
+            typed.isEmpty || s.name.toLowerCase().contains(typed))
+        .take(40)
+        .toList();
+    return AlertDialog(
+      title: const Text('Add a tag'),
+      content: SizedBox(
+        width: 380,
+        height: 420,
+        child: Column(
+          children: <Widget>[
+            TextField(
+              controller: _text,
+              focusNode: _focus,
+              autofocus: true,
+              decoration: const InputDecoration(
+                labelText: 'Find a tag',
+                prefixIcon: Icon(Icons.search, size: 20),
+              ),
+              onChanged: (String _) => setState(() {}),
+            ),
+            const SizedBox(height: 8),
+            Expanded(
+              child: matches.isEmpty
+                  ? const Center(child: Text('No tag matches that word.'))
+                  : ListView.builder(
+                      itemCount: matches.length,
+                      itemBuilder: (BuildContext context, int index) {
+                        final TagSuggestion tag = matches[index];
+                        final bool on = _picked.contains(tag.name);
+                        final bool used = widget.already.contains(tag.name);
+                        return CheckboxListTile(
+                          value: on,
+                          enabled: !used,
+                          dense: true,
+                          title: Text(tag.name),
+                          subtitle: Text(used
+                              ? 'Already in this filter'
+                              : '${tag.count} works'),
+                          onChanged: (bool? value) {
+                            setState(() {
+                              if (value ?? false) {
+                                _picked.add(tag.name);
+                              } else {
+                                _picked.remove(tag.name);
+                              }
+                            });
+                          },
+                        );
+                      },
+                    ),
+            ),
+          ],
+        ),
+      ),
+      actions: <Widget>[
+        TextButton(
+          onPressed: () => Navigator.of(context).pop(),
+          child: const Text('Cancel'),
+        ),
+        FilledButton(
+          onPressed: () => Navigator.of(context).pop(_picked),
+          child: Text(
+              _picked.length == 1 ? 'Add 1 tag' : 'Add ${_picked.length} tags'),
+        ),
+      ],
+    );
+  }
+}

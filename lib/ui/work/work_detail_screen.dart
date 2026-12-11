@@ -24,6 +24,7 @@ import '../downloads/downloads_screen.dart' show kDownloadFormats;
 import '../reader/quotes_screen.dart';
 import '../reader/reader_screen.dart';
 import '../tags/bookmark_tag_edit_screen.dart';
+import '../tags/tag_actions.dart';
 import '../../core/org/org_store.dart';
 import '../../core/safety/block_filter.dart';
 import 'work_edit_screen.dart';
@@ -960,16 +961,50 @@ class _TagRow extends StatelessWidget {
             runSpacing: 6,
             children: tags
                 .map(
-                  (Tag tag) => TagPill(
+                  (Tag tag) => _TappableTag(
                     label: mainPairing != null && tag.name == mainPairing!.name
                         ? '${tag.name} (main pairing)'
                         : tag.name,
                     emphasis: emphasis,
+                    name: tag.name,
                   ),
                 )
                 .toList(),
           ),
         ],
+      ),
+    );
+  }
+}
+
+/// A tag that opens the library when tapped and offers a small menu when held.
+class _TappableTag extends StatelessWidget {
+  const _TappableTag({
+    required this.label,
+    required this.name,
+    this.emphasis = false,
+  });
+
+  final String label;
+  final String name;
+  final bool emphasis;
+
+  @override
+  Widget build(BuildContext context) {
+    return Semantics(
+      button: true,
+      label: 'Show works tagged $name',
+      child: Tooltip(
+        message: 'Show works tagged $name. Hold for more.',
+        child: GestureDetector(
+          onTap: () => openLibraryForTag(context, name),
+          onLongPress: () => showTagMenu(context, name),
+          onSecondaryTap: () => showTagMenu(context, name),
+          child: MouseRegion(
+            cursor: SystemMouseCursors.click,
+            child: TagPill(label: label, emphasis: emphasis),
+          ),
+        ),
       ),
     );
   }

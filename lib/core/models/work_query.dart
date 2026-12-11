@@ -24,6 +24,9 @@ class WorkQuery {
     this.workStatuses = const <WorkStatus>{},
     this.fandoms = const <String>{},
     this.tags = const <String>{},
+    this.allTags = const <String>{},
+    this.excludedTags = const <String>{},
+    this.tagMatchAll = true,
     this.favoritesOnly = false,
     this.downloadedOnly = false,
     this.showDeleted = false,
@@ -46,6 +49,15 @@ class WorkQuery {
   /// Any tag name. A work matches when it has any of them.
   final Set<String> tags;
 
+  /// Works must have every one of these tags.
+  final Set<String> allTags;
+
+  /// Works with any of these tags are left out.
+  final Set<String> excludedTags;
+
+  /// True means "all of these"; false means "any of these", for [tags].
+  final bool tagMatchAll;
+
   final bool favoritesOnly;
   final bool downloadedOnly;
 
@@ -65,6 +77,8 @@ class WorkQuery {
       workStatuses.isNotEmpty ||
       fandoms.isNotEmpty ||
       tags.isNotEmpty ||
+      allTags.isNotEmpty ||
+      excludedTags.isNotEmpty ||
       favoritesOnly ||
       downloadedOnly ||
       priority != null;
@@ -76,6 +90,9 @@ class WorkQuery {
     Set<WorkStatus>? workStatuses,
     Set<String>? fandoms,
     Set<String>? tags,
+    Set<String>? allTags,
+    Set<String>? excludedTags,
+    bool? tagMatchAll,
     bool? favoritesOnly,
     bool? downloadedOnly,
     bool? showDeleted,
@@ -92,6 +109,9 @@ class WorkQuery {
       workStatuses: workStatuses ?? this.workStatuses,
       fandoms: fandoms ?? this.fandoms,
       tags: tags ?? this.tags,
+      allTags: allTags ?? this.allTags,
+      excludedTags: excludedTags ?? this.excludedTags,
+      tagMatchAll: tagMatchAll ?? this.tagMatchAll,
       favoritesOnly: favoritesOnly ?? this.favoritesOnly,
       downloadedOnly: downloadedOnly ?? this.downloadedOnly,
       showDeleted: showDeleted ?? this.showDeleted,
