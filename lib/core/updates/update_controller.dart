@@ -149,7 +149,10 @@ class UpdateController extends ChangeNotifier {
       }
       _available = release;
       if (release == null) {
-        _message = 'You have the newest version (${service.currentVersion}).';
+        // GitHub says "not found" both for the newest version and for a
+        // repository with no release yet, so this sentence is true either way.
+        _message = 'No newer version was found. This copy is version '
+            '${service.currentVersion}.';
       } else {
         _message = null;
         _prompt = release;
