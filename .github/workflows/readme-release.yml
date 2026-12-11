@@ -50,7 +50,8 @@ jobs:
           IN_TAG: ${{ inputs.tag }}
           IN_DRY_RUN: ${{ inputs.dry_run }}
           IN_ALLOW_PRE: ${{ inputs.allow_prerelease }}
-        run: python3 - <<'PY'
+        run: |
+          python3 - <<'PY'
           import hashlib, json, os, re, sys, urllib.error, urllib.request
           from datetime import datetime
 
