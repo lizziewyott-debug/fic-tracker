@@ -72,6 +72,7 @@ class WorkRow extends StatelessWidget {
     this.bulkSelected = false,
     this.onLongPress,
     this.extra = const <(String, String)>[],
+    this.goneFromAo3 = false,
   });
 
   final Work work;
@@ -88,6 +89,9 @@ class WorkRow extends StatelessWidget {
   /// The columns I chose, as a label and its value.
   final List<(String, String)> extra;
 
+  /// True when the last check found that AO3 no longer shows this work.
+  final bool goneFromAo3;
+
   @override
   Widget build(BuildContext context) {
     final ThemeData theme = Theme.of(context);
@@ -98,7 +102,7 @@ class WorkRow extends StatelessWidget {
     return Semantics(
       button: true,
       selected: selected,
-      label: describeWorkForScreenReader(work),
+      label: describeWorkForScreenReader(work, goneFromAo3: goneFromAo3),
       child: ExcludeSemantics(
         child: Material(
           color: (selected || bulkSelected)
@@ -208,6 +212,22 @@ class WorkRow extends StatelessWidget {
                       ],
                     ],
                   ),
+                  if (goneFromAo3)
+                    Padding(
+                      padding: const EdgeInsets.only(top: 2, left: 2),
+                      child: Row(
+                        mainAxisSize: MainAxisSize.min,
+                        children: <Widget>[
+                          Icon(Icons.link_off, size: 13, color: colors.dropped),
+                          const SizedBox(width: 4),
+                          Text(
+                            'Gone from AO3',
+                            style: theme.textTheme.bodySmall
+                                ?.copyWith(color: colors.dropped),
+                          ),
+                        ],
+                      ),
+                    ),
                   if (extra.isNotEmpty)
                     Padding(
                       padding: const EdgeInsets.only(top: 4, left: 2),

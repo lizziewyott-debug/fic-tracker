@@ -20,6 +20,7 @@ class WorkCard extends StatelessWidget {
     this.bulkSelected = false,
     this.onLongPress,
     this.extra = const <(String, String)>[],
+    this.goneFromAo3 = false,
   });
 
   final Work work;
@@ -35,6 +36,9 @@ class WorkCard extends StatelessWidget {
   /// The columns I chose, as a label and its value.
   final List<(String, String)> extra;
 
+  /// True when the last check found that AO3 no longer shows this work.
+  final bool goneFromAo3;
+
   @override
   Widget build(BuildContext context) {
     final ThemeData theme = Theme.of(context);
@@ -46,7 +50,7 @@ class WorkCard extends StatelessWidget {
     return Semantics(
       button: true,
       selected: selected,
-      label: describeWorkForScreenReader(work),
+      label: describeWorkForScreenReader(work, goneFromAo3: goneFromAo3),
       child: ExcludeSemantics(
         child: Material(
           color: palette.surface,
@@ -144,11 +148,13 @@ class WorkCard extends StatelessWidget {
                         ),
                     ],
                   ),
-                  if (work.isDeletedOnAo3 || work.isHidden) ...<Widget>[
+                  if (work.isDeletedOnAo3 ||
+                      work.isHidden ||
+                      goneFromAo3) ...<Widget>[
                     const SizedBox(height: 8),
-                    if (work.isDeletedOnAo3)
+                    if (work.isDeletedOnAo3 || goneFromAo3)
                       WorkFlag(
-                        label: 'Removed on AO3',
+                        label: goneFromAo3 ? 'Gone from AO3' : 'Removed on AO3',
                         color: colors.dropped,
                         icon: Icons.link_off,
                       ),
@@ -221,7 +227,7 @@ class _Meta extends StatelessWidget {
 }
 
 /// A plain sentence for a screen reader, with no colour-only information.
-String describeWorkForScreenReader(Work work) {
+String describeWorkForScreenReader(Work work, {bool goneFromAo3 = false}) {
   final String rating = work.personalRating == null
       ? 'no rating'
       : 'rated ${work.personalRating} of 5';
@@ -230,7 +236,11 @@ String describeWorkForScreenReader(Work work) {
   final String chapters =
       work.chapterLabel.isEmpty ? '' : ', ${work.chapterLabel} chapters';
   final String favorite = work.isFavorite ? ', favourite' : '';
-  final String removed = work.isDeletedOnAo3 ? ', removed on AO3' : '';
+  final String removed = work.isDeletedOnAo3
+      ? ', removed on AO3'
+      : goneFromAo3
+          ? ', gone from AO3'
+          : '';
   return '${work.title}, by ${work.authorLine}, ${work.readingStatus.label}, '
       '$length$chapters, $rating$favorite$removed';
 }

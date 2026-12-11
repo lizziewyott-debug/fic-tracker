@@ -13,6 +13,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 
 import '../../app.dart';
+import '../../core/ao3/gone/gone_check.dart';
 import '../../core/models/enums.dart';
 import '../../core/models/work.dart';
 import '../../core/org/org_store.dart';
@@ -56,6 +57,9 @@ class _LibraryScreenState extends State<LibraryScreen> {
   // Bulk editing: the works I ticked, with history for Undo.
   final Set<int> _bulk = <int>{};
 
+  // Works the last AO3 check found gone. They stay in the list with a badge.
+  Set<int> _goneWorks = <int>{};
+
   // The columns I chose, and the words in my own columns.
   LibraryColumnStore? _columnStore;
   ColumnConfig _columns = ColumnConfig.defaults();
@@ -78,6 +82,7 @@ class _LibraryScreenState extends State<LibraryScreen> {
     );
     controller.addListener(_onControllerChanged);
     _controller = controller;
+    _loadGoneWorks();
     _scroll.addListener(_onScroll);
     controller.initialize().then((_) async {
       if (!mounted) {
@@ -122,10 +127,28 @@ class _LibraryScreenState extends State<LibraryScreen> {
     super.dispose();
   }
 
+  /// Reads which works the last check found gone, so a badge can show.
+  Future<void> _loadGoneWorks() async {
+    final Map<int, GoneCheck> checks =
+        await GoneCheckStore(AppScope.of(context).settingsDao).all();
+    if (!mounted) {
+      return;
+    }
+    final Set<int> gone = <int>{
+      for (final MapEntry<int, GoneCheck> entry in checks.entries)
+        if (entry.value.isGone) entry.key,
+    };
+    if (gone.length == _goneWorks.length && gone.containsAll(_goneWorks)) {
+      return;
+    }
+    setState(() => _goneWorks = gone);
+  }
+
   void _onControllerChanged() {
     if (!mounted) {
       return;
     }
+    _loadGoneWorks();
     final int length = _controller?.works.length ?? 0;
     setState(() {
       if (_selectedIndex >= length) {
@@ -447,6 +470,7 @@ class _LibraryScreenState extends State<LibraryScreen> {
             work: work,
             selected: index == _selectedIndex,
             bulkSelected: _bulk.contains(work.id),
+            goneFromAo3: _goneWorks.contains(work.id),
             onLongPress: () => _toggleBulk(work),
             extra: _extrasFor(work),
             onTap: () => _openWork(work),
@@ -497,6 +521,7 @@ class _LibraryScreenState extends State<LibraryScreen> {
       work: work,
       selected: index == _selectedIndex,
       bulkSelected: _bulk.contains(work.id),
+      goneFromAo3: _goneWorks.contains(work.id),
       onLongPress: () => _toggleBulk(work),
       extra: _extrasFor(work),
       onTap: () => _openWork(work),

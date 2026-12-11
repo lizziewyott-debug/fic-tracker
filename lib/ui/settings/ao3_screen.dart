@@ -14,6 +14,7 @@ import '../../core/models/work.dart';
 import '../../core/sync/sync_models.dart';
 import '../../core/sync/sync_service.dart';
 import '../auth/sign_in_screen.dart';
+import '../library/gone_check_screen.dart';
 
 /// The AO3 and sync settings, in the same card style as the other settings.
 class Ao3Screen extends StatefulWidget {
@@ -337,6 +338,8 @@ class _Ao3ScreenState extends State<Ao3Screen> {
             const SizedBox(height: 16),
             _extrasCard(theme),
             const SizedBox(height: 16),
+            _goneCard(theme),
+            const SizedBox(height: 16),
             _addCard(theme),
             const SizedBox(height: 16),
             _noticesCard(theme),
@@ -345,6 +348,30 @@ class _Ao3ScreenState extends State<Ao3Screen> {
           ],
         ),
       ),
+    );
+  }
+
+  /// "Check works that may be gone": one page at a time, with a count and
+  /// Stop. No work, bookmark, note or tag is ever deleted.
+  Widget _goneCard(ThemeData theme) {
+    return _Section(
+      title: 'Works that may be gone',
+      children: <Widget>[
+        Text(
+          'Fic Tracker reads each work\'s AO3 page once, oldest check first, and '
+          'says whether AO3 still shows it. It waits at least 5 seconds between '
+          'AO3 requests and obeys AO3 when it asks the app to wait. A work that '
+          'is gone is only flagged: your bookmark, notes and tags stay.',
+          style: theme.textTheme.bodyMedium,
+        ),
+        const SizedBox(height: 10),
+        OutlinedButton.icon(
+          key: const ValueKey<String>('open-gone-check'),
+          onPressed: () => GoneCheckScreen.open(context),
+          icon: const Icon(Icons.link_off, size: 18),
+          label: const Text('Check works that may be gone'),
+        ),
+      ],
     );
   }
 
