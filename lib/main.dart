@@ -36,7 +36,7 @@ import 'core/sync/sync_service.dart';
 import 'theme/theme_controller.dart';
 import 'ui/common/ao3_browser.dart';
 
-const String kAppVersion = '0.3.1';
+const String kAppVersion = '0.4.0';
 
 /// The in-app sync timer. Held here so the timer keeps running for the life of
 /// the app, and so the next start-up step can find it.
