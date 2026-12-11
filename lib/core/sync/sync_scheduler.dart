@@ -60,7 +60,8 @@ class SyncScheduler {
     if (!first) {
       final DateTime? last = await _service.lastRunAt();
       final bool due = last == null ||
-          DateTime.now().difference(last) >= Duration(hours: settings.everyHours);
+          DateTime.now().difference(last) >=
+              Duration(hours: settings.everyHours);
       if (!due) {
         return;
       }

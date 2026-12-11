@@ -108,7 +108,8 @@ class BackupService {
 
   /// Makes a backup and checks that it opens again.
   Future<BackupInfo> createBackup({String? folder, String note = ''}) async {
-    final Directory target = folder == null ? await resolveFolder() : Directory(folder);
+    final Directory target =
+        folder == null ? await resolveFolder() : Directory(folder);
     if (!target.existsSync()) {
       await target.create(recursive: true);
     }
@@ -131,12 +132,14 @@ class BackupService {
       'databaseSha256': sha256Hex(sqliteBytes),
       'note': note,
     };
-    final Uint8List manifestBytes =
-        Uint8List.fromList(utf8.encode(const JsonEncoder.withIndent('  ').convert(manifest)));
+    final Uint8List manifestBytes = Uint8List.fromList(
+        utf8.encode(const JsonEncoder.withIndent('  ').convert(manifest)));
 
     final Archive archive = Archive();
-    archive.addFile(ArchiveFile('manifest.json', manifestBytes.length, manifestBytes));
-    archive.addFile(ArchiveFile('database.sqlite', sqliteBytes.length, sqliteBytes));
+    archive.addFile(
+        ArchiveFile('manifest.json', manifestBytes.length, manifestBytes));
+    archive.addFile(
+        ArchiveFile('database.sqlite', sqliteBytes.length, sqliteBytes));
     final List<int>? encoded = ZipEncoder().encode(archive);
     if (encoded == null) {
       throw const BackupException('The backup file could not be written.');
@@ -154,7 +157,8 @@ class BackupService {
     );
     info = await verify(path);
     await _log(info);
-    await _settings.write(SettingsKeys.lastBackupAt, now.toUtc().toIso8601String());
+    await _settings.write(
+        SettingsKeys.lastBackupAt, now.toUtc().toIso8601String());
     await rotateOldBackups();
     return info;
   }
@@ -169,13 +173,15 @@ class BackupService {
     final Map<String, Object?> manifest;
     final Uint8List sqliteBytes;
     try {
-      final Archive archive = ZipDecoder().decodeBytes(await file.readAsBytes());
+      final Archive archive =
+          ZipDecoder().decodeBytes(await file.readAsBytes());
       final ArchiveFile? manifestFile = archive.findFile('manifest.json');
       final ArchiveFile? dbFile = archive.findFile('database.sqlite');
       if (manifestFile == null || dbFile == null) {
         throw const BackupException('This file is not a Fic Tracker backup.');
       }
-      final Object? decoded = jsonDecode(utf8.decode(manifestFile.content as List<int>));
+      final Object? decoded =
+          jsonDecode(utf8.decode(manifestFile.content as List<int>));
       if (decoded is! Map<String, Object?>) {
         throw const BackupException('The backup details cannot be read.');
       }
@@ -209,7 +215,8 @@ class BackupService {
         createdAt: file.lastModifiedSync(),
         sizeBytes: size,
         isVerified: false,
-        note: 'This backup was made by a newer Fic Tracker. Update the app first.',
+        note:
+            'This backup was made by a newer Fic Tracker. Update the app first.',
       );
     }
     final String expectedHash = (manifest['databaseSha256'] as String?) ?? '';
@@ -225,7 +232,8 @@ class BackupService {
     }
 
     final DateTime createdAt =
-        DateTime.tryParse((manifest['createdAt'] as String?) ?? '')?.toLocal() ??
+        DateTime.tryParse((manifest['createdAt'] as String?) ?? '')
+                ?.toLocal() ??
             file.lastModifiedSync();
     final int workCount = (manifest['workCount'] as num?)?.toInt() ?? 0;
 
@@ -299,13 +307,17 @@ class BackupService {
       );
     }
 
-    final BackupInfo safety = await createBackup(note: 'Automatic copy before restore');
-    final Directory temp = await Directory.systemTemp.createTemp('fic_restore_');
+    final BackupInfo safety =
+        await createBackup(note: 'Automatic copy before restore');
+    final Directory temp =
+        await Directory.systemTemp.createTemp('fic_restore_');
     try {
-      final Archive archive = ZipDecoder().decodeBytes(await File(path).readAsBytes());
+      final Archive archive =
+          ZipDecoder().decodeBytes(await File(path).readAsBytes());
       final ArchiveFile dbFile = archive.findFile('database.sqlite')!;
       final String incoming = p.join(temp.path, 'database.sqlite');
-      await File(incoming).writeAsBytes(dbFile.content as List<int>, flush: true);
+      await File(incoming)
+          .writeAsBytes(dbFile.content as List<int>, flush: true);
 
       final String dbPath = _database.filePath;
       await _database.close();
@@ -325,7 +337,8 @@ class BackupService {
         final Archive safetyArchive =
             ZipDecoder().decodeBytes(await File(safety.path).readAsBytes());
         final ArchiveFile safetyDb = safetyArchive.findFile('database.sqlite')!;
-        await File(dbPath).writeAsBytes(safetyDb.content as List<int>, flush: true);
+        await File(dbPath)
+            .writeAsBytes(safetyDb.content as List<int>, flush: true);
         await _database.open();
         throw const BackupException(
           'That backup could not be opened, so Fic Tracker put your library back '
@@ -339,7 +352,8 @@ class BackupService {
 
   /// Backups in the chosen folder, newest first.
   Future<List<BackupInfo>> listBackups({String? folder}) async {
-    final Directory target = folder == null ? await resolveFolder() : Directory(folder);
+    final Directory target =
+        folder == null ? await resolveFolder() : Directory(folder);
     if (!target.existsSync()) {
       return <BackupInfo>[];
     }
@@ -348,7 +362,8 @@ class BackupService {
         .whereType<File>()
         .where((File f) => f.path.endsWith(fileSuffix))
         .toList()
-      ..sort((File a, File b) => b.lastModifiedSync().compareTo(a.lastModifiedSync()));
+      ..sort((File a, File b) =>
+          b.lastModifiedSync().compareTo(a.lastModifiedSync()));
 
     final List<BackupInfo> result = <BackupInfo>[];
     for (final File file in files) {
@@ -369,7 +384,8 @@ class BackupService {
       return null;
     }
     final String? lastText = await _settings.read(SettingsKeys.lastBackupAt);
-    final DateTime? last = lastText == null ? null : DateTime.tryParse(lastText)?.toLocal();
+    final DateTime? last =
+        lastText == null ? null : DateTime.tryParse(lastText)?.toLocal();
     final DateTime now = DateTime.now();
     if (last != null && now.difference(last).inHours < every.days * 24) {
       return null;
@@ -396,7 +412,8 @@ class BackupService {
         .where((File f) => p.basename(f.path).startsWith('fic-tracker-'))
         .where((File f) => f.path.endsWith(fileSuffix))
         .toList()
-      ..sort((File a, File b) => b.lastModifiedSync().compareTo(a.lastModifiedSync()));
+      ..sort((File a, File b) =>
+          b.lastModifiedSync().compareTo(a.lastModifiedSync()));
     for (int i = keep; i < mine.length; i++) {
       try {
         await mine[i].delete();
@@ -428,7 +445,8 @@ class BackupService {
       final List<Map<String, Object?>> rows =
           await db.rawQuery('PRAGMA wal_checkpoint(TRUNCATE)');
       if (rows.isEmpty) {
-        throw const BackupException('The library could not be prepared for backup.');
+        throw const BackupException(
+            'The library could not be prepared for backup.');
       }
     } on BackupException {
       rethrow;
@@ -436,7 +454,8 @@ class BackupService {
       // A database without a write-ahead log answers this with an error.
     }
 
-    final Directory temp = await Directory.systemTemp.createTemp('fic_snapshot_');
+    final Directory temp =
+        await Directory.systemTemp.createTemp('fic_snapshot_');
     try {
       final String target = p.join(temp.path, 'snapshot.sqlite');
       final String safePath = target.replaceAll("'", "''");

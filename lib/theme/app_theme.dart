@@ -32,10 +32,9 @@ ThemeData buildAppTheme(AppPalette palette) {
   final bool dark = palette.isDark;
   final Brightness brightness = dark ? Brightness.dark : Brightness.light;
 
-  final Color onAccent =
-      contrastRatio(Colors.white, palette.accent) >= 4.5
-          ? Colors.white
-          : Colors.black;
+  final Color onAccent = contrastRatio(Colors.white, palette.accent) >= 4.5
+      ? Colors.white
+      : Colors.black;
 
   // Text drawn on a chip or a table header.
   final Color onSurfaceAlt =
@@ -108,9 +107,8 @@ ThemeData buildAppTheme(AppPalette palette) {
         color: palette.text,
         fontWeight: FontWeight.w600,
       ),
-      systemOverlayStyle: dark
-          ? SystemUiOverlayStyle.light
-          : SystemUiOverlayStyle.dark,
+      systemOverlayStyle:
+          dark ? SystemUiOverlayStyle.light : SystemUiOverlayStyle.dark,
     ),
     cardTheme: CardThemeData(
       color: palette.surface,
@@ -150,7 +148,8 @@ ThemeData buildAppTheme(AppPalette palette) {
       fillColor: palette.surface,
       hintStyle: textTheme.bodyMedium?.copyWith(color: palette.mutedText),
       labelStyle: textTheme.bodyMedium?.copyWith(color: palette.mutedText),
-      floatingLabelStyle: textTheme.bodyMedium?.copyWith(color: palette.primary),
+      floatingLabelStyle:
+          textTheme.bodyMedium?.copyWith(color: palette.primary),
       errorStyle: textTheme.bodySmall?.copyWith(color: error),
       prefixIconColor: palette.mutedText,
       suffixIconColor: palette.mutedText,
@@ -184,7 +183,8 @@ ThemeData buildAppTheme(AppPalette palette) {
     listTileTheme: ListTileThemeData(
       iconColor: palette.accent,
       textColor: palette.text,
-      subtitleTextStyle: textTheme.bodySmall?.copyWith(color: palette.mutedText),
+      subtitleTextStyle:
+          textTheme.bodySmall?.copyWith(color: palette.mutedText),
       selectedTileColor: palette.surfaceAlt,
       selectedColor: palette.primary,
       shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(10)),
@@ -211,7 +211,8 @@ ThemeData buildAppTheme(AppPalette palette) {
     menuTheme: MenuThemeData(
       style: MenuStyle(
         backgroundColor: WidgetStatePropertyAll<Color>(palette.surface),
-        surfaceTintColor: const WidgetStatePropertyAll<Color>(Colors.transparent),
+        surfaceTintColor:
+            const WidgetStatePropertyAll<Color>(Colors.transparent),
       ),
     ),
     floatingActionButtonTheme: FloatingActionButtonThemeData(

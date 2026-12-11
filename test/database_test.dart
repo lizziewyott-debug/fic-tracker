@@ -24,7 +24,8 @@ void main() {
         await library.database.db.rawQuery('PRAGMA user_version');
     expect(versionRows.first.values.first, kSchemaVersion);
 
-    final List<Map<String, Object?>> tables = await library.database.db.rawQuery(
+    final List<Map<String, Object?>> tables =
+        await library.database.db.rawQuery(
       "SELECT name FROM sqlite_master WHERE type = 'table' ORDER BY name",
     );
     final Set<String> names =
@@ -74,12 +75,14 @@ void main() {
 
     // The default view hides works AO3 removed or I hid, so it is below 120.
     final int visible = await library.workDao.count(const WorkQuery());
-    final int all = await library.workDao.count(const WorkQuery(showDeleted: true));
+    final int all =
+        await library.workDao.count(const WorkQuery(showDeleted: true));
     expect(all, 120);
     expect(visible, lessThanOrEqualTo(all));
     expect(visible, greaterThan(100));
 
-    final Work sample = (await library.workDao.list(const WorkQuery(limit: 1))).first;
+    final Work sample =
+        (await library.workDao.list(const WorkQuery(limit: 1))).first;
     final String word = sample.title.split(' ').first;
     final List<Work> searched =
         await library.workDao.list(WorkQuery(search: word, limit: 200));
@@ -88,7 +91,8 @@ void main() {
       searched.every((Work w) =>
           w.title.toLowerCase().contains(word.toLowerCase()) ||
           w.authorLine.toLowerCase().contains(word.toLowerCase()) ||
-          w.tags.any((Tag t) => t.name.toLowerCase().contains(word.toLowerCase())) ||
+          w.tags.any(
+              (Tag t) => t.name.toLowerCase().contains(word.toLowerCase())) ||
           (w.notes ?? '').toLowerCase().contains(word.toLowerCase()) ||
           (w.summary ?? '').toLowerCase().contains(word.toLowerCase())),
       isTrue,
@@ -101,7 +105,9 @@ void main() {
     expect(reading, lessThan(all));
     expect(
       await library.workDao.count(
-        const WorkQuery(showDeleted: true, statuses: <ReadingStatus>{ReadingStatus.reading}),
+        const WorkQuery(
+            showDeleted: true,
+            statuses: <ReadingStatus>{ReadingStatus.reading}),
       ),
       greaterThanOrEqualTo(reading),
     );
@@ -114,11 +120,13 @@ void main() {
     final List<String> copy = List<String>.of(titles)..sort();
     expect(titles, copy);
 
-    final int favorites = await library.workDao.count(const WorkQuery(favoritesOnly: true));
+    final int favorites =
+        await library.workDao.count(const WorkQuery(favoritesOnly: true));
     expect(favorites, greaterThan(0));
   });
 
-  test('a failed version step puts the old copy back and keeps the data', () async {
+  test('a failed version step puts the old copy back and keeps the data',
+      () async {
     final TestLibrary library = await TestLibrary.open();
     await library.workDao.insertMany(SampleData.generate(12, randomSeed: 2));
     final int before = await library.workDao.totalCount();
@@ -127,10 +135,13 @@ void main() {
 
     // The next version has a broken statement, as a bad update would.
     const List<MigrationStep> broken = <MigrationStep>[
-      MigrationStep(kSchemaVersion + 1, <String>[
-        'ALTER TABLE works ADD COLUMN shelf TEXT',
-        'CREATE TABLE oops(',
-      ], title: 'broken'),
+      MigrationStep(
+          kSchemaVersion + 1,
+          <String>[
+            'ALTER TABLE works ADD COLUMN shelf TEXT',
+            'CREATE TABLE oops(',
+          ],
+          title: 'broken'),
     ];
     final AppDatabase upgraded = AppDatabase(
       filePath: path,
@@ -158,10 +169,14 @@ void main() {
         await upgraded.db.rawQuery('SELECT COUNT(*) AS n FROM works');
     expect(rows.first['n'], before);
 
-    final Directory safety = Directory(p.join(p.dirname(path), 'migration-safety'));
+    final Directory safety =
+        Directory(p.join(p.dirname(path), 'migration-safety'));
     expect(safety.existsSync(), isTrue);
     expect(
-      safety.listSync().whereType<File>().where((File f) => f.path.endsWith('.sqlite')),
+      safety
+          .listSync()
+          .whereType<File>()
+          .where((File f) => f.path.endsWith('.sqlite')),
       isNotEmpty,
       reason: 'a safety copy must be kept',
     );
@@ -175,7 +190,8 @@ void main() {
     addTearDown(library.dispose);
 
     final Stopwatch insert = Stopwatch()..start();
-    await library.workDao.insertMany(SampleData.generate(10000, randomSeed: 11));
+    await library.workDao
+        .insertMany(SampleData.generate(10000, randomSeed: 11));
     insert.stop();
     // ignore: avoid_print
     print('10,000 works inserted in ${insert.elapsedMilliseconds} ms');
@@ -198,7 +214,8 @@ void main() {
         await library.workDao.list(const WorkQuery(search: 'the', limit: 200));
     search.stop();
     // ignore: avoid_print
-    print('search across 10,000 in ${search.elapsedMilliseconds} ms, ${hits.length} hits');
+    print(
+        'search across 10,000 in ${search.elapsedMilliseconds} ms, ${hits.length} hits');
     expect(search.elapsedMilliseconds, lessThan(1500));
 
     final Stopwatch filter = Stopwatch()..start();

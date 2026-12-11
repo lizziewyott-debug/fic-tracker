@@ -120,7 +120,8 @@ class _Ao3ScreenState extends State<Ao3Screen> {
   }
 
   Future<void> _signIn() async {
-    final Ao3SignInResult? result = await Navigator.of(context).push<Ao3SignInResult>(
+    final Ao3SignInResult? result =
+        await Navigator.of(context).push<Ao3SignInResult>(
       MaterialPageRoute<Ao3SignInResult>(
         builder: (BuildContext context) => SignInScreen(store: _store),
       ),
@@ -250,8 +251,10 @@ class _Ao3ScreenState extends State<Ao3Screen> {
 
   void _report(SyncOutcome outcome) {
     if (outcome.needsSignIn) {
-      _say('AO3 needs you to sign in again. Bookmarks that are private need a '
-          'session.', ok: false);
+      _say(
+          'AO3 needs you to sign in again. Bookmarks that are private need a '
+          'session.',
+          ok: false);
       return;
     }
     if (outcome.stopped || outcome.paused) {
@@ -289,7 +292,8 @@ class _Ao3ScreenState extends State<Ao3Screen> {
       return;
     }
     if (added == null) {
-      _say('That is not a link to a work on AO3. Copy the address from the '
+      _say(
+          'That is not a link to a work on AO3. Copy the address from the '
           'work page, for example https://archiveofourown.org/works/1234567.',
           ok: false);
       return;
@@ -519,7 +523,8 @@ class _Ao3ScreenState extends State<Ao3Screen> {
           value: settings?.syncOnOpen ?? true,
           onChanged: settings == null
               ? null
-              : (bool value) => _saveSettings(settings.copyWith(syncOnOpen: value)),
+              : (bool value) =>
+                  _saveSettings(settings.copyWith(syncOnOpen: value)),
           title: const Text('Sync when the app opens'),
         ),
         DropdownButtonFormField<int>(
@@ -551,9 +556,11 @@ class _Ao3ScreenState extends State<Ao3Screen> {
           value: settings?.wifiOnly ?? false,
           onChanged: settings == null
               ? null
-              : (bool value) => _saveSettings(settings.copyWith(wifiOnly: value)),
+              : (bool value) =>
+                  _saveSettings(settings.copyWith(wifiOnly: value)),
           title: const Text('Only on Wi-Fi'),
-          subtitle: const Text('Saved mobile data. On a phone, sync waits for Wi-Fi.'),
+          subtitle: const Text(
+              'Saved mobile data. On a phone, sync waits for Wi-Fi.'),
         ),
         SwitchListTile(
           contentPadding: EdgeInsets.zero,
@@ -561,7 +568,8 @@ class _Ao3ScreenState extends State<Ao3Screen> {
           value: settings?.background ?? true,
           onChanged: settings == null
               ? null
-              : (bool value) => _saveSettings(settings.copyWith(background: value)),
+              : (bool value) =>
+                  _saveSettings(settings.copyWith(background: value)),
           title: const Text('Run in the background'),
           subtitle: const Text(
             'On Windows this works while Fic Tracker is open. On a phone it also '
@@ -575,7 +583,8 @@ class _Ao3ScreenState extends State<Ao3Screen> {
           value: settings?.notices ?? true,
           onChanged: settings == null
               ? null
-              : (bool value) => _saveSettings(settings.copyWith(notices: value)),
+              : (bool value) =>
+                  _saveSettings(settings.copyWith(notices: value)),
           title: const Text('Tell me about new chapters and new works'),
           subtitle: const Text(
             'New chapters on works that are not finished, and new works by '
@@ -602,7 +611,8 @@ class _Ao3ScreenState extends State<Ao3Screen> {
           value: settings?.importHistory ?? false,
           onChanged: settings == null
               ? null
-              : (bool value) => _saveSettings(settings.copyWith(importHistory: value)),
+              : (bool value) =>
+                  _saveSettings(settings.copyWith(importHistory: value)),
           title: const Text('Read my AO3 history'),
           subtitle: const Text(
             'History never marks a story as Read by itself. It only records where '
@@ -629,7 +639,8 @@ class _Ao3ScreenState extends State<Ao3Screen> {
               : (bool value) =>
                   _saveSettings(settings.copyWith(checkFollowedAuthors: value)),
           title: const Text('Look for new works by authors I follow'),
-          subtitle: const Text('Each author costs one more request, so this is off by default.'),
+          subtitle: const Text(
+              'Each author costs one more request, so this is off by default.'),
         ),
         const SizedBox(height: 4),
         Wrap(
@@ -714,7 +725,8 @@ class _Ao3ScreenState extends State<Ao3Screen> {
                         child: Column(
                           crossAxisAlignment: CrossAxisAlignment.start,
                           children: <Widget>[
-                            Text(notice.title, style: theme.textTheme.bodyMedium),
+                            Text(notice.title,
+                                style: theme.textTheme.bodyMedium),
                             Text(
                               '${_noticeKindLabel(notice.kind)} '
                               '${_dateText(notice.createdAt)}',
@@ -799,6 +811,10 @@ class _Ao3ScreenState extends State<Ao3Screen> {
         return 'No longer shown:';
       case NoticeKind.workDeleted:
         return 'Removed from AO3:';
+      case NoticeKind.chapterEdited:
+        return 'Chapter edited:';
+      case NoticeKind.chapterRemoved:
+        return 'Chapter missing:';
     }
   }
 }
@@ -812,8 +828,11 @@ class _Banner extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final ThemeData theme = Theme.of(context);
-    final Color color = ok ? theme.colorScheme.surfaceContainerHighest : theme.colorScheme.errorContainer;
-    final Color text = ok ? theme.colorScheme.onSurface : theme.colorScheme.onErrorContainer;
+    final Color color = ok
+        ? theme.colorScheme.surfaceContainerHighest
+        : theme.colorScheme.errorContainer;
+    final Color text =
+        ok ? theme.colorScheme.onSurface : theme.colorScheme.onErrorContainer;
     return Semantics(
       liveRegion: true,
       child: Container(
@@ -823,7 +842,8 @@ class _Banner extends StatelessWidget {
           color: color,
           borderRadius: BorderRadius.circular(10),
         ),
-        child: Text(message, style: theme.textTheme.bodyMedium?.copyWith(color: text)),
+        child: Text(message,
+            style: theme.textTheme.bodyMedium?.copyWith(color: text)),
       ),
     );
   }
@@ -870,7 +890,8 @@ class _InfoRow extends StatelessWidget {
       child: Row(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: <Widget>[
-          Icon(icon, size: 18, color: color ?? theme.colorScheme.onSurfaceVariant),
+          Icon(icon,
+              size: 18, color: color ?? theme.colorScheme.onSurfaceVariant),
           const SizedBox(width: 8),
           Expanded(
             child: Text(

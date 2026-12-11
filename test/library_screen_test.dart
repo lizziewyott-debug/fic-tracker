@@ -22,6 +22,8 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:path/path.dart' as p;
 import 'package:sqflite_common_ffi/sqflite_ffi.dart';
 
+import 'test_support.dart';
+
 void main() {
   late Directory tempDir;
   late AppDatabase database;
@@ -64,6 +66,14 @@ void main() {
   });
 
   Widget buildHarness() {
+    // Fresh services for each build: the library is reopened between tests, so
+    // a cached service would point at a closed database.
+    final TestDownloads parts = TestDownloads.forAppDatabase(
+      database: database,
+      workDao: workDao,
+      settings: settingsDao,
+      rootFolder: tempDir.path,
+    );
     final ValueNotifier<int> revision = ValueNotifier<int>(0);
     // Same shape as the app: the scope sits above MaterialApp, so pushed
     // routes can read it.
@@ -76,6 +86,10 @@ void main() {
       rootFolder: tempDir.path,
       appVersion: 'test',
       libraryRevision: revision,
+      downloads: parts.downloads,
+      downloadQueue: parts.downloadQueue,
+      downloadStore: parts.downloadStore,
+      readerStore: parts.readerStore,
       child: MaterialApp(
         theme: buildAppTheme(themes.lightPalette),
         home: const Scaffold(body: LibraryScreen()),
@@ -100,7 +114,8 @@ void main() {
   }
 
   String countText(WidgetTester tester) {
-    final Text widget = tester.widget<Text>(find.byKey(const Key('library-count')));
+    final Text widget =
+        tester.widget<Text>(find.byKey(const Key('library-count')));
     return widget.data ?? '';
   }
 
@@ -124,7 +139,8 @@ void main() {
 
   int countValue(String count) => int.parse(count.split(' ').first);
 
-  testWidgets('shows works as cards on a phone-sized screen', (WidgetTester tester) async {
+  testWidgets('shows works as cards on a phone-sized screen',
+      (WidgetTester tester) async {
     tester.view.physicalSize = const Size(400, 800);
     tester.view.devicePixelRatio = 1;
     addTearDown(tester.view.reset);
@@ -172,7 +188,9 @@ void main() {
     await tester.pump(const Duration(milliseconds: 300));
     await waitForCount(tester, (String count) => count == '0 works');
     // The empty state proves the query finished, not just that it started.
-    for (int i = 0; i < 60 && find.text('No works match').evaluate().isEmpty; i++) {
+    for (int i = 0;
+        i < 60 && find.text('No works match').evaluate().isEmpty;
+        i++) {
       await tester.runAsync(
         () => Future<void>.delayed(const Duration(milliseconds: 20)),
       );
@@ -205,7 +223,8 @@ void main() {
     expect(find.textContaining('Dropped'), findsWidgets);
   });
 
-  testWidgets('there is no delete or remove action', (WidgetTester tester) async {
+  testWidgets('there is no delete or remove action',
+      (WidgetTester tester) async {
     tester.view.physicalSize = const Size(1280, 900);
     tester.view.devicePixelRatio = 1;
     addTearDown(tester.view.reset);
@@ -219,7 +238,8 @@ void main() {
     expect(find.textContaining('Remove'), findsNothing);
   });
 
-  testWidgets('a work opens when its row is tapped', (WidgetTester tester) async {
+  testWidgets('a work opens when its row is tapped',
+      (WidgetTester tester) async {
     tester.view.physicalSize = const Size(1280, 900);
     tester.view.devicePixelRatio = 1;
     addTearDown(tester.view.reset);

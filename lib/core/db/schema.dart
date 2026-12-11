@@ -16,7 +16,7 @@ class MigrationStep {
 }
 
 /// The version this build expects.
-const int kSchemaVersion = 2;
+const int kSchemaVersion = 3;
 
 /// Statements for a brand new database.
 const List<String> kCreateStatements = <String>[
@@ -129,19 +129,21 @@ const List<String> kCreateStatements = <String>[
 /// the AO3 series link, flags for works AO3 no longer shows, followed authors,
 /// a sync log and a list of notices.
 const List<MigrationStep> kMigrationSteps = <MigrationStep>[
-  MigrationStep(2, <String>[
-    'ALTER TABLE works ADD COLUMN bookmark_id TEXT',
-    'ALTER TABLE works ADD COLUMN bookmark_private INTEGER NOT NULL DEFAULT 0',
-    'ALTER TABLE works ADD COLUMN bookmark_rec INTEGER NOT NULL DEFAULT 0',
-    'ALTER TABLE works ADD COLUMN bookmark_collections TEXT',
-    'ALTER TABLE works ADD COLUMN is_marked_for_later INTEGER NOT NULL DEFAULT 0',
-    'ALTER TABLE works ADD COLUMN ao3_series_id TEXT',
-    'ALTER TABLE works ADD COLUMN hidden_at INTEGER',
-    'ALTER TABLE works ADD COLUMN ao3_fetched_at INTEGER',
-    'ALTER TABLE authors ADD COLUMN is_followed INTEGER NOT NULL DEFAULT 0',
-    'ALTER TABLE authors ADD COLUMN last_checked_at INTEGER',
-    'CREATE INDEX idx_authors_followed ON authors(is_followed)',
-    '''
+  MigrationStep(
+      2,
+      <String>[
+        'ALTER TABLE works ADD COLUMN bookmark_id TEXT',
+        'ALTER TABLE works ADD COLUMN bookmark_private INTEGER NOT NULL DEFAULT 0',
+        'ALTER TABLE works ADD COLUMN bookmark_rec INTEGER NOT NULL DEFAULT 0',
+        'ALTER TABLE works ADD COLUMN bookmark_collections TEXT',
+        'ALTER TABLE works ADD COLUMN is_marked_for_later INTEGER NOT NULL DEFAULT 0',
+        'ALTER TABLE works ADD COLUMN ao3_series_id TEXT',
+        'ALTER TABLE works ADD COLUMN hidden_at INTEGER',
+        'ALTER TABLE works ADD COLUMN ao3_fetched_at INTEGER',
+        'ALTER TABLE authors ADD COLUMN is_followed INTEGER NOT NULL DEFAULT 0',
+        'ALTER TABLE authors ADD COLUMN last_checked_at INTEGER',
+        'CREATE INDEX idx_authors_followed ON authors(is_followed)',
+        '''
     CREATE TABLE sync_runs(
       id INTEGER PRIMARY KEY AUTOINCREMENT,
       kind TEXT NOT NULL,
@@ -158,8 +160,8 @@ const List<MigrationStep> kMigrationSteps = <MigrationStep>[
       error TEXT
     )
     ''',
-    'CREATE INDEX idx_sync_runs_started ON sync_runs(started_at DESC)',
-    '''
+        'CREATE INDEX idx_sync_runs_started ON sync_runs(started_at DESC)',
+        '''
     CREATE TABLE notices(
       id INTEGER PRIMARY KEY AUTOINCREMENT,
       kind TEXT NOT NULL,
@@ -171,8 +173,105 @@ const List<MigrationStep> kMigrationSteps = <MigrationStep>[
       is_read INTEGER NOT NULL DEFAULT 0
     )
     ''',
-    'CREATE INDEX idx_notices_created ON notices(created_at DESC)',
-  ], title: 'Stage 2: AO3 sync'),
+        'CREATE INDEX idx_notices_created ON notices(created_at DESC)',
+      ],
+      title: 'Stage 2: AO3 sync'),
+  //
+  // Version 3 (stage 3) adds downloads and reading: every saved copy of a work,
+  // the download queue that survives closing the app, my place and my marks in
+  // each story, and one fingerprint per chapter so a new copy can reveal an
+  // edited or removed chapter.
+  MigrationStep(
+      3,
+      <String>[
+        '''
+    CREATE TABLE downloads(
+      id INTEGER PRIMARY KEY AUTOINCREMENT,
+      work_id INTEGER NOT NULL REFERENCES works(id) ON DELETE CASCADE,
+      file_path TEXT NOT NULL,
+      format TEXT NOT NULL,
+      size_bytes INTEGER NOT NULL DEFAULT 0,
+      sha256 TEXT,
+      downloaded_at INTEGER NOT NULL,
+      is_current INTEGER NOT NULL DEFAULT 1,
+      chapters_at_download INTEGER,
+      words_at_download INTEGER,
+      note TEXT
+    )
+    ''',
+        'CREATE INDEX idx_downloads_work ON downloads(work_id, downloaded_at DESC)',
+        '''
+    CREATE TABLE download_jobs(
+      id INTEGER PRIMARY KEY AUTOINCREMENT,
+      kind TEXT NOT NULL,
+      state TEXT NOT NULL DEFAULT 'queued',
+      created_at INTEGER NOT NULL,
+      started_at INTEGER,
+      finished_at INTEGER,
+      folder TEXT,
+      formats TEXT NOT NULL,
+      total INTEGER NOT NULL DEFAULT 0,
+      done INTEGER NOT NULL DEFAULT 0,
+      failed INTEGER NOT NULL DEFAULT 0,
+      skipped INTEGER NOT NULL DEFAULT 0,
+      error TEXT
+    )
+    ''',
+        'CREATE INDEX idx_download_jobs_state ON download_jobs(state)',
+        '''
+    CREATE TABLE download_items(
+      id INTEGER PRIMARY KEY AUTOINCREMENT,
+      job_id INTEGER NOT NULL REFERENCES download_jobs(id) ON DELETE CASCADE,
+      work_id INTEGER NOT NULL,
+      format TEXT NOT NULL,
+      state TEXT NOT NULL DEFAULT 'queued',
+      file_path TEXT,
+      error TEXT,
+      updated_at INTEGER NOT NULL
+    )
+    ''',
+        'CREATE INDEX idx_download_items_job ON download_items(job_id, state)',
+        '''
+    CREATE TABLE reading_positions(
+      work_id INTEGER PRIMARY KEY REFERENCES works(id) ON DELETE CASCADE,
+      chapter_index INTEGER NOT NULL DEFAULT 0,
+      paragraph_index INTEGER NOT NULL DEFAULT 0,
+      scroll_offset REAL NOT NULL DEFAULT 0,
+      percent REAL NOT NULL DEFAULT 0,
+      scrollable INTEGER NOT NULL DEFAULT 1,
+      updated_at INTEGER NOT NULL
+    )
+    ''',
+        '''
+    CREATE TABLE reader_marks(
+      id INTEGER PRIMARY KEY AUTOINCREMENT,
+      work_id INTEGER NOT NULL REFERENCES works(id) ON DELETE CASCADE,
+      kind TEXT NOT NULL,
+      chapter_index INTEGER NOT NULL DEFAULT 0,
+      paragraph_index INTEGER,
+      start_offset INTEGER,
+      end_offset INTEGER,
+      text TEXT NOT NULL,
+      note TEXT,
+      created_at INTEGER NOT NULL,
+      updated_at INTEGER NOT NULL
+    )
+    ''',
+        'CREATE INDEX idx_reader_marks_work ON reader_marks(work_id, chapter_index)',
+        'CREATE INDEX idx_reader_marks_kind ON reader_marks(kind)',
+        '''
+    CREATE TABLE chapter_snapshots(
+      work_id INTEGER NOT NULL REFERENCES works(id) ON DELETE CASCADE,
+      chapter_index INTEGER NOT NULL,
+      title TEXT,
+      words INTEGER NOT NULL DEFAULT 0,
+      fingerprint TEXT NOT NULL,
+      seen_at INTEGER NOT NULL,
+      PRIMARY KEY(work_id, chapter_index)
+    )
+    ''',
+      ],
+      title: 'Stage 3: downloads and reader'),
 ];
 
 /// SQL for a new database: the create statements plus every version stamp.

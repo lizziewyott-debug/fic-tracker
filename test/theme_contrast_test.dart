@@ -142,15 +142,13 @@ void main() {
       expect(
         palette.bodyContrast,
         greaterThanOrEqualTo(4.5),
-        reason:
-            '${palette.name}: text on background is only '
+        reason: '${palette.name}: text on background is only '
             '${palette.bodyContrast.toStringAsFixed(2)}:1, needs 4.5:1',
       );
       expect(
         palette.mutedContrast,
         greaterThanOrEqualTo(4.5),
-        reason:
-            '${palette.name}: muted text on background is only '
+        reason: '${palette.name}: muted text on background is only '
             '${palette.mutedContrast.toStringAsFixed(2)}:1, needs 4.5:1',
       );
       expect(
@@ -161,15 +159,13 @@ void main() {
       expect(
         contrastRatio(palette.onPrimary, palette.primary),
         greaterThanOrEqualTo(4.5),
-        reason:
-            '${palette.name}: text on the primary colour is only '
+        reason: '${palette.name}: text on the primary colour is only '
             '${contrastRatio(palette.onPrimary, palette.primary).toStringAsFixed(2)}:1',
       );
       expect(
         contrastRatio(palette.text, palette.surface),
         greaterThanOrEqualTo(4.5),
-        reason:
-            '${palette.name}: text on cards is only '
+        reason: '${palette.name}: text on cards is only '
             '${contrastRatio(palette.text, palette.surface).toStringAsFixed(2)}:1',
       );
     }
@@ -180,14 +176,16 @@ void main() {
       expect(
         palette.background,
         isNot(const Color(0xFFFFFFFF)),
-        reason: '${palette.name}: a colour theme must not use a plain white page',
+        reason:
+            '${palette.name}: a colour theme must not use a plain white page',
       );
     }
     for (final AppPalette palette in AppPalette.darkPalettes) {
       expect(
         palette.background,
         isNot(const Color(0xFF000000)),
-        reason: '${palette.name}: a colour theme must not use a plain black page',
+        reason:
+            '${palette.name}: a colour theme must not use a plain black page',
       );
     }
   });
@@ -307,8 +305,7 @@ void main() {
         expect(
           contrast,
           greaterThanOrEqualTo(4.5),
-          reason:
-              '${palette.name} / ${status.label}: the label on the status '
+          reason: '${palette.name} / ${status.label}: the label on the status '
               'colour is only ${contrast.toStringAsFixed(2)}:1',
         );
       }
@@ -342,7 +339,8 @@ void main() {
         expect(
           contrastRatio(colours.textOn(colour), colour),
           greaterThanOrEqualTo(4.5),
-          reason: '${palette.name} / ${priority.label}: priority label contrast',
+          reason:
+              '${palette.name} / ${priority.label}: priority label contrast',
         );
       }
       for (final int? rating in <int?>[null, 1, 2, 3, 4, 5]) {

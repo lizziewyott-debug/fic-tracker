@@ -8,6 +8,10 @@ import 'core/backup/backup_service.dart';
 import 'core/db/app_database.dart';
 import 'core/db/dao/settings_dao.dart';
 import 'core/db/dao/work_dao.dart';
+import 'core/downloads/download_queue.dart';
+import 'core/downloads/download_service.dart';
+import 'core/downloads/download_store.dart';
+import 'core/reader/reader_store.dart';
 import 'core/sync/sync_service.dart';
 import 'theme/app_theme.dart';
 import 'theme/theme_controller.dart';
@@ -30,6 +34,10 @@ class AppScope extends InheritedWidget {
     this.startupNotice,
     this.syncService,
     this.ao3SessionStore,
+    required this.downloads,
+    required this.downloadQueue,
+    required this.downloadStore,
+    required this.readerStore,
     required super.child,
   });
 
@@ -58,8 +66,21 @@ class AppScope extends InheritedWidget {
   /// built-in browser session on Windows.
   final SessionStore? ao3SessionStore;
 
+  /// Saving AO3's own story files, and their checks.
+  final DownloadService downloads;
+
+  /// The download queue, which keeps its place after the app closes.
+  final DownloadQueue downloadQueue;
+
+  /// The saved files and the download queue's rows.
+  final DownloadStore downloadStore;
+
+  /// My place and my marks in each story.
+  final ReaderStore readerStore;
+
   static AppScope of(BuildContext context) {
-    final AppScope? scope = context.dependOnInheritedWidgetOfExactType<AppScope>();
+    final AppScope? scope =
+        context.dependOnInheritedWidgetOfExactType<AppScope>();
     assert(scope != null, 'AppScope is missing above this widget.');
     return scope!;
   }
@@ -86,6 +107,10 @@ class FicTrackerApp extends StatelessWidget {
     this.startupNotice,
     this.syncService,
     this.ao3SessionStore,
+    required this.downloads,
+    required this.downloadQueue,
+    required this.downloadStore,
+    required this.readerStore,
   });
 
   final AppDatabase database;
@@ -99,6 +124,10 @@ class FicTrackerApp extends StatelessWidget {
   final String? startupNotice;
   final SyncService? syncService;
   final SessionStore? ao3SessionStore;
+  final DownloadService downloads;
+  final DownloadQueue downloadQueue;
+  final DownloadStore downloadStore;
+  final ReaderStore readerStore;
 
   @override
   Widget build(BuildContext context) {
@@ -116,6 +145,10 @@ class FicTrackerApp extends StatelessWidget {
       startupNotice: startupNotice,
       syncService: syncService,
       ao3SessionStore: ao3SessionStore,
+      downloads: downloads,
+      downloadQueue: downloadQueue,
+      downloadStore: downloadStore,
+      readerStore: readerStore,
       child: AnimatedBuilder(
         animation: themes,
         builder: (BuildContext context, Widget? child) {
@@ -197,7 +230,8 @@ class _HomeShellState extends State<HomeShell> {
           children: <Widget>[
             NavigationRail(
               selectedIndex: _index,
-              onDestinationSelected: (int value) => setState(() => _index = value),
+              onDestinationSelected: (int value) =>
+                  setState(() => _index = value),
               labelType: NavigationRailLabelType.all,
               leading: const Padding(
                 padding: EdgeInsets.symmetric(vertical: 12),

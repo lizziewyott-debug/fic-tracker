@@ -23,7 +23,9 @@ class SettingsKeys {
 }
 
 class SettingsDao {
-  SettingsDao(Database db) : _db = db, _app = null;
+  SettingsDao(Database db)
+      : _db = db,
+        _app = null;
 
   /// Reads the handle from [AppDatabase] on every call, so settings keep working
   /// after a restore reopens the library.
@@ -59,7 +61,8 @@ class SettingsDao {
   }
 
   Future<void> remove(String key) async {
-    await _database.delete('settings', where: 'key = ?', whereArgs: <Object?>[key]);
+    await _database
+        .delete('settings', where: 'key = ?', whereArgs: <Object?>[key]);
   }
 
   Future<Map<String, String>> readAll() async {
@@ -85,5 +88,6 @@ class SettingsDao {
     return value == 'true';
   }
 
-  Future<void> writeBool(String key, bool value) => write(key, value ? 'true' : 'false');
+  Future<void> writeBool(String key, bool value) =>
+      write(key, value ? 'true' : 'false');
 }

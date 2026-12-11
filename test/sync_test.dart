@@ -51,6 +51,12 @@ class FakeSource implements Ao3PageSource {
     requested.add(uri);
     return pages[uri.toString()];
   }
+
+  @override
+  Future<Ao3File> file(Uri uri) async {
+    requested.add(uri);
+    throw const Ao3NetworkError('This fake page source has no files.');
+  }
 }
 
 class FakeSessionStore implements SessionStore {
@@ -445,8 +451,8 @@ void main() {
 
     await service.syncNow();
 
-    final Iterable<Uri> listPages = source.requested
-        .where((Uri uri) => uri.path.contains('/bookmarks'));
+    final Iterable<Uri> listPages =
+        source.requested.where((Uri uri) => uri.path.contains('/bookmarks'));
     expect(listPages.length, 1);
   });
 

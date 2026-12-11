@@ -96,18 +96,20 @@ void main() {
     final _FakeBrowser browser = _FakeBrowser()
       ..answer = _answer(body: kBookmarksHtml);
 
-    await _reader(browser)
-        .page(Uri.parse('https://archiveofourown.org/users/me/bookmarks?page=3'));
+    await _reader(browser).page(
+        Uri.parse('https://archiveofourown.org/users/me/bookmarks?page=3'));
 
     expect(browser.scripts, isNotEmpty);
     final String start = browser.scripts.first;
-    expect(start, contains('https://archiveofourown.org/users/me/bookmarks?page=3'));
+    expect(start,
+        contains('https://archiveofourown.org/users/me/bookmarks?page=3'));
     expect(start, contains("credentials: 'include'"));
     expect(start.toUpperCase(), isNot(contains('POST')));
     expect(start, isNot(contains('method:')));
   });
 
-  test('an address that is not AO3 is refused before any script runs', () async {
+  test('an address that is not AO3 is refused before any script runs',
+      () async {
     final _FakeBrowser browser = _FakeBrowser();
 
     await expectLater(
@@ -122,7 +124,8 @@ void main() {
       ..answer = _answer(body: kSignInHtml);
 
     await expectLater(
-      _reader(browser).page(Uri.parse('https://archiveofourown.org/users/me/bookmarks')),
+      _reader(browser)
+          .page(Uri.parse('https://archiveofourown.org/users/me/bookmarks')),
       throwsA(isA<Ao3NeedsSignIn>()),
     );
   });
@@ -135,7 +138,8 @@ void main() {
       );
 
     await expectLater(
-      _reader(browser).page(Uri.parse('https://archiveofourown.org/users/me/bookmarks')),
+      _reader(browser)
+          .page(Uri.parse('https://archiveofourown.org/users/me/bookmarks')),
       throwsA(isA<Ao3NeedsSignIn>()),
     );
   });
@@ -152,12 +156,14 @@ void main() {
 
     browser.answer = _answer(body: 'Not found', status: 404);
     expect(
-      await reader.maybeMissingPage(Uri.parse('https://archiveofourown.org/works/9')),
+      await reader
+          .maybeMissingPage(Uri.parse('https://archiveofourown.org/works/9')),
       isNull,
     );
   });
 
-  test('retry later holds every later request for the time AO3 asked', () async {
+  test('retry later holds every later request for the time AO3 asked',
+      () async {
     final _FakeBrowser browser = _FakeBrowser()
       ..answer = _answer(body: 'Retry later', status: 429, retryAfter: '90');
     final WebViewPageSource reader = _reader(browser);

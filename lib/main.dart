@@ -4,6 +4,7 @@
 /// then shows the app. Nothing is sent anywhere.
 library;
 
+import 'dart:async';
 import 'dart:io';
 
 import 'package:connectivity_plus/connectivity_plus.dart';
@@ -22,12 +23,20 @@ import 'core/db/app_database.dart';
 import 'core/db/dao/settings_dao.dart';
 import 'core/db/dao/sync_dao.dart';
 import 'core/db/dao/work_dao.dart';
+import 'core/downloads/download_models.dart';
+import 'core/downloads/download_queue.dart';
+import 'core/downloads/download_service.dart';
+import 'core/downloads/download_store.dart';
+import 'core/models/work.dart';
+import 'core/reader/book_opener.dart';
+import 'core/reader/reader_store.dart';
+import 'core/sync/sync_models.dart';
 import 'core/sync/sync_scheduler.dart';
 import 'core/sync/sync_service.dart';
 import 'theme/theme_controller.dart';
 import 'ui/common/ao3_browser.dart';
 
-const String kAppVersion = '0.2.0';
+const String kAppVersion = '0.3.0';
 
 /// The in-app sync timer. Held here so the timer keeps running for the life of
 /// the app, and so the next start-up step can find it.
@@ -115,10 +124,64 @@ Future<void> main() async {
   // The "Wi-Fi only" switch needs a network check. It is set here so the
   // sync engine itself stays free of platform code.
   final Connectivity connectivity = Connectivity();
-  syncService.isOnWifi = () async {
+  Future<bool> onWifi() async {
     final List<ConnectivityResult> results =
         await connectivity.checkConnectivity();
     return results.contains(ConnectivityResult.wifi);
+  }
+
+  syncService.isOnWifi = onWifi;
+
+  // Downloads and the reader share the same AO3 reader, so every request still
+  // waits its turn in the one queue.
+  final DownloadStore downloadStore = DownloadStore.fromAppDatabase(database);
+  final ReaderStore readerStore = ReaderStore.fromAppDatabase(database);
+  final DownloadService downloads = DownloadService(
+    source: pageSource,
+    workDao: workDao,
+    store: downloadStore,
+    settings: settings,
+    syncDao: syncDao,
+    rootFolder: root,
+    opener: const BookOpener(),
+  );
+  downloads.isOnWifi = onWifi;
+  try {
+    await downloads.loadSettings();
+  } on Object {
+    // A broken setting falls back to the defaults, which download nothing on
+    // their own.
+  }
+  final DownloadQueue downloadQueue = DownloadQueue(
+    service: downloads,
+    store: downloadStore,
+    workDao: workDao,
+  );
+
+  // Automatic downloads are off until I turn them on. When they are on, a sync
+  // that finished well may start a queue; the queue still waits for AO3.
+  syncService.onFinished = (SyncOutcome outcome) async {
+    if (!outcome.isSuccess) {
+      return;
+    }
+    final DownloadSettings downloadSettings = downloads.settings;
+    List<Work> works = const <Work>[];
+    DownloadSource kind = DownloadSource.autoNew;
+    if (downloadSettings.autoDownloadNew) {
+      works = await downloads.worksWithoutFiles(limit: 20);
+    } else if (downloadSettings.autoDownloadUpdated) {
+      kind = DownloadSource.autoUpdated;
+      works = await downloads.worksWithOldFiles(limit: 10);
+    }
+    if (works.isEmpty) {
+      return;
+    }
+    final int jobId = await downloadQueue.createJob(
+      works: works,
+      formats: downloadSettings.formats,
+      kind: kind,
+    );
+    unawaited(downloadQueue.start(jobId));
   };
 
   try {
@@ -141,6 +204,10 @@ Future<void> main() async {
     startupNotice: startupNotice,
     syncService: syncService,
     ao3SessionStore: sessionStore,
+    downloads: downloads,
+    downloadQueue: downloadQueue,
+    downloadStore: downloadStore,
+    readerStore: readerStore,
   ));
 }
 

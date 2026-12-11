@@ -82,14 +82,16 @@ class Ao3Parser {
       doc.querySelectorAll('h3.byline a, h3.byline, .byline a'),
     );
     final Element? seriesBlock = doc.querySelector('.series');
-    final bool restricted = text.contains('only available to registered users') ||
-        text.contains('This work is only available to registered users');
+    final bool restricted =
+        text.contains('only available to registered users') ||
+            text.contains('This work is only available to registered users');
 
     return ParsedWorkDetails(
       title: _text(titleElement),
       authors: authors,
       summary: _textOrNull(
-        doc.querySelector('.summary .userstuff') ?? doc.querySelector('.userstuff.summary'),
+        doc.querySelector('.summary .userstuff') ??
+            doc.querySelector('.userstuff.summary'),
       ),
       rating: _firstTagText(doc, 'dd.rating'),
       warnings: _tagGroup(doc, 'dd.warning', TagKind.warning),
@@ -99,8 +101,10 @@ class Ao3Parser {
       freeformTags: _tagGroup(doc, 'dd.freeform', TagKind.freeform),
       language: _textOrNull(doc.querySelector('dd.language')),
       wordCount: _numberOf(_textOrNull(doc.querySelector('dd.words'))),
-      chaptersPosted: _chapters(_textOrNull(doc.querySelector('dd.chapters')))?.posted,
-      chaptersTotal: _chapters(_textOrNull(doc.querySelector('dd.chapters')))?.total,
+      chaptersPosted:
+          _chapters(_textOrNull(doc.querySelector('dd.chapters')))?.posted,
+      chaptersTotal:
+          _chapters(_textOrNull(doc.querySelector('dd.chapters')))?.total,
       isComplete: _isComplete(doc),
       lastUpdated: _lastUpdated(doc),
       seriesName: _seriesName(seriesBlock),
@@ -135,7 +139,8 @@ class Ao3Parser {
       );
     }
 
-    final List<Element> items = doc.querySelectorAll('li.work, ol.reading > li');
+    final List<Element> items =
+        doc.querySelectorAll('li.work, ol.reading > li');
     return ParsedHistoryPage(
       entries: items.map(_historyEntryFrom).toList(),
       page: page,
@@ -146,7 +151,8 @@ class Ao3Parser {
   /// True when AO3 showed a log-in page instead of the page we asked for.
   bool needsSignIn(String html) {
     final Document doc = _document(html);
-    if (doc.querySelector('form#new_user, #new_user, form.login, #login') != null) {
+    if (doc.querySelector('form#new_user, #new_user, form.login, #login') !=
+        null) {
       return true;
     }
     final String text = _text(doc.body).toLowerCase();
@@ -169,8 +175,10 @@ class Ao3Parser {
     final Element? workLink = _firstWorkLink(item, heading);
     final String href = workLink?.attributes['href'] ?? '';
     final String? ao3Id = Ao3Urls.workIdFromUrl(href);
-    final bool external = ao3Id == null && href.isNotEmpty && !Ao3Urls.isAo3Url(href);
-    final Element? user = item.querySelector('.user.module') ?? item.querySelector('.user');
+    final bool external =
+        ao3Id == null && href.isNotEmpty && !Ao3Urls.isAo3Url(href);
+    final Element? user =
+        item.querySelector('.user.module') ?? item.querySelector('.user');
 
     final String? chapters = _textOrNull(item.querySelector('dd.chapters'));
     final _Chapters? parts = _chapters(chapters);
@@ -191,7 +199,8 @@ class Ao3Parser {
       chaptersTotal: parts?.total,
       workStatusText: status.isEmpty ? null : status,
       lastUpdated: _parseDateKeepOrder(
-        _textOrNull(item.querySelector('.header .datetime') ?? item.querySelector('.datetime')),
+        _textOrNull(item.querySelector('.header .datetime') ??
+            item.querySelector('.datetime')),
       ),
       tags: _bookmarkTags(item),
       bookmarkTags: _bookmarkerTags(user),
@@ -334,16 +343,21 @@ class Ao3Parser {
     if (status.toLowerCase().contains('progress')) {
       return false;
     }
-    final _Chapters? parts = _chapters(_textOrNull(doc.querySelector('dd.chapters')));
-    return parts != null && parts.total != null && parts.total! > 0 &&
-        parts.posted != null && parts.posted! >= parts.total!;
+    final _Chapters? parts =
+        _chapters(_textOrNull(doc.querySelector('dd.chapters')));
+    return parts != null &&
+        parts.total != null &&
+        parts.total! > 0 &&
+        parts.posted != null &&
+        parts.posted! >= parts.total!;
   }
 
   DateTime? _lastUpdated(Document doc) {
     final List<Element> terms = doc.querySelectorAll('dt');
     for (final Element term in terms) {
       if (_text(term).toLowerCase().startsWith('updated')) {
-        final DateTime? date = _parseDateKeepOrder(_text(term.nextElementSibling));
+        final DateTime? date =
+            _parseDateKeepOrder(_text(term.nextElementSibling));
         if (date != null) {
           return date;
         }
@@ -386,8 +400,10 @@ class Ao3Parser {
     final Element? link = item.querySelector('h4.heading a[href*="/works/"]') ??
         item.querySelector('a[href*="/works/"]');
     final String href = link?.attributes['href'] ?? '';
-    final String chapterText = _textOrNull(item.querySelector('.chapter')) ?? '';
-    final RegExpMatch? chapterMatch = RegExp(r'Chapter\s+(\d+)').firstMatch(chapterText);
+    final String chapterText =
+        _textOrNull(item.querySelector('.chapter')) ?? '';
+    final RegExpMatch? chapterMatch =
+        RegExp(r'Chapter\s+(\d+)').firstMatch(chapterText);
     final String visited = _textOrNull(item.querySelector('.datetime')) ?? '';
     return ParsedHistoryEntry(
       workUrl: href.isEmpty ? '' : Ao3Urls.absolute(href),
@@ -395,7 +411,8 @@ class Ao3Parser {
       title: _text(link),
       authors: _authorsFrom(item.querySelectorAll('a[rel=author]')),
       visitedAt: _dateInside(visited),
-      chapter: chapterMatch == null ? null : int.tryParse(chapterMatch.group(1)!),
+      chapter:
+          chapterMatch == null ? null : int.tryParse(chapterMatch.group(1)!),
     );
   }
 
@@ -424,14 +441,16 @@ class Ao3Parser {
       if (element.localName == 'a') {
         final String name = _text(element);
         if (name.isNotEmpty) {
-          authors.add(ParsedAuthor(name, _absoluteOrNull(element.attributes['href'])));
+          authors.add(
+              ParsedAuthor(name, _absoluteOrNull(element.attributes['href'])));
         }
         continue;
       }
       for (final Element link in element.querySelectorAll('a')) {
         final String name = _text(link);
         if (name.isNotEmpty) {
-          authors.add(ParsedAuthor(name, _absoluteOrNull(link.attributes['href'])));
+          authors.add(
+              ParsedAuthor(name, _absoluteOrNull(link.attributes['href'])));
         }
       }
     }
@@ -479,7 +498,8 @@ class Ao3Parser {
     if (parts.isEmpty) {
       return null;
     }
-    final int? posted = int.tryParse(_digits.firstMatch(parts.first)?.group(0) ?? '');
+    final int? posted =
+        int.tryParse(_digits.firstMatch(parts.first)?.group(0) ?? '');
     int? total;
     if (parts.length > 1) {
       final String second = parts[1].trim();
@@ -508,18 +528,30 @@ class Ao3Parser {
       return null;
     }
     final String text = raw.trim();
-    final RegExpMatch? iso = RegExp(r'(\d{4})-(\d{2})-(\d{2})').firstMatch(text);
+    final RegExpMatch? iso =
+        RegExp(r'(\d{4})-(\d{2})-(\d{2})').firstMatch(text);
     if (iso != null) {
       return DateTime.tryParse(iso.group(0)!);
     }
     const List<String> months = <String>[
-      'jan', 'feb', 'mar', 'apr', 'may', 'jun',
-      'jul', 'aug', 'sep', 'oct', 'nov', 'dec',
+      'jan',
+      'feb',
+      'mar',
+      'apr',
+      'may',
+      'jun',
+      'jul',
+      'aug',
+      'sep',
+      'oct',
+      'nov',
+      'dec',
     ];
     final RegExpMatch? dayFirst =
         RegExp(r'(\d{1,2})\s+([A-Za-z]{3,9})\.?\s+(\d{4})').firstMatch(text);
     if (dayFirst != null) {
-      final int month = months.indexOf(dayFirst.group(2)!.toLowerCase().substring(0, 3)) + 1;
+      final int month =
+          months.indexOf(dayFirst.group(2)!.toLowerCase().substring(0, 3)) + 1;
       if (month > 0) {
         return DateTime.tryParse(
           '${dayFirst.group(3)}-${month.toString().padLeft(2, '0')}-'
@@ -530,7 +562,9 @@ class Ao3Parser {
     final RegExpMatch? monthFirst =
         RegExp(r'([A-Za-z]{3,9})\.?\s+(\d{1,2}),?\s+(\d{4})').firstMatch(text);
     if (monthFirst != null) {
-      final int month = months.indexOf(monthFirst.group(1)!.toLowerCase().substring(0, 3)) + 1;
+      final int month =
+          months.indexOf(monthFirst.group(1)!.toLowerCase().substring(0, 3)) +
+              1;
       if (month > 0) {
         return DateTime.tryParse(
           '${monthFirst.group(3)}-${month.toString().padLeft(2, '0')}-'

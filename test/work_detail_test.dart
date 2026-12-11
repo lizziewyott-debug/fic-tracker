@@ -23,6 +23,8 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:path/path.dart' as p;
 import 'package:sqflite_common_ffi/sqflite_ffi.dart';
 
+import 'test_support.dart';
+
 void main() {
   late Directory tempDir;
   late AppDatabase database;
@@ -76,14 +78,18 @@ void main() {
       currentChapter: 2,
       notes: 'Read this on the train.',
       authors: const <Author>[
-        Author(name: 'penny_dreadful', ao3Url: 'https://example.invalid/users/x'),
+        Author(
+            name: 'penny_dreadful', ao3Url: 'https://example.invalid/users/x'),
       ],
       tags: const <Tag>[
         Tag(name: 'Made Up Fandom', kind: TagKind.fandom, position: 0),
         Tag(name: 'Ari & Bo', kind: TagKind.relationship, position: 1),
         Tag(name: 'Ari', kind: TagKind.character, position: 2),
         Tag(name: 'Slow Burn', kind: TagKind.freeform, position: 3),
-        Tag(name: 'no archive warnings apply', kind: TagKind.warning, position: 4),
+        Tag(
+            name: 'no archive warnings apply',
+            kind: TagKind.warning,
+            position: 4),
         Tag(name: 'comfort read', kind: TagKind.bookmark, position: 5),
         Tag(name: 'train book', kind: TagKind.customLabel, position: 6),
       ],
@@ -91,6 +97,14 @@ void main() {
   }
 
   Widget harness(int workId) {
+    // Fresh services for each build: the library is reopened between tests, so
+    // a cached service would point at a closed database.
+    final TestDownloads parts = TestDownloads.forAppDatabase(
+      database: database,
+      workDao: workDao,
+      settings: settingsDao,
+      rootFolder: tempDir.path,
+    );
     // Same shape as the app: the scope sits above MaterialApp.
     return AppScope(
       database: database,
@@ -101,6 +115,10 @@ void main() {
       rootFolder: tempDir.path,
       appVersion: '0.1.0-test',
       libraryRevision: revision,
+      downloads: parts.downloads,
+      downloadQueue: parts.downloadQueue,
+      downloadStore: parts.downloadStore,
+      readerStore: parts.readerStore,
       child: MaterialApp(
         theme: buildAppTheme(AppPalette.blush),
         home: WorkDetailScreen(workId: workId),
@@ -136,7 +154,8 @@ void main() {
     fail('Did not find $finder on the work detail screen.');
   }
 
-  testWidgets('shows the title, notes and reading status', (WidgetTester tester) async {
+  testWidgets('shows the title, notes and reading status',
+      (WidgetTester tester) async {
     useTallSurface(tester);
     final int id = await workDao.insert(makeWork());
 
@@ -154,7 +173,8 @@ void main() {
     expect(find.text('Ari & Bo (main pairing)'), findsOneWidget);
   });
 
-  testWidgets('the favourite button changes the library', (WidgetTester tester) async {
+  testWidgets('the favourite button changes the library',
+      (WidgetTester tester) async {
     useTallSurface(tester);
     final int id = await workDao.insert(makeWork());
 
@@ -204,7 +224,8 @@ void main() {
     expect(find.text('Read'), findsWidgets);
   });
 
-  testWidgets('has no delete or remove-bookmark control', (WidgetTester tester) async {
+  testWidgets('has no delete or remove-bookmark control',
+      (WidgetTester tester) async {
     useTallSurface(tester);
     final int id = await workDao.insert(makeWork());
 
@@ -219,7 +240,8 @@ void main() {
     expect(find.byTooltip('Delete'), findsNothing);
   });
 
-  testWidgets('the edit screen keeps AO3 tags in place and saves my bookmark tags',
+  testWidgets(
+      'the edit screen keeps AO3 tags in place and saves my bookmark tags',
       (WidgetTester tester) async {
     useTallSurface(tester);
     final int id = await workDao.insert(makeWork());

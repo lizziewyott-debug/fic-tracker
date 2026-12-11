@@ -29,13 +29,15 @@ class LibraryTableHeader extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final ThemeData theme = Theme.of(context);
-    final AppPalette palette = AppScope.of(context).themes.paletteFor(theme.brightness);
+    final AppPalette palette =
+        AppScope.of(context).themes.paletteFor(theme.brightness);
     final TextStyle? style = theme.textTheme.labelMedium?.copyWith(
       color: palette.mutedText,
       fontWeight: FontWeight.w700,
     );
     Widget head(String text, {TextAlign align = TextAlign.start}) {
-      return Text(text, style: style, textAlign: align, overflow: TextOverflow.ellipsis);
+      return Text(text,
+          style: style, textAlign: align, overflow: TextOverflow.ellipsis);
     }
 
     return Container(
@@ -76,7 +78,8 @@ class WorkRow extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final ThemeData theme = Theme.of(context);
-    final AppPalette palette = AppScope.of(context).themes.paletteFor(theme.brightness);
+    final AppPalette palette =
+        AppScope.of(context).themes.paletteFor(theme.brightness);
     final StatusColors colors = statusColorsFor(palette);
 
     return Semantics(
@@ -95,7 +98,8 @@ class WorkRow extends StatelessWidget {
               padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 8),
               decoration: BoxDecoration(
                 border: Border(
-                  bottom: BorderSide(color: palette.border.withValues(alpha: 0.6)),
+                  bottom:
+                      BorderSide(color: palette.border.withValues(alpha: 0.6)),
                   left: BorderSide(
                     color: selected ? palette.primary : Colors.transparent,
                     width: 3,
@@ -109,7 +113,8 @@ class WorkRow extends StatelessWidget {
                     child: Row(
                       children: <Widget>[
                         if (work.isFavorite) ...<Widget>[
-                          Icon(Icons.favorite, size: 13, color: colors.priorityHigh),
+                          Icon(Icons.favorite,
+                              size: 13, color: colors.priorityHigh),
                           const SizedBox(width: 4),
                         ],
                         Expanded(
@@ -132,7 +137,8 @@ class WorkRow extends StatelessWidget {
                       work.authorLine,
                       maxLines: 1,
                       overflow: TextOverflow.ellipsis,
-                      style: theme.textTheme.bodySmall?.copyWith(color: palette.mutedText),
+                      style: theme.textTheme.bodySmall
+                          ?.copyWith(color: palette.mutedText),
                     ),
                   ),
                   Expanded(
@@ -140,16 +146,19 @@ class WorkRow extends StatelessWidget {
                     child: Text(
                       work.wordCount == null
                           ? '-'
-                          : NumberFormat.decimalPattern().format(work.wordCount),
+                          : NumberFormat.decimalPattern()
+                              .format(work.wordCount),
                       textAlign: TextAlign.right,
-                      style: theme.textTheme.bodySmall?.copyWith(color: palette.mutedText),
+                      style: theme.textTheme.bodySmall
+                          ?.copyWith(color: palette.mutedText),
                     ),
                   ),
                   Expanded(
                     flex: LibraryColumns.status,
                     child: Align(
                       alignment: Alignment.centerLeft,
-                      child: StatusChip.readingStatus(context, work.readingStatus),
+                      child:
+                          StatusChip.readingStatus(context, work.readingStatus),
                     ),
                   ),
                   Expanded(
@@ -170,7 +179,8 @@ class WorkRow extends StatelessWidget {
                           : DateFormat.yMMMd().format(work.lastUpdated!),
                       maxLines: 1,
                       overflow: TextOverflow.ellipsis,
-                      style: theme.textTheme.bodySmall?.copyWith(color: palette.mutedText),
+                      style: theme.textTheme.bodySmall
+                          ?.copyWith(color: palette.mutedText),
                     ),
                   ),
                 ],

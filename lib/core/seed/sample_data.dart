@@ -297,16 +297,19 @@ class SampleData {
     }
 
     // Fandoms: mostly one, sometimes a crossover.
-    final int fandomCount = random.nextInt(100) < 15 ? 2 + random.nextInt(2) : 1;
+    final int fandomCount =
+        random.nextInt(100) < 15 ? 2 + random.nextInt(2) : 1;
     for (final String fandom in _pickDistinct(random, fandoms, fandomCount)) {
       add(fandom, TagKind.fandom);
     }
 
     // Relationships: one to three. The same pairing can appear in reverse order.
     final List<String> chosenRelationships = <String>[];
-    final String firstPairing = relationships[random.nextInt(relationships.length)];
+    final String firstPairing =
+        relationships[random.nextInt(relationships.length)];
     chosenRelationships.add(firstPairing);
-    final int extraRelationships = random.nextInt(100) < 45 ? 1 + random.nextInt(2) : 0;
+    final int extraRelationships =
+        random.nextInt(100) < 45 ? 1 + random.nextInt(2) : 0;
     for (int i = 0; i < extraRelationships; i++) {
       final String candidate = random.nextInt(100) < 25
           ? _reversePairing(firstPairing)
@@ -321,7 +324,8 @@ class SampleData {
 
     // Characters.
     final int characterCount = 2 + random.nextInt(4);
-    for (final String character in _pickDistinct(random, characters, characterCount)) {
+    for (final String character
+        in _pickDistinct(random, characters, characterCount)) {
       add(character, TagKind.character);
     }
 
@@ -330,27 +334,32 @@ class SampleData {
     add(rating, TagKind.rating);
 
     // Warnings: none to four.
-    final int warningCount = random.nextInt(100) < 20 ? 0 : 1 + random.nextInt(4);
-    for (final String warning in _pickDistinct(random, warnings, warningCount)) {
+    final int warningCount =
+        random.nextInt(100) < 20 ? 0 : 1 + random.nextInt(4);
+    for (final String warning
+        in _pickDistinct(random, warnings, warningCount)) {
       add(warning, TagKind.warning);
     }
 
     // Freeform tags.
     final int freeformCount = 2 + random.nextInt(7);
-    for (final String freeform in _pickDistinct(random, freeformTags, freeformCount)) {
+    for (final String freeform
+        in _pickDistinct(random, freeformTags, freeformCount)) {
       add(freeform, TagKind.freeform);
     }
 
     // My bookmark tags.
     final int bookmarkCount = 1 + random.nextInt(4);
-    for (final String bookmark in _pickDistinct(random, _bookmarkTagPool, bookmarkCount)) {
+    for (final String bookmark
+        in _pickDistinct(random, _bookmarkTagPool, bookmarkCount)) {
       add(bookmark, TagKind.bookmark);
     }
 
     // My custom labels.
     if (random.nextInt(100) < 30) {
       final int labelCount = 1 + random.nextInt(2);
-      for (final String label in _pickDistinct(random, _labelPool, labelCount)) {
+      for (final String label
+          in _pickDistinct(random, _labelPool, labelCount)) {
         add(label, TagKind.customLabel);
       }
     }
@@ -396,8 +405,8 @@ class SampleData {
 
     // Dates.
     final DateTime now = DateTime.now();
-    final DateTime lastUpdated =
-        now.subtract(Duration(days: random.nextInt(1096), hours: random.nextInt(24)));
+    final DateTime lastUpdated = now.subtract(
+        Duration(days: random.nextInt(1096), hours: random.nextInt(24)));
     final DateTime createdAt =
         lastUpdated.subtract(Duration(days: 1 + random.nextInt(400)));
 
@@ -417,10 +426,12 @@ class SampleData {
         personalRating = 1 + random.nextInt(5);
       case ReadingStatus.reading:
         dateStarted = now.subtract(Duration(days: 1 + random.nextInt(120)));
-        personalRating = random.nextInt(100) < 30 ? 1 + random.nextInt(5) : null;
+        personalRating =
+            random.nextInt(100) < 30 ? 1 + random.nextInt(5) : null;
       case ReadingStatus.onHold:
         dateStarted = now.subtract(Duration(days: 30 + random.nextInt(200)));
-        personalRating = random.nextInt(100) < 20 ? 1 + random.nextInt(5) : null;
+        personalRating =
+            random.nextInt(100) < 20 ? 1 + random.nextInt(5) : null;
       case ReadingStatus.dropped:
         dateStarted = now.subtract(Duration(days: 40 + random.nextInt(300)));
       case ReadingStatus.unread:
@@ -469,7 +480,8 @@ class SampleData {
       isExternal: random.nextInt(100) < 3,
       isDeletedOnAo3: deletedOnAo3,
       isHidden: random.nextInt(100) < 1,
-      seriesName: hasSeries ? _seriesNames[random.nextInt(_seriesNames.length)] : null,
+      seriesName:
+          hasSeries ? _seriesNames[random.nextInt(_seriesNames.length)] : null,
       seriesUrl: hasSeries
           ? 'https://archiveofourown.org/series/${100000 + random.nextInt(900000)}'
           : null,
@@ -491,13 +503,13 @@ class SampleData {
           ? 'chapter $currentChapter'
           : null,
       priority: priority,
-      recommendedBy: random.nextInt(100) < 12
-          ? 'a friend from the book club'
-          : null,
+      recommendedBy:
+          random.nextInt(100) < 12 ? 'a friend from the book club' : null,
       isDownloaded: isDownloaded,
       downloadFormat: format,
-      downloadedAt:
-          isDownloaded ? now.subtract(Duration(days: random.nextInt(200))) : null,
+      downloadedAt: isDownloaded
+          ? now.subtract(Duration(days: random.nextInt(200)))
+          : null,
       filePath: isDownloaded
           ? 'FicTracker/Downloads/${_slug(title)}.${format!.extension}'
           : null,
@@ -518,7 +530,8 @@ class SampleData {
       case 1:
         return 'The $a $n';
       case 2:
-        final String a2 = _titleAdjectives[random.nextInt(_titleAdjectives.length)];
+        final String a2 =
+            _titleAdjectives[random.nextInt(_titleAdjectives.length)];
         final String n2 = _titleNouns[random.nextInt(_titleNouns.length)];
         return '$a $n, $a2 $n2';
       case 3:

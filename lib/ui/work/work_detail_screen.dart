@@ -4,16 +4,25 @@
 /// design (MASTER_PROMPT.md). A work AO3 removed is flagged and kept.
 library;
 
+import 'dart:io';
+
+import 'package:file_picker/file_picker.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
+import 'package:intl/intl.dart';
 
 import '../../app.dart';
+import '../../core/downloads/download_models.dart';
 import '../../core/models/enums.dart';
 import '../../core/models/tag.dart';
 import '../../core/models/work.dart';
+import '../../core/reader/book_opener.dart';
 import '../../theme/palettes.dart';
 import '../../theme/status_colors.dart';
 import '../common/status_chip.dart';
+import '../downloads/downloads_screen.dart' show kDownloadFormats;
+import '../reader/quotes_screen.dart';
+import '../reader/reader_screen.dart';
 import 'work_edit_screen.dart';
 import 'work_format.dart';
 
@@ -28,6 +37,8 @@ class WorkDetailScreen extends StatefulWidget {
 
 class _WorkDetailScreenState extends State<WorkDetailScreen> {
   Work? _work;
+  List<DownloadCheck> _downloads = const <DownloadCheck>[];
+  bool _downloading = false;
   bool _loading = true;
   bool _started = false;
   String? _error;
@@ -45,11 +56,15 @@ class _WorkDetailScreenState extends State<WorkDetailScreen> {
     final AppScope scope = AppScope.of(context);
     try {
       final Work? work = await scope.workDao.findById(widget.workId);
+      final List<DownloadCheck> downloads = work == null
+          ? const <DownloadCheck>[]
+          : await scope.downloads.checksFor(work);
       if (!mounted) {
         return;
       }
       setState(() {
         _work = work;
+        _downloads = downloads;
         _error = null;
         _loading = false;
       });
@@ -159,14 +174,17 @@ class _WorkDetailScreenState extends State<WorkDetailScreen> {
     }
 
     final ThemeData theme = Theme.of(context);
-    final AppPalette palette = AppScope.of(context).themes.paletteFor(theme.brightness);
+    final AppPalette palette =
+        AppScope.of(context).themes.paletteFor(theme.brightness);
 
     return Scaffold(
       appBar: AppBar(
         title: Text(work.title, overflow: TextOverflow.ellipsis),
         actions: <Widget>[
           IconButton(
-            tooltip: work.isFavorite ? 'Remove from favourites' : 'Add to favourites',
+            tooltip: work.isFavorite
+                ? 'Remove from favourites'
+                : 'Add to favourites',
             icon: Icon(
               work.isFavorite ? Icons.star : Icons.star_border,
               color: work.isFavorite ? palette.accent : null,
@@ -186,6 +204,11 @@ class _WorkDetailScreenState extends State<WorkDetailScreen> {
                   ),
                 )
                 .toList(),
+          ),
+          IconButton(
+            tooltip: 'Read this story',
+            icon: const Icon(Icons.chrome_reader_mode_outlined),
+            onPressed: _read,
           ),
           IconButton(
             tooltip: 'Edit this work',
@@ -240,8 +263,10 @@ class _WorkDetailScreenState extends State<WorkDetailScreen> {
             tags: work.relationships,
             mainPairing: work.mainPairing,
           ),
-        if (characters.isNotEmpty) _TagRow(label: 'Characters', tags: characters),
-        if (freeform.isNotEmpty) _TagRow(label: 'Additional tags', tags: freeform),
+        if (characters.isNotEmpty)
+          _TagRow(label: 'Characters', tags: characters),
+        if (freeform.isNotEmpty)
+          _TagRow(label: 'Additional tags', tags: freeform),
         if (warnings.isNotEmpty) _TagRow(label: 'Warnings', tags: warnings),
         _InfoRow(label: 'Rating', value: work.rating ?? 'Not rated'),
         _InfoRow(label: 'Language', value: work.language ?? 'Unknown'),
@@ -252,7 +277,8 @@ class _WorkDetailScreenState extends State<WorkDetailScreen> {
         ),
         _InfoRow(label: 'Work status', value: work.workStatus.label),
         _InfoRow(label: 'Last updated', value: formatDate(work.lastUpdated)),
-        if (work.isExternal) const _InfoRow(label: 'Kind', value: 'External bookmark'),
+        if (work.isExternal)
+          const _InfoRow(label: 'Kind', value: 'External bookmark'),
       ],
     );
   }
@@ -312,7 +338,8 @@ class _WorkDetailScreenState extends State<WorkDetailScreen> {
         if (work.recommendedBy != null && work.recommendedBy!.trim().isNotEmpty)
           _InfoRow(label: 'Recommended by', value: work.recommendedBy!),
         if (work.bookmarkTags.isNotEmpty)
-          _TagRow(label: 'Bookmark tags', tags: work.bookmarkTags, emphasis: true),
+          _TagRow(
+              label: 'Bookmark tags', tags: work.bookmarkTags, emphasis: true),
         if (work.customLabels.isNotEmpty)
           _TagRow(label: 'My labels', tags: work.customLabels),
       ],
@@ -355,28 +382,308 @@ class _WorkDetailScreenState extends State<WorkDetailScreen> {
   }
 
   Widget _downloadsSection(BuildContext context, Work work) {
+    final ThemeData theme = Theme.of(context);
+    final DownloadCheck? current = _downloads
+        .where((DownloadCheck check) => check.record.isCurrent)
+        .firstOrNull;
+    final List<DownloadCheck> older = _downloads
+        .where((DownloadCheck check) => !check.record.isCurrent)
+        .toList();
+    final bool canRead =
+        current != null && BookOpener.canOpen(current.record.format);
+
     return _Section(
-      title: 'Downloads',
+      title: 'Downloads and reading',
       children: <Widget>[
-        _InfoRow(label: 'Downloaded', value: work.isDownloaded ? 'Yes' : 'Not yet'),
-        _InfoRow(
-          label: 'Format',
-          value: work.downloadFormat?.label ?? '-',
+        if (_downloading) ...<Widget>[
+          const LinearProgressIndicator(),
+          const SizedBox(height: 10),
+        ],
+        if (current == null)
+          Text(
+            'No file saved on this device yet.',
+            style: theme.textTheme.bodyMedium,
+          )
+        else ...<Widget>[
+          Wrap(
+            spacing: 8,
+            runSpacing: 6,
+            crossAxisAlignment: WrapCrossAlignment.center,
+            children: <Widget>[
+              StatusChip(
+                label: current.record.format.label,
+                color: theme.colorScheme.primary,
+              ),
+              StatusChip(
+                label: current.state.label,
+                color: switch (current.state) {
+                  FileState.missing => theme.colorScheme.error,
+                  FileState.outdated => theme.colorScheme.tertiary,
+                  _ => theme.colorScheme.secondary,
+                },
+              ),
+            ],
+          ),
+          const SizedBox(height: 6),
+          _InfoRow(
+            label: 'Saved',
+            value:
+                '${DateFormat.yMMMd().add_Hm().format(current.record.downloadedAt)} · '
+                '${sizeLabel(current.record.sizeBytes)}',
+          ),
+          _InfoRow(label: 'File', value: current.record.filePath),
+          if ((current.record.note ?? '').isNotEmpty)
+            _InfoRow(label: 'Note', value: current.record.note!),
+          if (current.state == FileState.outdated)
+            Text(
+              'AO3 has a newer version of this work. Download again to add the '
+              'new copy; the older one is kept.',
+              style: theme.textTheme.bodySmall,
+            ),
+          if (current.state == FileState.missing)
+            Text(
+              'This file is not on the device any more. The work stays in your '
+              'library with all its notes.',
+              style: theme.textTheme.bodySmall,
+            ),
+        ],
+        const SizedBox(height: 10),
+        Wrap(
+          spacing: 8,
+          runSpacing: 8,
+          children: <Widget>[
+            if (canRead)
+              FilledButton.icon(
+                key: const ValueKey<String>('work-read'),
+                onPressed: _read,
+                icon: const Icon(Icons.chrome_reader_mode_outlined),
+                label: const Text('Read now'),
+              ),
+            if (current == null)
+              PopupMenuButton<DownloadFormat>(
+                key: const ValueKey<String>('work-download'),
+                enabled:
+                    !_downloading && !work.isExternal && work.ao3Id != null,
+                tooltip: 'Download this work from AO3',
+                onSelected: _download,
+                itemBuilder: (BuildContext context) =>
+                    <PopupMenuEntry<DownloadFormat>>[
+                  for (final DownloadFormat format in kDownloadFormats)
+                    PopupMenuItem<DownloadFormat>(
+                      value: format,
+                      child: Text('Download ${format.label}'),
+                    ),
+                ],
+                child: const Chip(
+                  avatar: Icon(Icons.download, size: 18),
+                  label: Text('Download from AO3'),
+                ),
+              )
+            else
+              OutlinedButton.icon(
+                key: const ValueKey<String>('work-download-again'),
+                onPressed: _downloading
+                    ? null
+                    : () => _download(current.record.format),
+                icon: const Icon(Icons.download),
+                label: const Text('Download again'),
+              ),
+            OutlinedButton.icon(
+              key: const ValueKey<String>('work-link-file'),
+              onPressed: _downloading ? null : _linkFile,
+              icon: const Icon(Icons.attach_file),
+              label: const Text('Link a file I have'),
+            ),
+            if (current != null)
+              TextButton.icon(
+                onPressed: () => _openFileLocation(current.record.filePath),
+                icon: const Icon(Icons.folder_open),
+                label: const Text('Try opening it'),
+              ),
+          ],
         ),
-        _InfoRow(label: 'Downloaded on', value: formatDate(work.downloadedAt)),
-        _InfoRow(
-          label: 'File location',
-          value: (work.filePath == null || work.filePath!.trim().isEmpty)
-              ? '-'
-              : work.filePath!,
-        ),
+        if (_downloads.isNotEmpty) ...<Widget>[
+          const Divider(height: 22),
+          TextButton.icon(
+            onPressed: () {
+              Navigator.of(context).push(
+                MaterialPageRoute<void>(
+                  builder: (BuildContext context) => const QuotesScreen(),
+                ),
+              );
+            },
+            icon: const Icon(Icons.format_quote, size: 18),
+            label: const Text('My quotes'),
+          ),
+        ],
+        if (older.isNotEmpty)
+          ExpansionTile(
+            tilePadding: EdgeInsets.zero,
+            title: Text('Older copies (${older.length})',
+                style: theme.textTheme.titleSmall),
+            children: <Widget>[
+              for (final DownloadCheck check in older)
+                ListTile(
+                  contentPadding: EdgeInsets.zero,
+                  dense: true,
+                  title: Text(
+                    '${check.record.format.label} · '
+                    '${DateFormat.yMMMd().format(check.record.downloadedAt)}',
+                  ),
+                  subtitle: Text(
+                    '${sizeLabel(check.record.sizeBytes)} · ${check.state.label}',
+                  ),
+                ),
+            ],
+          ),
         const SizedBox(height: 4),
         Text(
-          'Downloading arrives in a later stage. Files you already have can be '
-          'linked then.',
-          style: Theme.of(context).textTheme.bodySmall,
+          'Files stay on this device. Fic Tracker uses AO3\'s own files, keeps '
+          'older copies, and never changes a file it saved.',
+          style: theme.textTheme.bodySmall,
         ),
       ],
+    );
+  }
+
+  Future<void> _read() async {
+    await ReaderScreen.open(context, widget.workId);
+    if (mounted) {
+      await _load();
+    }
+  }
+
+  Future<void> _download(DownloadFormat format) async {
+    final Work? work = _work;
+    if (work == null || _downloading) {
+      return;
+    }
+    final AppScope scope = AppScope.of(context);
+    setState(() => _downloading = true);
+    final DownloadResult result =
+        await scope.downloads.downloadOne(work, format);
+    if (!mounted) {
+      return;
+    }
+    setState(() => _downloading = false);
+    ScaffoldMessenger.of(context).showSnackBar(
+      SnackBar(
+        content: Text(
+          result.ok
+              ? result.skipped
+                  ? 'Your ${format.label} file is already up to date.'
+                  : 'Saved the ${format.label} file for this work.'
+              : (result.error ?? 'The download did not work.'),
+        ),
+      ),
+    );
+    await _load();
+  }
+
+  Future<void> _linkFile() async {
+    final Work? work = _work;
+    if (work == null || _downloading) {
+      return;
+    }
+    try {
+      final PlatformFile? picked = await FilePicker.pickFile(
+        dialogTitle: 'Choose the story file you already have',
+        type: FileType.custom,
+        allowedExtensions: <String>[
+          'epub',
+          'pdf',
+          'mobi',
+          'azw3',
+          'html',
+          'txt',
+          'docx'
+        ],
+      );
+      final String? path = picked?.path;
+      if (path == null || !mounted) {
+        return;
+      }
+      final AppScope scope = AppScope.of(context);
+      setState(() => _downloading = true);
+      final DownloadResult result = await scope.downloads.linkFile(
+        work,
+        path,
+        // Android hands over a temporary file, so the story is kept in the
+        // app's own folder. A desktop keeps the file where it is.
+        copy: Platform.isAndroid || Platform.isIOS,
+      );
+      if (!mounted) {
+        return;
+      }
+      setState(() => _downloading = false);
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(
+          content: Text(
+            result.ok
+                ? 'Linked ${result.format.label} for this work.'
+                : (result.error ?? 'The file could not be linked.'),
+          ),
+        ),
+      );
+      await _load();
+    } on Object catch (error) {
+      if (!mounted) {
+        return;
+      }
+      setState(() => _downloading = false);
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(content: Text('The file could not be chosen: $error')),
+      );
+    }
+  }
+
+  /// Opens a saved file in the program the device uses for that file type.
+  Future<void> _openFileLocation(String path) async {
+    if (Platform.isWindows) {
+      try {
+        await Process.start('explorer.exe', <String>[path]);
+        return;
+      } on Object {
+        // Fall through to the message below.
+      }
+    }
+    if (!mounted) {
+      return;
+    }
+    await showDialog<void>(
+      context: context,
+      builder: (BuildContext context) => AlertDialog(
+        title: const Text('Open the file yourself'),
+        content: Column(
+          mainAxisSize: MainAxisSize.min,
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: <Widget>[
+            const Text(
+              'Fic Tracker can open this file in the reader for EPUB, PDF, MOBI, '
+              'AZW3, HTML, TXT and DOCX. For another file type, open it in a '
+              'file manager or another program.',
+            ),
+            const SizedBox(height: 10),
+            SelectableText(path, style: Theme.of(context).textTheme.bodySmall),
+          ],
+        ),
+        actions: <Widget>[
+          TextButton.icon(
+            onPressed: () async {
+              await Clipboard.setData(ClipboardData(text: path));
+              if (context.mounted) {
+                Navigator.of(context).pop();
+              }
+            },
+            icon: const Icon(Icons.copy_all_outlined, size: 18),
+            label: const Text('Copy the path'),
+          ),
+          FilledButton(
+            onPressed: () => Navigator.of(context).pop(),
+            child: const Text('Close'),
+          ),
+        ],
+      ),
     );
   }
 }
@@ -389,7 +696,8 @@ class _Header extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final ThemeData theme = Theme.of(context);
-    final AppPalette palette = AppScope.of(context).themes.paletteFor(theme.brightness);
+    final AppPalette palette =
+        AppScope.of(context).themes.paletteFor(theme.brightness);
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: <Widget>[
@@ -420,7 +728,8 @@ class _Header extends StatelessWidget {
             ],
           ),
         ],
-        if (work.summary != null && work.summary!.trim().isNotEmpty) ...<Widget>[
+        if (work.summary != null &&
+            work.summary!.trim().isNotEmpty) ...<Widget>[
           const SizedBox(height: 10),
           Text(work.summary!, style: theme.textTheme.bodyMedium),
         ],
@@ -467,13 +776,15 @@ class _InfoRow extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final ThemeData theme = Theme.of(context);
-    final AppPalette palette = AppScope.of(context).themes.paletteFor(theme.brightness);
+    final AppPalette palette =
+        AppScope.of(context).themes.paletteFor(theme.brightness);
     final TextStyle? labelStyle =
         theme.textTheme.bodySmall?.copyWith(color: palette.mutedText);
     final bool narrow = MediaQuery.sizeOf(context).width < 480;
 
     final Widget labelWidget = Text(label, style: labelStyle);
-    final Widget valueWidget = SelectableText(value, style: theme.textTheme.bodyMedium);
+    final Widget valueWidget =
+        SelectableText(value, style: theme.textTheme.bodyMedium);
 
     if (narrow) {
       return Padding(
@@ -506,7 +817,8 @@ class _LinkRow extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final ThemeData theme = Theme.of(context);
-    final AppPalette palette = AppScope.of(context).themes.paletteFor(theme.brightness);
+    final AppPalette palette =
+        AppScope.of(context).themes.paletteFor(theme.brightness);
     return Padding(
       padding: const EdgeInsets.symmetric(vertical: 4),
       child: Row(
@@ -518,7 +830,8 @@ class _LinkRow extends StatelessWidget {
                 ? null
                 : Text(
                     'Work link',
-                    style: theme.textTheme.bodySmall?.copyWith(color: palette.mutedText),
+                    style: theme.textTheme.bodySmall
+                        ?.copyWith(color: palette.mutedText),
                   ),
           ),
           Expanded(
@@ -558,7 +871,8 @@ class _TagRow extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final ThemeData theme = Theme.of(context);
-    final AppPalette palette = AppScope.of(context).themes.paletteFor(theme.brightness);
+    final AppPalette palette =
+        AppScope.of(context).themes.paletteFor(theme.brightness);
     return Padding(
       padding: const EdgeInsets.symmetric(vertical: 4),
       child: Column(
@@ -566,7 +880,8 @@ class _TagRow extends StatelessWidget {
         children: <Widget>[
           Text(
             label,
-            style: theme.textTheme.bodySmall?.copyWith(color: palette.mutedText),
+            style:
+                theme.textTheme.bodySmall?.copyWith(color: palette.mutedText),
           ),
           const SizedBox(height: 4),
           Wrap(

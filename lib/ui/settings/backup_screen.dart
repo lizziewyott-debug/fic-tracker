@@ -53,7 +53,8 @@ class _BackupScreenState extends State<BackupScreen> {
       _status = null;
     });
     try {
-      final BackupInfo info = await scope.backupService.createBackup(note: 'Backup from Backups screen');
+      final BackupInfo info = await scope.backupService
+          .createBackup(note: 'Backup from Backups screen');
       if (!mounted) {
         return;
       }

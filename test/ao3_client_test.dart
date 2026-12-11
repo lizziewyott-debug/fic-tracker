@@ -12,7 +12,8 @@ import 'package:http/testing.dart';
 const String kBookmarkHtml = '<html><body><h2>My bookmarks</h2>'
     '<a href="/users/logout">Log Out</a></body></html>';
 
-const String kSignInHtml = '<html><body><form action="/users/login" method="post">'
+const String kSignInHtml =
+    '<html><body><form action="/users/login" method="post">'
     '<input name="user[username]"><input name="user[password]">'
     '</form></body></html>';
 
@@ -49,15 +50,18 @@ http.Client _answering(
 }
 
 void main() {
-  test('the first request waits nothing and the second waits 5 seconds', () async {
+  test('the first request waits nothing and the second waits 5 seconds',
+      () async {
     final _RecordingGate recording = _RecordingGate();
     final Ao3Client client = _client(
       gate: recording.gate,
       httpClient: _answering((_) async => http.Response(kBookmarkHtml, 200)),
     );
 
-    await client.page(Uri.parse('https://archiveofourown.org/users/me/bookmarks'));
-    await client.page(Uri.parse('https://archiveofourown.org/users/me/bookmarks?page=2'));
+    await client
+        .page(Uri.parse('https://archiveofourown.org/users/me/bookmarks'));
+    await client.page(
+        Uri.parse('https://archiveofourown.org/users/me/bookmarks?page=2'));
 
     expect(recording.waits, hasLength(1));
     expect(recording.waits.single.inMilliseconds, greaterThan(4800));
@@ -108,7 +112,8 @@ void main() {
     expect(order, <String>['/one', '/two', '/three']);
   });
 
-  test('a 429 with Retry-After blocks the next request for that long', () async {
+  test('a 429 with Retry-After blocks the next request for that long',
+      () async {
     final _RecordingGate recording = _RecordingGate();
     bool limited = false;
     final Ao3Client client = _client(
@@ -135,7 +140,8 @@ void main() {
       ),
     );
 
-    await client.page(Uri.parse('https://archiveofourown.org/users/me/bookmarks'));
+    await client
+        .page(Uri.parse('https://archiveofourown.org/users/me/bookmarks'));
     // A few milliseconds pass between AO3's answer and the next request, so the
     // wait is a touch under the full 120 seconds.
     expect(
@@ -163,7 +169,8 @@ void main() {
     expect(recording.gate.waitNeeded(), greaterThan(Duration.zero));
   });
 
-  test('a missing work is Ao3NotFound, and null from maybeMissingPage', () async {
+  test('a missing work is Ao3NotFound, and null from maybeMissingPage',
+      () async {
     final _RecordingGate recording = _RecordingGate(gap: Duration.zero);
     final Ao3Client client = _client(
       gate: recording.gate,
@@ -175,7 +182,8 @@ void main() {
       throwsA(isA<Ao3NotFound>()),
     );
     expect(
-      await client.maybeMissingPage(Uri.parse('https://archiveofourown.org/works/9')),
+      await client
+          .maybeMissingPage(Uri.parse('https://archiveofourown.org/works/9')),
       isNull,
     );
   });
@@ -193,15 +201,16 @@ void main() {
     );
   });
 
-  test('a normal signed-in page is not mistaken for the sign-in page', () async {
+  test('a normal signed-in page is not mistaken for the sign-in page',
+      () async {
     final _RecordingGate recording = _RecordingGate(gap: Duration.zero);
     final Ao3Client client = _client(
       gate: recording.gate,
       httpClient: _answering((_) async => http.Response(kBookmarkHtml, 200)),
     );
 
-    final String body =
-        await client.page(Uri.parse('https://archiveofourown.org/users/me/bookmarks'));
+    final String body = await client
+        .page(Uri.parse('https://archiveofourown.org/users/me/bookmarks'));
     expect(body, contains('My bookmarks'));
   });
 
@@ -232,7 +241,8 @@ void main() {
       }),
     );
 
-    await client.page(Uri.parse('https://archiveofourown.org/users/me/bookmarks'));
+    await client
+        .page(Uri.parse('https://archiveofourown.org/users/me/bookmarks'));
     expect(seen, '_otwarchive_session=abc123');
 
     seen = null;
@@ -244,7 +254,8 @@ void main() {
         return http.Response(kBookmarkHtml, 200);
       }),
     );
-    await signedOut.page(Uri.parse('https://archiveofourown.org/users/me/bookmarks'));
+    await signedOut
+        .page(Uri.parse('https://archiveofourown.org/users/me/bookmarks'));
     expect(seen, isNull);
   });
 

@@ -22,7 +22,8 @@ class ThemeController extends ChangeNotifier {
   ThemeBrightnessMode get mode => _mode;
   AppPalette get lightPalette => _lightPalette;
   AppPalette get darkPalette => _darkPalette;
-  List<AppPalette> get customPalettes => List<AppPalette>.unmodifiable(_customPalettes);
+  List<AppPalette> get customPalettes =>
+      List<AppPalette>.unmodifiable(_customPalettes);
 
   ThemeMode get themeMode {
     switch (_mode) {
@@ -53,11 +54,16 @@ class ThemeController extends ChangeNotifier {
     _mode = ThemeBrightnessMode.fromDb(modeText);
     final String? lightId = await _settings.read(SettingsKeys.lightPaletteId);
     final String? darkId = await _settings.read(SettingsKeys.darkPaletteId);
-    _lightPalette = _findPalette(lightId, dark: false) ?? AppPalette.lightPalettes.first;
-    _darkPalette = _findPalette(darkId, dark: true) ?? AppPalette.darkPalettes.first;
-    _customPalettes = _decodeCustom(await _settings.read(SettingsKeys.customPalettes));
+    _lightPalette =
+        _findPalette(lightId, dark: false) ?? AppPalette.lightPalettes.first;
+    _darkPalette =
+        _findPalette(darkId, dark: true) ?? AppPalette.darkPalettes.first;
+    _customPalettes =
+        _decodeCustom(await _settings.read(SettingsKeys.customPalettes));
     // Custom themes load first, so a saved custom choice above can find it.
-    if (lightId != null && !_lightPalette.id.startsWith('custom') && lightId.startsWith('custom')) {
+    if (lightId != null &&
+        !_lightPalette.id.startsWith('custom') &&
+        lightId.startsWith('custom')) {
       _lightPalette = _findPalette(lightId, dark: false) ?? _lightPalette;
     }
     notifyListeners();
@@ -99,8 +105,8 @@ class ThemeController extends ChangeNotifier {
     if (index < 0 || name.trim().isEmpty) {
       return;
     }
-    final AppPalette renamed = _customPalettes[index]
-        .copyWith(name: name.trim(), isCustom: true);
+    final AppPalette renamed =
+        _customPalettes[index].copyWith(name: name.trim(), isCustom: true);
     final List<AppPalette> next = List<AppPalette>.of(_customPalettes);
     next[index] = renamed;
     _customPalettes = next;

@@ -45,7 +45,8 @@ class Ao3Urls {
       return false;
     }
     final String host = uri.host.toLowerCase();
-    return host == 'archiveofourown.org' || host.endsWith('.archiveofourown.org');
+    return host == 'archiveofourown.org' ||
+        host.endsWith('.archiveofourown.org');
   }
 
   /// Turns a link from a page ("/works/123") into a full address.

@@ -52,7 +52,8 @@ void main() {
     final File damaged =
         await File(info.path).copy('${info.path}.damaged.ficbackup');
     final List<int> bytes = await damaged.readAsBytes();
-    await damaged.writeAsBytes(bytes.sublist(0, bytes.length ~/ 2), flush: true);
+    await damaged.writeAsBytes(bytes.sublist(0, bytes.length ~/ 2),
+        flush: true);
 
     final BackupInfo check = await backups.verify(damaged.path);
     expect(check.isVerified, isFalse);
@@ -86,7 +87,8 @@ void main() {
     expect(await library.workDao.totalCount(), 7);
 
     await backups.restore(info.path);
-    expect(await library.workDao.totalCount(), 5, reason: 'restore is a full swap');
+    expect(await library.workDao.totalCount(), 5,
+        reason: 'restore is a full swap');
 
     // A second auto copy was made before the restore, so no data is lost.
     final List<BackupInfo> all = await backups.listBackups();

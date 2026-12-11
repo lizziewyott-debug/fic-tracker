@@ -27,8 +27,10 @@ void main() {
     expect(works.map((Work w) => w.ao3Id).toSet().length, 10000);
 
     for (final Work work in works) {
-      expect(work.title.trim().isNotEmpty, isTrue, reason: 'title for ${work.ao3Id}');
-      expect(work.authors.isNotEmpty, isTrue, reason: 'authors for ${work.ao3Id}');
+      expect(work.title.trim().isNotEmpty, isTrue,
+          reason: 'title for ${work.ao3Id}');
+      expect(work.authors.isNotEmpty, isTrue,
+          reason: 'authors for ${work.ao3Id}');
       expect(work.ao3Id, isNotNull);
       expect(work.wordCount, greaterThanOrEqualTo(800));
       expect(work.wordCount, lessThanOrEqualTo(400800));
@@ -54,7 +56,8 @@ void main() {
     expect(priorities.length, Priority.values.length);
   });
 
-  test('tags keep AO3 order and the first relationship is the main pairing', () {
+  test('tags keep AO3 order and the first relationship is the main pairing',
+      () {
     final List<Work> works = SampleData.generate(10000);
 
     for (final Work work in works) {

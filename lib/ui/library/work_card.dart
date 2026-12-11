@@ -26,7 +26,8 @@ class WorkCard extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final ThemeData theme = Theme.of(context);
-    final AppPalette palette = AppScope.of(context).themes.paletteFor(theme.brightness);
+    final AppPalette palette =
+        AppScope.of(context).themes.paletteFor(theme.brightness);
     final StatusColors colors = statusColorsFor(palette);
     final List<Tag> fandoms = work.fandoms;
 
@@ -70,7 +71,8 @@ class WorkCard extends StatelessWidget {
                       ),
                       if (work.isFavorite) ...<Widget>[
                         const SizedBox(width: 6),
-                        Icon(Icons.favorite, size: 16, color: colors.priorityHigh),
+                        Icon(Icons.favorite,
+                            size: 16, color: colors.priorityHigh),
                       ],
                     ],
                   ),
@@ -79,7 +81,8 @@ class WorkCard extends StatelessWidget {
                     'by ${work.authorLine}',
                     maxLines: 1,
                     overflow: TextOverflow.ellipsis,
-                    style: theme.textTheme.bodySmall?.copyWith(color: palette.mutedText),
+                    style: theme.textTheme.bodySmall
+                        ?.copyWith(color: palette.mutedText),
                   ),
                   const SizedBox(height: 8),
                   Wrap(
@@ -91,7 +94,8 @@ class WorkCard extends StatelessWidget {
                       if (work.personalRating != null)
                         StatusChip.rating(context, work.personalRating),
                       if (work.isDownloaded)
-                        TagPill(label: work.downloadFormat?.label ?? 'Downloaded'),
+                        TagPill(
+                            label: work.downloadFormat?.label ?? 'Downloaded'),
                       for (final Tag fandom in fandoms.take(2))
                         TagPill(label: fandom.name),
                       if (fandoms.length > 2)
@@ -149,7 +153,8 @@ class WorkCard extends StatelessWidget {
     );
   }
 
-  static String _thousands(int value) => NumberFormat.decimalPattern().format(value);
+  static String _thousands(int value) =>
+      NumberFormat.decimalPattern().format(value);
 }
 
 class _Meta extends StatelessWidget {

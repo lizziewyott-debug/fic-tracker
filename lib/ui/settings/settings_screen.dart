@@ -15,6 +15,8 @@ import '../../core/models/enums.dart';
 import '../../core/models/work.dart';
 import '../../core/seed/sample_data.dart';
 import '../../theme/palettes.dart';
+import '../downloads/downloads_screen.dart';
+import '../reader/quotes_screen.dart';
 import 'ao3_screen.dart';
 import 'backup_screen.dart';
 import 'theme_picker_screen.dart';
@@ -51,7 +53,8 @@ class _SettingsScreenState extends State<SettingsScreen> {
       return;
     }
     final AppScope scope = AppScope.of(context);
-    final String? lastBackupText = await scope.settingsDao.read(SettingsKeys.lastBackupAt);
+    final String? lastBackupText =
+        await scope.settingsDao.read(SettingsKeys.lastBackupAt);
     final int keep = await scope.backupService.keepCount();
     final BackupFrequency every = await scope.backupService.frequency();
     final Directory folder = await scope.backupService.resolveFolder();
@@ -72,7 +75,8 @@ class _SettingsScreenState extends State<SettingsScreen> {
       _loaded = true;
       _usingDefaultFolder = !_isCustomFolder(scope, folder.path);
     });
-    final bool? check = await scope.settingsDao.readBool(SettingsKeys.lastRestoreCheckOk);
+    final bool? check =
+        await scope.settingsDao.readBool(SettingsKeys.lastRestoreCheckOk);
     if (!mounted) {
       return;
     }
@@ -80,7 +84,8 @@ class _SettingsScreenState extends State<SettingsScreen> {
   }
 
   bool _isCustomFolder(AppScope scope, String path) {
-    return p.normalize(path) != p.normalize(scope.backupService.defaultFolder.path);
+    return p.normalize(path) !=
+        p.normalize(scope.backupService.defaultFolder.path);
   }
 
   Future<void> _setMode(ThemeBrightnessMode mode) async {
@@ -98,7 +103,8 @@ class _SettingsScreenState extends State<SettingsScreen> {
       _lastResult = null;
     });
     try {
-      final BackupInfo info = await scope.backupService.createBackup(note: 'Backup from Settings');
+      final BackupInfo info =
+          await scope.backupService.createBackup(note: 'Backup from Settings');
       if (!mounted) {
         return;
       }
@@ -240,6 +246,25 @@ class _SettingsScreenState extends State<SettingsScreen> {
     }
   }
 
+  Future<void> _openDownloads() async {
+    await Navigator.of(context).push(
+      MaterialPageRoute<void>(
+        builder: (BuildContext context) => const DownloadsScreen(),
+      ),
+    );
+    if (mounted) {
+      await _load();
+    }
+  }
+
+  Future<void> _openQuotes() async {
+    await Navigator.of(context).push(
+      MaterialPageRoute<void>(
+        builder: (BuildContext context) => const QuotesScreen(),
+      ),
+    );
+  }
+
   Future<void> _openBackups() async {
     await Navigator.of(context).push(
       MaterialPageRoute<void>(
@@ -282,7 +307,8 @@ class _SettingsScreenState extends State<SettingsScreen> {
     final int? added = await showDialog<int>(
       context: context,
       barrierDismissible: false,
-      builder: (BuildContext dialogContext) => _SampleDataDialog(scope: scope, count: count),
+      builder: (BuildContext dialogContext) =>
+          _SampleDataDialog(scope: scope, count: count),
     );
     if (!mounted || added == null) {
       return;
@@ -295,7 +321,8 @@ class _SettingsScreenState extends State<SettingsScreen> {
     setState(() => _libraryTotal = total);
     ScaffoldMessenger.of(context).showSnackBar(
       SnackBar(
-        content: Text('Added $added made-up works. The library now has $total works.'),
+        content: Text(
+            'Added $added made-up works. The library now has $total works.'),
       ),
     );
   }
@@ -338,6 +365,36 @@ class _SettingsScreenState extends State<SettingsScreen> {
                   onPressed: _openAo3,
                   icon: const Icon(Icons.cloud_sync_outlined),
                   label: const Text('Open AO3 and sync'),
+                ),
+              ],
+            ),
+            const SizedBox(height: 16),
+            _Section(
+              title: 'Downloads and reading',
+              children: <Widget>[
+                Text(
+                  'Save AO3\'s own story files, read them offline, and keep your '
+                  'place, bookmarks and quotes.',
+                  style: theme.textTheme.bodyMedium,
+                ),
+                const SizedBox(height: 10),
+                Wrap(
+                  spacing: 8,
+                  runSpacing: 8,
+                  children: <Widget>[
+                    OutlinedButton.icon(
+                      key: const ValueKey<String>('open-downloads'),
+                      onPressed: _openDownloads,
+                      icon: const Icon(Icons.download_for_offline_outlined),
+                      label: const Text('Downloads and reading'),
+                    ),
+                    OutlinedButton.icon(
+                      key: const ValueKey<String>('open-quotes'),
+                      onPressed: _openQuotes,
+                      icon: const Icon(Icons.format_quote),
+                      label: const Text('My quotes'),
+                    ),
+                  ],
                 ),
               ],
             ),
@@ -388,7 +445,8 @@ class _SettingsScreenState extends State<SettingsScreen> {
                     onTap: _openThemePicker,
                     borderRadius: BorderRadius.circular(8),
                     child: Padding(
-                      padding: const EdgeInsets.symmetric(vertical: 8, horizontal: 4),
+                      padding: const EdgeInsets.symmetric(
+                          vertical: 8, horizontal: 4),
                       child: Row(
                         children: <Widget>[
                           _SwatchRow(palettes: <AppPalette>[
@@ -446,7 +504,9 @@ class _SettingsScreenState extends State<SettingsScreen> {
                 ),
                 if (_lastCheckOk != null)
                   _InfoRow(
-                    icon: _lastCheckOk! ? Icons.check_circle_outline : Icons.error_outline,
+                    icon: _lastCheckOk!
+                        ? Icons.check_circle_outline
+                        : Icons.error_outline,
                     label: _lastCheckOk!
                         ? 'Last backup check: passed'
                         : 'Last backup check: failed',
@@ -474,7 +534,8 @@ class _SettingsScreenState extends State<SettingsScreen> {
                               child: CircularProgressIndicator(strokeWidth: 2),
                             )
                           : const Icon(Icons.save_alt),
-                      label: Text(_backupRunning ? 'Backing up...' : 'Back up now'),
+                      label: Text(
+                          _backupRunning ? 'Backing up...' : 'Back up now'),
                     ),
                     OutlinedButton.icon(
                       key: const ValueKey<String>('open-backups'),
@@ -500,7 +561,8 @@ class _SettingsScreenState extends State<SettingsScreen> {
                   ),
                   items: BackupFrequency.values
                       .map(
-                        (BackupFrequency value) => DropdownMenuItem<BackupFrequency>(
+                        (BackupFrequency value) =>
+                            DropdownMenuItem<BackupFrequency>(
                           value: value,
                           child: Text(value.label),
                         ),
@@ -519,13 +581,15 @@ class _SettingsScreenState extends State<SettingsScreen> {
                     ),
                     IconButton(
                       key: const ValueKey<String>('keep-minus'),
-                      onPressed: _keepCount > 1 ? () => _changeKeepCount(-1) : null,
+                      onPressed:
+                          _keepCount > 1 ? () => _changeKeepCount(-1) : null,
                       icon: const Icon(Icons.remove_circle_outline),
                       tooltip: 'Keep fewer backups',
                     ),
                     IconButton(
                       key: const ValueKey<String>('keep-plus'),
-                      onPressed: _keepCount < 50 ? () => _changeKeepCount(1) : null,
+                      onPressed:
+                          _keepCount < 50 ? () => _changeKeepCount(1) : null,
                       icon: const Icon(Icons.add_circle_outline),
                       tooltip: 'Keep more backups',
                     ),
@@ -533,12 +597,16 @@ class _SettingsScreenState extends State<SettingsScreen> {
                 ),
                 const SizedBox(height: 4),
                 Text(
-                  _usingDefaultFolder ? 'Folder: the app folder' : 'Folder: your chosen folder',
-                  style: theme.textTheme.bodySmall?.copyWith(color: palette.mutedText),
+                  _usingDefaultFolder
+                      ? 'Folder: the app folder'
+                      : 'Folder: your chosen folder',
+                  style: theme.textTheme.bodySmall
+                      ?.copyWith(color: palette.mutedText),
                 ),
                 Text(
                   _folderPath ?? 'Looking for the backup folder...',
-                  style: theme.textTheme.bodySmall?.copyWith(color: palette.mutedText),
+                  style: theme.textTheme.bodySmall
+                      ?.copyWith(color: palette.mutedText),
                   maxLines: 2,
                   overflow: TextOverflow.ellipsis,
                 ),
@@ -606,7 +674,9 @@ class _SettingsScreenState extends State<SettingsScreen> {
             _Section(
               title: 'About',
               children: <Widget>[
-                _InfoRow(icon: Icons.info_outline, label: 'Fic Tracker ${scope.appVersion}'),
+                _InfoRow(
+                    icon: Icons.info_outline,
+                    label: 'Fic Tracker ${scope.appVersion}'),
                 const _InfoRow(
                   icon: Icons.lock_outline,
                   label: 'Your library and settings stay on this device. Fic '
@@ -616,7 +686,8 @@ class _SettingsScreenState extends State<SettingsScreen> {
                 ),
                 const _InfoRow(
                   icon: Icons.favorite_border,
-                  label: 'Fic Tracker is unofficial and is not affiliated with AO3 '
+                  label:
+                      'Fic Tracker is unofficial and is not affiliated with AO3 '
                       'or the Organization for Transformative Works.',
                 ),
               ],
@@ -658,7 +729,8 @@ class _Section extends StatelessWidget {
 }
 
 class _InfoRow extends StatelessWidget {
-  const _InfoRow({super.key, required this.icon, required this.label, this.color});
+  const _InfoRow(
+      {super.key, required this.icon, required this.label, this.color});
 
   final IconData icon;
   final String label;
@@ -672,7 +744,8 @@ class _InfoRow extends StatelessWidget {
       child: Row(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: <Widget>[
-          Icon(icon, size: 18, color: color ?? theme.colorScheme.onSurfaceVariant),
+          Icon(icon,
+              size: 18, color: color ?? theme.colorScheme.onSurfaceVariant),
           const SizedBox(width: 8),
           Expanded(
             child: Text(
@@ -756,8 +829,9 @@ class _SampleDataDialogState extends State<_SampleDataDialog> {
           .toList();
 
       for (int start = 0; start < works.length; start += chunkSize) {
-        final int end =
-            (start + chunkSize) > works.length ? works.length : start + chunkSize;
+        final int end = (start + chunkSize) > works.length
+            ? works.length
+            : start + chunkSize;
         await widget.scope.workDao.insertMany(works.sublist(start, end));
         if (!mounted) {
           return;

@@ -230,7 +230,8 @@ class BookmarkMapper {
     final Set<String> seen = <String>{};
     final List<Tag> unique = <Tag>[];
     for (int i = 0; i < all.length; i++) {
-      final String key = '${all[i].kind.dbValue}\u0000${all[i].name.toLowerCase()}';
+      final String key =
+          '${all[i].kind.dbValue}\u0000${all[i].name.toLowerCase()}';
       if (seen.add(key)) {
         unique.add(all[i].copyWith(position: i));
       }

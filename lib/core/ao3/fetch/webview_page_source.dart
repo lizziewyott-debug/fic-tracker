@@ -11,6 +11,7 @@ library;
 
 import 'dart:async';
 import 'dart:convert';
+import 'dart:typed_data';
 
 import '../../auth/secure_session_store.dart';
 import '../../auth/session.dart';
@@ -85,6 +86,222 @@ class WebViewPageSource implements Ao3PageSource {
     }
   }
 
+  /// Reads one of AO3's own download files inside the built-in browser.
+  ///
+  /// The file comes back as base64 in pieces, because one very long script
+  /// answer is slow and can be cut short. The pieces are joined and decoded, so
+  /// the saved file is byte for byte what AO3 sent.
+  @override
+  Future<Ao3File> file(Uri uri) {
+    if (!isAo3Address(uri)) {
+      return Future<Ao3File>.error(Ao3NetworkError('Not an AO3 address: $uri'));
+    }
+    return gate.run<Ao3File>(() => _readFile(uri));
+  }
+
+  /// How much base64 text is read from the browser in one go.
+  static const int _chunk = 400000;
+
+  Future<Ao3File> _readFile(Uri uri) async {
+    if (!await channel.isReady()) {
+      throw const Ao3NetworkError(
+        'The built-in browser is not ready yet. Open Fic Tracker again.',
+      );
+    }
+    final String? started = await channel.runScript(_fileStartScript(uri));
+    if (started == null) {
+      throw const Ao3NetworkError(
+        'The built-in browser is not ready yet. Open Fic Tracker again.',
+      );
+    }
+    final Map<String, Object?> meta = await _waitForFileMeta();
+    _understandFile(uri, meta);
+
+    final int size = meta['size'] is num ? (meta['size']! as num).toInt() : 0;
+    final StringBuffer base64Text = StringBuffer();
+    for (int offset = 0; offset < size; offset += _chunk) {
+      final String? part = await channel.runScript(
+        '(function(){var f=window.__ficTrackerFile;'
+        "if(!f||typeof f.body!=='string')return null;"
+        'return f.body.substr($offset, $_chunk);})();',
+      );
+      if (part == null) {
+        throw const Ao3NetworkError(
+          'The built-in browser stopped while the file was arriving.',
+        );
+      }
+      base64Text.write(part);
+    }
+    // Free the browser's memory: the file is in the app now.
+    await channel.runScript('window.__ficTrackerFile = null;');
+
+    Uint8List bytes;
+    try {
+      bytes = base64.decode(base64Text.toString());
+    } on Object {
+      throw const Ao3NetworkError(
+        'The file did not arrive complete. Try the download again.',
+      );
+    }
+    if (size > 0 && bytes.length != size) {
+      throw const Ao3NetworkError(
+        'The file did not arrive complete. Try the download again.',
+      );
+    }
+
+    return Ao3File(
+      bytes: bytes,
+      contentType: meta['contentType'] as String?,
+      fileName: _fileNameFrom(meta['disposition'] as String?),
+    );
+  }
+
+  /// Looks for the browser's answer until the bytes are there, or time runs
+  /// out. Large files take longer, so the wait is generous.
+  Future<Map<String, Object?>> _waitForFileMeta() async {
+    final DateTime deadline = DateTime.now().add(timeout * 4);
+    while (DateTime.now().isBefore(deadline)) {
+      final String? raw = await channel.runScript(_fileMetaScript);
+      if (raw == null) {
+        throw const Ao3NetworkError('The built-in browser closed.');
+      }
+      final String text = raw.trim();
+      if (text.isEmpty || text == 'null' || text == 'undefined') {
+        await Future<void>.delayed(pollInterval);
+        continue;
+      }
+      Object? decoded;
+      try {
+        decoded = jsonDecode(text);
+      } on FormatException {
+        throw const Ao3NetworkError(
+          'The built-in browser gave an answer the app could not read.',
+        );
+      }
+      if (decoded is Map) {
+        final Map<String, Object?> answer = <String, Object?>{
+          for (final MapEntry<Object?, Object?> entry in decoded.entries)
+            '${entry.key}': entry.value,
+        };
+        if (answer['error'] != null || answer['ready'] == true) {
+          return answer;
+        }
+      }
+      await Future<void>.delayed(pollInterval);
+    }
+    throw const Ao3NetworkError('AO3 did not send the file in time.');
+  }
+
+  /// Turns the browser's answer into a file, or into the right problem.
+  void _understandFile(Uri uri, Map<String, Object?> answer) {
+    final Object? error = answer['error'];
+    if (error != null) {
+      throw Ao3NetworkError('The file did not come from AO3: $error');
+    }
+    final int status =
+        answer['status'] is num ? (answer['status']! as num).toInt() : 0;
+    final String finalUrl =
+        answer['url'] is String ? answer['url']! as String : uri.toString();
+    final String? retryAfter =
+        answer['retryAfter'] is String ? answer['retryAfter']! as String : null;
+    final String? contentType = answer['contentType'] as String?;
+
+    if (status == 404) {
+      throw Ao3NotFound(uri.toString());
+    }
+    if (status == 429 || status == 503) {
+      final Duration wait =
+          _parseRetryAfter(retryAfter) ?? const Duration(seconds: 60);
+      gate.blockFor(wait);
+      throw Ao3RateLimited(
+        retryAfter: wait,
+        message: 'AO3 asked the app to try again later.',
+      );
+    }
+    if (status == 401 || status == 403) {
+      throw const Ao3NeedsSignIn('AO3 did not accept the saved session.');
+    }
+    if (status < 200 || status >= 300) {
+      throw Ao3NetworkError('AO3 answered with status $status.');
+    }
+    if (contentType != null && contentType.contains('text/html')) {
+      // A page instead of a file means an error or sign-in page.
+      if (finalUrl.contains('/users/login')) {
+        throw const Ao3NeedsSignIn(
+          'AO3 asked for a sign-in. Please sign in again.',
+        );
+      }
+      throw const Ao3NetworkError(
+        'AO3 sent a web page instead of the file. The work may be for '
+        'signed-in users only, or AO3 may be busy.',
+      );
+    }
+  }
+
+  static String? _fileNameFrom(String? disposition) {
+    if (disposition == null) {
+      return null;
+    }
+    final RegExpMatch? quoted = RegExp(
+      r'filename\*?=(?:UTF-8\x27\x27)?"?([^";]+)"?',
+    ).firstMatch(disposition);
+    return quoted?.group(1)?.trim();
+  }
+
+  /// The script that starts a file read inside the AO3 page.
+  static String _fileStartScript(Uri uri) {
+    final String url = jsonEncode(uri.toString());
+    return '''
+(function () {
+  window.__ficTrackerFile = null;
+  try {
+    fetch($url, {credentials: 'include', redirect: 'follow'}).then(function (r) {
+      return r.arrayBuffer().then(function (buf) {
+        var bytes = new Uint8Array(buf);
+        var binary = '';
+        var size = 0x8000;
+        for (var i = 0; i < bytes.length; i += size) {
+          binary += String.fromCharCode.apply(null, bytes.subarray(i, i + size));
+        }
+        window.__ficTrackerFile = {
+          status: r.status,
+          url: r.url,
+          contentType: r.headers.get('content-type'),
+          disposition: r.headers.get('content-disposition'),
+          retryAfter: r.headers.get('retry-after'),
+          size: bytes.length,
+          body: btoa(binary)
+        };
+      });
+    }).catch(function (e) {
+      window.__ficTrackerFile = {error: String(e && e.message ? e.message : e)};
+    });
+  } catch (e) {
+    window.__ficTrackerFile = {error: String(e)};
+  }
+  return 'started';
+})();
+''';
+  }
+
+  /// The script that reports progress, without the bytes themselves.
+  static const String _fileMetaScript = '''
+(function () {
+  var f = window.__ficTrackerFile;
+  if (!f) return null;
+  return JSON.stringify({
+    error: f.error || null,
+    status: f.status || 0,
+    url: f.url || '',
+    contentType: f.contentType || null,
+    disposition: f.disposition || null,
+    retryAfter: f.retryAfter || null,
+    size: f.size || 0,
+    ready: typeof f.body === 'string'
+  });
+})();
+''';
+
   /// True for archiveofourown.org and its subdomains. Nothing else is read.
   static bool isAo3Address(Uri uri) {
     final String host = uri.host.toLowerCase();
@@ -147,12 +364,10 @@ class WebViewPageSource implements Ao3PageSource {
       throw Ao3NetworkError('The request did not reach AO3: $error');
     }
 
-    final int status = answer['status'] is num
-        ? (answer['status']! as num).toInt()
-        : 0;
-    final String finalUrl = answer['url'] is String
-        ? answer['url']! as String
-        : uri.toString();
+    final int status =
+        answer['status'] is num ? (answer['status']! as num).toInt() : 0;
+    final String finalUrl =
+        answer['url'] is String ? answer['url']! as String : uri.toString();
     final String body = _decodeBody(answer['body']);
     final String? retryAfter =
         answer['retryAfter'] is String ? answer['retryAfter']! as String : null;
@@ -170,8 +385,11 @@ class WebViewPageSource implements Ao3PageSource {
       throw Ao3NotFound(uri.toString());
     }
 
-    if (status == 429 || status == 503 || (status == 403 && _saysRetryLater(body))) {
-      final Duration wait = _parseRetryAfter(retryAfter) ?? const Duration(seconds: 60);
+    if (status == 429 ||
+        status == 503 ||
+        (status == 403 && _saysRetryLater(body))) {
+      final Duration wait =
+          _parseRetryAfter(retryAfter) ?? const Duration(seconds: 60);
       gate.blockFor(wait);
       throw Ao3RateLimited(
         retryAfter: wait,
@@ -337,7 +555,11 @@ class Ao3BrowserSessionStore implements SessionStore {
   /// Sign Out: the browser cookies go and the name is deleted.
   @override
   Future<void> clear() async {
-    for (final String key in <String>[_usernameKey, _savedAtKey, _checkedAtKey]) {
+    for (final String key in <String>[
+      _usernameKey,
+      _savedAtKey,
+      _checkedAtKey
+    ]) {
       try {
         await _storage.delete(key);
       } on Object {

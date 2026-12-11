@@ -84,15 +84,15 @@ class _WorkEditScreenState extends State<WorkEditScreen> {
     _summary = _controller(work.summary ?? '');
     _language = _controller(work.language ?? '');
     _words = _controller(work.wordCount == null ? '' : '${work.wordCount}');
-    _chaptersPosted =
-        _controller(work.chaptersPosted == null ? '' : '${work.chaptersPosted}');
+    _chaptersPosted = _controller(
+        work.chaptersPosted == null ? '' : '${work.chaptersPosted}');
     _chaptersTotal =
         _controller(work.chaptersTotal == null ? '' : '${work.chaptersTotal}');
     _seriesName = _controller(work.seriesName ?? '');
-    _seriesPosition =
-        _controller(work.seriesPosition == null ? '' : '${work.seriesPosition}');
-    _currentChapter =
-        _controller(work.currentChapter == null ? '' : '${work.currentChapter}');
+    _seriesPosition = _controller(
+        work.seriesPosition == null ? '' : '${work.seriesPosition}');
+    _currentChapter = _controller(
+        work.currentChapter == null ? '' : '${work.currentChapter}');
     _timesRead = _controller('${work.timesRead}');
     _notes = _controller(work.notes ?? '');
     _dropReason = _controller(work.dropReason ?? '');
@@ -208,7 +208,8 @@ class _WorkEditScreenState extends State<WorkEditScreen> {
       nextPosition++;
     }
     for (final String name in _labels) {
-      tags.add(Tag(name: name, kind: TagKind.customLabel, position: nextPosition));
+      tags.add(
+          Tag(name: name, kind: TagKind.customLabel, position: nextPosition));
       nextPosition++;
     }
 
@@ -367,7 +368,8 @@ class _WorkEditScreenState extends State<WorkEditScreen> {
             children: <Widget>[
               _EditSection(
                 title: 'The work',
-                subtitle: 'What AO3 says about this work. You can correct it here.',
+                subtitle:
+                    'What AO3 says about this work. You can correct it here.',
                 children: <Widget>[
                   _textField(
                     controller: _title,
@@ -516,7 +518,8 @@ class _WorkEditScreenState extends State<WorkEditScreen> {
                     },
                   ),
                   const SizedBox(height: 4),
-                  Text('My rating', style: Theme.of(context).textTheme.bodySmall),
+                  Text('My rating',
+                      style: Theme.of(context).textTheme.bodySmall),
                   _StarRating(
                     value: _personalRating,
                     onChanged: (int? value) {
@@ -716,8 +719,9 @@ class _WorkEditScreenState extends State<WorkEditScreen> {
         enabled: !_saving,
         maxLines: maxLines,
         keyboardType: digits ? TextInputType.number : TextInputType.text,
-        inputFormatters:
-            digits ? <TextInputFormatter>[FilteringTextInputFormatter.digitsOnly] : null,
+        inputFormatters: digits
+            ? <TextInputFormatter>[FilteringTextInputFormatter.digitsOnly]
+            : null,
         autovalidateMode: AutovalidateMode.onUserInteraction,
         validator: validator,
         decoration: InputDecoration(
@@ -754,7 +758,8 @@ class _WorkEditScreenState extends State<WorkEditScreen> {
                   .map(
                     (T item) => DropdownMenuItem<T>(
                       value: item,
-                      child: Text(labelFor(item), overflow: TextOverflow.ellipsis),
+                      child:
+                          Text(labelFor(item), overflow: TextOverflow.ellipsis),
                     ),
                   )
                   .toList(),
@@ -775,9 +780,8 @@ class PaletteHolder {
 
   static PaletteHolder of(BuildContext context) {
     return PaletteHolder(
-      palette: AppScope.of(context)
-          .themes
-          .paletteFor(Theme.of(context).brightness),
+      palette:
+          AppScope.of(context).themes.paletteFor(Theme.of(context).brightness),
     );
   }
 }
@@ -834,7 +838,9 @@ class _StarRating extends StatelessWidget {
       children: <Widget>[
         for (int star = 1; star <= 5; star++)
           IconButton(
-            tooltip: value == star ? 'Clear rating' : '$star star${star == 1 ? '' : 's'}',
+            tooltip: value == star
+                ? 'Clear rating'
+                : '$star star${star == 1 ? '' : 's'}',
             icon: Icon(
               star <= (value ?? 0) ? Icons.star : Icons.star_border,
             ),

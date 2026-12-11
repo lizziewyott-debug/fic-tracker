@@ -219,7 +219,9 @@ enum NoticeKind {
   newChapter('New chapter'),
   newWorkByAuthor('New work by an author you follow'),
   workHidden('Work hidden on AO3'),
-  workDeleted('Work deleted on AO3');
+  workDeleted('Work deleted on AO3'),
+  chapterEdited('A chapter you read was edited'),
+  chapterRemoved('A chapter you read was removed');
 
   const NoticeKind(this.label);
 

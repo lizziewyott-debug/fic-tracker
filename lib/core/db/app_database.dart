@@ -96,7 +96,8 @@ class AppDatabase {
       throw NewerDatabaseVersion(current, schemaVersion);
     }
 
-    final bool needsSteps = file.existsSync() && current > 0 && current < schemaVersion;
+    final bool needsSteps =
+        file.existsSync() && current > 0 && current < schemaVersion;
     final String? safetyCopy = needsSteps ? await _copyAside(current) : null;
 
     try {
@@ -164,47 +165,53 @@ class AppDatabase {
         onConfigure: (Database database) async {
           await database.execute('PRAGMA foreign_keys = ON');
         },
-        onCreate: !withSteps ? null : (Database database, int newVersion) async {
-          for (final String sql in kCreateStatements) {
-            await database.execute(sql);
-          }
-          await database.insert('schema_migrations', <String, Object?>{
-            'version': 1,
-            'applied_at': DateTime.now().millisecondsSinceEpoch,
-          });
-          // A brand new file holds no data, so the later version steps run on
-          // it too. One list of changes serves both new and old libraries.
-          final List<MigrationStep> steps = migrationSteps
-              .where((MigrationStep s) => s.version > 1 && s.version <= newVersion)
-              .toList()
-            ..sort((MigrationStep a, MigrationStep b) =>
-                a.version.compareTo(b.version));
-          for (final MigrationStep step in steps) {
-            for (final String sql in step.statements) {
-              await database.execute(sql);
-            }
-            await database.insert('schema_migrations', <String, Object?>{
-              'version': step.version,
-              'applied_at': DateTime.now().millisecondsSinceEpoch,
-            });
-          }
-        },
-        onUpgrade: !withSteps ? null : (Database database, int from, int to) async {
-          final List<MigrationStep> steps = migrationSteps
-              .where((MigrationStep s) => s.version > from && s.version <= to)
-              .toList()
-            ..sort((MigrationStep a, MigrationStep b) =>
-                a.version.compareTo(b.version));
-          for (final MigrationStep step in steps) {
-            for (final String sql in step.statements) {
-              await database.execute(sql);
-            }
-            await database.insert('schema_migrations', <String, Object?>{
-              'version': step.version,
-              'applied_at': DateTime.now().millisecondsSinceEpoch,
-            });
-          }
-        },
+        onCreate: !withSteps
+            ? null
+            : (Database database, int newVersion) async {
+                for (final String sql in kCreateStatements) {
+                  await database.execute(sql);
+                }
+                await database.insert('schema_migrations', <String, Object?>{
+                  'version': 1,
+                  'applied_at': DateTime.now().millisecondsSinceEpoch,
+                });
+                // A brand new file holds no data, so the later version steps run on
+                // it too. One list of changes serves both new and old libraries.
+                final List<MigrationStep> steps = migrationSteps
+                    .where((MigrationStep s) =>
+                        s.version > 1 && s.version <= newVersion)
+                    .toList()
+                  ..sort((MigrationStep a, MigrationStep b) =>
+                      a.version.compareTo(b.version));
+                for (final MigrationStep step in steps) {
+                  for (final String sql in step.statements) {
+                    await database.execute(sql);
+                  }
+                  await database.insert('schema_migrations', <String, Object?>{
+                    'version': step.version,
+                    'applied_at': DateTime.now().millisecondsSinceEpoch,
+                  });
+                }
+              },
+        onUpgrade: !withSteps
+            ? null
+            : (Database database, int from, int to) async {
+                final List<MigrationStep> steps = migrationSteps
+                    .where((MigrationStep s) =>
+                        s.version > from && s.version <= to)
+                    .toList()
+                  ..sort((MigrationStep a, MigrationStep b) =>
+                      a.version.compareTo(b.version));
+                for (final MigrationStep step in steps) {
+                  for (final String sql in step.statements) {
+                    await database.execute(sql);
+                  }
+                  await database.insert('schema_migrations', <String, Object?>{
+                    'version': step.version,
+                    'applied_at': DateTime.now().millisecondsSinceEpoch,
+                  });
+                }
+              },
         onDowngrade: !withSteps
             ? null
             : (Database database, int from, int to) async {
@@ -217,7 +224,8 @@ class AppDatabase {
 
   /// Copies the database file into a safety folder and returns the copy path.
   Future<String> _copyAside(int fromVersion) async {
-    final Directory safety = Directory(p.join(p.dirname(filePath), 'migration-safety'));
+    final Directory safety =
+        Directory(p.join(p.dirname(filePath), 'migration-safety'));
     await safety.create(recursive: true);
     final String stamp = DateTime.now()
         .toUtc()

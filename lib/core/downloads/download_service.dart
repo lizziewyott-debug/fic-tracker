@@ -1,0 +1,763 @@
+/// Saving AO3's own files, and keeping the library's download details right.
+///
+/// The rules from MASTER_PROMPT.md that this file enforces:
+/// - only AO3's own EPUB, PDF, MOBI, AZW3 and HTML files are used, never a file
+///   the app rebuilds;
+/// - a new copy never overwrites an older one: every file gets its own name;
+/// - one request at a time with at least 5 seconds between them, through the
+///   same queue as the sync;
+/// - nothing is sent to AO3 and nothing is posted.
+library;
+
+import 'dart:async';
+import 'dart:convert';
+import 'dart:io';
+
+import 'package:crypto/crypto.dart';
+import 'package:flutter/foundation.dart';
+import 'package:path/path.dart' as p;
+
+import '../ao3/ao3_urls.dart';
+import '../ao3/fetch/page_source.dart';
+import '../ao3/parse/download_links.dart';
+import '../db/dao/settings_dao.dart';
+import '../db/dao/sync_dao.dart';
+import '../db/dao/work_dao.dart';
+import '../models/enums.dart';
+import '../models/work.dart';
+import '../models/work_query.dart';
+import '../reader/book.dart';
+import '../reader/book_opener.dart';
+import '../sync/sync_models.dart';
+import 'download_models.dart';
+import 'download_paths.dart';
+import 'download_store.dart';
+
+class DownloadService extends ChangeNotifier {
+  DownloadService({
+    required Ao3PageSource source,
+    required WorkDao workDao,
+    required DownloadStore store,
+    required SettingsDao settings,
+    required SyncDao syncDao,
+    required String rootFolder,
+    BookOpener opener = const BookOpener(),
+    DateTime Function()? clock,
+  })  : _source = source,
+        _workDao = workDao,
+        _store = store,
+        _settingsDao = settings,
+        _syncDao = syncDao,
+        _rootFolder = rootFolder,
+        _opener = opener,
+        _clock = clock ?? DateTime.now;
+
+  /// The settings table key. One line of JSON, so a backup keeps it.
+  static const String settingsKey = 'downloads.settings';
+
+  final Ao3PageSource _source;
+  final WorkDao _workDao;
+  final DownloadStore _store;
+  final SettingsDao _settingsDao;
+  final SyncDao _syncDao;
+  final String _rootFolder;
+  final BookOpener _opener;
+  final DateTime Function() _clock;
+
+  DownloadSettings _settings = const DownloadSettings();
+
+  DownloadSettings get settings => _settings;
+
+  /// Set at start-up, so this file needs no network plugin and tests need no
+  /// network.
+  Future<bool> Function()? isOnWifi;
+
+  // --------------------------------------------------------------- settings
+
+  Future<void> loadSettings() async {
+    _settings = DownloadSettings.decode(await _settingsDao.read(settingsKey));
+    notifyListeners();
+  }
+
+  Future<void> saveSettings(DownloadSettings value) async {
+    _settings = value;
+    await _settingsDao.write(settingsKey, value.encode());
+    notifyListeners();
+  }
+
+  /// The folder my files go in.
+  Directory folder() =>
+      DownloadPaths.resolve(root: _rootFolder, chosen: _settings.folder);
+
+  // -------------------------------------------------------------- one story
+
+  /// Saves one file for one work.
+  ///
+  /// Returns a result with a plain reason when AO3 does not offer the file or
+  /// the request fails. Nothing is thrown for a normal problem, so a queue can
+  /// carry on with the next work.
+  Future<DownloadResult> downloadOne(
+    Work work,
+    DownloadFormat format, {
+    String? folder,
+    bool skipCurrent = true,
+    DownloadSource reason = DownloadSource.single,
+  }) async {
+    final int? workId = work.id;
+    if (workId == null) {
+      return DownloadResult(
+        workId: 0,
+        format: format,
+        error: 'This work is not saved in your library yet.',
+      );
+    }
+    final String? ao3Id = work.ao3Id;
+    if (ao3Id == null || ao3Id.isEmpty) {
+      return DownloadResult(
+        workId: workId,
+        format: format,
+        error: work.isExternal
+            ? 'This is an external bookmark, so AO3 has no file for it.'
+            : 'This work has no AO3 link, so there is nothing to download.',
+      );
+    }
+
+    final Future<bool> Function()? wifiCheck = isOnWifi;
+    if (_settings.wifiOnly && wifiCheck != null && !await wifiCheck()) {
+      return DownloadResult(
+        workId: workId,
+        format: format,
+        error: 'Fic Tracker is set to download on Wi-Fi only, and this device '
+            'is not on Wi-Fi.',
+      );
+    }
+
+    final DownloadRecord? current = await _store.currentFor(workId);
+    if (skipCurrent &&
+        current != null &&
+        current.format == format &&
+        await _isUpToDate(work, current)) {
+      return DownloadResult(
+        workId: workId,
+        format: format,
+        record: current,
+        skipped: true,
+      );
+    }
+
+    final List<Ao3DownloadLink> links;
+    try {
+      final String page = await _source.page(Ao3Urls.workPage(ao3Id));
+      links = parseDownloadLinks(page);
+    } on Ao3NeedsSignIn {
+      return DownloadResult(
+        workId: workId,
+        format: format,
+        error: 'AO3 asked for a sign-in. Please sign in again, then try.',
+      );
+    } on Ao3RateLimited catch (error) {
+      return DownloadResult(
+        workId: workId,
+        format: format,
+        error: 'AO3 asked the app to slow down. Try again in about '
+            '${error.retryAfter?.inMinutes ?? 1} minutes.',
+      );
+    } on Ao3NotFound {
+      return DownloadResult(
+        workId: workId,
+        format: format,
+        error: 'AO3 no longer shows this work, so there is no file to save. '
+            'The work stays in your library.',
+      );
+    } on Ao3NetworkError catch (error) {
+      return DownloadResult(
+          workId: workId, format: format, error: error.message);
+    } on Object catch (error) {
+      return DownloadResult(workId: workId, format: format, error: '$error');
+    }
+
+    Ao3DownloadLink? link;
+    for (final Ao3DownloadLink candidate in links) {
+      if (candidate.format == format) {
+        link = candidate;
+      }
+    }
+    if (link == null) {
+      final String offered = links.isEmpty
+          ? 'AO3 offers no file for this work. It may be a work that needs a '
+              'signed-in account, or one AO3 no longer hosts.'
+          : 'AO3 does not offer ${format.label} for this work. It offers '
+              '${links.map((Ao3DownloadLink l) => l.format.label).join(', ')}.';
+      return DownloadResult(workId: workId, format: format, error: offered);
+    }
+
+    final Ao3File file;
+    try {
+      file = await _source.file(Uri.parse(Ao3Urls.absolute(link.path)));
+    } on Ao3NeedsSignIn {
+      return DownloadResult(
+        workId: workId,
+        format: format,
+        error: 'AO3 asked for a sign-in before it sent the file.',
+      );
+    } on Ao3RateLimited catch (error) {
+      return DownloadResult(
+        workId: workId,
+        format: format,
+        error: 'AO3 asked the app to slow down. Try again in about '
+            '${error.retryAfter?.inMinutes ?? 1} minutes.',
+      );
+    } on Ao3NotFound {
+      return DownloadResult(
+        workId: workId,
+        format: format,
+        error: 'AO3 no longer has this file.',
+      );
+    } on Ao3NetworkError catch (error) {
+      return DownloadResult(
+          workId: workId, format: format, error: error.message);
+    } on Object catch (error) {
+      return DownloadResult(workId: workId, format: format, error: '$error');
+    }
+
+    if (file.length == 0) {
+      return DownloadResult(
+        workId: workId,
+        format: format,
+        error: 'AO3 sent an empty file.',
+      );
+    }
+
+    final DateTime at = _clock();
+    final Directory base = folderDirectory(folder);
+    final Directory workFolder = DownloadPaths.workFolder(
+      base,
+      DownloadPaths.workKey(ao3Id: ao3Id, workId: workId),
+    );
+
+    DownloadRecord record;
+    try {
+      await workFolder.create(recursive: true);
+      final String path = p.join(
+        workFolder.path,
+        DownloadPaths.fileName(title: work.title, format: format, at: at),
+      );
+      await File(path).writeAsBytes(file.bytes, flush: true);
+      record = DownloadRecord(
+        workId: workId,
+        filePath: path,
+        format: format,
+        sizeBytes: file.length,
+        downloadedAt: at,
+        sha256: sha256.convert(file.bytes).toString(),
+        chaptersAtDownload: work.chaptersPosted,
+        wordsAtDownload: work.wordCount,
+      );
+    } on FileSystemException catch (error) {
+      return DownloadResult(
+        workId: workId,
+        format: format,
+        error: 'The file could not be saved: ${error.message}. '
+            'Choose another download folder in Settings.',
+      );
+    } on Object catch (error) {
+      return DownloadResult(
+        workId: workId,
+        format: format,
+        error: 'The file could not be saved: $error',
+      );
+    }
+
+    final int recordId = await _store.addNewest(record);
+    record = record.copyWith(id: recordId);
+    await _workDao.updateFields(workId, <String, Object?>{
+      'is_downloaded': 1,
+      'download_format': format.name,
+      'downloaded_at': at.millisecondsSinceEpoch,
+      'file_path': record.filePath,
+    });
+
+    final int notices = await watchChapters(work, record);
+
+    if (reason == DownloadSource.autoNew ||
+        reason == DownloadSource.autoUpdated) {
+      await _settingsDao.write(
+          'downloads.lastAutoAt', at.toUtc().toIso8601String());
+    }
+    return DownloadResult(
+      workId: workId,
+      format: format,
+      record: record,
+      chapterNotices: notices,
+    );
+  }
+
+  Directory folderDirectory(String? chosen) {
+    final String clean = (chosen ?? '').trim();
+    if (clean.isEmpty) {
+      return DownloadPaths.resolve(root: _rootFolder, chosen: _settings.folder);
+    }
+    return Directory(clean);
+  }
+
+  /// True when the saved file still matches what AO3 shows for the work.
+  Future<bool> _isUpToDate(Work work, DownloadRecord record) async {
+    if (!await File(record.filePath).exists()) {
+      return false;
+    }
+    final int? chapters = work.chaptersPosted;
+    if (chapters != null &&
+        record.chaptersAtDownload != null &&
+        chapters > record.chaptersAtDownload!) {
+      return false;
+    }
+    final int? words = work.wordCount;
+    if (words != null &&
+        record.wordsAtDownload != null &&
+        words != record.wordsAtDownload) {
+      return false;
+    }
+    return true;
+  }
+
+  // ------------------------------------------------------- chapters I read
+
+  /// Compares the chapters in a new copy with the ones I saw before.
+  ///
+  /// Only chapters I have read are watched, and only a fingerprint is kept. A
+  /// changed or missing chapter makes one notice; the file itself is untouched.
+  Future<int> watchChapters(Work work, DownloadRecord record) async {
+    final int? workId = work.id;
+    if (workId == null) {
+      return 0;
+    }
+    BookDocument book;
+    try {
+      book = await _opener.openFile(record.filePath, format: record.format);
+    } on BookOpenException {
+      return 0;
+    } on Object {
+      return 0;
+    }
+
+    final Map<int, ChapterSnapshot> previous = await _store.snapshotsOf(workId);
+    final int readUpTo = work.currentChapter ?? 0;
+    final Set<int> seen = <int>{};
+    int notices = 0;
+
+    for (int index = 0; index < book.chapters.length; index++) {
+      final BookChapter chapter = book.chapters[index];
+      final String fingerprint = sha256
+          .convert(utf8.encode('${chapter.title}\u0000${chapter.text}'))
+          .toString();
+      seen.add(index);
+      final ChapterSnapshot? before = previous[index];
+      if (before != null && before.fingerprint != fingerprint) {
+        if (readUpTo > 0 && index < readUpTo) {
+          if (await _addNotice(
+            kind: NoticeKind.chapterEdited,
+            workId: workId,
+            title: work.title,
+            detail: 'Chapter ${index + 1}',
+          )) {
+            notices++;
+          }
+        }
+        await _store.saveSnapshot(ChapterSnapshot(
+          workId: workId,
+          chapterIndex: index,
+          fingerprint: fingerprint,
+          title: chapter.title,
+          words: chapter.wordCount,
+        ));
+      } else if (before == null) {
+        await _store.saveSnapshot(ChapterSnapshot(
+          workId: workId,
+          chapterIndex: index,
+          fingerprint: fingerprint,
+          title: chapter.title,
+          words: chapter.wordCount,
+        ));
+      }
+    }
+
+    for (final int index in previous.keys) {
+      if (seen.contains(index)) {
+        continue;
+      }
+      if (readUpTo > 0 && index < readUpTo) {
+        if (await _addNotice(
+          kind: NoticeKind.chapterRemoved,
+          workId: workId,
+          title: work.title,
+          detail: 'Chapter ${index + 1}',
+        )) {
+          notices++;
+        }
+      }
+      await _store.deleteSnapshot(workId, index);
+    }
+    return notices;
+  }
+
+  Future<bool> _addNotice({
+    required NoticeKind kind,
+    required int workId,
+    required String title,
+    required String detail,
+  }) async {
+    final bool exists = await _syncDao.noticeExists(
+      kind: kind,
+      workId: workId,
+      detail: detail,
+    );
+    if (exists) {
+      return false;
+    }
+    await _syncDao.addNotice(Notice(
+      kind: kind,
+      workId: workId,
+      title: title,
+      detail: detail,
+    ));
+    return true;
+  }
+
+  // --------------------------------------------------------------- my files
+
+  /// Links a file I already have, without changing it.
+  ///
+  /// [copy] makes a copy in my downloads folder instead of pointing at the
+  /// original. Android hands the app a temporary file, so a copy is the only
+  /// way the story still opens tomorrow.
+  Future<DownloadResult> linkFile(
+    Work work,
+    String path, {
+    bool copy = false,
+  }) async {
+    final int? workId = work.id;
+    if (workId == null) {
+      return const DownloadResult(
+        workId: 0,
+        format: DownloadFormat.other,
+        error: 'This work is not saved in your library yet.',
+      );
+    }
+    final File file = File(path);
+    if (!await file.exists()) {
+      return DownloadResult(
+        workId: workId,
+        format: DownloadFormat.other,
+        error: 'That file is not there any more.',
+      );
+    }
+    final DownloadFormat format =
+        BookOpener.formatFromExtension(path) ?? DownloadFormat.other;
+    String finalPath = file.path;
+    String note =
+        'Linked from your own folder. The app did not copy or change it.';
+    if (copy) {
+      try {
+        final DateTime at = _clock();
+        final Directory workFolder = DownloadPaths.workFolder(
+          folderDirectory(null),
+          DownloadPaths.workKey(ao3Id: work.ao3Id, workId: workId),
+        );
+        await workFolder.create(recursive: true);
+        finalPath = p.join(
+          workFolder.path,
+          DownloadPaths.fileName(title: work.title, format: format, at: at),
+        );
+        await file.copy(finalPath);
+        note = 'Copied into Fic Tracker\'s own folder. Your original file was '
+            'not changed.';
+      } on FileSystemException catch (error) {
+        return DownloadResult(
+          workId: workId,
+          format: format,
+          error: 'The file could not be copied: ${error.message}',
+        );
+      }
+    }
+    final int size = await File(finalPath).length();
+    DownloadRecord record = DownloadRecord(
+      workId: workId,
+      filePath: finalPath,
+      format: format,
+      sizeBytes: size,
+      downloadedAt: _clock(),
+      chaptersAtDownload: work.chaptersPosted,
+      wordsAtDownload: work.wordCount,
+      note: note,
+    );
+    final int recordId = await _store.addNewest(record);
+    record = record.copyWith(id: recordId);
+    await _workDao.updateFields(workId, <String, Object?>{
+      'is_downloaded': 1,
+      'download_format': format.name,
+      'downloaded_at': record.downloadedAt.millisecondsSinceEpoch,
+      'file_path': record.filePath,
+    });
+    final int notices = await watchChapters(work, record);
+    return DownloadResult(
+      workId: workId,
+      format: format,
+      record: record,
+      chapterNotices: notices,
+    );
+  }
+
+  /// The saved files for one work, newest first.
+  Future<List<DownloadRecord>> recordsFor(int workId) =>
+      _store.recordsFor(workId);
+
+  Future<DownloadRecord?> currentFor(int workId) => _store.currentFor(workId);
+
+  /// Every saved file, with a check for a missing file and an outdated copy.
+  Future<List<DownloadCheck>> checkFiles() async {
+    final List<DownloadRecord> records = await _store.recordsWithPaths();
+    final List<DownloadCheck> checks = <DownloadCheck>[];
+    final Map<int, Work?> works = <int, Work?>{};
+    for (final DownloadRecord record in records) {
+      if (!works.containsKey(record.workId)) {
+        works[record.workId] = await _workDao.findById(record.workId);
+      }
+      final Work? work = works[record.workId];
+      final bool exists = await File(record.filePath).exists();
+      FileState state;
+      if (!exists) {
+        state = FileState.missing;
+      } else if (work != null && _looksOutdated(work, record)) {
+        state = FileState.outdated;
+      } else {
+        state = FileState.current;
+      }
+      checks.add(DownloadCheck(
+        record: record,
+        state: state,
+        workTitle: work?.title ?? 'Work ${record.workId}',
+      ));
+    }
+    return checks;
+  }
+
+  bool _looksOutdated(Work work, DownloadRecord record) {
+    final int? posted = work.chaptersPosted;
+    if (posted != null &&
+        record.chaptersAtDownload != null &&
+        posted > record.chaptersAtDownload!) {
+      return true;
+    }
+    final int? words = work.wordCount;
+    if (words != null &&
+        record.wordsAtDownload != null &&
+        words != record.wordsAtDownload) {
+      return true;
+    }
+    return false;
+  }
+
+  /// The checks for one work, used by the work screen.
+  Future<List<DownloadCheck>> checksFor(Work work) async {
+    final int? workId = work.id;
+    if (workId == null) {
+      return const <DownloadCheck>[];
+    }
+    final List<DownloadRecord> records = await _store.recordsFor(workId);
+    final List<DownloadCheck> checks = <DownloadCheck>[];
+    for (final DownloadRecord record in records) {
+      final bool exists = await File(record.filePath).exists();
+      checks.add(DownloadCheck(
+        record: record,
+        state: !exists
+            ? FileState.missing
+            : _looksOutdated(work, record)
+                ? FileState.outdated
+                : FileState.current,
+        workTitle: work.title,
+      ));
+    }
+    return checks;
+  }
+
+  /// How much space my files use, and what is in the folder.
+  Future<StorageSummary> storage() async {
+    final List<DownloadRecord> records = await _store.allRecords();
+    int total = 0;
+    int current = 0;
+    final Set<int> works = <int>{};
+    for (final DownloadRecord record in records) {
+      total += record.sizeBytes;
+      works.add(record.workId);
+      if (record.isCurrent) {
+        current++;
+      }
+    }
+    return StorageSummary(
+      totalBytes: total,
+      fileCount: records.length,
+      oldCopyCount: records.length - current,
+      worksWithFiles: works.length,
+      records: records,
+    );
+  }
+
+  /// Deletes the files I chose, after the screen asked me to confirm.
+  ///
+  /// This is the only place that removes a file, and it never runs on its own.
+  /// A work keeps its row; its download details are updated to match.
+  Future<int> clearFiles(List<DownloadRecord> records) async {
+    int removed = 0;
+    final Set<int> works = <int>{};
+    for (final DownloadRecord record in records) {
+      final File file = File(record.filePath);
+      try {
+        if (await file.exists()) {
+          await file.delete();
+        }
+        removed++;
+      } on FileSystemException {
+        // A file in use stays: the app never forces it.
+        continue;
+      }
+      final int? id = record.id;
+      if (id != null) {
+        await _store.deleteRecord(id);
+      }
+      works.add(record.workId);
+    }
+    for (final int workId in works) {
+      await _store.refreshCurrent(workId);
+      final DownloadRecord? newest = await _store.currentFor(workId);
+      await _workDao.updateFields(workId, <String, Object?>{
+        'is_downloaded': newest == null ? 0 : 1,
+        'download_format': newest?.format.name,
+        'downloaded_at': newest?.downloadedAt.millisecondsSinceEpoch,
+        'file_path': newest?.filePath,
+      });
+    }
+    return removed;
+  }
+
+  // -------------------------------------------------------- an e-reader
+
+  /// Copies the best file I have into a folder my e-reader can read.
+  Future<String> sendToEreader(
+    Work work,
+    EreaderTarget target,
+    String folderPath,
+  ) async {
+    final int? workId = work.id;
+    if (workId == null) {
+      return 'This work is not saved in your library yet.';
+    }
+    final List<DownloadRecord> records = await _store.recordsFor(workId);
+    if (records.isEmpty) {
+      return 'Download this work first, then copy it to your ${target.name}.';
+    }
+    DownloadRecord? chosen;
+    for (final DownloadFormat format in target.formats) {
+      for (final DownloadRecord record in records) {
+        if (record.format == format) {
+          chosen = record;
+          break;
+        }
+      }
+      if (chosen != null) {
+        break;
+      }
+    }
+    if (chosen == null) {
+      return 'Your ${target.name} reads '
+          '${target.formats.map((DownloadFormat f) => f.label).join(', ')}. '
+          'Download one of those for this work, then try again.';
+    }
+    final File source = File(chosen.filePath);
+    if (!await source.exists()) {
+      return 'That file is missing from this device. Download the work again.';
+    }
+    final Directory target_ = Directory(folderPath);
+    try {
+      await target_.create(recursive: true);
+      final String name = p.basename(chosen.filePath);
+      final String to = p.join(target_.path, name);
+      await source.copy(to);
+      return 'Copied ${chosen.format.label} to $to';
+    } on Object catch (error) {
+      return 'The file could not be copied: $error';
+    }
+  }
+
+  // ----------------------------------------------------------- auto plans
+
+  /// Works that have no file yet, newest bookmarks first.
+  Future<List<Work>> worksWithoutFiles({int limit = 50}) async {
+    final List<DownloadRecord> records = await _store.allRecords();
+    final Set<int> withFiles = <int>{
+      for (final DownloadRecord record in records)
+        if (record.isCurrent) record.workId,
+    };
+    final List<Work> works = <Work>[];
+    int offset = 0;
+    while (works.length < limit && offset < 2000) {
+      final List<Work> page = await _workDao.list(
+        WorkQuery(limit: 100, offset: offset, sort: WorkSort.added),
+      );
+      if (page.isEmpty) {
+        break;
+      }
+      for (final Work work in page) {
+        if (work.id != null &&
+            !work.isExternal &&
+            work.ao3Id != null &&
+            !withFiles.contains(work.id)) {
+          works.add(work);
+          if (works.length >= limit) {
+            break;
+          }
+        }
+      }
+      offset += page.length;
+    }
+    return works;
+  }
+
+  /// Works whose file AO3 has changed, for "updated works" auto-download.
+  Future<List<Work>> worksWithOldFiles({int limit = 25}) async {
+    final List<DownloadCheck> checks = await checkFiles();
+    final List<Work> works = <Work>[];
+    for (final DownloadCheck check in checks) {
+      if (!check.record.isCurrent || check.state != FileState.outdated) {
+        continue;
+      }
+      final Work? work = await _workDao.findById(check.record.workId);
+      if (work != null) {
+        works.add(work);
+        if (works.length >= limit) {
+          break;
+        }
+      }
+    }
+    return works;
+  }
+
+  /// The next few To Be Read stories, best priority first.
+  Future<List<Work>> nextToBeRead(int count) async {
+    final int want = count < 1 ? 1 : (count > 20 ? 20 : count);
+    final List<Work> works = await _workDao.list(WorkQuery(
+      statuses: const <ReadingStatus>{ReadingStatus.toBeRead},
+      limit: want * 4,
+      sort: WorkSort.added,
+    ));
+    const Map<Priority, int> order = <Priority, int>{
+      Priority.high: 0,
+      Priority.medium: 1,
+      Priority.low: 2,
+      Priority.none: 3,
+    };
+    final List<Work> sorted = List<Work>.of(works)
+      ..sort((Work a, Work b) =>
+          (order[a.priority] ?? 3).compareTo(order[b.priority] ?? 3));
+    return sorted.take(want).toList();
+  }
+}

@@ -22,7 +22,9 @@ class _Where {
 }
 
 class WorkDao {
-  WorkDao(Database db) : _db = db, _app = null;
+  WorkDao(Database db)
+      : _db = db,
+        _app = null;
 
   /// Reads the handle from [AppDatabase] on every call, so the data objects keep
   /// working after a restore closes and reopens the library.
@@ -59,8 +61,8 @@ class WorkDao {
   }
 
   Future<Work?> findById(int id) async {
-    final List<Map<String, Object?>> rows =
-        await _database.query('works', where: 'id = ?', whereArgs: <Object?>[id], limit: 1);
+    final List<Map<String, Object?>> rows = await _database.query('works',
+        where: 'id = ?', whereArgs: <Object?>[id], limit: 1);
     if (rows.isEmpty) {
       return null;
     }
@@ -133,8 +135,10 @@ class WorkDao {
         ..remove('id')
         ..['updated_at'] = DateTime.now().millisecondsSinceEpoch;
       await txn.update('works', map, where: 'id = ?', whereArgs: <Object?>[id]);
-      await txn.delete('work_authors', where: 'work_id = ?', whereArgs: <Object?>[id]);
-      await txn.delete('work_tags', where: 'work_id = ?', whereArgs: <Object?>[id]);
+      await txn.delete('work_authors',
+          where: 'work_id = ?', whereArgs: <Object?>[id]);
+      await txn
+          .delete('work_tags', where: 'work_id = ?', whereArgs: <Object?>[id]);
       await _saveRelations(txn, id, work);
     });
   }
@@ -146,7 +150,10 @@ class WorkDao {
     }
     await _database.update(
       'works',
-      <String, Object?>{...fields, 'updated_at': DateTime.now().millisecondsSinceEpoch},
+      <String, Object?>{
+        ...fields,
+        'updated_at': DateTime.now().millisecondsSinceEpoch
+      },
       where: 'id = ?',
       whereArgs: <Object?>[workId],
     );
@@ -196,14 +203,17 @@ class WorkDao {
       clauses.add("t.name LIKE ? ESCAPE '\\'");
       args.add('%${_escapeLike(contains.trim())}%');
     }
-    final String where = clauses.isEmpty ? '' : 'WHERE ${clauses.join(' AND ')}';
+    final String where =
+        clauses.isEmpty ? '' : 'WHERE ${clauses.join(' AND ')}';
     final List<Map<String, Object?>> rows = await _database.rawQuery(
       'SELECT t.name AS name, COUNT(wt.tag_id) AS uses FROM tags t '
       'LEFT JOIN work_tags wt ON wt.tag_id = t.id $where '
       'GROUP BY t.id ORDER BY uses DESC, t.name COLLATE NOCASE LIMIT ?',
       <Object?>[...args, limit],
     );
-    return rows.map((Map<String, Object?> r) => (r['name'] as String?) ?? '').toList();
+    return rows
+        .map((Map<String, Object?> r) => (r['name'] as String?) ?? '')
+        .toList();
   }
 
   /// Every fandom in the library, most used first.
@@ -224,7 +234,8 @@ class WorkDao {
     final Map<String, Object?> map = work.toMap()..remove('id');
     map['created_at'] = work.createdAt?.toUtc().millisecondsSinceEpoch ?? now;
     map['updated_at'] = now;
-    return executor.insert('works', map, conflictAlgorithm: ConflictAlgorithm.abort);
+    return executor.insert('works', map,
+        conflictAlgorithm: ConflictAlgorithm.abort);
   }
 
   Future<void> _saveRelations(
@@ -244,7 +255,11 @@ class WorkDao {
           await _ensureAuthor(executor, name, author.ao3Url, authorCache);
       await executor.insert(
         'work_authors',
-        <String, Object?>{'work_id': workId, 'author_id': authorId, 'position': i},
+        <String, Object?>{
+          'work_id': workId,
+          'author_id': authorId,
+          'position': i
+        },
         conflictAlgorithm: ConflictAlgorithm.replace,
       );
     }

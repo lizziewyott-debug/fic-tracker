@@ -25,7 +25,8 @@ abstract class SecureKeyValueStore {
 
 /// The real storage: Windows encryption, Android secure storage.
 class FlutterSecureKeyValueStore implements SecureKeyValueStore {
-  const FlutterSecureKeyValueStore([this._storage = const FlutterSecureStorage()]);
+  const FlutterSecureKeyValueStore(
+      [this._storage = const FlutterSecureStorage()]);
 
   final FlutterSecureStorage _storage;
 
@@ -67,7 +68,8 @@ class SecureSessionStore implements SessionStore {
       final String? checkedAt = await _storage.read(_checkedAtKey);
       return Ao3Session(
         cookie: cookie,
-        username: (username == null || username.trim().isEmpty) ? null : username,
+        username:
+            (username == null || username.trim().isEmpty) ? null : username,
         savedAt: savedAt == null ? null : DateTime.tryParse(savedAt),
         lastCheckedAt: checkedAt == null ? null : DateTime.tryParse(checkedAt),
       );

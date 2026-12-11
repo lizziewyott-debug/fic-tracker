@@ -24,7 +24,8 @@ class StatusChip extends StatelessWidget {
           Theme.of(context).brightness,
         );
     final StatusColors colors = statusColorsFor(palette);
-    return StatusChip(label: status.label, color: colors.forReadingStatus(status));
+    return StatusChip(
+        label: status.label, color: colors.forReadingStatus(status));
   }
 
   factory StatusChip.priority(BuildContext context, Priority priority) {
@@ -32,7 +33,8 @@ class StatusChip extends StatelessWidget {
           Theme.of(context).brightness,
         );
     final StatusColors colors = statusColorsFor(palette);
-    return StatusChip(label: priority.label, color: colors.forPriority(priority));
+    return StatusChip(
+        label: priority.label, color: colors.forPriority(priority));
   }
 
   factory StatusChip.rating(BuildContext context, int? rating) {
@@ -110,8 +112,10 @@ class TagPill extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final ThemeData theme = Theme.of(context);
-    final AppPalette palette = AppScope.of(context).themes.paletteFor(theme.brightness);
-    final Color background = emphasis ? palette.accent.withValues(alpha: 0.16) : palette.surfaceAlt;
+    final AppPalette palette =
+        AppScope.of(context).themes.paletteFor(theme.brightness);
+    final Color background =
+        emphasis ? palette.accent.withValues(alpha: 0.16) : palette.surfaceAlt;
     final Widget pill = Container(
       padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
       decoration: BoxDecoration(
@@ -135,13 +139,16 @@ class TagPill extends StatelessWidget {
       borderRadius: BorderRadius.circular(6),
       child: pill,
     );
-    return tooltip == null ? tappable : Tooltip(message: tooltip!, child: tappable);
+    return tooltip == null
+        ? tappable
+        : Tooltip(message: tooltip!, child: tappable);
   }
 }
 
 /// A small flag shown on a work, for example "Removed on AO3".
 class WorkFlag extends StatelessWidget {
-  const WorkFlag({super.key, required this.label, required this.color, this.icon});
+  const WorkFlag(
+      {super.key, required this.label, required this.color, this.icon});
 
   final String label;
   final Color color;
@@ -156,7 +163,8 @@ class WorkFlag extends StatelessWidget {
         const SizedBox(width: 3),
         Text(
           label,
-          style: TextStyle(fontSize: 11, color: color, fontWeight: FontWeight.w600),
+          style: TextStyle(
+              fontSize: 11, color: color, fontWeight: FontWeight.w600),
         ),
       ],
     );
@@ -204,7 +212,10 @@ class EmptyState extends StatelessWidget {
                 style: theme.textTheme.bodyMedium,
               ),
             ),
-            if (action != null) ...<Widget>[const SizedBox(height: 16), action!],
+            if (action != null) ...<Widget>[
+              const SizedBox(height: 16),
+              action!
+            ],
           ],
         ),
       ),

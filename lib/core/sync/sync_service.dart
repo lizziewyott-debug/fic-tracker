@@ -192,6 +192,11 @@ class SyncService extends ChangeNotifier {
   /// itself needs no plugin and tests need no network.
   Future<bool> Function()? isOnWifi;
 
+  /// Called after a sync has finished, for example to start automatic
+  /// downloads. Start-up sets this; the engine itself knows nothing about
+  /// downloads.
+  Future<void> Function(SyncOutcome outcome)? onFinished;
+
   Future<SyncOutcome> _run(
     SyncKind kind,
     Future<void> Function(_Run run) body,
@@ -239,7 +244,8 @@ class SyncService extends ChangeNotifier {
     } on Ao3RateLimited catch (error) {
       outcome = run.toOutcome(
         error: 'AO3 asked the app to slow down. Try again later. '
-            '${error.message ?? ''}'.trim(),
+                '${error.message ?? ''}'
+            .trim(),
       );
     } on Ao3NetworkError catch (error) {
       outcome = run.toOutcome(error: error.message);
@@ -282,6 +288,15 @@ class SyncService extends ChangeNotifier {
         : outcome;
     _lastOutcome = finalOutcome;
     notifyListeners();
+
+    final Future<void> Function(SyncOutcome)? finished = onFinished;
+    if (finished != null) {
+      try {
+        await finished(finalOutcome);
+      } on Object {
+        // A problem after the sync does not change what the sync did.
+      }
+    }
 
     await _syncDao.finishRun(
       runId,
@@ -420,8 +435,8 @@ class SyncService extends ChangeNotifier {
       }
     }
 
-    final bool markedForLater = _settings.importMarkedForLater &&
-        _looksMarkedForLater(bookmark);
+    final bool markedForLater =
+        _settings.importMarkedForLater && _looksMarkedForLater(bookmark);
 
     if (existing == null) {
       final Work work = _mapper.newFromBookmark(
@@ -435,10 +450,10 @@ class SyncService extends ChangeNotifier {
 
     final Work merged =
         _mapper.merge(existing, bookmark, markedForLater: markedForLater);
-    final Work ready = markedForLater &&
-            merged.readingStatus == ReadingStatus.unread
-        ? merged.copyWith(readingStatus: ReadingStatus.toBeRead)
-        : merged;
+    final Work ready =
+        markedForLater && merged.readingStatus == ReadingStatus.unread
+            ? merged.copyWith(readingStatus: ReadingStatus.toBeRead)
+            : merged;
     if (_signature(existing) != _signature(ready)) {
       await _workDao.update(ready);
       run.worksChanged++;
@@ -654,8 +669,8 @@ class SyncService extends ChangeNotifier {
     int done = 0;
     for (final FollowedAuthor author in authors) {
       await _checkpoint();
-      _setProgress(SyncPhase.authors, done, authors.length,
-          'Checking ${author.name}');
+      _setProgress(
+          SyncPhase.authors, done, authors.length, 'Checking ${author.name}');
       final String name = _authorPathName(author);
       if (name.isEmpty) {
         done++;
@@ -772,7 +787,8 @@ class SyncService extends ChangeNotifier {
       ],
       tags: <Tag>[
         for (final ParsedTag tag in details.allTags)
-          if (tag.name.trim().isNotEmpty) Tag(name: tag.name.trim(), kind: tag.kind),
+          if (tag.name.trim().isNotEmpty)
+            Tag(name: tag.name.trim(), kind: tag.kind),
       ],
       createdAt: now,
       lastSyncedAt: now,
@@ -827,9 +843,7 @@ class SyncService extends ChangeNotifier {
       work.bookmarkRec,
       work.bookmarkCollections,
       work.bookmarkId,
-      work.tags
-          .map((Tag tag) => '${tag.kind.name}:${tag.name}')
-          .join('|'),
+      work.tags.map((Tag tag) => '${tag.kind.name}:${tag.name}').join('|'),
     ].join('\u0000');
   }
 }

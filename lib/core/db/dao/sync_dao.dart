@@ -124,7 +124,8 @@ class SyncDao {
     return rows.isNotEmpty;
   }
 
-  Future<List<Notice>> notices({bool unreadOnly = false, int limit = 50}) async {
+  Future<List<Notice>> notices(
+      {bool unreadOnly = false, int limit = 50}) async {
     final List<Map<String, Object?>> rows = await _db.query(
       'notices',
       where: unreadOnly ? 'is_read = 0' : null,
@@ -135,8 +136,8 @@ class SyncDao {
   }
 
   Future<int> unreadNoticeCount() async {
-    final List<Map<String, Object?>> rows =
-        await _db.rawQuery('SELECT COUNT(*) AS n FROM notices WHERE is_read = 0');
+    final List<Map<String, Object?>> rows = await _db
+        .rawQuery('SELECT COUNT(*) AS n FROM notices WHERE is_read = 0');
     final Object? value = rows.isEmpty ? null : rows.first['n'];
     return value is int ? value : 0;
   }
@@ -218,7 +219,8 @@ class SyncDao {
         name: (row['name'] as String?) ?? '',
         ao3Url: row['ao3_url'] as String?,
         lastCheckedAt: checked is int
-            ? DateTime.fromMillisecondsSinceEpoch(checked, isUtc: true).toLocal()
+            ? DateTime.fromMillisecondsSinceEpoch(checked, isUtc: true)
+                .toLocal()
             : null,
       );
     }).toList();

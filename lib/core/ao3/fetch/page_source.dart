@@ -9,6 +9,8 @@
 /// rules live in one place and no screen can break them.
 library;
 
+import 'dart:typed_data';
+
 /// AO3 asked the app to slow down and try again later.
 class Ao3RateLimited implements Exception {
   const Ao3RateLimited({this.retryAfter, this.message});
@@ -51,6 +53,19 @@ class Ao3NetworkError implements Exception {
   String toString() => 'Ao3NetworkError: $message';
 }
 
+/// One file from AO3: the bytes, and what AO3 said about them.
+class Ao3File {
+  const Ao3File({required this.bytes, this.contentType, this.fileName});
+
+  final Uint8List bytes;
+  final String? contentType;
+
+  /// The name AO3 suggests, from the Content-Disposition header.
+  final String? fileName;
+
+  int get length => bytes.length;
+}
+
 /// Reads AO3 pages. One implementation talks to AO3; tests use a fake.
 abstract class Ao3PageSource {
   /// Reads one page. Waits for the 5 second gap and the single-request rule.
@@ -65,4 +80,17 @@ abstract class Ao3PageSource {
 
   /// Reads a work page and treats "not found" as a deleted work.
   Future<String?> maybeMissingPage(Uri uri);
+
+  /// Reads one download from AO3.
+  ///
+  /// This is the work's own EPUB, PDF, MOBI, AZW3 or HTML file. It goes through
+  /// the same queue as a page read: one request at a time, 5 seconds apart.
+  ///
+  /// The default refuses, so a page source used only for reading pages (in a
+  /// test, for example) needs no download code.
+  Future<Ao3File> file(Uri uri) async {
+    throw const Ao3NetworkError(
+      'This AO3 reader cannot download files.',
+    );
+  }
 }

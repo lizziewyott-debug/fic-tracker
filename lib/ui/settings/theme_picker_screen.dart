@@ -328,7 +328,8 @@ class _CustomThemes extends StatelessWidget {
     required String title,
     String initial = '',
   }) {
-    final TextEditingController controller = TextEditingController(text: initial);
+    final TextEditingController controller =
+        TextEditingController(text: initial);
     return showDialog<String>(
       context: context,
       builder: (BuildContext dialogContext) => AlertDialog(
@@ -605,7 +606,8 @@ class _CustomThemeDialogState extends State<_CustomThemeDialog> {
                 ),
                 const Spacer(),
                 Container(
-                  padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
+                  padding:
+                      const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
                   decoration: BoxDecoration(
                     color: _palette.primary,
                     borderRadius: BorderRadius.circular(5),

@@ -15,6 +15,8 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:path/path.dart' as p;
 import 'package:sqflite_common_ffi/sqflite_ffi.dart';
 
+import 'test_support.dart';
+
 /// Answers a backup at once. The real backup engine runs its own test below,
 /// because a full backup does slow file and database work that the widget test
 /// clock cannot wait for.
@@ -81,6 +83,14 @@ void main() {
       );
 
   Widget buildApp(BackupService service) {
+    // Fresh services for each build: the library is reopened between tests, so
+    // a cached service would point at a closed database.
+    final TestDownloads parts = TestDownloads.forAppDatabase(
+      database: database,
+      workDao: workDao,
+      settings: settings,
+      rootFolder: tempDir.path,
+    );
     // Same shape as the app: the scope sits above MaterialApp.
     return AppScope(
       database: database,
@@ -91,6 +101,10 @@ void main() {
       rootFolder: tempDir.path,
       appVersion: '0.1.0-test',
       libraryRevision: revision,
+      downloads: parts.downloads,
+      downloadQueue: parts.downloadQueue,
+      downloadStore: parts.downloadStore,
+      readerStore: parts.readerStore,
       child: MaterialApp(
         theme: buildAppTheme(themes.lightPalette),
         darkTheme: buildAppTheme(themes.darkPalette),
@@ -126,7 +140,8 @@ void main() {
     tester.view.devicePixelRatio = 1;
     addTearDown(tester.view.reset);
     await tester.pumpWidget(buildApp(service));
-    await pumpWork(tester, until: () => find.text('About').evaluate().isNotEmpty);
+    await pumpWork(tester,
+        until: () => find.text('About').evaluate().isNotEmpty);
   }
 
   test('the backup engine writes a file it can check', () async {

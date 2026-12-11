@@ -9,6 +9,8 @@
 library;
 
 import 'dart:async';
+import 'dart:convert';
+import 'dart:typed_data';
 
 import 'package:http/http.dart' as http;
 
@@ -66,7 +68,8 @@ class Ao3Client implements Ao3PageSource {
     }
 
     final Ao3Session? session = await _session();
-    final String cookie = session != null && session.isSignedIn ? session.cookie : '';
+    final String cookie =
+        session != null && session.isSignedIn ? session.cookie : '';
 
     final http.Response response;
     try {
@@ -100,7 +103,8 @@ class Ao3Client implements Ao3PageSource {
 
     if (status >= 200 && status < 300) {
       if (_looksLikeSignInPage(body, response)) {
-        throw const Ao3NeedsSignIn('AO3 asked for a sign-in. Please sign in again.');
+        throw const Ao3NeedsSignIn(
+            'AO3 asked for a sign-in. Please sign in again.');
       }
       return body;
     }
@@ -109,8 +113,11 @@ class Ao3Client implements Ao3PageSource {
       throw Ao3NotFound(uri.toString());
     }
 
-    if (status == 429 || status == 503 || (status == 403 && _saysRetryLater(body))) {
-      final Duration wait = _retryAfter(response) ?? const Duration(seconds: 60);
+    if (status == 429 ||
+        status == 503 ||
+        (status == 403 && _saysRetryLater(body))) {
+      final Duration wait =
+          _retryAfter(response) ?? const Duration(seconds: 60);
       gate.blockFor(wait);
       throw Ao3RateLimited(
         retryAfter: wait,
@@ -123,6 +130,105 @@ class Ao3Client implements Ao3PageSource {
     }
 
     throw Ao3NetworkError('AO3 answered with status $status.');
+  }
+
+  /// Reads one of AO3's own download files.
+  ///
+  /// The bytes are kept exactly as AO3 sent them, so a saved copy is always the
+  /// author's file and nothing the app rebuilds.
+  @override
+  Future<Ao3File> file(Uri uri) async {
+    if (!uri.host.contains('archiveofourown.org')) {
+      throw Ao3NetworkError('Not an AO3 address: $uri');
+    }
+
+    final Ao3Session? session = await _session();
+    final String cookie =
+        session != null && session.isSignedIn ? session.cookie : '';
+
+    final http.Response response;
+    try {
+      response = await gate.run<http.Response>(() {
+        return _http.get(
+          uri,
+          headers: <String, String>{
+            'user-agent': _userAgent,
+            'accept':
+                'application/epub+zip,application/pdf,application/octet-stream,text/html;q=0.8',
+            if (cookie.isNotEmpty) 'cookie': cookie,
+          },
+        ).timeout(_timeout);
+      });
+    } on TimeoutException {
+      throw const Ao3NetworkError('AO3 did not send the file in time.');
+    } on Object catch (error) {
+      if (error is Ao3RequestCancelled ||
+          error is Ao3RateLimited ||
+          error is Ao3NeedsSignIn ||
+          error is Ao3NotFound ||
+          error is Ao3NetworkError) {
+        rethrow;
+      }
+      throw Ao3NetworkError('The file did not come from AO3: $error');
+    }
+
+    final int status = response.statusCode;
+    if (status == 404) {
+      throw Ao3NotFound(uri.toString());
+    }
+    if (status == 429 || status == 503) {
+      final Duration wait =
+          _retryAfter(response) ?? const Duration(seconds: 60);
+      gate.blockFor(wait);
+      throw Ao3RateLimited(
+        retryAfter: wait,
+        message: 'AO3 asked the app to try again later.',
+      );
+    }
+    if (status == 401 || status == 403) {
+      throw const Ao3NeedsSignIn('AO3 did not accept the saved session.');
+    }
+    if (status < 200 || status >= 300) {
+      throw Ao3NetworkError('AO3 answered with status $status.');
+    }
+
+    final Uint8List bytes = response.bodyBytes;
+    final String? type = response.headers['content-type'];
+    // An error or sign-in page arrives as HTML instead of a file.
+    if (type != null && type.contains('text/html')) {
+      final String text = utf8.decode(bytes, allowMalformed: true);
+      if (_looksLikeSignInPage(text, response)) {
+        throw const Ao3NeedsSignIn(
+          'AO3 asked for a sign-in. Please sign in again.',
+        );
+      }
+      if (_saysRetryLater(text)) {
+        final Duration wait =
+            _retryAfter(response) ?? const Duration(seconds: 60);
+        gate.blockFor(wait);
+        throw Ao3RateLimited(
+          retryAfter: wait,
+          message: 'AO3 asked the app to try again later.',
+        );
+      }
+    }
+
+    return Ao3File(
+      bytes: bytes,
+      contentType: type,
+      fileName: _fileName(response.headers['content-disposition']),
+    );
+  }
+
+  /// The file name AO3 suggests, if it said one.
+  static String? _fileName(String? disposition) {
+    if (disposition == null) {
+      return null;
+    }
+    final RegExpMatch? quoted =
+        RegExp(r'filename\*?=(?:UTF-8\x27\x27)?"?([^";]+)"?')
+            .firstMatch(disposition);
+    return quoted?.group(1)?.trim();
   }
 
   @override

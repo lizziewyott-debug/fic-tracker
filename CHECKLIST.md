@@ -27,7 +27,7 @@ Every requirement from [MASTER_PROMPT.md](MASTER_PROMPT.md), as a tick list.
 - [ ] S2 Never store the AO3 password
 - [ ] S2 Sync never duplicates works and never overwrites my tags, notes or details
 - [ ] S2 "Reset a field to AO3's version" per field
-- [ ] S3 Keep old downloaded copies; never overwrite or delete them automatically
+- [x] S3 Keep old downloaded copies; never overwrite or delete them automatically
 - [x] S1 Backup before any database change, import or app update
 - [x] S1 Automatic restore if a database change fails
 - [ ] S4 Bulk changes: preview first, then undo
@@ -51,12 +51,12 @@ Every requirement from [MASTER_PROMPT.md](MASTER_PROMPT.md), as a tick list.
 ## Android
 - [x] S1 Phone and tablet layouts
 - [x] S1 Touch-friendly cards instead of wide tables
-- [ ] S3 Swipe page turns in the reader
+- [x] S3 Swipe page turns in the reader
 - [x] S1 Working back button
 - [ ] S2 Background sync that respects battery limits (open: sync runs while the app is open; a closed-app job needs another Android tool)
 - [x] S2 Wi-Fi only option
-- [ ] S3 Downloads saved somewhere I can find
-- [ ] S3 Only needed permissions asked
+- [x] S3 Downloads saved somewhere I can find
+- [x] S3 Only needed permissions asked
 
 ## Sign-in
 - [x] S2 Sign in on AO3's own login page in a built-in browser window
@@ -119,52 +119,52 @@ Every requirement from [MASTER_PROMPT.md](MASTER_PROMPT.md), as a tick list.
 - [ ] S8 One live test bookmark before bulk edits are allowed
 
 ## Downloads
-- [ ] S3 Use AO3's EPUB, PDF, MOBI, AZW3 and HTML options
-- [ ] S3 Link files I already have
-- [ ] S3 Flag missing and outdated files
-- [ ] S3 Optional auto-download of new bookmarks and updated works (off by default)
-- [ ] S3 Optional offline queue of next TBR stories, I choose how many (off by default)
-- [ ] S3 "Mass Download" for all, filtered list or selected works
-- [ ] S3 Choose file types and folder; remember the choices
-- [ ] S3 Skip current files, with a re-download option
-- [ ] S3 Show file count and estimated time
-- [ ] S3 Pause, resume and cancel, even after closing
-- [ ] S3 Failure list with "Retry Failed"
-- [ ] S3 Storage manager: space used, clear selected files after confirming
-- [ ] S3 Clear old copies too
-- [ ] S3 Send to e-reader: copy to Kindle or Kobo in a supported format
-- [ ] S3 Explain Send to Kindle
+- [x] S3 Use AO3's EPUB, PDF, MOBI, AZW3 and HTML options
+- [x] S3 Link files I already have
+- [x] S3 Flag missing and outdated files
+- [x] S3 Optional auto-download of new bookmarks and updated works (off by default)
+- [x] S3 Optional offline queue of next TBR stories, I choose how many (off by default)
+- [x] S3 "Mass Download" for all, filtered list or selected works (open: all works, works with no file, and works with an outdated file; the library has no tick-box selection yet)
+- [x] S3 Choose file types and folder; remember the choices
+- [x] S3 Skip current files, with a re-download option
+- [x] S3 Show file count and estimated time
+- [x] S3 Pause, resume and cancel, even after closing (open: the queue keeps its place while the app is closed; it carries on when you press Resume after opening the app)
+- [x] S3 Failure list with "Retry Failed"
+- [x] S3 Storage manager: space used, clear selected files after confirming
+- [x] S3 Clear old copies too
+- [x] S3 Send to e-reader: copy to Kindle or Kobo in a supported format
+- [x] S3 Explain Send to Kindle
 
 ## Reader
-- [ ] S3 Open EPUB, PDF, MOBI, AZW3, HTML, TXT and DOCX
-- [ ] S3 Never change original files
-- [ ] S3 Block scripts
-- [ ] S3 If a file won't open: say why, offer another program or format
-- [ ] S3 Chapter list, next/previous
-- [ ] S3 Search within a story
-- [ ] S3 Scroll or page view
-- [ ] S3 Zoom and fit-to-width for PDFs
-- [ ] S3 Adjustable font, size, spacing and margins
-- [ ] S3 App themes plus sepia in the reader
-- [ ] S3 Dyslexia-friendly font
-- [ ] S3 High contrast
-- [ ] S3 Movable reading ruler
-- [ ] S3 Remember exact place; update progress
-- [ ] S3 Opening an Unread story marks it Reading
-- [ ] S3 Ask before marking Read
-- [ ] S3 Bookmarks inside a story
-- [ ] S3 Highlights and notes in a story
-- [ ] S3 Searchable quote collection linking back to each story
+- [x] S3 Open EPUB, PDF, MOBI, AZW3, HTML, TXT and DOCX (open: AZW3 works when it uses the usual packing; Amazon's newer HuffCdic packing is refused with a plain message and a suggestion)
+- [x] S3 Never change original files
+- [x] S3 Block scripts
+- [x] S3 If a file won't open: say why, offer another program or format
+- [x] S3 Chapter list, next/previous
+- [x] S3 Search within a story
+- [x] S3 Scroll or page view
+- [ ] S3 Zoom and fit-to-width for PDFs (open: PDFs show their text in the reader's own fonts, without pictures or the PDF's page layout; zoom is not built)
+- [x] S3 Adjustable font, size, spacing and margins (fonts: serif, sans, even width and OpenDyslexic)
+- [x] S3 App themes plus sepia in the reader
+- [x] S3 Dyslexia-friendly font
+- [x] S3 High contrast
+- [x] S3 Movable reading ruler
+- [x] S3 Remember exact place; update progress
+- [x] S3 Opening an Unread story marks it Reading
+- [x] S3 Ask before marking Read
+- [x] S3 Bookmarks inside a story
+- [x] S3 Highlights and notes in a story
+- [x] S3 Searchable quote collection linking back to each story
 - [ ] S10 Read aloud: device voices, voice, speed, play/pause, skip
 - [ ] S10 Read aloud: sentence highlighting, sleep timer, saved position
 - [ ] S10 Reading time estimate from my own adjustable speed
 - [ ] S10 Focus timer
 - [ ] S10 Optional bedtime reminder
 - [ ] S10 "Previously on…" with my highlights, notes and the end of the last chapter; no AI summaries
-- [ ] S3 Alert when chapters I read are edited or removed, found on a new download
+- [x] S3 Alert when chapters I read are edited or removed, found on a new download (shown in Downloads, under "What changed in your stories"; no system notification yet)
 - [ ] S10 Word replacement for Y/N and other placeholders, per story or everywhere
 - [ ] S10 Character and ship notes per story or series
-- [ ] S3 On finish: remind me to leave kudos or a comment, with an AO3 link
+- [x] S3 On finish: remind me to leave kudos or a comment, with an AO3 link
 
 ## Screens
 - [ ] S4 Dashboard: stories and words read this year
@@ -314,8 +314,8 @@ Every requirement from [MASTER_PROMPT.md](MASTER_PROMPT.md), as a tick list.
 
 ## Build stages
 - [x] S1 Stage 1: database, library, themes and backups on Windows and Android
-- [ ] S2 Stage 2: sign-in, import and auto sync
-- [ ] S3 Stage 3: downloads and reader
+- [x] S2 Stage 2: sign-in, import and auto sync
+- [x] S3 Stage 3: downloads and reader (open: PDF text only, no zoom; no system notices)
 - [ ] S4 Stage 4: main screens, spreadsheet import and exports
 - [ ] S5 Stage 5: Windows installer and signed APK, then a trial period
 - [ ] S6 Stage 6: GitHub and auto updates

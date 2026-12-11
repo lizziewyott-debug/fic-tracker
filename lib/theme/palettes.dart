@@ -69,7 +69,8 @@ class AppPalette {
   /// True for palettes the user made. These may fail the readability check.
   final bool isCustom;
 
-  bool get isDark => family == PaletteFamily.dark || family == PaletteFamily.ao3Dark;
+  bool get isDark =>
+      family == PaletteFamily.dark || family == PaletteFamily.ao3Dark;
 
   /// Contrast of body text against the background.
   double get bodyContrast => contrastRatio(text, background);
@@ -146,8 +147,10 @@ class AppPalette {
   }
 
   factory AppPalette.fromJson(Map<String, Object?> json) {
-    final bool looksDark = json['family'] == 'dark' || json['family'] == 'ao3Dark';
-    final AppPalette base = looksDark ? darkPalettes.first : lightPalettes.first;
+    final bool looksDark =
+        json['family'] == 'dark' || json['family'] == 'ao3Dark';
+    final AppPalette base =
+        looksDark ? darkPalettes.first : lightPalettes.first;
     return AppPalette(
       id: (json['id'] as String?) ?? 'custom',
       name: (json['name'] as String?) ?? 'Custom',
@@ -588,12 +591,38 @@ class AppPalette {
 
   /// The 14 light colour themes.
   static const List<AppPalette> lightPalettes = <AppPalette>[
-    blush, sage, sky, lavender, butter, peach, mint, rose, periwinkle, seafoam, apricot, lilac, sand, coral,
+    blush,
+    sage,
+    sky,
+    lavender,
+    butter,
+    peach,
+    mint,
+    rose,
+    periwinkle,
+    seafoam,
+    apricot,
+    lilac,
+    sand,
+    coral,
   ];
 
   /// The 14 dark colour themes.
   static const List<AppPalette> darkPalettes = <AppPalette>[
-    plum, forest, midnightBlue, wine, deepTeal, cocoa, eggplant, moss, navy, crimson, slateBlue, espresso, mulberry, burntOrange,
+    plum,
+    forest,
+    midnightBlue,
+    wine,
+    deepTeal,
+    cocoa,
+    eggplant,
+    moss,
+    navy,
+    crimson,
+    slateBlue,
+    espresso,
+    mulberry,
+    burntOrange,
   ];
 
   /// Every built-in palette: light, dark and the two AO3 looks.

@@ -119,7 +119,8 @@ class LibraryController extends ChangeNotifier {
   }
 
   Future<void> clearFilters() async {
-    _query = WorkQuery(sort: _query.sort, ascending: _query.ascending, limit: pageSize);
+    _query = WorkQuery(
+        sort: _query.sort, ascending: _query.ascending, limit: pageSize);
     _works = <Work>[];
     _total = 0;
     _loading = true;

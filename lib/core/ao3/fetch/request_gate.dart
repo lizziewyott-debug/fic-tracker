@@ -123,5 +123,6 @@ class RequestGate {
     return result.future;
   }
 
-  static Future<void> _realSleep(Duration duration) => Future<void>.delayed(duration);
+  static Future<void> _realSleep(Duration duration) =>
+      Future<void>.delayed(duration);
 }

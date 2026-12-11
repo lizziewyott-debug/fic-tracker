@@ -126,7 +126,8 @@ class _LibraryScreenState extends State<LibraryScreen> {
       return;
     }
     setState(() {
-      final int next = (_selectedIndex + delta).clamp(0, controller.works.length - 1);
+      final int next =
+          (_selectedIndex + delta).clamp(0, controller.works.length - 1);
       _selectedIndex = next;
     });
     if (controller.hasMore && _selectedIndex >= controller.works.length - 5) {
@@ -179,7 +180,8 @@ class _LibraryScreenState extends State<LibraryScreen> {
       return const SizedBox.shrink();
     }
     final ThemeData theme = Theme.of(context);
-    final AppPalette palette = AppScope.of(context).themes.paletteFor(theme.brightness);
+    final AppPalette palette =
+        AppScope.of(context).themes.paletteFor(theme.brightness);
     final MediaQueryData media = MediaQuery.of(context);
     final double width = media.size.width;
     final bool wide = width >= 900;
@@ -189,11 +191,15 @@ class _LibraryScreenState extends State<LibraryScreen> {
 
     return CallbackShortcuts(
       bindings: <ShortcutActivator, VoidCallback>{
-        const SingleActivator(LogicalKeyboardKey.keyF, control: true): _focusSearch,
-        const SingleActivator(LogicalKeyboardKey.keyF, meta: true): _focusSearch,
+        const SingleActivator(LogicalKeyboardKey.keyF, control: true):
+            _focusSearch,
+        const SingleActivator(LogicalKeyboardKey.keyF, meta: true):
+            _focusSearch,
         const SingleActivator(LogicalKeyboardKey.escape): _clearSearch,
-        const SingleActivator(LogicalKeyboardKey.arrowDown): () => _moveSelection(1),
-        const SingleActivator(LogicalKeyboardKey.arrowUp): () => _moveSelection(-1),
+        const SingleActivator(LogicalKeyboardKey.arrowDown): () =>
+            _moveSelection(1),
+        const SingleActivator(LogicalKeyboardKey.arrowUp): () =>
+            _moveSelection(-1),
         const SingleActivator(LogicalKeyboardKey.enter): _openSelected,
         const SingleActivator(LogicalKeyboardKey.numpadEnter): _openSelected,
       },
@@ -218,7 +224,8 @@ class _LibraryScreenState extends State<LibraryScreen> {
               child: Focus(
                 focusNode: _listFocus,
                 autofocus: landscape || wide,
-                child: _buildBody(context, controller, wide: wide, columns: columns),
+                child: _buildBody(context, controller,
+                    wide: wide, columns: columns),
               ),
             ),
           ],
@@ -252,7 +259,8 @@ class _LibraryScreenState extends State<LibraryScreen> {
         return EmptyState(
           icon: Icons.search_off,
           title: 'No works match',
-          message: 'Nothing in your library matches this search and these filters. '
+          message:
+              'Nothing in your library matches this search and these filters. '
               'Change them, or clear them to see every work.',
           action: FilledButton.tonal(
             onPressed: () {
@@ -266,7 +274,8 @@ class _LibraryScreenState extends State<LibraryScreen> {
       return const EmptyState(
         icon: Icons.local_library_outlined,
         title: 'Your library is empty',
-        message: 'Works you add appear here. Syncing from AO3 and adding a work '
+        message:
+            'Works you add appear here. Syncing from AO3 and adding a work '
             'by its link arrive in the next stage. For now you can add made-up '
             'sample data in Settings to try the app.',
       );
@@ -311,7 +320,8 @@ class _LibraryScreenState extends State<LibraryScreen> {
               for (int column = 0; column < columns; column++)
                 Expanded(
                   child: Padding(
-                    padding: EdgeInsets.only(right: column == columns - 1 ? 0 : 10),
+                    padding:
+                        EdgeInsets.only(right: column == columns - 1 ? 0 : 10),
                     child: _card(controller, index * columns + column),
                   ),
                 ),
@@ -378,7 +388,8 @@ class _Toolbar extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final ThemeData theme = Theme.of(context);
-    final AppPalette palette = AppScope.of(context).themes.paletteFor(theme.brightness);
+    final AppPalette palette =
+        AppScope.of(context).themes.paletteFor(theme.brightness);
     final WorkQuery query = controller.query;
 
     return Padding(
@@ -418,8 +429,8 @@ class _Toolbar extends StatelessWidget {
                     border: OutlineInputBorder(
                       borderRadius: BorderRadius.circular(10),
                     ),
-                    contentPadding:
-                        const EdgeInsets.symmetric(horizontal: 10, vertical: 12),
+                    contentPadding: const EdgeInsets.symmetric(
+                        horizontal: 10, vertical: 12),
                   ),
                 ),
               ),
@@ -444,7 +455,9 @@ class _Toolbar extends StatelessWidget {
             children: <Widget>[
               Flexible(
                 child: Text(
-                  controller.total == 1 ? '1 work' : '${controller.total} works',
+                  controller.total == 1
+                      ? '1 work'
+                      : '${controller.total} works',
                   key: const Key('library-count'),
                   maxLines: 1,
                   overflow: TextOverflow.ellipsis,

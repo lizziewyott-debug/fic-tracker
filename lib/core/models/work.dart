@@ -192,8 +192,9 @@ class Work {
   List<Tag> get workTags =>
       tags.where((Tag t) => t.kind.isWorkTag).toList(growable: false);
 
-  List<Tag> get customLabels =>
-      tags.where((Tag t) => t.kind == TagKind.customLabel).toList(growable: false);
+  List<Tag> get customLabels => tags
+      .where((Tag t) => t.kind == TagKind.customLabel)
+      .toList(growable: false);
 
   /// Fandoms in AO3 order. A crossover has more than one.
   List<Tag> get fandoms =>
