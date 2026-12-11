@@ -191,6 +191,28 @@ void main() {
       expect(work.isDeleted, isFalse);
     });
 
+    test('the work page shows AO3\'s own numbers', () {
+      final ParsedWorkDetails work =
+          parser.parseWorkPage(sample('work_page.html'));
+
+      expect(work.kudos, 321);
+      expect(work.hits, 98765);
+      expect(work.bookmarks, 1204);
+      expect(work.comments, 42);
+      expect(work.collections, 3);
+    });
+
+    test('a work page with no numbers gives none, not zero', () {
+      final ParsedWorkDetails work = parser.parseWorkPage(
+        '<html><body><div class="work"><h2 class="title">Bare</h2>'
+        '</div></body></html>',
+      );
+
+      expect(work.kudos, isNull);
+      expect(work.hits, isNull);
+      expect(work.comments, isNull);
+    });
+
     test('a missing work is marked deleted and does not throw', () {
       final ParsedWorkDetails work =
           parser.parseWorkPage(sample('work_not_found.html'));

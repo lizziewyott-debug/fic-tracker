@@ -85,6 +85,16 @@ class SyncService extends ChangeNotifier {
   bool get isPaused => _paused;
   SyncOutcome? get lastOutcome => _lastOutcome;
 
+  /// Reads one work's own page, for the "AO3 extras" card.
+  ///
+  /// It goes through the same page source as every other read, so it is one
+  /// request at a time, at least 5 seconds apart, and AO3's "retry later" is
+  /// obeyed. It changes nothing in the library.
+  Future<ParsedWorkDetails> readWorkPage(String ao3Id) async {
+    final String html = await _source.page(Ao3Urls.workPage(ao3Id));
+    return _parser.parseWorkPage(html);
+  }
+
   // --------------------------------------------------------------- settings
 
   Future<void> loadSettings() async {

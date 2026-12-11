@@ -155,6 +155,11 @@ class ParsedWorkDetails {
     this.chaptersTotal,
     this.isComplete = false,
     this.lastUpdated,
+    this.kudos,
+    this.hits,
+    this.bookmarks,
+    this.comments,
+    this.collections,
     this.seriesName,
     this.seriesUrl,
     this.seriesId,
@@ -181,6 +186,16 @@ class ParsedWorkDetails {
   final int? chaptersTotal;
   final bool isComplete;
   final DateTime? lastUpdated;
+
+  /// AO3's own numbers for the work: how many kudos, hits, bookmarks and
+  /// comments it has, and how many collections hold it. Null when the page
+  /// did not show one.
+  final int? kudos;
+  final int? hits;
+  final int? bookmarks;
+  final int? comments;
+  final int? collections;
+
   final String? seriesName;
   final String? seriesUrl;
   final String? seriesId;

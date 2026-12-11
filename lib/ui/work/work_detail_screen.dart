@@ -28,6 +28,7 @@ import '../tags/tag_actions.dart';
 import '../../core/org/org_store.dart';
 import '../../core/safety/block_filter.dart';
 import 'work_edit_screen.dart';
+import 'work_extras_card.dart';
 import 'work_format.dart';
 
 class WorkDetailScreen extends StatefulWidget {
@@ -256,6 +257,7 @@ class _WorkDetailScreenState extends State<WorkDetailScreen> {
           _Header(work: work, hideSummary: _hideForSpoilers(work)),
           const SizedBox(height: 12),
           _workSection(context, work),
+          WorkExtrasCard(work: work),
           _readingSection(context, work, palette),
           _notesSection(context, work),
           _downloadsSection(context, work),
