@@ -335,7 +335,10 @@ class SyncService extends ChangeNotifier {
     } on _Stopped {
       rethrow;
     } on Object catch (error) {
-      run.message = 'The backup before the sync failed: $error';
+      run.message = 'The backup before the sync failed, so the sync did not '
+          'run. Free some space, or fix the backup folder, and try again. '
+          '($error)';
+      throw const _Stopped();
     }
   }
 
@@ -516,6 +519,14 @@ class SyncService extends ChangeNotifier {
             <String, Object?>{
               'ao3_fetched_at': DateTime.now().millisecondsSinceEpoch,
             },
+          );
+        }
+        if (work.isDeletedOnAo3) {
+          // AO3 showed the work today, so it is not removed. The flag may have
+          // come from a page the app could not read, and it must not stay.
+          await _workDao.updateFields(
+            ref.id,
+            <String, Object?>{'is_deleted_on_ao3': 0},
           );
         }
         await _chapterNotice(run, work, merged);

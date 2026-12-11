@@ -17,7 +17,12 @@ class Ao3Urls {
   static Uri historyPage(int page) =>
       Uri.parse('$site/users/me/readings?page=$page');
 
-  static Uri workPage(String ao3Id) => Uri.parse('$site/works/$ao3Id');
+  /// A work's own page.
+  ///
+  /// `view_adult=true` asks AO3 to show the work instead of its adult-content
+  /// warning. Without it, a warning page looks like a missing work.
+  static Uri workPage(String ao3Id) =>
+      Uri.parse('$site/works/$ao3Id?view_adult=true');
 
   /// An author's works, used to look for new works by an author I follow.
   static Uri authorWorksPage(String authorName, {int page = 1}) {

@@ -66,9 +66,11 @@ class Ao3Parser {
   ParsedWorkDetails parseWorkPage(String html) {
     final Document doc = _document(html);
     final String text = _text(doc.body);
+    // Only AO3's own "page not found" words count as a missing work. An
+    // adult-content warning is a page the app could not read, not a work that
+    // AO3 has removed, so it must never set the "removed" flag.
     final bool missing = text.contains("couldn't find the page") ||
-        text.contains('could not find the page') ||
-        text.contains('This work could have adult content');
+        text.contains('could not find the page');
     final Element? titleElement =
         doc.querySelector('h2.title') ?? doc.querySelector('.work .title');
     if (titleElement == null) {

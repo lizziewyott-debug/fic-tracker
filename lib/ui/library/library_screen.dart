@@ -274,10 +274,9 @@ class _LibraryScreenState extends State<LibraryScreen> {
       return const EmptyState(
         icon: Icons.local_library_outlined,
         title: 'Your library is empty',
-        message:
-            'Works you add appear here. Syncing from AO3 and adding a work '
-            'by its link arrive in the next stage. For now you can add made-up '
-            'sample data in Settings to try the app.',
+        message: 'Sign in and sync from AO3, or add a work by its link, and '
+            'your works appear here. You can also add made-up sample data in '
+            'Settings to try the app.',
       );
     }
 

@@ -572,9 +572,8 @@ class _Ao3ScreenState extends State<Ao3Screen> {
                   _saveSettings(settings.copyWith(background: value)),
           title: const Text('Run in the background'),
           subtitle: const Text(
-            'On Windows this works while Fic Tracker is open. On a phone it also '
-            'works when the app is in the background, within the battery rules '
-            'of Android.',
+            'Sync runs while Fic Tracker is open, and stops when you close it. '
+            'It never runs behind your back.',
           ),
         ),
         SwitchListTile(

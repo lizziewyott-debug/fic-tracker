@@ -19,6 +19,21 @@ String sample(String name) =>
     File('test/fixtures/ao3/$name').readAsStringSync();
 
 void main() {
+  test('an adult-content warning is not a work that AO3 removed', () {
+    const String warning = '<html><body>'
+        '<h2 class="landmark heading">This work could have adult content. '
+        'If you proceed, you have agreed that you are willing to see such '
+        'content.</h2>'
+        '<p><a href="/works/123?view_adult=true">Proceed</a></p>'
+        '</body></html>';
+
+    // A doubt is not proof. The sync must skip this page, not flag the work.
+    expect(
+      () => parser.parseWorkPage(warning),
+      throwsA(isA<Ao3ParseException>()),
+    );
+  });
+
   group('AO3 addresses', () {
     test('bookmark, history and work addresses are built', () {
       expect(
@@ -31,7 +46,7 @@ void main() {
       );
       expect(
         Ao3Urls.workPage('1234567').toString(),
-        'https://archiveofourown.org/works/1234567',
+        'https://archiveofourown.org/works/1234567?view_adult=true',
       );
     });
 

@@ -22,7 +22,6 @@ class SyncScheduler {
   Timer? _timer;
   bool _started = false;
   bool _firstCheckDone = false;
-  bool _wifiMissingReported = false;
 
   bool get isRunning => _started;
 
@@ -66,14 +65,9 @@ class SyncScheduler {
         return;
       }
     }
-    if (settings.wifiOnly) {
-      // The Wi-Fi check needs a platform network plugin. Until that is added,
-      // say so once instead of guessing.
-      if (!_wifiMissingReported) {
-        _wifiMissingReported = true;
-      }
-      return;
-    }
+    // The "Only on Wi-Fi" switch is checked inside the sync, which waits and
+    // says why. A tick that finds no Wi-Fi does nothing, and the next one tries
+    // again, so a phone on mobile data never sends a request.
     await _service.syncNow();
   }
 }

@@ -173,8 +173,7 @@ class SyncDao {
         : '';
     final List<Map<String, Object?>> rows = await _db.rawQuery(
       'SELECT id, ao3_id, chapters_posted FROM works '
-      'WHERE ao3_id IS NOT NULL AND is_external = 0 '
-      'AND is_deleted_on_ao3 = 0 $wipClause'
+      'WHERE ao3_id IS NOT NULL AND is_external = 0 $wipClause'
       'ORDER BY IFNULL(ao3_fetched_at, 0) ASC LIMIT ?',
       <Object?>[limit],
     );

@@ -3,6 +3,9 @@
 library;
 
 import 'dart:async';
+import 'dart:io';
+
+import 'package:fic_tracker/core/backup/backup_service.dart';
 
 import 'package:fic_tracker/core/ao3/ao3_urls.dart';
 import 'package:fic_tracker/core/ao3/fetch/page_source.dart';
@@ -10,9 +13,12 @@ import 'package:fic_tracker/core/auth/session.dart';
 import 'package:fic_tracker/core/db/dao/sync_dao.dart';
 import 'package:fic_tracker/core/models/enums.dart';
 import 'package:fic_tracker/core/models/work.dart';
+import 'package:fic_tracker/core/models/work_query.dart';
 import 'package:fic_tracker/core/sync/sync_models.dart';
 import 'package:fic_tracker/core/sync/sync_service.dart';
 import 'package:flutter_test/flutter_test.dart';
+
+import 'package:path/path.dart' as p;
 
 import 'test_support.dart';
 
@@ -264,6 +270,52 @@ void main() {
 
   tearDown(() async {
     await library.dispose();
+  });
+
+  test('a work flagged as removed comes back when AO3 shows it', () async {
+    await openWith(standardPages());
+    await service.importAll();
+    final List<Work> works = await library.workDao.list(const WorkQuery());
+    expect(works, isNotEmpty);
+    final Work flagged = works.first;
+    await library.workDao.updateFields(
+      flagged.id!,
+      <String, Object?>{'is_deleted_on_ao3': 1},
+    );
+
+    final SyncOutcome outcome = await service.importAll();
+
+    expect(outcome.error, isNull);
+    final Work after = (await library.workDao.findById(flagged.id!))!;
+    expect(after.isDeletedOnAo3, isFalse,
+        reason: 'AO3 showed the work, so the removed flag must be cleared');
+  });
+
+  test('a backup that fails stops the sync before it writes', () async {
+    await openWith(standardPages());
+    // A plain file where the backup folder should be makes the backup fail.
+    final File blocker = File(p.join(library.directory.path, 'not_a_folder'));
+    await blocker.writeAsString('blocked');
+    final BackupService backups = BackupService(
+      database: library.database,
+      settings: library.settings,
+      defaultFolder: Directory(p.join(blocker.path, 'backups')),
+    );
+    service = SyncService(
+      source: source,
+      sessionStore: session,
+      workDao: library.workDao,
+      syncDao: syncDao,
+      settings: library.settings,
+      backupService: backups,
+    );
+
+    final SyncOutcome outcome = await service.importAll();
+
+    expect(outcome.stopped, isTrue);
+    expect(outcome.message, contains('backup'));
+    expect(await library.workDao.list(const WorkQuery()), isEmpty,
+        reason: 'nothing may be written without a backup');
   });
 
   test('a first import adds every bookmark, with authors and tags', () async {

@@ -76,6 +76,9 @@ class _MassDownloadScreenState extends State<MassDownloadScreen> {
     }
   }
 
+  /// True when the list of works was cut short, so the screen can say so.
+  bool _capped = false;
+
   Future<void> _loadWorks() async {
     final AppScope scope = AppScope.of(context);
     setState(() => _loading = true);
@@ -91,6 +94,7 @@ class _MassDownloadScreenState extends State<MassDownloadScreen> {
       case _Scope.updated:
         works = await scope.downloads.worksWithOldFiles(limit: 200);
     }
+    final bool capped = works.length >= 2000;
     works = works
         .where((Work work) =>
             !work.isExternal &&
@@ -102,6 +106,7 @@ class _MassDownloadScreenState extends State<MassDownloadScreen> {
     }
     setState(() {
       _works = works;
+      _capped = capped;
       _selected.removeWhere(
         (int id) => !works.any((Work work) => work.id == id),
       );
@@ -201,6 +206,15 @@ class _MassDownloadScreenState extends State<MassDownloadScreen> {
                             _loadWorks();
                           },
                           title: Text(scope.label),
+                        ),
+                      if (_capped)
+                        Padding(
+                          padding: const EdgeInsets.only(top: 4, bottom: 4),
+                          child: Text(
+                            'This list stops at 2,000 works. Search the library '
+                            'for the others.',
+                            style: theme.textTheme.bodySmall,
+                          ),
                         ),
                       if (_scope == _Scope.pick) ...<Widget>[
                         TextField(
