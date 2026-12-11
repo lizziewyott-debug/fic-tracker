@@ -22,6 +22,7 @@ import '../../core/reader/reader_pager.dart';
 import '../../core/reader/reader_settings.dart';
 import '../../core/reader/reader_store.dart';
 import 'quotes_screen.dart';
+import 'reader_details_panel.dart';
 import 'reader_settings_sheet.dart';
 import 'reader_text.dart';
 
@@ -741,6 +742,11 @@ class _ReaderScreenState extends State<ReaderScreen> {
     );
   }
 
+  /// A small panel with the work's tags, so a tag can be tapped here too.
+  Future<void> _openDetails() {
+    return ReaderDetailsPanel.open(context, workId: widget.workId);
+  }
+
   Future<void> _openSettings() async {
     final ReaderController? controller = _reader;
     if (controller == null) {
@@ -868,6 +874,12 @@ class _ReaderScreenState extends State<ReaderScreen> {
     if (wide) {
       return <Widget>[
         IconButton(
+          key: const ValueKey<String>('reader-details'),
+          tooltip: 'Details and tags',
+          icon: const Icon(Icons.sell_outlined),
+          onPressed: _openDetails,
+        ),
+        IconButton(
           tooltip: 'Contents',
           icon: const Icon(Icons.list_alt),
           onPressed: _openContents,
@@ -896,6 +908,12 @@ class _ReaderScreenState extends State<ReaderScreen> {
     }
     return <Widget>[
       IconButton(
+        key: const ValueKey<String>('reader-details'),
+        tooltip: 'Details and tags',
+        icon: const Icon(Icons.sell_outlined),
+        onPressed: _openDetails,
+      ),
+      IconButton(
         tooltip: 'Find in this story',
         icon: const Icon(Icons.search),
         onPressed: _openSearch,
@@ -904,6 +922,8 @@ class _ReaderScreenState extends State<ReaderScreen> {
         tooltip: 'More',
         onSelected: (String value) {
           switch (value) {
+            case 'details':
+              _openDetails();
             case 'contents':
               _openContents();
             case 'bookmark':
@@ -915,6 +935,10 @@ class _ReaderScreenState extends State<ReaderScreen> {
           }
         },
         itemBuilder: (BuildContext context) => const <PopupMenuEntry<String>>[
+          PopupMenuItem<String>(
+            value: 'details',
+            child: Text('Details and tags'),
+          ),
           PopupMenuItem<String>(value: 'contents', child: Text('Contents')),
           PopupMenuItem<String>(
             value: 'bookmark',
