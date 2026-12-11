@@ -157,6 +157,16 @@ Future<void> main() async {
     store: downloadStore,
     workDao: workDao,
   );
+  // A queue that was running when the app closed is not running now. Mark it
+  // paused, so the screen offers Resume instead of pretending it is working.
+  try {
+    final DownloadJob? openJob = await downloadQueue.openJob();
+    if (openJob != null && openJob.state == DownloadJobState.running) {
+      await downloadStore.setJobState(openJob.id!, DownloadJobState.paused);
+    }
+  } on Object {
+    // A queue that cannot be read is left alone; nothing is lost.
+  }
 
   // Automatic downloads are off until I turn them on. When they are on, a sync
   // that finished well may start a queue; the queue still waits for AO3.

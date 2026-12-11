@@ -554,7 +554,15 @@ class _DownloadsScreenState extends State<DownloadsScreen> {
         ],
       );
     }
-    final bool open = job.state.isOpen;
+    final bool running = progress?.isRunning ?? false;
+    final bool paused =
+        job.state == DownloadJobState.paused || (progress?.isPaused ?? false);
+    final bool canCarryOn = job.id != null &&
+        !running &&
+        (paused ||
+            job.state == DownloadJobState.cancelled ||
+            job.state == DownloadJobState.queued ||
+            job.failed > 0);
     return _card(
       theme,
       'Download queue',
@@ -593,29 +601,25 @@ class _DownloadsScreenState extends State<DownloadsScreen> {
           spacing: 8,
           runSpacing: 8,
           children: <Widget>[
-            if (open && !(progress?.isPaused ?? false))
+            if (running && !paused)
               OutlinedButton.icon(
                 onPressed: () => AppScope.of(context).downloadQueue.pause(),
                 icon: const Icon(Icons.pause),
                 label: const Text('Pause'),
               ),
-            if (open && (progress?.isPaused ?? false))
+            if (running && paused)
               FilledButton.icon(
                 onPressed: () => AppScope.of(context).downloadQueue.resume(),
                 icon: const Icon(Icons.play_arrow),
                 label: const Text('Resume'),
               ),
-            if (open)
+            if (running)
               OutlinedButton.icon(
                 onPressed: () => AppScope.of(context).downloadQueue.cancel(),
                 icon: const Icon(Icons.stop),
                 label: const Text('Cancel'),
               ),
-            if (!open &&
-                job.id != null &&
-                (job.failed > 0 ||
-                    job.state == DownloadJobState.cancelled ||
-                    job.state == DownloadJobState.paused))
+            if (canCarryOn && !running)
               FilledButton.icon(
                 key: const ValueKey<String>('downloads-resume-job'),
                 onPressed: () async {
@@ -628,7 +632,9 @@ class _DownloadsScreenState extends State<DownloadsScreen> {
                 icon: const Icon(Icons.play_arrow),
                 label: Text(job.state == DownloadJobState.cancelled
                     ? 'Carry on where it stopped'
-                    : 'Resume'),
+                    : job.state == DownloadJobState.paused
+                        ? 'Resume'
+                        : 'Start the queue'),
               ),
             if (job.id != null && job.failed > 0)
               OutlinedButton.icon(

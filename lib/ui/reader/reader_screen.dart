@@ -74,8 +74,17 @@ class _ReaderScreenState extends State<ReaderScreen> {
   }
 
   Future<void> _load(ReaderController controller) async {
-    final Work? work =
-        await AppScope.of(context).workDao.findById(widget.workId);
+    final Work? work;
+    try {
+      work = await AppScope.of(context).workDao.findById(widget.workId);
+    } on Object catch (error) {
+      if (mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(content: Text('The library could not be read: $error')),
+        );
+      }
+      return;
+    }
     if (!mounted || work == null) {
       return;
     }
