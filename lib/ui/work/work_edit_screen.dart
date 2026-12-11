@@ -66,6 +66,9 @@ class _WorkEditScreenState extends State<WorkEditScreen> {
   late List<String> _bookmarkTags;
   late List<String> _labels;
 
+  /// The fields I corrected by hand. A sync leaves these alone.
+  late Set<String> _overrides;
+
   /// AO3's tags, kept aside untouched so their order and spelling never change.
   late final List<Tag> _ao3Tags;
 
@@ -111,6 +114,7 @@ class _WorkEditScreenState extends State<WorkEditScreen> {
     _dateFinished = work.dateFinished;
     _bookmarkTags = work.bookmarkTags.map((Tag t) => t.name).toList();
     _labels = work.customLabels.map((Tag t) => t.name).toList();
+    _overrides = <String>{...work.localOverrides};
     _ao3Tags = work.tags
         .where((Tag t) => t.kind.isWorkTag)
         .map((Tag t) => Tag(name: t.name, kind: t.kind, position: t.position))
@@ -213,6 +217,29 @@ class _WorkEditScreenState extends State<WorkEditScreen> {
       nextPosition++;
     }
 
+    // Every field I changed on this screen is remembered, so a later sync
+    // never puts AO3's value back over my own.
+    final Set<String> overrides = <String>{..._overrides};
+    void note(String field, Object? mine, Object? fromAo3) {
+      if (mine != fromAo3) {
+        overrides.add(field);
+      }
+    }
+
+    final String? rating = _rating == _notSet ? null : _rating;
+    note('title', _title.text.trim(), widget.work.title);
+    note('summary', _asText(_summary), widget.work.summary);
+    note('rating', rating, widget.work.rating);
+    note('language', _asText(_language), widget.work.language);
+    note('word_count', _asInt(_words), widget.work.wordCount);
+    note('chapters_posted', _asInt(_chaptersPosted),
+        widget.work.chaptersPosted);
+    note('chapters_total', _asInt(_chaptersTotal), widget.work.chaptersTotal);
+    note('work_status', _workStatus, widget.work.workStatus);
+    note('series_name', _asText(_seriesName), widget.work.seriesName);
+    note('series_position', _asInt(_seriesPosition),
+        widget.work.seriesPosition);
+
     return Work(
       id: widget.work.id,
       ao3Id: widget.work.ao3Id,
@@ -232,6 +259,7 @@ class _WorkEditScreenState extends State<WorkEditScreen> {
       seriesName: _asText(_seriesName),
       seriesUrl: widget.work.seriesUrl,
       seriesPosition: _asInt(_seriesPosition),
+      localOverrides: overrides,
       readingStatus: _readingStatus,
       isFavorite: _favorite,
       currentChapter: _asInt(_currentChapter),
@@ -368,8 +396,8 @@ class _WorkEditScreenState extends State<WorkEditScreen> {
             children: <Widget>[
               _EditSection(
                 title: 'The work',
-                subtitle:
-                    'What AO3 says about this work. You can correct it here.',
+                subtitle: 'What AO3 says about this work. You can correct it '
+                    'here, and a sync keeps your correction.',
                 children: <Widget>[
                   _textField(
                     controller: _title,
@@ -467,6 +495,15 @@ class _WorkEditScreenState extends State<WorkEditScreen> {
                       ),
                     ],
                   ),
+                  if (_overrides.isNotEmpty)
+                    Align(
+                      alignment: Alignment.centerLeft,
+                      child: TextButton.icon(
+                        onPressed: _saving ? null : _useAo3Values,
+                        icon: const Icon(Icons.restart_alt, size: 18),
+                        label: const Text('Use AO3\'s values again'),
+                      ),
+                    ),
                 ],
               ),
               _EditSection(
@@ -649,6 +686,19 @@ class _WorkEditScreenState extends State<WorkEditScreen> {
               ),
             ],
           ),
+        ),
+      ),
+    );
+  }
+
+  /// Forgets my corrections, so the next sync takes AO3's values again.
+  void _useAo3Values() {
+    setState(() => _overrides.clear());
+    _touch();
+    ScaffoldMessenger.of(context).showSnackBar(
+      const SnackBar(
+        content: Text(
+          'The next sync will use AO3\'s values for the fields you corrected.',
         ),
       ),
     );

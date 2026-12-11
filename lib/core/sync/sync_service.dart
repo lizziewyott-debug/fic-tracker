@@ -201,12 +201,20 @@ class SyncService extends ChangeNotifier {
     SyncKind kind,
     Future<void> Function(_Run run) body,
   ) async {
+    if (_running) {
+      return _lastOutcome ??
+          SyncOutcome(kind: kind, error: 'A sync is already running.');
+    }
+    // The run is claimed before the first wait, so a quick second tap cannot
+    // start a second run while the Wi-Fi check is still going.
+    _running = true;
     // The "Wi-Fi only" switch is a promise, so it is checked before any
     // request. It is skipped when no checker is set (for example in a test).
     final Future<bool> Function()? wifiCheck = isOnWifi;
     if (_settings.wifiOnly && wifiCheck != null) {
       final bool onWifi = await wifiCheck();
       if (!onWifi) {
+        _running = false;
         final SyncOutcome blocked = SyncOutcome(
           kind: kind,
           error: 'Fic Tracker is set to sync on Wi-Fi only, and this device is '
@@ -217,11 +225,6 @@ class SyncService extends ChangeNotifier {
         return blocked;
       }
     }
-    if (_running) {
-      return _lastOutcome ??
-          SyncOutcome(kind: kind, error: 'A sync is already running.');
-    }
-    _running = true;
     _paused = false;
     _cancelled = false;
     _progress = SyncProgress(
@@ -542,6 +545,10 @@ class SyncService extends ChangeNotifier {
     await _workDao.updateFields(ref.id, <String, Object?>{
       'is_deleted_on_ao3': 1,
       'hidden_at': now.millisecondsSinceEpoch,
+      // The page was read, so it must not come to the head of the next sync.
+      // Without this, removed works would fill every turn and live works would
+      // never be read again.
+      'ao3_fetched_at': now.millisecondsSinceEpoch,
     });
     run.worksFlagged++;
     if (_settings.notices) {

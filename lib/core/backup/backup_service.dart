@@ -320,25 +320,40 @@ class BackupService {
           .writeAsBytes(dbFile.content as List<int>, flush: true);
 
       final String dbPath = _database.filePath;
+      // The new library is copied next to the live one first. Nothing is
+      // touched until that copy is complete, so a failed copy cannot leave the
+      // app without a library.
+      final String staging = '$dbPath.restoring';
+      await File(incoming).copy(staging);
       await _database.close();
-      for (final String suffix in <String>['', '-wal', '-shm']) {
-        final File side = File('$dbPath$suffix');
-        if (side.existsSync()) {
-          await side.delete();
+      try {
+        for (final String suffix in <String>['', '-wal', '-shm']) {
+          final File side = File('$dbPath$suffix');
+          if (side.existsSync()) {
+            await side.delete();
+          }
+        }
+        await File(staging).rename(dbPath);
+      } on Object {
+        // Put the library back the way it was a moment ago.
+        await _putBack(safety.path, dbPath);
+        await _database.open();
+        throw const BackupException(
+          'That backup could not be put in place, so Fic Tracker put your '
+          'library back the way it was. Nothing was lost.',
+        );
+      } finally {
+        final File left = File(staging);
+        if (left.existsSync()) {
+          await left.delete();
         }
       }
-      await File(incoming).copy(dbPath);
 
       try {
         await _database.open();
       } catch (error) {
         await _database.close();
-        // Put the library back the way it was a moment ago.
-        final Archive safetyArchive =
-            ZipDecoder().decodeBytes(await File(safety.path).readAsBytes());
-        final ArchiveFile safetyDb = safetyArchive.findFile('database.sqlite')!;
-        await File(dbPath)
-            .writeAsBytes(safetyDb.content as List<int>, flush: true);
+        await _putBack(safety.path, dbPath);
         await _database.open();
         throw const BackupException(
           'That backup could not be opened, so Fic Tracker put your library back '
@@ -348,6 +363,14 @@ class BackupService {
     } finally {
       await temp.delete(recursive: true);
     }
+  }
+
+  /// Writes the library inside a backup file over the live library file.
+  Future<void> _putBack(String backupPath, String dbPath) async {
+    final Archive archive =
+        ZipDecoder().decodeBytes(await File(backupPath).readAsBytes());
+    final ArchiveFile dbFile = archive.findFile('database.sqlite')!;
+    await File(dbPath).writeAsBytes(dbFile.content as List<int>, flush: true);
   }
 
   /// Backups in the chosen folder, newest first.

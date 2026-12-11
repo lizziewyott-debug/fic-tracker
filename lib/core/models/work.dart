@@ -52,6 +52,7 @@ class Work {
     this.isMarkedForLater = false,
     this.ao3SeriesId,
     this.hiddenAt,
+    this.localOverrides = const <String>{},
     this.authors = const <Author>[],
     this.tags = const <Tag>[],
   });
@@ -86,6 +87,10 @@ class Work {
 
   /// True when I hid the work in the app. Hiding never deletes.
   final bool isHidden;
+
+  /// The fields I corrected by hand. A sync never puts AO3's value back over
+  /// one of these. The names are the column names, for example "title".
+  final Set<String> localOverrides;
 
   final String? seriesName;
   final String? seriesUrl;
@@ -256,6 +261,7 @@ class Work {
     bool? isMarkedForLater,
     String? ao3SeriesId,
     DateTime? hiddenAt,
+    Set<String>? localOverrides,
     List<Author>? authors,
     List<Tag>? tags,
   }) {
@@ -304,6 +310,7 @@ class Work {
       isMarkedForLater: isMarkedForLater ?? this.isMarkedForLater,
       ao3SeriesId: ao3SeriesId ?? this.ao3SeriesId,
       hiddenAt: hiddenAt ?? this.hiddenAt,
+      localOverrides: localOverrides ?? this.localOverrides,
       ao3FetchedAt: ao3FetchedAt ?? this.ao3FetchedAt,
       authors: authors ?? this.authors,
       tags: tags ?? this.tags,
@@ -358,6 +365,18 @@ class Work {
       'ao3_series_id': ao3SeriesId,
       'hidden_at': hiddenAt?.toUtc().millisecondsSinceEpoch,
       'ao3_fetched_at': ao3FetchedAt?.toUtc().millisecondsSinceEpoch,
+      'local_overrides': localOverrides.isEmpty
+          ? null
+          : (localOverrides.toList()..sort()).join(','),
+    };
+  }
+
+  /// Reads the field list back. An empty or missing value means no corrections.
+  static Set<String> _overrides(Object? value) {
+    final String text = value is String ? value : '';
+    return <String>{
+      for (final String name in text.split(','))
+        if (name.trim().isNotEmpty) name.trim(),
     };
   }
 
@@ -434,6 +453,7 @@ class Work {
       ao3SeriesId: map['ao3_series_id'] as String?,
       hiddenAt: _date(map['hidden_at']),
       ao3FetchedAt: _date(map['ao3_fetched_at']),
+      localOverrides: _overrides(map['local_overrides']),
       authors: authors,
       tags: tags,
     );

@@ -180,6 +180,11 @@ class DownloadRecord {
   /// A short note, for example "Linked from my own folder".
   final String? note;
 
+  /// True when this row points at a file in my own folder. The app must never
+  /// delete that file: it only forgets the row.
+  bool get isLinkedFromMyFolder =>
+      (note ?? '').startsWith('Linked from your own folder');
+
   DownloadRecord copyWith({
     int? id,
     String? filePath,

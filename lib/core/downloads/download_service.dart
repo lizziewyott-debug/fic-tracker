@@ -631,18 +631,22 @@ class DownloadService extends ChangeNotifier {
     int removed = 0;
     final Set<int> works = <int>{};
     for (final DownloadRecord record in records) {
-      final File file = File(record.filePath);
-      final bool existed = await file.exists();
-      try {
-        if (existed) {
-          await file.delete();
+      // A file I linked from my own folder is mine, not the app's. Only the
+      // row goes; the file stays where it is.
+      if (!record.isLinkedFromMyFolder) {
+        final File file = File(record.filePath);
+        final bool existed = await file.exists();
+        try {
+          if (existed) {
+            await file.delete();
+          }
+        } on FileSystemException {
+          // A file in use stays: the app never forces it.
+          continue;
         }
-      } on FileSystemException {
-        // A file in use stays: the app never forces it.
-        continue;
-      }
-      if (existed) {
-        removed++;
+        if (existed) {
+          removed++;
+        }
       }
       final int? id = record.id;
       if (id != null) {

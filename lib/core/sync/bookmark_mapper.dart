@@ -85,27 +85,45 @@ class BookmarkMapper {
     final String? ao3Note = _clean(bookmark.bookmarkNotes);
     return existing.copyWith(
       ao3Id: existing.ao3Id ?? bookmark.ao3Id,
-      title: _titleOf(bookmark, details),
-      summary: details?.summary ?? bookmark.summary,
+      // A field I corrected by hand keeps my value. Everything else follows
+      // AO3.
+      title: _keep(existing, 'title', existing.title,
+          _titleOf(bookmark, details)),
+      summary: _keep(existing, 'summary', existing.summary,
+          details?.summary ?? bookmark.summary),
       workUrl: existing.workUrl ??
           (bookmark.workUrl.isEmpty ? null : bookmark.workUrl),
-      rating: details?.rating ?? existing.rating,
-      language: details?.language ?? existing.language,
-      wordCount: details?.wordCount ?? bookmark.wordCount,
-      chaptersPosted: details?.chaptersPosted ?? bookmark.chaptersPosted,
-      chaptersTotal: details?.chaptersTotal ?? bookmark.chaptersTotal,
-      workStatus: _statusOf(
-        details,
-        bookmark.workStatusText,
-        chaptersPosted: details?.chaptersPosted ?? bookmark.chaptersPosted,
-        chaptersTotal: details?.chaptersTotal ?? bookmark.chaptersTotal,
-        fallback: existing.workStatus,
+      rating: _keep(existing, 'rating', existing.rating,
+          details?.rating ?? existing.rating),
+      language: _keep(existing, 'language', existing.language,
+          details?.language ?? existing.language),
+      wordCount: _keep(existing, 'word_count', existing.wordCount,
+          details?.wordCount ?? bookmark.wordCount),
+      chaptersPosted: _keep(existing, 'chapters_posted',
+          existing.chaptersPosted,
+          details?.chaptersPosted ?? bookmark.chaptersPosted),
+      chaptersTotal: _keep(existing, 'chapters_total', existing.chaptersTotal,
+          details?.chaptersTotal ?? bookmark.chaptersTotal),
+      workStatus: _keep(
+        existing,
+        'work_status',
+        existing.workStatus,
+        _statusOf(
+          details,
+          bookmark.workStatusText,
+          chaptersPosted: details?.chaptersPosted ?? bookmark.chaptersPosted,
+          chaptersTotal: details?.chaptersTotal ?? bookmark.chaptersTotal,
+          fallback: existing.workStatus,
+        ),
       ),
       lastUpdated: details?.lastUpdated ?? bookmark.lastUpdated,
-      seriesName: details?.seriesName ?? bookmark.seriesName,
+      seriesName: _keep(existing, 'series_name', existing.seriesName,
+          details?.seriesName ?? bookmark.seriesName),
       seriesUrl: details?.seriesUrl ?? bookmark.seriesUrl,
       ao3SeriesId: details?.seriesId ?? bookmark.seriesId,
-      seriesPosition: details?.seriesPosition ?? bookmark.seriesPosition,
+      seriesPosition: _keep(existing, 'series_position',
+          existing.seriesPosition,
+          details?.seriesPosition ?? bookmark.seriesPosition),
       isExternal: bookmark.isExternal,
       isMarkedForLater: existing.isMarkedForLater || markedForLater,
       // My own fields are only ever filled in, never reset.
@@ -131,25 +149,37 @@ class BookmarkMapper {
   }) {
     final DateTime stamp = now ?? DateTime.now();
     return existing.copyWith(
-      title: details.title.trim().isEmpty ? existing.title : details.title,
-      summary: details.summary,
-      rating: details.rating,
-      language: details.language,
-      wordCount: details.wordCount,
-      chaptersPosted: details.chaptersPosted,
-      chaptersTotal: details.chaptersTotal,
-      workStatus: _statusOf(
-        details,
-        null,
-        chaptersPosted: details.chaptersPosted,
-        chaptersTotal: details.chaptersTotal,
-        fallback: existing.workStatus,
+      title: _keep(existing, 'title', existing.title,
+          details.title.trim().isEmpty ? existing.title : details.title),
+      summary: _keep(existing, 'summary', existing.summary, details.summary),
+      rating: _keep(existing, 'rating', existing.rating, details.rating),
+      language:
+          _keep(existing, 'language', existing.language, details.language),
+      wordCount:
+          _keep(existing, 'word_count', existing.wordCount, details.wordCount),
+      chaptersPosted: _keep(existing, 'chapters_posted',
+          existing.chaptersPosted, details.chaptersPosted),
+      chaptersTotal: _keep(existing, 'chapters_total', existing.chaptersTotal,
+          details.chaptersTotal),
+      workStatus: _keep(
+        existing,
+        'work_status',
+        existing.workStatus,
+        _statusOf(
+          details,
+          null,
+          chaptersPosted: details.chaptersPosted,
+          chaptersTotal: details.chaptersTotal,
+          fallback: existing.workStatus,
+        ),
       ),
       lastUpdated: details.lastUpdated,
-      seriesName: details.seriesName,
+      seriesName: _keep(
+          existing, 'series_name', existing.seriesName, details.seriesName),
       seriesUrl: details.seriesUrl,
       ao3SeriesId: details.seriesId,
-      seriesPosition: details.seriesPosition,
+      seriesPosition: _keep(existing, 'series_position', existing.seriesPosition,
+          details.seriesPosition),
       authors: details.authors.isEmpty
           ? existing.authors
           : _authors(details.authors),
@@ -162,6 +192,11 @@ class BookmarkMapper {
       lastSyncedAt: stamp,
       ao3FetchedAt: stamp,
     );
+  }
+
+  /// My own value for a field I corrected, otherwise AO3's value.
+  static T _keep<T>(Work existing, String field, T mine, T fromAo3) {
+    return existing.localOverrides.contains(field) ? mine : fromAo3;
   }
 
   static String _titleOf(ParsedBookmark bookmark, ParsedWorkDetails? details) {

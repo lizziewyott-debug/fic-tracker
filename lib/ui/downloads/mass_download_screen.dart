@@ -83,16 +83,30 @@ class _MassDownloadScreenState extends State<MassDownloadScreen> {
     final AppScope scope = AppScope.of(context);
     setState(() => _loading = true);
     List<Work> works;
-    switch (_scope) {
-      case _Scope.pick:
-      case _Scope.all:
-        works = await scope.workDao.list(
-          const WorkQuery(limit: 2000, sort: WorkSort.added),
-        );
-      case _Scope.withoutFile:
-        works = await scope.downloads.worksWithoutFiles(limit: 2000);
-      case _Scope.updated:
-        works = await scope.downloads.worksWithOldFiles(limit: 200);
+    try {
+      switch (_scope) {
+        case _Scope.pick:
+        case _Scope.all:
+          works = await scope.workDao.list(
+            const WorkQuery(limit: 2000, sort: WorkSort.added),
+          );
+        case _Scope.withoutFile:
+          works = await scope.downloads.worksWithoutFiles(limit: 2000);
+        case _Scope.updated:
+          works = await scope.downloads.worksWithOldFiles(limit: 200);
+      }
+    } on Object catch (error) {
+      // A library that cannot be read must say so, not spin for ever.
+      if (!mounted) {
+        return;
+      }
+      setState(() => _loading = false);
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(
+          content: Text('The list of works could not be read: $error'),
+        ),
+      );
+      return;
     }
     final bool capped = works.length >= 2000;
     works = works

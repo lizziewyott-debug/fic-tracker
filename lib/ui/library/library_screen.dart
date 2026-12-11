@@ -121,6 +121,10 @@ class _LibraryScreenState extends State<LibraryScreen> {
   }
 
   void _moveSelection(int delta) {
+    // While I type in the search box, the arrow keys belong to the text.
+    if (_searchFocus.hasFocus) {
+      return;
+    }
     final LibraryController? controller = _controller;
     if (controller == null || controller.works.isEmpty) {
       return;

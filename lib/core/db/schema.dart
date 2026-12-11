@@ -16,7 +16,7 @@ class MigrationStep {
 }
 
 /// The version this build expects.
-const int kSchemaVersion = 3;
+const int kSchemaVersion = 4;
 
 /// Statements for a brand new database.
 const List<String> kCreateStatements = <String>[
@@ -272,6 +272,15 @@ const List<MigrationStep> kMigrationSteps = <MigrationStep>[
     ''',
       ],
       title: 'Stage 3: downloads and reader'),
+  //
+  // Version 4 (stage 4) remembers the fields I corrected by hand, so a sync
+  // never puts AO3's value back over my own.
+  MigrationStep(
+      4,
+      <String>[
+        'ALTER TABLE works ADD COLUMN local_overrides TEXT',
+      ],
+      title: 'Stage 4: my corrections stay'),
 ];
 
 /// SQL for a new database: the create statements plus every version stamp.

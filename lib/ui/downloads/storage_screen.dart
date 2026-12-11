@@ -54,6 +54,16 @@ class _StorageScreenState extends State<StorageScreen> {
       ? _checks
       : _checks.where((DownloadCheck c) => c.state == _filter).toList();
 
+  /// Bytes that removing these rows really frees: a linked file stays.
+  int _deletableBytes(List<DownloadCheck> checks) => checks
+      .where((DownloadCheck check) => !check.record.isLinkedFromMyFolder)
+      .fold<int>(0, (int sum, DownloadCheck check) =>
+          sum + check.record.sizeBytes);
+
+  int _linkedCount(List<DownloadCheck> checks) => checks
+      .where((DownloadCheck check) => check.record.isLinkedFromMyFolder)
+      .length;
+
   Future<void> _clearSelected() async {
     final List<DownloadCheck> chosen = _checks
         .where((DownloadCheck check) =>
@@ -62,10 +72,13 @@ class _StorageScreenState extends State<StorageScreen> {
     if (chosen.isEmpty) {
       return;
     }
-    final int bytes = chosen.fold<int>(
-      0,
-      (int sum, DownloadCheck check) => sum + check.record.sizeBytes,
-    );
+    final int bytes = _deletableBytes(chosen);
+    final int linked = _linkedCount(chosen);
+    final String aboutFiles = linked == 0
+        ? 'This deletes ${sizeLabel(bytes)} from this device.'
+        : 'This deletes ${sizeLabel(bytes)} from this device. The $linked '
+            'linked file${linked == 1 ? '' : 's'} you picked stay in your own '
+            'folder; Fic Tracker only forgets them.';
     final bool? yes = await showDialog<bool>(
       context: context,
       builder: (BuildContext context) => AlertDialog(
@@ -73,9 +86,8 @@ class _StorageScreenState extends State<StorageScreen> {
           'Remove ${chosen.length} file${chosen.length == 1 ? '' : 's'}?',
         ),
         content: Text(
-          'This deletes ${sizeLabel(bytes)} from this device. The works stay in '
-          'your library, with their place, marks and notes. Nothing changes on '
-          'AO3.',
+          '$aboutFiles The works stay in your library, with their place, marks '
+          'and notes. Nothing changes on AO3.',
         ),
         actions: <Widget>[
           TextButton(
@@ -100,9 +112,14 @@ class _StorageScreenState extends State<StorageScreen> {
       return;
     }
     setState(() => _selected.clear());
+    final String kept = linked == 0
+        ? ''
+        : ' $linked linked file${linked == 1 ? '' : 's'} stay in your own '
+            'folder.';
     ScaffoldMessenger.of(context).showSnackBar(
       SnackBar(
-          content: Text('Removed $removed file${removed == 1 ? '' : 's'}.')),
+          content: Text('Removed $removed file${removed == 1 ? '' : 's'}.'
+              '$kept')),
     );
     await _load();
   }
@@ -117,18 +134,21 @@ class _StorageScreenState extends State<StorageScreen> {
       );
       return;
     }
-    final int bytes = old.fold<int>(
-      0,
-      (int sum, DownloadCheck check) => sum + check.record.sizeBytes,
-    );
+    final int bytes = _deletableBytes(old);
+    final int linked = _linkedCount(old);
+    final String aboutFiles = linked == 0
+        ? 'This deletes ${sizeLabel(bytes)}.'
+        : 'This deletes ${sizeLabel(bytes)}. The $linked linked '
+            'file${linked == 1 ? '' : 's'} stay in your own folder; Fic Tracker '
+            'only forgets them.';
     final bool? yes = await showDialog<bool>(
       context: context,
       builder: (BuildContext context) => AlertDialog(
         title: Text('Remove ${old.length} older copies?'),
         content: Text(
-          'This deletes ${sizeLabel(bytes)}. The newest file of each work '
-          'stays, and nothing changes in your library. Fic Tracker keeps older '
-          'copies unless you ask it to clear them.',
+          '$aboutFiles The newest file of each work stays, and nothing changes '
+          'in your library. Fic Tracker keeps older copies unless you ask it '
+          'to clear them.',
         ),
         actions: <Widget>[
           TextButton(

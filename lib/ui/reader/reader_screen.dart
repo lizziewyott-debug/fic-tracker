@@ -53,6 +53,9 @@ class _ReaderScreenState extends State<ReaderScreen> {
   bool _missing = false;
   String? _selected;
   Timer? _saveTimer;
+
+  /// Where the reading ruler is while I drag it. Null when I am not dragging.
+  double? _rulerDrag;
   ReaderFlow _shownFlow = ReaderFlow.scroll;
 
   @override
@@ -983,17 +986,32 @@ class _ReaderScreenState extends State<ReaderScreen> {
           Positioned(
             left: 0,
             right: 0,
-            top:
-                MediaQuery.sizeOf(context).height * controller.settings.rulerAt,
+            // While I drag, the line follows my finger in memory only. The
+            // setting is written once, when the drag ends.
+            top: MediaQuery.sizeOf(context).height *
+                (_rulerDrag ?? controller.settings.rulerAt),
             child: GestureDetector(
               onVerticalDragUpdate: (DragUpdateDetails details) {
                 final double height = MediaQuery.sizeOf(context).height;
-                final double next =
-                    (controller.settings.rulerAt + (details.delta.dy / height))
-                        .clamp(0.0, 0.92);
-                controller.updateSettings(
-                  controller.settings.copyWith(rulerAt: next),
-                );
+                final double from =
+                    _rulerDrag ?? controller.settings.rulerAt;
+                setState(() {
+                  _rulerDrag =
+                      (from + (details.delta.dy / height)).clamp(0.0, 0.92);
+                });
+              },
+              onVerticalDragEnd: (DragEndDetails details) {
+                final double? at = _rulerDrag;
+                if (at == null) {
+                  return;
+                }
+                unawaited(controller.updateSettings(
+                  controller.settings.copyWith(rulerAt: at),
+                ));
+                setState(() => _rulerDrag = null);
+              },
+              onVerticalDragCancel: () {
+                setState(() => _rulerDrag = null);
               },
               child: Container(
                 height: 56,

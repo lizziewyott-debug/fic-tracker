@@ -321,6 +321,23 @@ void main() {
       expect(own.existsSync(), isTrue);
     });
 
+    test('clearing a linked file keeps my own file', () async {
+      final Work work = (await set.library.workDao.findById(workId))!;
+      final File own = File('${set.library.directory.path}/keep-me.epub');
+      await own.writeAsBytes(buildEpub());
+      final DownloadResult linked = await set.service.linkFile(work, own.path);
+      expect(linked.ok, isTrue);
+
+      final int removed =
+          await set.service.clearFiles(<DownloadRecord>[linked.record!]);
+
+      expect(removed, 0, reason: 'the app did not make that file');
+      expect(own.existsSync(), isTrue,
+          reason: 'a linked file is mine, so the app must not delete it');
+      expect(await set.store.recordsFor(workId), isEmpty);
+      expect((await set.library.workDao.findById(workId))!.isDownloaded, isFalse);
+    });
+
     test('clearing a file keeps the work and moves to the older copy',
         () async {
       final Work work = (await set.library.workDao.findById(workId))!;

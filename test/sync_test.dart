@@ -318,6 +318,40 @@ void main() {
         reason: 'nothing may be written without a backup');
   });
 
+  test('a work AO3 no longer shows does not come first again', () async {
+    // The bookmark page is there, but the work page is not: AO3 has removed it.
+    await openWith(<String, String>{
+      Ao3Urls.bookmarkPage(1).toString(): bookmarkListPage(
+        <String>[bookmarkItem()],
+      ),
+    });
+
+    await service.importAll();
+
+    final Work? work = await library.workDao.findByAo3Id('101');
+    expect(work?.isDeletedOnAo3, isTrue);
+    expect(work?.ao3FetchedAt, isNotNull,
+        reason: 'the page was read, so this work must go to the back of the '
+            'queue and never block a live work');
+  });
+
+  test('a field I corrected by hand stays through a sync', () async {
+    await openWith(standardPages());
+    await service.importAll();
+    final Work work = (await library.workDao.findByAo3Id('101'))!;
+    await library.workDao.update(work.copyWith(
+      title: 'My own title',
+      localOverrides: <String>{'title'},
+    ));
+
+    // AO3 still says "A Test Work"; my title must win.
+    await service.importAll();
+
+    final Work after = (await library.workDao.findByAo3Id('101'))!;
+    expect(after.title, 'My own title');
+    expect(after.localOverrides, contains('title'));
+  });
+
   test('a first import adds every bookmark, with authors and tags', () async {
     await openWith(standardPages());
 
