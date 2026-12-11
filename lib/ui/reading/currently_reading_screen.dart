@@ -1,0 +1,169 @@
+/// Currently Reading: what I am in the middle of, with a progress bar and a
+/// button for the next chapter.
+library;
+
+import 'package:flutter/material.dart';
+
+import '../../app.dart';
+import '../../core/models/enums.dart';
+import '../../core/models/work.dart';
+import '../common/report_widgets.dart';
+import '../work/work_detail_screen.dart';
+
+class CurrentlyReadingScreen extends StatefulWidget {
+  const CurrentlyReadingScreen({super.key});
+
+  static Future<void> open(BuildContext context) {
+    return Navigator.of(context).push(MaterialPageRoute<void>(
+      builder: (BuildContext context) => const CurrentlyReadingScreen(),
+    ));
+  }
+
+  @override
+  State<CurrentlyReadingScreen> createState() => _CurrentlyReadingScreenState();
+}
+
+class _CurrentlyReadingScreenState extends State<CurrentlyReadingScreen> {
+  List<Work> _works = const <Work>[];
+  bool _loading = true;
+
+  @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    if (_loading) {
+      _load();
+    }
+  }
+
+  Future<void> _load() async {
+    final List<Work> all = await AppScope.of(context).workDao.all();
+    final List<Work> reading = <Work>[
+      for (final Work work in all)
+        if (work.readingStatus == ReadingStatus.reading ||
+            work.readingStatus == ReadingStatus.rereading)
+          work,
+    ]..sort((Work a, Work b) =>
+        (b.updatedAt ?? DateTime(0)).compareTo(a.updatedAt ?? DateTime(0)));
+    if (!mounted) {
+      return;
+    }
+    setState(() {
+      _works = reading;
+      _loading = false;
+    });
+  }
+
+  Future<void> _nextChapter(Work work) async {
+    if (work.id == null) {
+      return;
+    }
+    final int posted = work.chaptersPosted ?? 0;
+    final int next = (work.currentChapter ?? 0) + 1;
+    final bool lastOne = posted > 0 && next >= posted;
+    await AppScope.of(context).workDao.updateFields(
+      work.id!,
+      <String, Object?>{'current_chapter': lastOne ? posted : next},
+    );
+    if (!mounted) {
+      return;
+    }
+    AppScope.of(context).libraryRevision.value++;
+    await _load();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    if (_loading) {
+      return const ReportScaffold(
+        title: 'Currently Reading',
+        child: Center(child: CircularProgressIndicator()),
+      );
+    }
+    if (_works.isEmpty) {
+      return const ReportScaffold(
+        title: 'Currently Reading',
+        child: EmptyLine('Nothing is in the middle right now.'),
+      );
+    }
+    return ReportScaffold(
+      title: 'Currently Reading',
+      child: Column(
+        children: <Widget>[
+          for (final Work work in _works)
+            _ReadingCard(
+              work: work,
+              onOpen: () async {
+                if (work.id == null) {
+                  return;
+                }
+                await Navigator.of(context).push(MaterialPageRoute<void>(
+                  builder: (BuildContext context) =>
+                      WorkDetailScreen(workId: work.id!),
+                ));
+                await _load();
+              },
+              onNext: () => _nextChapter(work),
+            ),
+        ],
+      ),
+    );
+  }
+}
+
+class _ReadingCard extends StatelessWidget {
+  const _ReadingCard({
+    required this.work,
+    required this.onOpen,
+    required this.onNext,
+  });
+
+  final Work work;
+  final Future<void> Function() onOpen;
+  final Future<void> Function() onNext;
+
+  @override
+  Widget build(BuildContext context) {
+    final int posted = work.chaptersPosted ?? 0;
+    final int at = work.currentChapter ?? 0;
+    final double share = posted <= 0 ? 0 : (at / posted).clamp(0.0, 1.0);
+    return SectionCard(
+      title: work.title,
+      note: work.authorLine,
+      trailing: TextButton(
+        onPressed: onOpen,
+        child: const Text('Open'),
+      ),
+      children: <Widget>[
+        Semantics(
+          label: 'Chapter $at of ${posted == 0 ? 'unknown' : posted}',
+          child: ExcludeSemantics(
+            child: ClipRRect(
+              borderRadius: BorderRadius.circular(6),
+              child: LinearProgressIndicator(value: share, minHeight: 8),
+            ),
+          ),
+        ),
+        const SizedBox(height: 6),
+        FigureRow(
+          label: 'Chapter',
+          value: posted == 0 ? '$at' : '$at of $posted',
+        ),
+        if (work.dateFinished == null)
+          FigureRow(
+            label: 'Last read',
+            value: work.updatedAt == null
+                ? 'Not recorded'
+                : shortDate(work.updatedAt!),
+          ),
+        Align(
+          alignment: Alignment.centerLeft,
+          child: TextButton.icon(
+            onPressed: onNext,
+            icon: const Icon(Icons.arrow_forward),
+            label: const Text('Next chapter'),
+          ),
+        ),
+      ],
+    );
+  }
+}

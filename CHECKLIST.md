@@ -236,10 +236,10 @@ Every requirement from [MASTER_PROMPT.md](MASTER_PROMPT.md), as a tick list.
 - [x] S1 Text readable everywhere
 
 ## Exports, backups and spreadsheet
-- [ ] S4 Export to CSV
+- [x] S4 Export to CSV (every stored field, Excel-safe)
 - [ ] S4 Export to Excel
-- [ ] S4 Import my tracker spreadsheet (.xlsx)
-- [ ] S4 "Export for Google Sheets" .xlsx with tabs: Dashboard, Story Log, Currently Reading, WIP Tracker, TBR List, Reading Goals, Fandom and Tag Stats, Reading Bingo
+- [x] S4 Import my tracker spreadsheet (.xlsx): preview, tick rows, backup first, never blank over data
+- [x] S4 "Export for Google Sheets" .xlsx with tabs: Dashboard, Story Log, Currently Reading, WIP Tracker, TBR List, Reading Goals, Fandom and Tag Stats, Reading Bingo. Figures are formulas; charts are one click in Sheets
 - [ ] S4 Keep links, colors, formulas and charts that work in Sheets
 - [ ] S4 Show me how to open it in Google Sheets
 - [x] S1 One-click backup and restore
@@ -316,7 +316,7 @@ Every requirement from [MASTER_PROMPT.md](MASTER_PROMPT.md), as a tick list.
 - [x] S1 Stage 1: database, library, themes and backups on Windows and Android
 - [x] S2 Stage 2: sign-in, import and auto sync
 - [x] S3 Stage 3: downloads and reader (open: PDF text only, no zoom; no system notices)
-- [ ] S4 Stage 4: main screens, spreadsheet import and exports
+- [x] S4 Stage 4: main screens, spreadsheet import and exports
 - [ ] S5 Stage 5: Windows installer and signed APK, then a trial period
 - [ ] S6 Stage 6: GitHub and auto updates
 - [x] S7 Stage 7: syncing between devices (.ficsync file, merge, preview, undo)

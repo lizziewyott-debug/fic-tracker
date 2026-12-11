@@ -31,10 +31,12 @@ import '../org/organize_screen.dart';
 import '../looking/looking_back_screen.dart';
 import '../looking/badges_screen.dart';
 import '../looking/reading_calendar_screen.dart';
+import '../export/data_file_screen.dart';
 import '../looking/rec_card_screen.dart';
 import '../looking/rereads_screen.dart';
 import '../looking/word_replacements_screen.dart';
 import '../looking/year_in_review_screen.dart';
+import '../main_screens_screen.dart';
 import '../series/series_screen.dart';
 import '../duplicates/duplicates_screen.dart';
 import '../notes/author_notes_screen.dart';
@@ -706,6 +708,37 @@ class _SettingsScreenState extends State<SettingsScreen> {
                       onPressed: () => SyncDevicesScreen.open(context),
                       icon: const Icon(Icons.compare_arrows, size: 18),
                       label: const Text('Export or import a sync file'),
+                    ),
+                  ],
+                ),
+              ],
+            ),
+            const SizedBox(height: 16),
+            _Section(
+              title: 'Screens and data files',
+              children: <Widget>[
+                const Text(
+                  'The Dashboard, Currently Reading, WIP Tracker, TBR List, '
+                  'Reading Goals, Fandom and Tag Stats and Reading Bingo. '
+                  'Export your library to CSV or Excel, export a workbook for '
+                  'Google Sheets, or bring in a spreadsheet you already keep.',
+                ),
+                const SizedBox(height: 10),
+                Wrap(
+                  spacing: 8,
+                  runSpacing: 8,
+                  children: <Widget>[
+                    OutlinedButton.icon(
+                      key: const ValueKey<String>('open-main-screens'),
+                      onPressed: () => MainScreensScreen.open(context),
+                      icon: const Icon(Icons.dashboard_outlined, size: 18),
+                      label: const Text('Screens'),
+                    ),
+                    OutlinedButton.icon(
+                      key: const ValueKey<String>('open-data-files'),
+                      onPressed: () => DataFileScreen.open(context),
+                      icon: const Icon(Icons.table_chart_outlined, size: 18),
+                      label: const Text('Export or import a spreadsheet'),
                     ),
                   ],
                 ),

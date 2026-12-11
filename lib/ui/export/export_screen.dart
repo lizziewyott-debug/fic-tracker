@@ -1,0 +1,271 @@
+/// CSV, Excel and Google Sheets exports, with a preview before the file is
+/// written.
+library;
+
+import 'dart:io';
+
+import 'package:flutter/material.dart';
+
+import '../../app.dart';
+import '../../core/export/csv_export.dart';
+import '../../core/export/export_rows.dart';
+import '../../core/export/sheets_export.dart';
+import '../../core/export/xlsx_writer.dart';
+import '../../core/models/work.dart';
+import '../../theme/palettes.dart';
+import '../downloads/folder_picker.dart';
+
+enum ExportKind { csv, excel, sheets }
+
+class ExportScreen extends StatefulWidget {
+  const ExportScreen({super.key});
+
+  static Future<void> open(BuildContext context) => Navigator.of(context).push(
+        MaterialPageRoute<void>(
+            builder: (BuildContext _) => const ExportScreen()),
+      );
+
+  @override
+  State<ExportScreen> createState() => _ExportScreenState();
+}
+
+class _ExportScreenState extends State<ExportScreen> {
+  bool _busy = false;
+  String? _status;
+  String? _error;
+  List<Work> _works = const <Work>[];
+
+  @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    if (_works.isEmpty) {
+      _load();
+    }
+  }
+
+  Future<void> _load() async {
+    final List<Work> works = await AppScope.of(context).workDao.all();
+    if (!mounted) {
+      return;
+    }
+    setState(() => _works = works);
+  }
+
+  String _name(ExportKind kind, DateTime now) {
+    final String day =
+        '${now.year}-${now.month.toString().padLeft(2, '0')}-${now.day.toString().padLeft(2, '0')}';
+    switch (kind) {
+      case ExportKind.csv:
+        return 'fic-tracker-$day.csv';
+      case ExportKind.excel:
+        return 'fic-tracker-$day.xlsx';
+      case ExportKind.sheets:
+        return 'fic-tracker-for-google-sheets-$day.xlsx';
+    }
+  }
+
+  Future<void> _export(ExportKind kind) async {
+    final AppScope scope = AppScope.of(context);
+    final String? folder = await pickWritableFolder(
+      context,
+      title: 'Where should the file go?',
+      refusal: 'That folder cannot be written to. Choose another.',
+    );
+    if (folder == null || !mounted) {
+      return;
+    }
+    setState(() {
+      _busy = true;
+      _error = null;
+      _status = null;
+    });
+    try {
+      final String name = _name(kind, DateTime.now());
+      final String path = '$folder${Platform.pathSeparator}$name';
+      final File file = File(path);
+      switch (kind) {
+        case ExportKind.csv:
+          await file.writeAsString(csvFor(_works));
+        case ExportKind.excel:
+          await file.writeAsBytes(_excelBytes());
+        case ExportKind.sheets:
+          final int? goal = await scope.settingsDao
+              .readInt('looking.word_goal')
+              .then((int? value) => value);
+          await file.writeAsBytes(buildSheetsWorkbook(
+            _works,
+            wordGoal: goal ?? 1200000,
+          ));
+      }
+      final int size = await file.length();
+      if (!mounted) {
+        return;
+      }
+      setState(() {
+        _busy = false;
+        _status = 'Saved $name (${_size(size)}).\n$path';
+      });
+    } on Object catch (error) {
+      if (!mounted) {
+        return;
+      }
+      setState(() {
+        _busy = false;
+        _error = 'The file could not be written: $error';
+      });
+    }
+  }
+
+  List<int> _excelBytes() {
+    return WorkbookBuilder(<Sheet>[
+      Sheet(
+        name: 'Library',
+        autoFilter: true,
+        widths: <double>[
+          40,
+          22,
+          30,
+          20,
+          26,
+          26,
+          26,
+          30,
+          14,
+          10,
+          26,
+          20,
+          14,
+          14,
+          40
+        ],
+        rows: <List<SheetCell>>[
+          <SheetCell>[
+            for (final String header in kExportHeaders)
+              SheetCell.text(header, bold: true),
+          ],
+          for (final List<ExportCell> row in exportRows(_works))
+            <SheetCell>[
+              for (final ExportCell cell in row)
+                if (cell.number != null)
+                  SheetCell.number(cell.number!)
+                else if (cell.text != null && cell.text!.startsWith('http'))
+                  SheetCell.text(cell.text!, link: cell.text)
+                else
+                  SheetCell.text(cell.text ?? ''),
+            ],
+        ],
+      ),
+    ]).build();
+  }
+
+  String _size(int bytes) {
+    if (bytes < 1024) {
+      return '$bytes bytes';
+    }
+    if (bytes < 1024 * 1024) {
+      return '${(bytes / 1024).toStringAsFixed(0)} kB';
+    }
+    return '${(bytes / (1024 * 1024)).toStringAsFixed(1)} MB';
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final ThemeData theme = Theme.of(context);
+    final AppPalette palette =
+        AppScope.of(context).themes.paletteFor(theme.brightness);
+    final List<List<ExportCell>> rows = exportRows(_works);
+    return Scaffold(
+      appBar: AppBar(title: const Text('Export my library')),
+      body: ListView(
+        padding: const EdgeInsets.all(16),
+        children: <Widget>[
+          Text(
+            '${_works.length} works. Every field is included, and nothing '
+            'about my account is.',
+            style:
+                theme.textTheme.bodyMedium?.copyWith(color: palette.mutedText),
+          ),
+          const SizedBox(height: 12),
+          _button(
+            'Export CSV',
+            'One table. Opens in Excel or Google Sheets.',
+            ExportKind.csv,
+            palette,
+          ),
+          _button(
+            'Export Excel',
+            'A workbook with a Library tab, colours and a filter row.',
+            ExportKind.excel,
+            palette,
+          ),
+          _button(
+            'Export for Google Sheets',
+            'Eight tabs: Dashboard, Story Log, Currently Reading, WIP Tracker, '
+                'TBR List, Reading Goals, Fandom and Tag Stats, Reading Bingo.',
+            ExportKind.sheets,
+            palette,
+          ),
+          if (_busy) ...<Widget>[
+            const SizedBox(height: 12),
+            const LinearProgressIndicator(semanticsLabel: 'Writing the file'),
+          ],
+          if (_status != null) ...<Widget>[
+            const SizedBox(height: 12),
+            SelectableText(_status!,
+                style:
+                    theme.textTheme.bodyMedium?.copyWith(color: palette.text)),
+          ],
+          if (_error != null) ...<Widget>[
+            const SizedBox(height: 12),
+            Text(_error!,
+                style: theme.textTheme.bodyMedium?.copyWith(
+                  color: theme.colorScheme.error,
+                )),
+          ],
+          const SizedBox(height: 20),
+          Text('First rows', style: theme.textTheme.titleSmall),
+          const SizedBox(height: 8),
+          SingleChildScrollView(
+            scrollDirection: Axis.horizontal,
+            child: DataTable(
+              columns: <DataColumn>[
+                for (final String header in kExportHeaders.take(6))
+                  DataColumn(label: Text(header)),
+              ],
+              rows: <DataRow>[
+                for (final List<ExportCell> row in rows.take(5))
+                  DataRow(
+                    cells: <DataCell>[
+                      for (final ExportCell cell in row.take(6))
+                        DataCell(Text(
+                          cell.number?.toString() ?? cell.text ?? '',
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
+                        )),
+                    ],
+                  ),
+              ],
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+
+  Widget _button(
+    String title,
+    String subtitle,
+    ExportKind kind,
+    AppPalette palette,
+  ) {
+    return Card(
+      color: palette.surface,
+      child: ListTile(
+        title: Text(title),
+        subtitle: Text(subtitle),
+        trailing: const Icon(Icons.save_alt),
+        onTap: _busy ? null : () => _export(kind),
+      ),
+    );
+  }
+}
