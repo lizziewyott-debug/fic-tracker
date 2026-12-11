@@ -73,8 +73,12 @@ class PdfBook {
       if (plain == null) {
         continue;
       }
-      final List<String> found =
-          _textLines(latin1.decode(plain, allowInvalid: true));
+      final String content = latin1.decode(plain, allowInvalid: true);
+      if (!_looksLikeText(content)) {
+        // A picture, a font or the PDF's own index: nothing to read here.
+        continue;
+      }
+      final List<String> found = _textLines(content);
       if (found.isNotEmpty) {
         lines.add('');
         lines.addAll(found);
@@ -125,6 +129,13 @@ class PdfBook {
       note: 'PDF: the text is shown. Pictures and the exact page layout are '
           'not shown.',
     );
+  }
+
+  /// True for a page's own instructions, which always put text between BT and
+  /// ET. A font or a picture has no such pair.
+  static bool _looksLikeText(String content) {
+    final int start = content.indexOf('BT');
+    return start >= 0 && content.indexOf('ET', start) > start;
   }
 
   /// Undoes the compression a PDF uses for most of its parts.

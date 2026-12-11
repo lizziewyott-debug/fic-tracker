@@ -29,8 +29,8 @@ enum ReaderFont {
 
 /// How a story moves: down the page, or one page at a time.
 enum ReaderFlow {
-  scroll('Scroll down'),
-  pages('Turn pages');
+  scroll('One chapter at a time'),
+  pages('One page at a time');
 
   const ReaderFlow(this.label);
 

@@ -124,7 +124,7 @@ Every requirement from [MASTER_PROMPT.md](MASTER_PROMPT.md), as a tick list.
 - [x] S3 Flag missing and outdated files
 - [x] S3 Optional auto-download of new bookmarks and updated works (off by default)
 - [x] S3 Optional offline queue of next TBR stories, I choose how many (off by default)
-- [x] S3 "Mass Download" for all, filtered list or selected works (open: all works, works with no file, and works with an outdated file; the library has no tick-box selection yet)
+- [x] S3 "Mass Download" for all, filtered list or selected works (all works, works with no file, works with an outdated file, or a list I tick myself)
 - [x] S3 Choose file types and folder; remember the choices
 - [x] S3 Skip current files, with a re-download option
 - [x] S3 Show file count and estimated time
@@ -142,8 +142,8 @@ Every requirement from [MASTER_PROMPT.md](MASTER_PROMPT.md), as a tick list.
 - [x] S3 If a file won't open: say why, offer another program or format
 - [x] S3 Chapter list, next/previous
 - [x] S3 Search within a story
-- [x] S3 Scroll or page view
-- [ ] S3 Zoom and fit-to-width for PDFs (open: PDFs show their text in the reader's own fonts, without pictures or the PDF's page layout; zoom is not built)
+- [x] S3 Scroll or page view (named "one chapter" and "one page", which says what each one does)
+- [ ] S3 Zoom and fit-to-width for PDFs (open: PDFs show the text of their text pages in the reader's own fonts, without pictures or the PDF's page layout; zoom is not built)
 - [x] S3 Adjustable font, size, spacing and margins (fonts: serif, sans, even width and OpenDyslexic)
 - [x] S3 App themes plus sepia in the reader
 - [x] S3 Dyslexia-friendly font

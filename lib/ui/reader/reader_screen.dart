@@ -850,7 +850,16 @@ class _ReaderScreenState extends State<ReaderScreen> {
             ),
         ],
       ),
-      actions: <Widget>[
+      actions: _appBarActions(context),
+    );
+  }
+
+  /// A wide window shows every button. A phone keeps the search button and
+  /// puts the rest behind one menu.
+  List<Widget> _appBarActions(BuildContext context) {
+    final bool wide = MediaQuery.sizeOf(context).width >= 600;
+    if (wide) {
+      return <Widget>[
         IconButton(
           tooltip: 'Contents',
           icon: const Icon(Icons.list_alt),
@@ -876,8 +885,42 @@ class _ReaderScreenState extends State<ReaderScreen> {
           icon: const Icon(Icons.tune),
           onPressed: _openSettings,
         ),
-      ],
-    );
+      ];
+    }
+    return <Widget>[
+      IconButton(
+        tooltip: 'Find in this story',
+        icon: const Icon(Icons.search),
+        onPressed: _openSearch,
+      ),
+      PopupMenuButton<String>(
+        tooltip: 'More',
+        onSelected: (String value) {
+          switch (value) {
+            case 'contents':
+              _openContents();
+            case 'bookmark':
+              _addBookmark();
+            case 'marks':
+              _openMarks();
+            case 'settings':
+              _openSettings();
+          }
+        },
+        itemBuilder: (BuildContext context) => const <PopupMenuEntry<String>>[
+          PopupMenuItem<String>(value: 'contents', child: Text('Contents')),
+          PopupMenuItem<String>(
+            value: 'bookmark',
+            child: Text('Bookmark this place'),
+          ),
+          PopupMenuItem<String>(value: 'marks', child: Text('My marks')),
+          PopupMenuItem<String>(
+            value: 'settings',
+            child: Text('Reading settings'),
+          ),
+        ],
+      ),
+    ];
   }
 
   Widget _body(

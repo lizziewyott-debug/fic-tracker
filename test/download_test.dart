@@ -501,4 +501,27 @@ void main() {
       expect(await set.store.recordsFor(second), hasLength(1));
     });
   });
+
+  group('choosing a folder', () {
+    late DownloadFixture set;
+
+    setUp(() async {
+      set = await buildSet();
+    });
+
+    tearDown(() async {
+      await set.library.dispose();
+    });
+
+    test('a folder is kept only when the app can write in it', () async {
+      final String root = set.library.directory.path;
+      expect(await set.service.canWriteIn('$root/new folder'), isTrue);
+
+      // A file where a folder should be: the app cannot write below it.
+      final File blocker = File('$root/not a folder');
+      await blocker.writeAsString('x');
+      expect(await set.service.canWriteIn('${blocker.path}/below'), isFalse);
+      expect(await set.service.canWriteIn('   '), isFalse);
+    });
+  });
 }

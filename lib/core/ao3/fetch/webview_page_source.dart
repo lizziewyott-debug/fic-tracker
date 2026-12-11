@@ -117,7 +117,16 @@ class WebViewPageSource implements Ao3PageSource {
     final Map<String, Object?> meta = await _waitForFileMeta();
     _understandFile(uri, meta);
 
-    final int size = meta['size'] is num ? (meta['size']! as num).toInt() : 0;
+    int size = meta['size'] is num ? (meta['size']! as num).toInt() : 0;
+    if (size <= 0) {
+      // Some answers do not say how long the file is. Ask the browser instead of
+      // giving up, so a file is never lost to a missing header.
+      final String? length = await channel.runScript(
+        '(function(){var f=window.__ficTrackerFile;'
+        "return (f&&typeof f.body==='string')?String(f.body.length):null;})();",
+      );
+      size = int.tryParse(length ?? '') ?? 0;
+    }
     final StringBuffer base64Text = StringBuffer();
     for (int offset = 0; offset < size; offset += _chunk) {
       final String? part = await channel.runScript(

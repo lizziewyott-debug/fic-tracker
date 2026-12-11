@@ -18,6 +18,7 @@ import '../../core/models/work_query.dart';
 import 'downloads_screen.dart' show kDownloadFormats;
 
 enum _Scope {
+  pick('Pick works myself'),
   all('Every work in my library'),
   withoutFile('Only works with no file yet'),
   updated('Only works with an outdated file');
@@ -40,8 +41,28 @@ class _MassDownloadScreenState extends State<MassDownloadScreen> {
   bool _skipCurrent = true;
   String _folder = '';
   List<Work> _works = const <Work>[];
+  final Set<int> _selected = <int>{};
+  String _pickSearch = '';
   bool _loading = true;
   bool _starting = false;
+
+  /// The works this run will ask AO3 for.
+  List<Work> get _chosen => _scope == _Scope.pick
+      ? _works
+          .where((Work work) => work.id != null && _selected.contains(work.id))
+          .toList()
+      : _works;
+
+  /// The works shown in the pick list, with the search applied.
+  List<Work> get _pickable {
+    final String needle = _pickSearch.trim().toLowerCase();
+    final List<Work> shown = needle.isEmpty
+        ? _works
+        : _works
+            .where((Work work) => work.title.toLowerCase().contains(needle))
+            .toList();
+    return shown.take(300).toList();
+  }
 
   @override
   void didChangeDependencies() {
@@ -60,6 +81,7 @@ class _MassDownloadScreenState extends State<MassDownloadScreen> {
     setState(() => _loading = true);
     List<Work> works;
     switch (_scope) {
+      case _Scope.pick:
       case _Scope.all:
         works = await scope.workDao.list(
           const WorkQuery(limit: 2000, sort: WorkSort.added),
@@ -80,6 +102,9 @@ class _MassDownloadScreenState extends State<MassDownloadScreen> {
     }
     setState(() {
       _works = works;
+      _selected.removeWhere(
+        (int id) => !works.any((Work work) => work.id == id),
+      );
       _loading = false;
     });
   }
@@ -90,9 +115,24 @@ class _MassDownloadScreenState extends State<MassDownloadScreen> {
       final String? chosen = await FilePicker.getDirectoryPath(
         dialogTitle: 'Where should downloaded files go?',
       );
-      if (chosen != null && mounted) {
-        setState(() => _folder = chosen);
+      if (chosen == null || !mounted) {
+        return;
       }
+      final bool usable =
+          await AppScope.of(context).downloads.canWriteIn(chosen);
+      if (!mounted) {
+        return;
+      }
+      if (!usable) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          const SnackBar(
+            content: Text('Fic Tracker cannot write in that folder. It will '
+                'keep using its own downloads folder.'),
+          ),
+        );
+        return;
+      }
+      setState(() => _folder = chosen);
     } on Object catch (error) {
       if (mounted) {
         ScaffoldMessenger.of(context).showSnackBar(
@@ -102,7 +142,8 @@ class _MassDownloadScreenState extends State<MassDownloadScreen> {
   }
 
   Future<void> _start() async {
-    if (_works.isEmpty || _formats.isEmpty) {
+    final List<Work> works = _chosen;
+    if (works.isEmpty || _formats.isEmpty) {
       return;
     }
     final AppScope scope = AppScope.of(context);
@@ -114,7 +155,7 @@ class _MassDownloadScreenState extends State<MassDownloadScreen> {
     setState(() => _starting = true);
     await scope.downloads.saveSettings(next);
     final int jobId = await scope.downloadQueue.createJob(
-      works: _works,
+      works: works,
       formats: _formats,
       kind: DownloadSource.mass,
       folder: _folder.trim().isEmpty ? null : _folder,
@@ -144,7 +185,7 @@ class _MassDownloadScreenState extends State<MassDownloadScreen> {
   @override
   Widget build(BuildContext context) {
     final ThemeData theme = Theme.of(context);
-    final int files = _works.length * _formats.length;
+    final int files = _chosen.length * _formats.length;
     return Scaffold(
       appBar: AppBar(title: const Text('Mass download')),
       body: Align(
@@ -180,7 +221,58 @@ class _MassDownloadScreenState extends State<MassDownloadScreen> {
                           },
                           title: Text(scope.label),
                         ),
-                      if (_scope == _Scope.all)
+                      if (_scope == _Scope.pick) ...<Widget>[
+                        TextField(
+                          decoration: const InputDecoration(
+                            labelText: 'Find a work',
+                            prefixIcon: Icon(Icons.search),
+                            isDense: true,
+                            border: OutlineInputBorder(),
+                          ),
+                          onChanged: (String value) =>
+                              setState(() => _pickSearch = value),
+                        ),
+                        const SizedBox(height: 6),
+                        Text(
+                          '${_selected.length} chosen. Tap a work to choose it.',
+                          style: theme.textTheme.bodySmall,
+                        ),
+                        SizedBox(
+                          height: 280,
+                          child: _pickable.isEmpty
+                              ? const Center(child: Text('No work matches.'))
+                              : ListView(
+                                  children: <Widget>[
+                                    for (final Work work in _pickable)
+                                      CheckboxListTile(
+                                        dense: true,
+                                        contentPadding: EdgeInsets.zero,
+                                        value: work.id != null &&
+                                            _selected.contains(work.id),
+                                        onChanged: (bool? value) {
+                                          final int? id = work.id;
+                                          if (id == null) {
+                                            return;
+                                          }
+                                          setState(() {
+                                            if (value == true) {
+                                              _selected.add(id);
+                                            } else {
+                                              _selected.remove(id);
+                                            }
+                                          });
+                                        },
+                                        title: Text(
+                                          work.title,
+                                          maxLines: 1,
+                                          overflow: TextOverflow.ellipsis,
+                                        ),
+                                      ),
+                                  ],
+                                ),
+                        ),
+                      ],
+                      if (_scope == _Scope.all || _scope == _Scope.pick)
                         Text(
                           'At most 2,000 works at a time. External bookmarks and '
                           'works AO3 no longer shows are skipped.',
@@ -269,13 +361,13 @@ class _MassDownloadScreenState extends State<MassDownloadScreen> {
                         const LinearProgressIndicator()
                       else ...<Widget>[
                         Text(
-                          '${_works.length} works, $files '
+                          '${_chosen.length} works, $files '
                           '${files == 1 ? 'file' : 'files'} to ask AO3 for.',
                           style: theme.textTheme.bodyMedium,
                         ),
                         const SizedBox(height: 4),
                         Text(
-                          estimateDownloadTime(_works.length, _formats.length),
+                          estimateDownloadTime(_chosen.length, _formats.length),
                           style: theme.textTheme.bodySmall,
                         ),
                       ],
@@ -299,9 +391,10 @@ class _MassDownloadScreenState extends State<MassDownloadScreen> {
                             child: FilledButton.icon(
                               key:
                                   const ValueKey<String>('mass-download-start'),
-                              onPressed: _loading || _starting || _works.isEmpty
-                                  ? null
-                                  : _start,
+                              onPressed:
+                                  _loading || _starting || _chosen.isEmpty
+                                      ? null
+                                      : _start,
                               icon: const Icon(Icons.download),
                               label: Text(
                                   _starting ? 'Starting...' : 'Start download'),

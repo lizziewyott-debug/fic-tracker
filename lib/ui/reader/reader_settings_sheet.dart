@@ -106,12 +106,12 @@ class _ReaderSettingsSheetState extends State<_ReaderSettingsSheet> {
                 ButtonSegment<ReaderFlow>(
                   value: ReaderFlow.scroll,
                   icon: Icon(Icons.swap_vert),
-                  label: Text('Scroll'),
+                  label: Text('One chapter'),
                 ),
                 ButtonSegment<ReaderFlow>(
                   value: ReaderFlow.pages,
                   icon: Icon(Icons.swipe),
-                  label: Text('Turn pages'),
+                  label: Text('One page'),
                 ),
               ],
               selected: <ReaderFlow>{_settings.flow},
@@ -124,9 +124,9 @@ class _ReaderSettingsSheetState extends State<_ReaderSettingsSheet> {
             ),
             const SizedBox(height: 6),
             Text(
-              'Scroll: the whole chapter moves, and a swipe moves to the next '
-              'chapter. Turn pages: one page at a time, swipe or use the arrow '
-              'buttons.',
+              'One chapter: the whole chapter moves as you scroll, and a swipe '
+              'moves to the next chapter. One page: one page at a time, with a '
+              'swipe or the arrow buttons.',
               style: theme.textTheme.bodySmall,
             ),
             const Divider(height: 24),

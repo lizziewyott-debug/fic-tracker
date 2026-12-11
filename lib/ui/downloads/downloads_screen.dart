@@ -154,6 +154,16 @@ class _DownloadsScreenState extends State<DownloadsScreen> {
       if (chosen == null || !mounted) {
         return;
       }
+      final bool usable =
+          await AppScope.of(context).downloads.canWriteIn(chosen);
+      if (!mounted) {
+        return;
+      }
+      if (!usable) {
+        _say('Fic Tracker cannot write in that folder. It will keep using its '
+            'own downloads folder.');
+        return;
+      }
       await _save(_settings.copyWith(folder: chosen));
       _say('Downloads now go to $chosen');
     } on Object catch (error) {
@@ -775,9 +785,25 @@ class _EreaderDialogState extends State<_EreaderDialog> {
       final String? chosen = await FilePicker.getDirectoryPath(
         dialogTitle: 'Which folder belongs to your e-reader?',
       );
-      if (chosen != null && mounted) {
-        setState(() => _folder = chosen);
+      if (chosen == null || !mounted) {
+        return;
       }
+      final bool usable =
+          await AppScope.of(context).downloads.canWriteIn(chosen);
+      if (!mounted) {
+        return;
+      }
+      if (!usable) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          const SnackBar(
+            content:
+                Text('Fic Tracker cannot write in that folder. Try another '
+                    'folder, such as the e-reader\'s documents folder.'),
+          ),
+        );
+        return;
+      }
+      setState(() => _folder = chosen);
     } on Object catch (error) {
       if (mounted) {
         ScaffoldMessenger.of(context).showSnackBar(

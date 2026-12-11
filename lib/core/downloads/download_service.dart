@@ -89,6 +89,36 @@ class DownloadService extends ChangeNotifier {
   Directory folder() =>
       DownloadPaths.resolve(root: _rootFolder, chosen: _settings.folder);
 
+  /// True when a file can really be written in [path].
+  ///
+  /// On Android a folder chosen with the system picker may be a place the app
+  /// cannot write to. This tries it, so the screen can say so at once instead of
+  /// failing later with a message about a file.
+  Future<bool> canWriteIn(String path) async {
+    final String clean = path.trim();
+    if (clean.isEmpty) {
+      return false;
+    }
+    final Directory probe = Directory(clean);
+    File? test;
+    try {
+      await probe.create(recursive: true);
+      test = File(p.join(probe.path, '.fic-tracker-write-test'));
+      await test.writeAsString('ok', flush: true);
+      return true;
+    } on Object {
+      return false;
+    } finally {
+      try {
+        if (test != null && await test.exists()) {
+          await test.delete();
+        }
+      } on Object {
+        // A leftover test file is not worth a message.
+      }
+    }
+  }
+
   // -------------------------------------------------------------- one story
 
   /// Saves one file for one work.

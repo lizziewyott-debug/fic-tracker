@@ -17,6 +17,7 @@ import 'package:fic_tracker/theme/app_theme.dart';
 import 'package:fic_tracker/theme/palettes.dart';
 import 'package:fic_tracker/theme/theme_controller.dart';
 import 'package:fic_tracker/ui/downloads/downloads_screen.dart';
+import 'package:fic_tracker/ui/downloads/mass_download_screen.dart';
 import 'package:fic_tracker/ui/reader/quotes_screen.dart';
 import 'package:fic_tracker/ui/reader/reader_screen.dart';
 import 'package:flutter/material.dart';
@@ -187,6 +188,18 @@ void main() {
       tester,
       find.textContaining('no saved file yet', findRichText: true),
     );
+  });
+
+  testWidgets('mass download offers a list of works to pick from',
+      (WidgetTester tester) async {
+    useTallSurface(tester);
+    await workDao.insert(makeWork());
+
+    await tester.pumpWidget(harness(const MassDownloadScreen()));
+    await pumpUntil(tester, find.text('Pick works myself'));
+
+    expect(find.text('Mass download'), findsWidgets);
+    expect(find.text('Which works'), findsOneWidget);
   });
 
   testWidgets('the quote list starts with a plain empty message',
