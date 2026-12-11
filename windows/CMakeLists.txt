@@ -2,6 +2,11 @@
 cmake_minimum_required(VERSION 3.14)
 project(fic_tracker LANGUAGES CXX)
 
+# webview_windows 0.4.0 still uses the old C++ /await coroutines. Visual Studio
+# 2026 refuses to build those headers unless this switch is set. Only a
+# dependency needs it; no Fic Tracker code uses those headers.
+add_compile_definitions(_SILENCE_EXPERIMENTAL_COROUTINE_DEPRECATION_WARNINGS)
+
 # The name of the executable created for the application. Change this to change
 # the on-disk name of your application.
 set(BINARY_NAME "fic_tracker")
