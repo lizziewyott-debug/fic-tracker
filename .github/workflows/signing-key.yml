@@ -22,6 +22,11 @@ jobs:
     if: ${{ github.event.repository.private }}
     runs-on: ubuntu-latest
     steps:
+      - name: Set up Java
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: "17"
       - name: Stop if a key already exists
         env:
           EXISTS: ${{ secrets.ANDROID_KEYSTORE_BASE64 }}
