@@ -168,6 +168,34 @@ Future<void> main() async {
     // A queue that cannot be read is left alone; nothing is lost.
   }
 
+  // "Keep my next To Be Read stories offline" fills the list when the app opens.
+  // It is off by default, and it only asks for works with no file yet.
+  if (downloads.settings.offlineQueueOn) {
+    try {
+      if (await downloadQueue.openJob() == null) {
+        final List<Work> next =
+            await downloads.nextToBeRead(downloads.settings.offlineQueueCount);
+        final List<Work> missing = <Work>[];
+        for (final Work work in next) {
+          final int? id = work.id;
+          if (id != null && await downloadStore.currentFor(id) == null) {
+            missing.add(work);
+          }
+        }
+        if (missing.isNotEmpty) {
+          final int jobId = await downloadQueue.createJob(
+            works: missing,
+            formats: downloads.settings.formats,
+            kind: DownloadSource.offlineQueue,
+          );
+          unawaited(downloadQueue.start(jobId));
+        }
+      }
+    } on Object {
+      // A list that cannot be filled is left for the Downloads screen.
+    }
+  }
+
   // Automatic downloads are off until I turn them on. When they are on, a sync
   // that finished well may start a queue; the queue still waits for AO3.
   syncService.onFinished = (SyncOutcome outcome) async {

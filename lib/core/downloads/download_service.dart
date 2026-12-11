@@ -136,7 +136,8 @@ class DownloadService extends ChangeNotifier {
     if (skipCurrent &&
         current != null &&
         current.format == format &&
-        await _isUpToDate(work, current)) {
+        await File(current.filePath).exists() &&
+        !_looksOutdated(work, current)) {
       return DownloadResult(
         workId: workId,
         format: format,
@@ -173,7 +174,11 @@ class DownloadService extends ChangeNotifier {
       return DownloadResult(
           workId: workId, format: format, error: error.message);
     } on Object catch (error) {
-      return DownloadResult(workId: workId, format: format, error: '$error');
+      return DownloadResult(
+        workId: workId,
+        format: format,
+        error: 'Something went wrong while asking AO3 for this work: $error',
+      );
     }
 
     Ao3DownloadLink? link;
@@ -217,7 +222,11 @@ class DownloadService extends ChangeNotifier {
       return DownloadResult(
           workId: workId, format: format, error: error.message);
     } on Object catch (error) {
-      return DownloadResult(workId: workId, format: format, error: '$error');
+      return DownloadResult(
+        workId: workId,
+        format: format,
+        error: 'Something went wrong while asking AO3 for this file: $error',
+      );
     }
 
     if (file.length == 0) {
@@ -229,7 +238,7 @@ class DownloadService extends ChangeNotifier {
     }
 
     final DateTime at = _clock();
-    final Directory base = folderDirectory(folder);
+    final Directory base = _folderDirectory(folder);
     final Directory workFolder = DownloadPaths.workFolder(
       base,
       DownloadPaths.workKey(ao3Id: ao3Id, workId: workId),
@@ -292,32 +301,12 @@ class DownloadService extends ChangeNotifier {
     );
   }
 
-  Directory folderDirectory(String? chosen) {
+  Directory _folderDirectory(String? chosen) {
     final String clean = (chosen ?? '').trim();
     if (clean.isEmpty) {
       return DownloadPaths.resolve(root: _rootFolder, chosen: _settings.folder);
     }
     return Directory(clean);
-  }
-
-  /// True when the saved file still matches what AO3 shows for the work.
-  Future<bool> _isUpToDate(Work work, DownloadRecord record) async {
-    if (!await File(record.filePath).exists()) {
-      return false;
-    }
-    final int? chapters = work.chaptersPosted;
-    if (chapters != null &&
-        record.chaptersAtDownload != null &&
-        chapters > record.chaptersAtDownload!) {
-      return false;
-    }
-    final int? words = work.wordCount;
-    if (words != null &&
-        record.wordsAtDownload != null &&
-        words != record.wordsAtDownload) {
-      return false;
-    }
-    return true;
   }
 
   // ------------------------------------------------------- chapters I read
@@ -460,7 +449,7 @@ class DownloadService extends ChangeNotifier {
       try {
         final DateTime at = _clock();
         final Directory workFolder = DownloadPaths.workFolder(
-          folderDirectory(null),
+          _folderDirectory(null),
           DownloadPaths.workKey(ao3Id: work.ao3Id, workId: workId),
         );
         await workFolder.create(recursive: true);
@@ -506,10 +495,6 @@ class DownloadService extends ChangeNotifier {
       chapterNotices: notices,
     );
   }
-
-  /// The saved files for one work, newest first.
-  Future<List<DownloadRecord>> recordsFor(int workId) =>
-      _store.recordsFor(workId);
 
   Future<DownloadRecord?> currentFor(int workId) => _store.currentFor(workId);
 
@@ -679,13 +664,30 @@ class DownloadService extends ChangeNotifier {
     final Directory target_ = Directory(folderPath);
     try {
       await target_.create(recursive: true);
-      final String name = p.basename(chosen.filePath);
-      final String to = p.join(target_.path, name);
+      final String to = _freePath(target_.path, p.basename(chosen.filePath));
       await source.copy(to);
       return 'Copied ${chosen.format.label} to $to';
     } on Object catch (error) {
       return 'The file could not be copied: $error';
     }
+  }
+
+  /// A name no file in [folder] has yet, so a copy never replaces an older one.
+  static String _freePath(String folder, String fileName) {
+    String candidate = p.join(folder, fileName);
+    if (!File(candidate).existsSync()) {
+      return candidate;
+    }
+    final String base = p.basenameWithoutExtension(fileName);
+    final String extension = p.extension(fileName);
+    for (int number = 2; number < 1000; number++) {
+      candidate = p.join(folder, '$base ($number)$extension');
+      if (!File(candidate).existsSync()) {
+        return candidate;
+      }
+    }
+    return p.join(
+        folder, '$base ${DateTime.now().millisecondsSinceEpoch}$extension');
   }
 
   // ----------------------------------------------------------- auto plans

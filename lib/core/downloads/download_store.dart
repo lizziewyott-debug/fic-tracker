@@ -84,15 +84,6 @@ class DownloadStore {
     return rows.isEmpty ? null : DownloadRecord.fromMap(rows.first);
   }
 
-  Future<List<DownloadRecord>> currentRecords() async {
-    final List<Map<String, Object?>> rows = await _database.query(
-      'downloads',
-      where: 'is_current = 1',
-      orderBy: 'downloaded_at DESC',
-    );
-    return rows.map(DownloadRecord.fromMap).toList();
-  }
-
   Future<List<DownloadRecord>> allRecords() async {
     final List<Map<String, Object?>> rows =
         await _database.query('downloads', orderBy: 'downloaded_at DESC');
@@ -222,7 +213,7 @@ class DownloadStore {
         'state': state.name,
         if (stampStart) 'started_at': now,
         if (stampFinish) 'finished_at': now,
-        if (error != null) 'error': error,
+        'error': error,
       },
       where: 'id = ?',
       whereArgs: <Object?>[jobId],
@@ -384,13 +375,5 @@ class DownloadStore {
       where: 'work_id = ? AND chapter_index = ?',
       whereArgs: <Object?>[workId, chapterIndex],
     );
-  }
-
-  Future<int> snapshotCount(int workId) async {
-    final List<Map<String, Object?>> rows = await _database.rawQuery(
-      'SELECT COUNT(*) AS n FROM chapter_snapshots WHERE work_id = ?',
-      <Object?>[workId],
-    );
-    return (rows.isEmpty ? 0 : (rows.first['n'] as num?)?.toInt()) ?? 0;
   }
 }

@@ -196,12 +196,6 @@ class ReaderStore {
     );
   }
 
-  Future<int> positionsCount() async {
-    final List<Map<String, Object?>> rows =
-        await _database.rawQuery('SELECT COUNT(*) AS n FROM reading_positions');
-    return (rows.isEmpty ? 0 : (rows.first['n'] as num?)?.toInt()) ?? 0;
-  }
-
   // ------------------------------------------------------------------- marks
 
   Future<List<ReaderMark>> marksOf(int workId, {MarkKind? kind}) async {
@@ -210,15 +204,6 @@ class ReaderStore {
       where: kind == null ? 'work_id = ?' : 'work_id = ? AND kind = ?',
       whereArgs: <Object?>[workId, if (kind != null) kind.name],
       orderBy: 'chapter_index, COALESCE(paragraph_index, 0), id',
-    );
-    return rows.map(ReaderMark.fromMap).toList();
-  }
-
-  Future<List<ReaderMark>> highlightsIn(int workId, int chapterIndex) async {
-    final List<Map<String, Object?>> rows = await _database.query(
-      'reader_marks',
-      where: 'work_id = ? AND kind = ? AND chapter_index = ?',
-      whereArgs: <Object?>[workId, MarkKind.highlight.name, chapterIndex],
     );
     return rows.map(ReaderMark.fromMap).toList();
   }

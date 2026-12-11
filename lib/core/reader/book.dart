@@ -194,12 +194,23 @@ class BookDocument {
   }
 
   /// The first place a piece of text appears, for jumping to a quote.
-  BookPlace? find(String text) {
+  ///
+  /// [nearChapter] is looked at first, so a phrase that appears many times is
+  /// found in the chapter I am reading rather than at the start of the story.
+  BookPlace? find(String text, {int? nearChapter}) {
     final String needle = _squash(text);
     if (needle.isEmpty) {
       return null;
     }
-    for (int c = 0; c < chapters.length; c++) {
+    final List<int> order = <int>[
+      if (nearChapter != null &&
+          nearChapter >= 0 &&
+          nearChapter < chapters.length)
+        nearChapter,
+      for (int c = 0; c < chapters.length; c++)
+        if (c != nearChapter) c,
+    ];
+    for (final int c in order) {
       final List<BookBlock> blocks = chapters[c].blocks;
       for (int p = 0; p < blocks.length; p++) {
         if (_squash(blocks[p].text).contains(needle)) {

@@ -16,8 +16,7 @@ enum DownloadSource {
   mass('Mass download'),
   autoNew('Auto-download of new bookmarks'),
   autoUpdated('Auto-download of updated works'),
-  offlineQueue('Offline queue'),
-  retry('Retry failed');
+  offlineQueue('Offline queue');
 
   const DownloadSource(this.label);
 
@@ -293,33 +292,6 @@ class DownloadJob {
   int get finished => done + failed + skipped;
 
   double get fraction => total == 0 ? 0 : (finished / total).clamp(0.0, 1.0);
-
-  DownloadJob copyWith({
-    DownloadJobState? state,
-    DateTime? startedAt,
-    DateTime? finishedAt,
-    int? total,
-    int? done,
-    int? failed,
-    int? skipped,
-    String? error,
-  }) {
-    return DownloadJob(
-      id: id,
-      kind: kind,
-      state: state ?? this.state,
-      createdAt: createdAt,
-      formats: formats,
-      startedAt: startedAt ?? this.startedAt,
-      finishedAt: finishedAt ?? this.finishedAt,
-      folder: folder,
-      total: total ?? this.total,
-      done: done ?? this.done,
-      failed: failed ?? this.failed,
-      skipped: skipped ?? this.skipped,
-      error: error ?? this.error,
-    );
-  }
 
   static List<DownloadFormat> _formats(Object? value) {
     final List<DownloadFormat> parsed = <DownloadFormat>[];

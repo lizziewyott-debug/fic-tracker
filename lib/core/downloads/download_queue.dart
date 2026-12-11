@@ -148,7 +148,8 @@ class DownloadQueue extends ChangeNotifier {
           isPaused: true,
         );
       } else {
-        await _store.closeLeftovers(jobId);
+        // The waiting items stay queued on purpose: "Carry on where it stopped"
+        // must be able to pick them up.
         await _store.setJobState(
           jobId,
           DownloadJobState.cancelled,

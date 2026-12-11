@@ -173,9 +173,6 @@ class ReaderController extends ChangeNotifier {
 
     _loading = false;
     notifyListeners();
-    if (_book != null) {
-      await savePlace();
-    }
   }
 
   // ------------------------------------------------------------------ moving
@@ -323,13 +320,13 @@ class ReaderController extends ChangeNotifier {
     if (text.isEmpty) {
       return null;
     }
-    final BookPlace? place = book.find(text);
+    final BookPlace? place = book.find(text, nearChapter: chapterIndex);
     if (place == null) {
       return null;
     }
     final BookBlock block =
         book.chapters[place.chapterIndex].blocks[place.paragraphIndex];
-    final int start = _offsetOf(block.text, text);
+    final int start = block.text.toLowerCase().indexOf(text.toLowerCase());
     final ReaderMark mark = ReaderMark(
       workId: workId,
       kind: MarkKind.highlight,
@@ -416,11 +413,6 @@ class ReaderController extends ChangeNotifier {
     _settings = next;
     await _settingsDao.write(settingsKey, next.encode());
     notifyListeners();
-  }
-
-  static int _offsetOf(String text, String needle) {
-    final int at = text.toLowerCase().indexOf(needle.toLowerCase());
-    return at;
   }
 
   static String _short(String text) {

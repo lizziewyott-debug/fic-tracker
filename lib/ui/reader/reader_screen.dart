@@ -50,6 +50,7 @@ class _ReaderScreenState extends State<ReaderScreen> {
   ReaderController? _controller;
   bool _started = false;
   bool _askedAboutRead = false;
+  bool _missing = false;
   String? _selected;
   Timer? _saveTimer;
   ReaderFlow _shownFlow = ReaderFlow.scroll;
@@ -85,7 +86,11 @@ class _ReaderScreenState extends State<ReaderScreen> {
       }
       return;
     }
-    if (!mounted || work == null) {
+    if (!mounted) {
+      return;
+    }
+    if (work == null) {
+      setState(() => _missing = true);
       return;
     }
     controller.work = work;
@@ -174,8 +179,8 @@ class _ReaderScreenState extends State<ReaderScreen> {
     _maybeAskAboutRead(controller);
   }
 
-  void _maybeAskAboutRead(ReaderController controller) {
-    if (_askedAboutRead || !controller.atEnd) {
+  void _maybeAskAboutRead(ReaderController controller, {bool? atEnd}) {
+    if (_askedAboutRead || !(atEnd ?? controller.atEnd)) {
       return;
     }
     if (controller.work.readingStatus == ReadingStatus.read) {
@@ -278,6 +283,13 @@ class _ReaderScreenState extends State<ReaderScreen> {
     final ReaderController? controller = _reader;
     if (controller == null) {
       return;
+    }
+    final int chapters = controller.book?.chapters.length ?? 0;
+    final bool atBottom = _scroll.hasClients &&
+        _scroll.position.extentAfter < 24 &&
+        controller.chapterIndex >= chapters - 1;
+    if (atBottom) {
+      _maybeAskAboutRead(controller, atEnd: true);
     }
     _saveTimer?.cancel();
     _saveTimer = Timer(const Duration(milliseconds: 400), () {
@@ -749,6 +761,17 @@ class _ReaderScreenState extends State<ReaderScreen> {
 
   @override
   Widget build(BuildContext context) {
+    if (_missing) {
+      return Scaffold(
+        appBar: AppBar(),
+        body: const Center(
+          child: Padding(
+            padding: EdgeInsets.all(24),
+            child: Text('This story is not in your library any more.'),
+          ),
+        ),
+      );
+    }
     final ReaderController? controller = _reader;
     if (controller == null) {
       return const Scaffold(body: Center(child: CircularProgressIndicator()));
@@ -985,6 +1008,8 @@ class _ReaderScreenState extends State<ReaderScreen> {
               page.chapterTitle,
               style: _style(settings, colours, BookBlockStyle.heading1),
             ),
+            if (controller.book?.note != null)
+              _fileNote(controller.book!.note!, colours),
             const SizedBox(height: 14),
           ],
           for (int i = 0; i < page.blocks.length; i++)
@@ -1030,9 +1055,16 @@ class _ReaderScreenState extends State<ReaderScreen> {
             if (index == 0) {
               return Padding(
                 padding: const EdgeInsets.only(bottom: 14),
-                child: Text(
-                  chapter.title,
-                  style: _style(settings, colours, BookBlockStyle.heading1),
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: <Widget>[
+                    Text(
+                      chapter.title,
+                      style: _style(settings, colours, BookBlockStyle.heading1),
+                    ),
+                    if (controller.book?.note != null)
+                      _fileNote(controller.book!.note!, colours),
+                  ],
                 ),
               );
             }
@@ -1045,6 +1077,26 @@ class _ReaderScreenState extends State<ReaderScreen> {
             );
           },
         ),
+      ),
+    );
+  }
+
+  /// A plain line about this copy, for example "PDF: text only".
+  Widget _fileNote(String note, _ReaderColours colours) {
+    return Padding(
+      padding: const EdgeInsets.only(top: 8),
+      child: Row(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: <Widget>[
+          Icon(Icons.info_outline, size: 15, color: colours.muted),
+          const SizedBox(width: 6),
+          Expanded(
+            child: Text(
+              note,
+              style: TextStyle(fontSize: 12, color: colours.muted),
+            ),
+          ),
+        ],
       ),
     );
   }

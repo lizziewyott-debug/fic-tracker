@@ -112,12 +112,4 @@ class ReaderPager {
     }
     return best;
   }
-
-  /// The chapter a page belongs to.
-  static int chapterOf(List<ReaderPage> pages, int page) {
-    if (page < 0 || page >= pages.length) {
-      return 0;
-    }
-    return pages[page].chapterIndex;
-  }
 }

@@ -112,6 +112,8 @@ class _DownloadsScreenState extends State<DownloadsScreen> {
       _failures = failures;
     });
     if (job != null && !job.state.isOpen) {
+      // The run is over: stop looking, and read the last numbers once more.
+      _refreshTimer?.cancel();
       await _load();
     }
   }
@@ -398,8 +400,8 @@ class _DownloadsScreenState extends State<DownloadsScreen> {
                     title:
                         const Text('Keep my next To Be Read stories offline'),
                     subtitle: const Text(
-                      'Downloads your top priority To Be Read works so they work '
-                      'without a connection.',
+                      'Fills this list when you open the app. Your top priority '
+                      'To Be Read works then open without a connection.',
                     ),
                     value: _settings.offlineQueueOn,
                     onChanged: (bool value) {

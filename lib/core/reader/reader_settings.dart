@@ -58,7 +58,6 @@ class ReaderSettings {
     this.rulerAt = 0.42,
     this.flow = ReaderFlow.scroll,
     this.wordsPerMinute = 230,
-    this.keepAwake = false,
   });
 
   final ReaderFont font;
@@ -88,8 +87,6 @@ class ReaderSettings {
   /// My reading speed, used for the time estimate.
   final int wordsPerMinute;
 
-  final bool keepAwake;
-
   ReaderSettings copyWith({
     ReaderFont? font,
     double? fontSize,
@@ -101,7 +98,6 @@ class ReaderSettings {
     double? rulerAt,
     ReaderFlow? flow,
     int? wordsPerMinute,
-    bool? keepAwake,
   }) {
     return ReaderSettings(
       font: font ?? this.font,
@@ -114,7 +110,6 @@ class ReaderSettings {
       rulerAt: rulerAt ?? this.rulerAt,
       flow: flow ?? this.flow,
       wordsPerMinute: wordsPerMinute ?? this.wordsPerMinute,
-      keepAwake: keepAwake ?? this.keepAwake,
     );
   }
 
@@ -132,7 +127,6 @@ class ReaderSettings {
         'rulerAt': rulerAt,
         'flow': flow.name,
         'wordsPerMinute': wordsPerMinute,
-        'keepAwake': keepAwake,
       });
 
   static ReaderSettings decode(String? raw) {
@@ -162,7 +156,6 @@ class ReaderSettings {
         rulerAt: number('rulerAt', 0.42, 0, 1),
         flow: ReaderFlow.fromDb(decoded['flow']),
         wordsPerMinute: wpm < 80 ? 80 : (wpm > 600 ? 600 : wpm),
-        keepAwake: decoded['keepAwake'] == true,
       );
     } on Object {
       return const ReaderSettings();

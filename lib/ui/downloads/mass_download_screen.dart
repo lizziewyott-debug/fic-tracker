@@ -5,6 +5,8 @@
 /// apart, so the estimate is honest rather than hopeful.
 library;
 
+import 'dart:async';
+
 import 'package:file_picker/file_picker.dart';
 import 'package:flutter/material.dart';
 
@@ -317,9 +319,4 @@ class _MassDownloadScreenState extends State<MassDownloadScreen> {
       ),
     );
   }
-}
-
-/// Starts a future without waiting for it, keeping the intent clear in the code.
-void unawaited(Future<void> future) {
-  future.catchError((Object _) {});
 }

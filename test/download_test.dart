@@ -108,15 +108,20 @@ Future<DownloadFixture> buildSet({DateTime? now}) async {
   return DownloadFixture(library, store, service, fake);
 }
 
-Future<int> addWork(TestLibrary library, {int chapters = 2, int words = 900}) {
+Future<int> addWork(
+  TestLibrary library, {
+  String ao3Id = '1234',
+  int chapters = 2,
+  int words = 900,
+}) {
   return library.workDao.insert(Work(
-    ao3Id: '1234',
+    ao3Id: ao3Id,
     title: 'A Made Up Story',
     chaptersPosted: chapters,
     chaptersTotal: chapters,
     wordCount: words,
     authors: const <Author>[Author(name: 'Made Up Author')],
-    workUrl: 'https://archiveofourown.org/works/1234',
+    workUrl: 'https://archiveofourown.org/works/$ao3Id',
   ));
 }
 
@@ -468,6 +473,32 @@ void main() {
       final DownloadJob? job = await set.store.job(jobId);
       expect(job!.state, DownloadJobState.cancelled);
       expect(job.skipped, 1);
+    });
+
+    test('a cancelled job carries on where it stopped', () async {
+      final int first = await addWork(set.library);
+      final int second = await addWork(set.library, ao3Id: '5678');
+      final DownloadQueue queue = DownloadQueue(
+        service: set.service,
+        store: set.store,
+        workDao: set.library.workDao,
+      );
+      final int jobId = await queue.createJob(
+        works: <Work>[
+          (await set.library.workDao.findById(first))!,
+          (await set.library.workDao.findById(second))!,
+        ],
+        formats: <DownloadFormat>[DownloadFormat.epub],
+        kind: DownloadSource.mass,
+      );
+      // Cancel leaves the waiting items queued, so starting again saves them.
+      await set.store.setJobState(jobId, DownloadJobState.cancelled);
+      await queue.start(jobId);
+      final DownloadJob? job = await set.store.job(jobId);
+      expect(job!.state, DownloadJobState.done);
+      expect(job.done, 2);
+      expect(await set.store.recordsFor(first), hasLength(1));
+      expect(await set.store.recordsFor(second), hasLength(1));
     });
   });
 }
