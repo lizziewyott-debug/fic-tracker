@@ -191,7 +191,7 @@ class DownloadService extends ChangeNotifier {
         workId: workId,
         format: format,
         error: 'AO3 asked the app to slow down. Try again in about '
-            '${error.retryAfter?.inMinutes ?? 1} minutes.',
+            '${_waitText(error.retryAfter)}.',
       );
     } on Ao3NotFound {
       return DownloadResult(
@@ -240,7 +240,7 @@ class DownloadService extends ChangeNotifier {
         workId: workId,
         format: format,
         error: 'AO3 asked the app to slow down. Try again in about '
-            '${error.retryAfter?.inMinutes ?? 1} minutes.',
+            '${_waitText(error.retryAfter)}.',
       );
     } on Ao3NotFound {
       return DownloadResult(
@@ -565,6 +565,16 @@ class DownloadService extends ChangeNotifier {
       return FileState.outdated;
     }
     return FileState.current;
+  }
+
+  /// A wait in words that reads well: never "0 minutes", never "1 minutes".
+  static String _waitText(Duration? wait) {
+    final int seconds = wait?.inSeconds ?? 60;
+    if (seconds < 60) {
+      return '${seconds <= 0 ? 5 : seconds} seconds';
+    }
+    final int minutes = (seconds / 60).ceil();
+    return '$minutes minute${minutes == 1 ? '' : 's'}';
   }
 
   bool _looksOutdated(Work work, DownloadRecord record) {

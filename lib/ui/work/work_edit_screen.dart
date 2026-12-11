@@ -232,13 +232,13 @@ class _WorkEditScreenState extends State<WorkEditScreen> {
     note('rating', rating, widget.work.rating);
     note('language', _asText(_language), widget.work.language);
     note('word_count', _asInt(_words), widget.work.wordCount);
-    note('chapters_posted', _asInt(_chaptersPosted),
-        widget.work.chaptersPosted);
+    note(
+        'chapters_posted', _asInt(_chaptersPosted), widget.work.chaptersPosted);
     note('chapters_total', _asInt(_chaptersTotal), widget.work.chaptersTotal);
     note('work_status', _workStatus, widget.work.workStatus);
     note('series_name', _asText(_seriesName), widget.work.seriesName);
-    note('series_position', _asInt(_seriesPosition),
-        widget.work.seriesPosition);
+    note(
+        'series_position', _asInt(_seriesPosition), widget.work.seriesPosition);
 
     return Work(
       id: widget.work.id,
@@ -279,6 +279,17 @@ class _WorkEditScreenState extends State<WorkEditScreen> {
       createdAt: widget.work.createdAt,
       updatedAt: widget.work.updatedAt,
       lastSyncedAt: widget.work.lastSyncedAt,
+      // Bookmark facts this screen does not edit. They must survive a save, or
+      // a corrected title would quietly lose my collections and my
+      // "Marked for later" mark.
+      bookmarkId: widget.work.bookmarkId,
+      bookmarkPrivate: widget.work.bookmarkPrivate,
+      bookmarkRec: widget.work.bookmarkRec,
+      bookmarkCollections: widget.work.bookmarkCollections,
+      isMarkedForLater: widget.work.isMarkedForLater,
+      ao3SeriesId: widget.work.ao3SeriesId,
+      hiddenAt: widget.work.hiddenAt,
+      ao3FetchedAt: widget.work.ao3FetchedAt,
       authors: widget.work.authors,
       tags: tags,
     );

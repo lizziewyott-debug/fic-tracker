@@ -286,4 +286,49 @@ void main() {
     expect(saved.bookmarkTags.map((Tag t) => t.name), contains('comfort read'));
     expect(saved.customLabels.map((Tag t) => t.name), contains('train book'));
   });
+
+  testWidgets('a corrected title keeps the bookmark facts I did not edit',
+      (WidgetTester tester) async {
+    useTallSurface(tester);
+    final int id = await workDao.insert(makeWork().copyWith(
+      bookmarkId: 'bookmark-77',
+      bookmarkPrivate: true,
+      bookmarkRec: true,
+      bookmarkCollections: 'Cozy Reads',
+      isMarkedForLater: true,
+      ao3SeriesId: 'series-5',
+      hiddenAt: DateTime(2026, 4, 4),
+      ao3FetchedAt: DateTime(2026, 5, 2),
+    ));
+
+    await tester.pumpWidget(harness(id));
+    await pumpUntil(tester, find.byTooltip('Edit this work'));
+    await tester.tap(find.byTooltip('Edit this work'));
+    await pumpUntil(tester, find.text('Edit work'));
+    await tester.pumpAndSettle();
+
+    await tester.enterText(
+      find.widgetWithText(TextFormField, 'Title'),
+      'The Lantern Keeper (fixed)',
+    );
+    await breathe(tester, rounds: 3);
+    await tester.pumpAndSettle();
+    await tester.tap(find.widgetWithText(FilledButton, 'Save'));
+    await breathe(tester, rounds: 30);
+    await tester.pumpAndSettle();
+
+    final Work? saved = await workDao.findById(id);
+    expect(saved?.title, 'The Lantern Keeper (fixed)');
+    // None of these can be edited on the screen, so all of them must survive.
+    expect(saved?.isMarkedForLater, isTrue);
+    expect(saved?.bookmarkId, 'bookmark-77');
+    expect(saved?.bookmarkPrivate, isTrue);
+    expect(saved?.bookmarkRec, isTrue);
+    expect(saved?.bookmarkCollections, 'Cozy Reads');
+    expect(saved?.ao3SeriesId, 'series-5');
+    expect(saved?.hiddenAt, isNotNull);
+    expect(saved?.ao3FetchedAt, isNotNull,
+        reason: 'a lost read stamp would put this work at the head of the '
+            'next sync queue');
+  });
 }

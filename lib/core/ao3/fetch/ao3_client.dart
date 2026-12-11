@@ -185,6 +185,21 @@ class Ao3Client implements Ao3PageSource {
         message: 'AO3 asked the app to try again later.',
       );
     }
+    if (status == 403) {
+      // AO3 uses 403 both for a lost session and for "try again later". The
+      // page decides which one it is, so a rate limit is never reported as a
+      // sign-in problem and the wait is obeyed.
+      final String text = utf8.decode(response.bodyBytes, allowMalformed: true);
+      if (_saysRetryLater(text)) {
+        final Duration wait =
+            _retryAfter(response) ?? const Duration(seconds: 60);
+        gate.blockFor(wait);
+        throw Ao3RateLimited(
+          retryAfter: wait,
+          message: 'AO3 asked the app to try again later.',
+        );
+      }
+    }
     if (status == 401 || status == 403) {
       throw const Ao3NeedsSignIn('AO3 did not accept the saved session.');
     }

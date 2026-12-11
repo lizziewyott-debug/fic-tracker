@@ -202,8 +202,9 @@ class SyncService extends ChangeNotifier {
     Future<void> Function(_Run run) body,
   ) async {
     if (_running) {
-      return _lastOutcome ??
-          SyncOutcome(kind: kind, error: 'A sync is already running.');
+      // A new outcome, never the last run's: the screen must not show the
+      // earlier result as if this tap made it.
+      return SyncOutcome(kind: kind, error: 'A sync is already running.');
     }
     // The run is claimed before the first wait, so a quick second tap cannot
     // start a second run while the Wi-Fi check is still going.
@@ -234,9 +235,12 @@ class SyncService extends ChangeNotifier {
     notifyListeners();
 
     final _Run run = _Run(kind: kind, startedAt: DateTime.now());
-    final int runId = await _syncDao.startRun(kind);
+    int? runId;
     SyncOutcome outcome;
     try {
+      // Inside the try, so a database that cannot record the run ends the run
+      // here instead of leaving it marked as running until a restart.
+      runId = await _syncDao.startRun(kind);
       await _backupBefore(run);
       await body(run);
       outcome = run.toOutcome();
@@ -301,23 +305,31 @@ class SyncService extends ChangeNotifier {
       }
     }
 
-    await _syncDao.finishRun(
-      runId,
-      state: finalOutcome.paused
-          ? 'paused'
-          : finalOutcome.needsSignIn || finalOutcome.error != null
-              ? 'failed'
-              : finalOutcome.stopped
-                  ? 'stopped'
-                  : 'done',
-      pagesRead: finalOutcome.pagesRead,
-      worksSeen: finalOutcome.worksSeen,
-      worksNew: finalOutcome.worksNew,
-      worksChanged: finalOutcome.worksChanged,
-      worksFlagged: finalOutcome.worksFlagged,
-      noticesMade: finalOutcome.noticesMade,
-      error: finalOutcome.error,
-    );
+    if (runId != null) {
+      try {
+        final String state = finalOutcome.paused
+            ? 'paused'
+            : finalOutcome.needsSignIn || finalOutcome.error != null
+                ? 'failed'
+                : finalOutcome.stopped
+                    ? 'stopped'
+                    : 'done';
+        await _syncDao.finishRun(
+          runId,
+          state: state,
+          pagesRead: finalOutcome.pagesRead,
+          worksSeen: finalOutcome.worksSeen,
+          worksNew: finalOutcome.worksNew,
+          worksChanged: finalOutcome.worksChanged,
+          worksFlagged: finalOutcome.worksFlagged,
+          noticesMade: finalOutcome.noticesMade,
+          error: finalOutcome.error,
+        );
+      } on Object {
+        // The history line is a record, not a promise. A failure to write it
+        // must not turn a finished sync into an error.
+      }
+    }
     return finalOutcome;
   }
 
@@ -502,6 +514,15 @@ class SyncService extends ChangeNotifier {
       try {
         details = _parser.parseWorkPage(html);
       } on Ao3ParseException {
+        // Stamp the read. Without it this work keeps coming to the head of the
+        // queue and uses a 5-second AO3 request on every sync, and the works
+        // behind it are never reached.
+        await _workDao.updateFields(
+          ref.id,
+          <String, Object?>{
+            'ao3_fetched_at': DateTime.now().millisecondsSinceEpoch,
+          },
+        );
         done++;
         continue;
       }
@@ -861,6 +882,9 @@ class SyncService extends ChangeNotifier {
       work.bookmarkRec,
       work.bookmarkCollections,
       work.bookmarkId,
+      // AO3's bookmark note only fills an empty note of mine, so a changed note
+      // is saved when I have none.
+      work.notes,
       work.tags.map((Tag tag) => '${tag.kind.name}:${tag.name}').join('|'),
     ].join('\u0000');
   }

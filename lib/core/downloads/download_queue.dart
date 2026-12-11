@@ -80,6 +80,18 @@ class DownloadQueue extends ChangeNotifier {
   /// Runs the job until it is done, paused or cancelled.
   Future<void> start(int jobId) async {
     if (_running) {
+      if (_job?.id == jobId) {
+        // The same job is already running, for example a second press of
+        // "Retry Failed".
+        return;
+      }
+      // One run at a time keeps AO3 to one request at a time. The new job is
+      // kept as paused, so it is not lost and has a Resume button.
+      await _store.setJobState(jobId, DownloadJobState.paused);
+      _progress = const DownloadProgress(
+        message: 'Another download is running. Press Resume when it ends.',
+      );
+      notifyListeners();
       return;
     }
     DownloadJob? job = await _store.job(jobId);

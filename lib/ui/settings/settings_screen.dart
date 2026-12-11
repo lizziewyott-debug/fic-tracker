@@ -819,6 +819,19 @@ class _SampleDataDialogState extends State<_SampleDataDialog> {
 
   Future<void> _run() async {
     try {
+      // The rule for the whole app: a backup comes before any change to the
+      // library, and this dialog tells the user it makes one.
+      final BackupInfo backup = await widget.scope.backupService
+          .createBackup(note: 'Before sample data');
+      if (!backup.isVerified) {
+        setState(() => _error =
+            'The backup before the sample data did not pass its check, so '
+                'nothing was added.');
+        return;
+      }
+      if (!mounted) {
+        return;
+      }
       const int chunkSize = 500;
       final String stamp = DateTime.now().millisecondsSinceEpoch.toString();
       final List<Work> works = SampleData.generate(

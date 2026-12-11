@@ -335,6 +335,51 @@ void main() {
             'queue and never block a live work');
   });
 
+  test('a work page the app cannot read does not come first again', () async {
+    // An adult-content warning page cannot be read as a work, so it is neither
+    // removed nor updated. It must still leave the head of the queue.
+    const String warning = '<html><body>'
+        '<h2 class="landmark heading">This work could have adult content. '
+        'If you proceed, you have agreed that you are willing to see such '
+        'content.</h2>'
+        '<p><a href="/works/101?view_adult=true">Proceed</a></p>'
+        '</body></html>';
+    await openWith(<String, String>{
+      Ao3Urls.bookmarkPage(1).toString():
+          bookmarkListPage(<String>[bookmarkItem()]),
+      Ao3Urls.workPage('101').toString(): warning,
+    });
+
+    await service.importAll();
+
+    final Work? work = await library.workDao.findByAo3Id('101');
+    expect(work, isNotNull);
+    expect(work!.isDeletedOnAo3, isFalse,
+        reason: 'a page the app cannot read is not proof that AO3 removed it');
+    expect(work.ao3FetchedAt, isNotNull,
+        reason: 'the page was asked for, so this work must go to the back of '
+            'the queue instead of using a request on every sync');
+  });
+
+  test('a tap while a sync runs says it is already running', () async {
+    await openWith(standardPages());
+    final Completer<void> gate = Completer<void>();
+    source.gate = gate;
+
+    final Future<SyncOutcome> first = service.importAll();
+    await Future<void>.delayed(Duration.zero);
+    final SyncOutcome second = await service.importAll();
+
+    expect(second.error, contains('already running'));
+    expect(second.worksNew, 0, reason: 'the second tap did no work');
+
+    gate.complete();
+    source.gate = null;
+    final SyncOutcome finished = await first;
+    expect(finished.error, isNull);
+    expect(finished.worksNew, 3);
+  });
+
   test('a field I corrected by hand stays through a sync', () async {
     await openWith(standardPages());
     await service.importAll();

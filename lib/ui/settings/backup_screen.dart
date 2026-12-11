@@ -127,8 +127,10 @@ class _BackupScreenState extends State<BackupScreen> {
         return;
       }
       setState(() => _busy = false);
+      // The message belongs to the screen below, so it is taken before the pop.
+      final ScaffoldMessengerState messenger = ScaffoldMessenger.of(context);
       Navigator.of(context).pop();
-      ScaffoldMessenger.of(context).showSnackBar(
+      messenger.showSnackBar(
         SnackBar(
           content: Text('Library restored from ${info.fileName}.'),
         ),

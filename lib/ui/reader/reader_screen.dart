@@ -135,6 +135,15 @@ class _ReaderScreenState extends State<ReaderScreen> {
 
   @override
   void dispose() {
+    // A scroll a moment before leaving still saves my place: the save waits
+    // 400 ms, and leaving must not throw those few lines away.
+    if (_saveTimer?.isActive ?? false) {
+      _saveTimer?.cancel();
+      final ReaderController? controller = _controller;
+      if (controller != null && _scroll.hasClients) {
+        unawaited(controller.saveScrollPlace(_scroll.offset));
+      }
+    }
     _saveTimer?.cancel();
     _pager.dispose();
     _scroll.dispose();
@@ -993,8 +1002,7 @@ class _ReaderScreenState extends State<ReaderScreen> {
             child: GestureDetector(
               onVerticalDragUpdate: (DragUpdateDetails details) {
                 final double height = MediaQuery.sizeOf(context).height;
-                final double from =
-                    _rulerDrag ?? controller.settings.rulerAt;
+                final double from = _rulerDrag ?? controller.settings.rulerAt;
                 setState(() {
                   _rulerDrag =
                       (from + (details.delta.dy / height)).clamp(0.0, 0.92);
