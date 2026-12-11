@@ -183,6 +183,6 @@ Every requirement is in [MASTER_PROMPT.md](MASTER_PROMPT.md), and
 
 ## Licence
 
-The licence of this app is chosen by its owner and is added as `LICENSE` before
-the repository is made public. [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md)
-lists the licences of the packages and the font it uses.
+Fic Tracker is released under the MIT licence. See [LICENSE](LICENSE).
+[THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md) lists the licences of the
+packages and the font it uses.
