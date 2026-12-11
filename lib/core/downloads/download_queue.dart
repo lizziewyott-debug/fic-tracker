@@ -209,7 +209,7 @@ class DownloadQueue extends ChangeNotifier {
       work,
       item.format,
       folder: folder,
-      skipCurrent: true,
+      skipCurrent: _service.settings.skipCurrent,
       reason: _job?.kind ?? DownloadSource.mass,
     );
 

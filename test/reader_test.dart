@@ -258,6 +258,19 @@ void main() {
     });
   });
 
+  test('a MOBI with UTF-8 letters keeps them', () {
+    final BookDocument book = const BookOpener().openBytes(
+      buildMobi(
+        text: '<html><body><h1>Chapter One</h1>'
+            '<p>café crème at the marsh</p></body></html>',
+        utf8Letters: true,
+      ),
+      format: DownloadFormat.mobi,
+    );
+
+    expect(book.chapters.first.text, contains('café crème'));
+  });
+
   group('saved files', () {
     test('a file name is safe and never repeats', () {
       final String name = DownloadPaths.fileName(

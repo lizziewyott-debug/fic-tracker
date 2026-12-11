@@ -560,8 +560,9 @@ class _WorkDetailScreenState extends State<WorkDetailScreen> {
     }
     final AppScope scope = AppScope.of(context);
     setState(() => _downloading = true);
+    // "Download again" means now, even when the saved copy looks current.
     final DownloadResult result =
-        await scope.downloads.downloadOne(work, format);
+        await scope.downloads.downloadOne(work, format, skipCurrent: false);
     if (!mounted) {
       return;
     }

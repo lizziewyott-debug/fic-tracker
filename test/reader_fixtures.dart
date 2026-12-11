@@ -122,14 +122,22 @@ Uint8List buildPdf() {
 Uint8List buildMobi({
   String text = '<html><body><h1>Chapter One</h1>'
       '<p>The invented marsh was quiet.</p></body></html>',
+  bool utf8Letters = false,
 }) {
-  final Uint8List header = Uint8List(16);
+  // Record 0 is the PalmDOC header, then the MOBI header, as a real book has.
+  final Uint8List header = Uint8List(16 + 232);
   final ByteData headerView = ByteData.sublistView(header);
   headerView.setUint16(0, 1); // no compression
   headerView.setUint16(8, 1); // one text record
   headerView.setUint16(10, 4096); // record size
   headerView.setUint16(12, 0); // not locked
-  final Uint8List body = Uint8List.fromList(latin1.encode(text));
+  for (int i = 0; i < 4; i++) {
+    header[16 + i] = 'MOBI'.codeUnitAt(i);
+  }
+  headerView.setUint32(20, 232); // MOBI header length
+  headerView.setUint32(28, utf8Letters ? 65001 : 1252); // letter set
+  final Uint8List body =
+      Uint8List.fromList(utf8Letters ? utf8.encode(text) : latin1.encode(text));
   headerView.setUint32(4, body.length);
 
   const int headerSize = 78 + (2 * 8);

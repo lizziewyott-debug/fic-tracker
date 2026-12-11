@@ -59,7 +59,6 @@ class ReadingPosition {
       'paragraph_index': paragraphIndex,
       'scroll_offset': scrollOffset,
       'percent': percent,
-      'scrollable': 1,
       'updated_at': DateTime.now().millisecondsSinceEpoch,
     };
   }

@@ -117,18 +117,25 @@ class WebViewPageSource implements Ao3PageSource {
     final Map<String, Object?> meta = await _waitForFileMeta();
     _understandFile(uri, meta);
 
-    int size = meta['size'] is num ? (meta['size']! as num).toInt() : 0;
-    if (size <= 0) {
-      // Some answers do not say how long the file is. Ask the browser instead of
-      // giving up, so a file is never lost to a missing header.
+    final int size = meta['size'] is num ? (meta['size']! as num).toInt() : 0;
+    // The body is base64, so it is longer than the file. Read its own length, or
+    // the last piece of the file is lost.
+    int bodyLength =
+        meta['bodyLength'] is num ? (meta['bodyLength']! as num).toInt() : 0;
+    if (bodyLength <= 0) {
       final String? length = await channel.runScript(
         '(function(){var f=window.__ficTrackerFile;'
         "return (f&&typeof f.body==='string')?String(f.body.length):null;})();",
       );
-      size = int.tryParse(length ?? '') ?? 0;
+      bodyLength = int.tryParse(length ?? '') ?? 0;
+    }
+    if (bodyLength <= 0) {
+      throw const Ao3NetworkError(
+        'The file did not arrive complete. Try the download again.',
+      );
     }
     final StringBuffer base64Text = StringBuffer();
-    for (int offset = 0; offset < size; offset += _chunk) {
+    for (int offset = 0; offset < bodyLength; offset += _chunk) {
       final String? part = await channel.runScript(
         '(function(){var f=window.__ficTrackerFile;'
         "if(!f||typeof f.body!=='string')return null;"
@@ -213,7 +220,6 @@ class WebViewPageSource implements Ao3PageSource {
         answer['url'] is String ? answer['url']! as String : uri.toString();
     final String? retryAfter =
         answer['retryAfter'] is String ? answer['retryAfter']! as String : null;
-    final String? contentType = answer['contentType'] as String?;
 
     if (status == 404) {
       throw Ao3NotFound(uri.toString());
@@ -233,16 +239,12 @@ class WebViewPageSource implements Ao3PageSource {
     if (status < 200 || status >= 300) {
       throw Ao3NetworkError('AO3 answered with status $status.');
     }
-    if (contentType != null && contentType.contains('text/html')) {
-      // A page instead of a file means an error or sign-in page.
-      if (finalUrl.contains('/users/login')) {
-        throw const Ao3NeedsSignIn(
-          'AO3 asked for a sign-in. Please sign in again.',
-        );
-      }
-      throw const Ao3NetworkError(
-        'AO3 sent a web page instead of the file. The work may be for '
-        'signed-in users only, or AO3 may be busy.',
+    if (finalUrl.contains('/users/login')) {
+      // A sign-in page instead of a file: the session is gone. AO3's own HTML
+      // file is a web page too, so a page is not refused here. The download
+      // service looks at the bytes for a sign-in form.
+      throw const Ao3NeedsSignIn(
+        'AO3 asked for a sign-in. Please sign in again.',
       );
     }
   }
@@ -272,6 +274,7 @@ class WebViewPageSource implements Ao3PageSource {
         for (var i = 0; i < bytes.length; i += size) {
           binary += String.fromCharCode.apply(null, bytes.subarray(i, i + size));
         }
+        var body = btoa(binary);
         window.__ficTrackerFile = {
           status: r.status,
           url: r.url,
@@ -279,7 +282,8 @@ class WebViewPageSource implements Ao3PageSource {
           disposition: r.headers.get('content-disposition'),
           retryAfter: r.headers.get('retry-after'),
           size: bytes.length,
-          body: btoa(binary)
+          bodyLength: body.length,
+          body: body
         };
       });
     }).catch(function (e) {
@@ -306,6 +310,7 @@ class WebViewPageSource implements Ao3PageSource {
     disposition: f.disposition || null,
     retryAfter: f.retryAfter || null,
     size: f.size || 0,
+    bodyLength: f.bodyLength || 0,
     ready: typeof f.body === 'string'
   });
 })();

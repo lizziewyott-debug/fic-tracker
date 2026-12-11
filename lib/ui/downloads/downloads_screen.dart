@@ -6,7 +6,6 @@ library;
 
 import 'dart:async';
 
-import 'package:file_picker/file_picker.dart';
 import 'package:flutter/material.dart';
 import 'package:intl/intl.dart';
 
@@ -17,6 +16,7 @@ import '../../core/models/enums.dart';
 import '../../core/models/work.dart';
 import '../../core/sync/sync_models.dart';
 import '../common/status_chip.dart';
+import 'folder_picker.dart';
 import 'mass_download_screen.dart';
 import 'storage_screen.dart';
 
@@ -145,30 +145,18 @@ class _DownloadsScreenState extends State<DownloadsScreen> {
   }
 
   Future<void> _chooseFolder() async {
-    try {
-      // getDirectoryPath gives a real folder path on Windows and Android.
-      // ignore: deprecated_member_use
-      final String? chosen = await FilePicker.getDirectoryPath(
-        dialogTitle: 'Where should downloaded files go?',
-      );
-      if (chosen == null || !mounted) {
-        return;
-      }
-      final bool usable =
-          await AppScope.of(context).downloads.canWriteIn(chosen);
-      if (!mounted) {
-        return;
-      }
-      if (!usable) {
-        _say('Fic Tracker cannot write in that folder. It will keep using its '
-            'own downloads folder.');
-        return;
-      }
-      await _save(_settings.copyWith(folder: chosen));
-      _say('Downloads now go to $chosen');
-    } on Object catch (error) {
-      _say('The folder could not be chosen: $error');
+    final String? chosen = await pickWritableFolder(
+      context,
+      title: 'Where should downloaded files go?',
+      refusal:
+          'Fic Tracker cannot write in that folder. It will keep using its '
+          'own downloads folder.',
+    );
+    if (chosen == null || !mounted) {
+      return;
     }
+    await _save(_settings.copyWith(folder: chosen));
+    _say('Downloads now go to $chosen');
   }
 
   void _say(String message) {
@@ -780,35 +768,14 @@ class _EreaderDialogState extends State<_EreaderDialog> {
   }
 
   Future<void> _chooseFolder() async {
-    try {
-      // ignore: deprecated_member_use
-      final String? chosen = await FilePicker.getDirectoryPath(
-        dialogTitle: 'Which folder belongs to your e-reader?',
-      );
-      if (chosen == null || !mounted) {
-        return;
-      }
-      final bool usable =
-          await AppScope.of(context).downloads.canWriteIn(chosen);
-      if (!mounted) {
-        return;
-      }
-      if (!usable) {
-        ScaffoldMessenger.of(context).showSnackBar(
-          const SnackBar(
-            content:
-                Text('Fic Tracker cannot write in that folder. Try another '
-                    'folder, such as the e-reader\'s documents folder.'),
-          ),
-        );
-        return;
-      }
+    final String? chosen = await pickWritableFolder(
+      context,
+      title: 'Which folder belongs to your e-reader?',
+      refusal: 'Fic Tracker cannot write in that folder. Try another folder, '
+          'such as the e-reader\'s documents folder.',
+    );
+    if (chosen != null && mounted) {
       setState(() => _folder = chosen);
-    } on Object catch (error) {
-      if (mounted) {
-        ScaffoldMessenger.of(context).showSnackBar(
-            SnackBar(content: Text('The folder could not be chosen: $error')));
-      }
     }
   }
 

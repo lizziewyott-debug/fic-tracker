@@ -64,14 +64,10 @@ enum DownloadJobState {
 
 /// One work and one file type inside a job.
 enum DownloadItemState {
-  queued('Waiting'),
-  done('Saved'),
-  failed('Failed'),
-  skipped('Skipped');
-
-  const DownloadItemState(this.label);
-
-  final String label;
+  queued,
+  done,
+  failed,
+  skipped;
 
   static DownloadItemState fromDb(Object? value) {
     final String text = value?.toString() ?? '';
@@ -430,8 +426,7 @@ class DownloadResult {
 enum FileState {
   current('Up to date'),
   outdated('Outdated: AO3 has a newer version'),
-  missing('Missing from this device'),
-  unknown('Not checked');
+  missing('Missing from this device');
 
   const FileState(this.label);
 
@@ -458,7 +453,6 @@ class StorageSummary {
     required this.fileCount,
     required this.oldCopyCount,
     required this.worksWithFiles,
-    required this.records,
   });
 
   final int totalBytes;
@@ -468,7 +462,6 @@ class StorageSummary {
   final int oldCopyCount;
 
   final int worksWithFiles;
-  final List<DownloadRecord> records;
 }
 
 /// One file to send to an e-reader, with the format that device likes.

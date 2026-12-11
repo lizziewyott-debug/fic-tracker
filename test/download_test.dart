@@ -4,6 +4,7 @@
 /// the machine, and every test uses a real SQLite file in a temp folder.
 library;
 
+import 'dart:async';
 import 'dart:io';
 import 'dart:typed_data';
 
@@ -33,6 +34,18 @@ String workPage({String title = 'A Made Up Story'}) {
       '<li><a href="/downloads/1234/A_Made_Up_Story.azw3">AZW3</a></li>'
       '<li><a href="/downloads/1234/A_Made_Up_Story.html">HTML</a></li>'
       '</ul></body></html>';
+}
+
+/// A fake AO3 that waits for a signal before it answers a page, so a test can
+/// cancel a run while it is really working.
+class SlowAo3 extends FakeAo3 {
+  final Completer<void> gate = Completer<void>();
+
+  @override
+  Future<String> page(Uri uri) async {
+    await gate.future;
+    return super.page(uri);
+  }
 }
 
 class FakeAo3 implements Ao3PageSource {
@@ -350,6 +363,28 @@ void main() {
       expect(result.error, contains('Wi-Fi only'));
       expect(set.fake.requests, isEmpty);
     });
+    test('a current file is skipped, and can be saved again on purpose',
+        () async {
+      final Work work = (await set.library.workDao.findById(workId))!;
+      final DownloadResult first =
+          await set.service.downloadOne(work, DownloadFormat.epub);
+      expect(first.ok, isTrue);
+
+      final DownloadResult again =
+          await set.service.downloadOne(work, DownloadFormat.epub);
+      expect(again.skipped, isTrue);
+
+      // "Download again" asks for a new copy, even in the same second.
+      final DownloadResult forced = await set.service
+          .downloadOne(work, DownloadFormat.epub, skipCurrent: false);
+      expect(forced.ok, isTrue);
+      final List<DownloadRecord> records = await set.store.recordsFor(workId);
+      expect(records, hasLength(2));
+      expect(records.first.filePath, isNot(records.last.filePath));
+      for (final DownloadRecord record in records) {
+        expect(File(record.filePath).existsSync(), isTrue);
+      }
+    });
   });
 
   group('the download queue', () {
@@ -475,7 +510,7 @@ void main() {
       expect(job.skipped, 1);
     });
 
-    test('a cancelled job carries on where it stopped', () async {
+    test('a closed job marks its waiting files as skipped', () async {
       final int first = await addWork(set.library);
       final int second = await addWork(set.library, ao3Id: '5678');
       final DownloadQueue queue = DownloadQueue(
@@ -495,6 +530,54 @@ void main() {
       await set.store.setJobState(jobId, DownloadJobState.cancelled);
       await queue.start(jobId);
       final DownloadJob? job = await set.store.job(jobId);
+      expect(job!.state, DownloadJobState.done);
+      expect(job.done, 2);
+      expect(await set.store.recordsFor(first), hasLength(1));
+      expect(await set.store.recordsFor(second), hasLength(1));
+    });
+
+    test('Cancel stops a run, and starting again saves the rest', () async {
+      final int first = await addWork(set.library);
+      final int second = await addWork(set.library, ao3Id: '5678');
+      final SlowAo3 slow = SlowAo3();
+      final DownloadService service = DownloadService(
+        source: slow,
+        workDao: set.library.workDao,
+        store: set.store,
+        settings: set.library.settings,
+        syncDao: SyncDao(set.library.database),
+        rootFolder: set.library.directory.path,
+      );
+      final DownloadQueue queue = DownloadQueue(
+        service: service,
+        store: set.store,
+        workDao: set.library.workDao,
+      );
+      final int jobId = await queue.createJob(
+        works: <Work>[
+          (await set.library.workDao.findById(first))!,
+          (await set.library.workDao.findById(second))!,
+        ],
+        formats: <DownloadFormat>[DownloadFormat.epub],
+        kind: DownloadSource.mass,
+      );
+
+      final Future<void> run = queue.start(jobId);
+      for (int i = 0; i < 400 && !queue.isRunning; i++) {
+        await Future<void>.delayed(const Duration(milliseconds: 5));
+      }
+      expect(queue.isRunning, isTrue, reason: 'the run should be going');
+      queue.cancel();
+      slow.gate.complete();
+      await run;
+
+      DownloadJob? job = await set.store.job(jobId);
+      expect(job!.state, DownloadJobState.cancelled);
+      expect(await set.store.queuedItems(jobId), isNotEmpty);
+
+      // Carry on where it stopped: the waiting files are saved now.
+      await queue.start(jobId);
+      job = await set.store.job(jobId);
       expect(job!.state, DownloadJobState.done);
       expect(job.done, 2);
       expect(await set.store.recordsFor(first), hasLength(1));

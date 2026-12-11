@@ -114,7 +114,9 @@ class MobiBook {
       );
     }
 
-    final String? encoding = _textEncoding(record(1));
+    // The MOBI header sits at the start of record 0, after the 16 byte PalmDOC
+    // header, so the letter set is read from there.
+    final String? encoding = _textEncoding(record(0));
     final BytesBuilder collected = BytesBuilder(copy: false);
     int written = 0;
     for (int i = 1; i <= textRecords && i < offsets.length; i++) {

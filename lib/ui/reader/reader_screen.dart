@@ -366,12 +366,13 @@ class _ReaderScreenState extends State<ReaderScreen> {
         ],
       ),
     );
+    final String noteText = note.text;
     note.dispose();
     if (save != true || !mounted) {
       return;
     }
     final ReaderMark? mark =
-        await controller.addHighlight(text, note: note.text);
+        await controller.addHighlight(text, note: noteText);
     if (!mounted) {
       return;
     }
@@ -656,6 +657,10 @@ class _ReaderScreenState extends State<ReaderScreen> {
                           note.dispose();
                           if (save == true) {
                             await controller.setNote(mark, value);
+                            if (context.mounted) {
+                              Navigator.of(context).pop();
+                              await _openMarks();
+                            }
                           }
                         } else if (action == 'delete') {
                           final bool? yes = await showDialog<bool>(
@@ -683,6 +688,10 @@ class _ReaderScreenState extends State<ReaderScreen> {
                           );
                           if (yes == true) {
                             await controller.deleteMark(mark);
+                            if (context.mounted) {
+                              Navigator.of(context).pop();
+                              await _openMarks();
+                            }
                           }
                         } else {
                           Navigator.of(context).pop();

@@ -141,20 +141,8 @@ class BookDocument {
   /// A plain note about this file, for example "PDF: text only".
   final String? note;
 
-  bool get isEmpty =>
-      chapters.isEmpty || chapters.every((BookChapter c) => c.isEmpty);
-
   int get wordCount =>
       chapters.fold<int>(0, (int sum, BookChapter c) => sum + c.wordCount);
-
-  int get readingMinutes {
-    final int words = wordCount;
-    if (words <= 0) {
-      return 0;
-    }
-    // 230 words a minute is a usual reading speed for fiction.
-    return (words / 230).ceil();
-  }
 
   /// Finds every place a word or phrase appears.
   ///

@@ -7,7 +7,6 @@ library;
 
 import 'dart:async';
 
-import 'package:file_picker/file_picker.dart';
 import 'package:flutter/material.dart';
 
 import '../../app.dart';
@@ -16,6 +15,7 @@ import '../../core/models/enums.dart';
 import '../../core/models/work.dart';
 import '../../core/models/work_query.dart';
 import 'downloads_screen.dart' show kDownloadFormats;
+import 'folder_picker.dart';
 
 enum _Scope {
   pick('Pick works myself'),
@@ -110,34 +110,15 @@ class _MassDownloadScreenState extends State<MassDownloadScreen> {
   }
 
   Future<void> _chooseFolder() async {
-    try {
-      // ignore: deprecated_member_use
-      final String? chosen = await FilePicker.getDirectoryPath(
-        dialogTitle: 'Where should downloaded files go?',
-      );
-      if (chosen == null || !mounted) {
-        return;
-      }
-      final bool usable =
-          await AppScope.of(context).downloads.canWriteIn(chosen);
-      if (!mounted) {
-        return;
-      }
-      if (!usable) {
-        ScaffoldMessenger.of(context).showSnackBar(
-          const SnackBar(
-            content: Text('Fic Tracker cannot write in that folder. It will '
-                'keep using its own downloads folder.'),
-          ),
-        );
-        return;
-      }
+    final String? chosen = await pickWritableFolder(
+      context,
+      title: 'Where should downloaded files go?',
+      refusal:
+          'Fic Tracker cannot write in that folder. It will keep using its '
+          'own downloads folder.',
+    );
+    if (chosen != null && mounted) {
       setState(() => _folder = chosen);
-    } on Object catch (error) {
-      if (mounted) {
-        ScaffoldMessenger.of(context).showSnackBar(
-            SnackBar(content: Text('The folder could not be chosen: $error')));
-      }
     }
   }
 

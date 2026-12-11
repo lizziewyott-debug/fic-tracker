@@ -266,6 +266,14 @@ class DownloadService extends ChangeNotifier {
         error: 'AO3 sent an empty file.',
       );
     }
+    if (_looksLikeSignInPage(file.bytes)) {
+      return DownloadResult(
+        workId: workId,
+        format: format,
+        error: 'AO3 sent its sign-in page instead of the file. Please sign in '
+            'again, then try.',
+      );
+    }
 
     final DateTime at = _clock();
     final Directory base = _folderDirectory(folder);
@@ -277,7 +285,7 @@ class DownloadService extends ChangeNotifier {
     DownloadRecord record;
     try {
       await workFolder.create(recursive: true);
-      final String path = p.join(
+      final String path = _freePath(
         workFolder.path,
         DownloadPaths.fileName(title: work.title, format: format, at: at),
       );
@@ -483,7 +491,7 @@ class DownloadService extends ChangeNotifier {
           DownloadPaths.workKey(ao3Id: work.ao3Id, workId: workId),
         );
         await workFolder.create(recursive: true);
-        finalPath = p.join(
+        finalPath = _freePath(
           workFolder.path,
           DownloadPaths.fileName(title: work.title, format: format, at: at),
         );
@@ -613,7 +621,6 @@ class DownloadService extends ChangeNotifier {
       fileCount: records.length,
       oldCopyCount: records.length - current,
       worksWithFiles: works.length,
-      records: records,
     );
   }
 
@@ -700,6 +707,17 @@ class DownloadService extends ChangeNotifier {
     } on Object catch (error) {
       return 'The file could not be copied: $error';
     }
+  }
+
+  /// True when AO3 sent its sign-in page instead of a file.
+  static bool _looksLikeSignInPage(Uint8List bytes) {
+    if (bytes.length > 2000000) {
+      return false;
+    }
+    final String text = utf8.decode(bytes, allowMalformed: true);
+    return text.contains('name="user[username]"') &&
+        text.contains('name="user[password]"') &&
+        !text.contains('/users/logout');
   }
 
   /// A name no file in [folder] has yet, so a copy never replaces an older one.
