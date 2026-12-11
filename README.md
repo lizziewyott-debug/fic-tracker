@@ -1,0 +1,188 @@
+# Fic Tracker
+
+Fic Tracker is an app for Windows and Android. It keeps a library of your
+Archive of Our Own (AO3) bookmarks. It reads AO3 only when you ask it to. It
+saves the facts you need: title, author, tags, summary, chapters, your notes
+and your reading progress.
+
+**Fic Tracker is unofficial. It is not affiliated with AO3 or the Organization
+for Transformative Works (OTW).**
+
+Your library stays on your device. There are no ads and no analytics.
+
+## What works today
+
+**My library**
+- A list of your works, with search, sort and filters.
+- Cards on a phone and a wider table on a PC.
+- A work page for each story: reading status, favourite, my rating, current
+  chapter, dates, times read, notes, my own labels, and why I dropped it.
+- Seven reading statuses: Unread, To Be Read, Reading, Read, Re-reading, On
+  Hold, Dropped.
+- Work status: Finished, WIP, Hiatus, Deleted.
+- Works that AO3 no longer shows stay in your library, with a flag.
+- A speed test with 10,000 made-up works, so you can see the list stays quick.
+
+**Sync with AO3**
+- Sign in on AO3's own sign-in page inside the app. Your AO3 password is never
+  stored.
+- Import all bookmarks, every page. Add one work by pasting its link.
+- Routine sync for new and changed works, and a full sync to catch edits and
+  removals.
+- Sync when the app opens, and every 24 hours while it runs. You can change
+  this or turn it off. "Sync Now" starts a sync at once.
+- Progress, pause and resume. Last sync time, changes and errors are shown.
+- Optional import of your AO3 History and your "Marked for Later" list.
+  History works are not marked Read without your answer.
+- Wi-Fi only switch.
+- A notice when a followed work gets a new chapter.
+- AO3 is asked for one page at a time, at least 5 seconds apart. When AO3 says
+  "try again later", the app waits.
+
+**Downloads**
+- AO3's own EPUB, PDF, MOBI, AZW3 and HTML files.
+- Link files you already have. Missing and outdated files are flagged.
+- Auto-download of new bookmarks and updated works, off by default.
+- An offline queue of your next To Be Read stories, off by default. You choose
+  how many.
+- "Mass Download" for all works, for the filtered list or for works you tick.
+  Choose file types and a folder. Skip files you already have, or download
+  them again. See the file count and the time needed. Pause, resume and cancel.
+  "Retry Failed" tries the failed files again.
+- A storage view: space used, and clear chosen files after you confirm. Old
+  copies can be cleared too.
+- Send to e-reader: copy a file to a connected Kindle or Kobo, or read how to
+  use Send to Kindle.
+
+**Reader**
+- Opens EPUB, PDF, MOBI, AZW3, HTML, TXT and DOCX. Original files are never
+  changed. Scripts are blocked.
+- Chapter list, next and previous, search inside a story, and two views: one
+  page or one chapter.
+- Font, size, spacing and margins. Serif, sans, even width and OpenDyslexic.
+- App themes plus sepia, and a high contrast mode.
+- A reading ruler you can move.
+- Your exact place is saved. Opening an Unread story marks it Reading. The app
+  asks before it marks a story Read.
+- Bookmarks in a story, highlights and notes, and a quote collection you can
+  search.
+- When you finish a story, a reminder to leave kudos or a comment, with a link
+  to AO3.
+- A notice in Downloads when a downloaded story was updated, so you can see
+  what changed.
+
+**Themes**
+- Light and Dark, or follow the system.
+- 14 light colour themes and 14 dark colour themes, each with a coloured
+  background.
+- AO3 Light and AO3 Dark, close to AO3's own look. No AO3 logo.
+- Custom themes, with a readability warning.
+- Colour-coded statuses, ratings and priorities, each with a text label.
+
+**Updates**
+- Fic Tracker looks for a new version when it opens and once a day. You can
+  turn this off.
+- "Check for Updates", "Update Now" and "Later" are in Settings.
+- The download is checked before it is used. If it is wrong or the update
+  fails, the version you have keeps working and your library is not touched.
+- On Windows the app closes, the installer runs, and the app starts again by
+  itself. On Android the phone's own installer opens, and you confirm it.
+- The check asks GitHub for the newest release and nothing else. No account is
+  needed, and nothing about you or your library is sent.
+
+**Backups**
+- One-click backup and restore.
+- Scheduled backups: you choose how often, where, and how many to keep.
+- Every backup is checked. The app warns you if one fails.
+- A backup is made before a sync or an import.
+
+## What is not built yet
+
+- Exports to CSV and Excel, spreadsheet import, and the extra screens
+  (dashboard, To Be Read list, reading goals, fandom and tag stats, reading
+  bingo). This is stage 4.
+- Syncing between your devices with a `.ficsync` file (stage 7).
+- Editing your bookmark tags on AO3 (stage 8).
+- Shelves, saved searches, "Pick My Next Read", series tracking, duplicate
+  finder and the other stage 9 features.
+- Read aloud, reading time estimates, focus timer, word replacement and the
+  "looking back" features (stage 10).
+- Privacy lock, trash bin, keyboard shortcut settings, tutorial and help pages
+  (stage 11).
+- PDF pages show as plain text, without pictures or the page layout. Zoom is
+  not built.
+- Amazon's newer HuffCdic MOBI/AZW3 packing is refused with a plain message.
+
+## How to install
+
+Get the files from the [Releases page](../../releases).
+
+**Windows**
+1. Download `fic-tracker-<version>-setup.exe`.
+2. Open the file and follow the steps. It installs for the current user, so
+   Windows does not ask for an administrator password.
+3. Open Fic Tracker from the Start menu.
+
+**Android**
+1. Download `fic-tracker-<version>.apk`.
+2. Open the file. If Android asks, allow install from this source.
+3. Open Fic Tracker.
+
+If Android refuses the new file, the app was installed from a build signed with
+a different key. Make a backup in Settings, uninstall the old app, install the
+new file, then restore the backup.
+
+## How to build from source
+
+You need the Flutter SDK, channel `stable`, with Dart 3.4 or newer. Follow
+the Flutter install steps for your computer first.
+
+```
+flutter pub get
+flutter test
+flutter build windows --release
+flutter build apk --release
+```
+
+The Windows program is in `build\windows\x64\runner\Release`. The Android file
+is `build\app\outputs\flutter-apk\app-release.apk`.
+
+The Windows installer is built with Inno Setup from
+`tool/windows/installer.iss`. The GitHub workflows do this for you.
+
+To publish both files as a release, one command does it:
+
+```
+tool/publish.sh 0.6.0
+```
+
+It sets the version, commits, makes the tag and pushes. GitHub then builds the
+signed APK and the Windows installer and puts them on the release. The signing
+key lives in GitHub secrets, never in the repository.
+
+## Privacy
+
+- Your library, your notes and your reading places stay on your device.
+- There is no sign-in to Fic Tracker, no ads, no analytics and no hidden
+  sending of data.
+- Your AO3 password is never stored. The app keeps the AO3 session only, with
+  Windows encryption or Android secure storage.
+- AO3 is read one page at a time, at least 5 seconds apart. The app obeys
+  "retry later".
+- The app never deletes a bookmark, and never posts kudos or comments.
+
+## Screenshots
+
+There are no screenshots in this repository yet. When they are added, they will
+show made-up sample works only, never a real library.
+
+## The full plan
+
+Every requirement is in [MASTER_PROMPT.md](MASTER_PROMPT.md), and
+[CHECKLIST.md](CHECKLIST.md) shows what is done and what is still open.
+
+## Licence
+
+The licence of this app is chosen by its owner and is added as `LICENSE` before
+the repository is made public. [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md)
+lists the licences of the packages and the font it uses.

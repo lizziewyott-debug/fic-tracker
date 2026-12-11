@@ -335,7 +335,8 @@ void main() {
       expect(own.existsSync(), isTrue,
           reason: 'a linked file is mine, so the app must not delete it');
       expect(await set.store.recordsFor(workId), isEmpty);
-      expect((await set.library.workDao.findById(workId))!.isDownloaded, isFalse);
+      expect(
+          (await set.library.workDao.findById(workId))!.isDownloaded, isFalse);
     });
 
     test('clearing a file keeps the work and moves to the older copy',

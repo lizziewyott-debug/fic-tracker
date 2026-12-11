@@ -13,10 +13,12 @@ import 'core/downloads/download_service.dart';
 import 'core/downloads/download_store.dart';
 import 'core/reader/reader_store.dart';
 import 'core/sync/sync_service.dart';
+import 'core/updates/update_controller.dart';
 import 'theme/app_theme.dart';
 import 'theme/theme_controller.dart';
 import 'ui/library/library_screen.dart';
 import 'ui/common/ao3_browser.dart';
+import 'ui/updates/update_prompt.dart';
 import 'ui/settings/settings_screen.dart';
 
 /// Everything the screens need, passed down through the widget tree.
@@ -34,6 +36,7 @@ class AppScope extends InheritedWidget {
     this.startupNotice,
     this.syncService,
     this.ao3SessionStore,
+    this.updates,
     required this.downloads,
     required this.downloadQueue,
     required this.downloadStore,
@@ -78,6 +81,10 @@ class AppScope extends InheritedWidget {
   /// My place and my marks in each story.
   final ReaderStore readerStore;
 
+  /// Looking for, downloading and starting a newer version. Null in tests
+  /// that do not need it.
+  final UpdateController? updates;
+
   static AppScope of(BuildContext context) {
     final AppScope? scope =
         context.dependOnInheritedWidgetOfExactType<AppScope>();
@@ -107,6 +114,7 @@ class FicTrackerApp extends StatelessWidget {
     this.startupNotice,
     this.syncService,
     this.ao3SessionStore,
+    this.updates,
     required this.downloads,
     required this.downloadQueue,
     required this.downloadStore,
@@ -128,6 +136,7 @@ class FicTrackerApp extends StatelessWidget {
   final DownloadQueue downloadQueue;
   final DownloadStore downloadStore;
   final ReaderStore readerStore;
+  final UpdateController? updates;
 
   @override
   Widget build(BuildContext context) {
@@ -149,6 +158,7 @@ class FicTrackerApp extends StatelessWidget {
       downloadQueue: downloadQueue,
       downloadStore: downloadStore,
       readerStore: readerStore,
+      updates: updates,
       child: AnimatedBuilder(
         animation: themes,
         builder: (BuildContext context, Widget? child) {
@@ -158,7 +168,11 @@ class FicTrackerApp extends StatelessWidget {
             theme: buildAppTheme(themes.lightPalette),
             darkTheme: buildAppTheme(themes.darkPalette),
             themeMode: themes.themeMode,
-            home: const HomeShell(),
+            // The update question sits inside the navigator, so it can open a
+            // dialog over whatever screen I am on.
+            home: updates == null
+                ? const HomeShell()
+                : UpdatePrompt(updates: updates!, child: const HomeShell()),
           );
         },
       ),

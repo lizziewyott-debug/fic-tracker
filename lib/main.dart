@@ -9,6 +9,7 @@ import 'dart:io';
 
 import 'package:connectivity_plus/connectivity_plus.dart';
 import 'package:flutter/material.dart';
+import 'package:open_filex/open_filex.dart';
 import 'package:path/path.dart' as p;
 import 'package:path_provider/path_provider.dart';
 
@@ -33,6 +34,8 @@ import 'core/reader/reader_store.dart';
 import 'core/sync/sync_models.dart';
 import 'core/sync/sync_scheduler.dart';
 import 'core/sync/sync_service.dart';
+import 'core/updates/update_controller.dart';
+import 'core/updates/update_service.dart';
 import 'theme/theme_controller.dart';
 import 'ui/common/ao3_browser.dart';
 
@@ -224,6 +227,30 @@ Future<void> main() async {
   }
   syncScheduler = SyncScheduler(syncService)..start();
 
+  // Updates are checked on GitHub. The first check waits 20 seconds, so the
+  // library is on screen before the app asks GitHub anything.
+  final UpdateController updates = UpdateController(
+    service: UpdateService(currentVersion: kAppVersion),
+    settings: settings,
+    folder: Directory(p.join(root, 'updates')),
+  );
+  await updates.load();
+  if (Platform.isAndroid) {
+    // Opening the installer is Android code. It lives here so the update
+    // engine itself can be tested without a phone.
+    UpdateService.installOpener = (String path) async {
+      final OpenResult result = await OpenFilex.open(
+        path,
+        type: 'application/vnd.android.package-archive',
+      );
+      if (result.type == ResultType.done) {
+        return null;
+      }
+      return 'The phone did not open the installer: ${result.message}.';
+    };
+  }
+  updates.start();
+
   runApp(FicTrackerApp(
     database: database,
     workDao: workDao,
@@ -236,6 +263,7 @@ Future<void> main() async {
     startupNotice: startupNotice,
     syncService: syncService,
     ao3SessionStore: sessionStore,
+    updates: updates,
     downloads: downloads,
     downloadQueue: downloadQueue,
     downloadStore: downloadStore,

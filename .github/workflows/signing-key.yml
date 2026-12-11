@@ -1,0 +1,64 @@
+name: Make the signing key
+
+# Run this ONCE, by hand, from the Actions tab. It makes the one key that signs
+# every Fic Tracker APK, and gives it to you as a download.
+#
+# The key is not stored in the repository. After you download it, add these four
+# secrets under Settings -> Secrets and variables -> Actions:
+#   ANDROID_KEYSTORE_BASE64   the whole text in keystore.txt
+#   ANDROID_KEYSTORE_PASSWORD the password in README.txt
+#   ANDROID_KEY_ALIAS         fic-tracker
+#   ANDROID_KEY_PASSWORD      the same password
+#
+# Keep the downloaded file safe. Without it you cannot sign a version that
+# installs over an older one.
+on:
+  workflow_dispatch:
+
+jobs:
+  make:
+    name: Make the key
+    runs-on: ubuntu-latest
+    steps:
+      - name: Stop if a key already exists
+        env:
+          EXISTS: ${{ secrets.ANDROID_KEYSTORE_BASE64 }}
+        run: |
+          if [ -n "$EXISTS" ]; then
+            echo "A signing key is already set. This workflow must not make a second one."
+            exit 1
+          fi
+      - name: Make the key
+        run: |
+          set -euo pipefail
+          password="$(openssl rand -base64 24 | tr -d '\n=+/')"
+          keytool -genkeypair -v \
+            -keystore fic-tracker-release.jks -storetype JKS \
+            -keyalg RSA -keysize 4096 -validity 10000 \
+            -alias fic-tracker \
+            -storepass "$password" -keypass "$password" \
+            -dname "CN=Fic Tracker, OU=Fic Tracker, O=Fic Tracker, L=Unknown, ST=Unknown, C=US"
+          base64 -w0 fic-tracker-release.jks > keystore.txt
+          {
+            echo "Fic Tracker signing key"
+            echo
+            echo "Alias:    fic-tracker"
+            echo "Password: $password"
+            echo
+            echo "Add these four secrets under Settings -> Secrets and variables ->"
+            echo "Actions -> New repository secret:"
+            echo "  ANDROID_KEYSTORE_BASE64   = the whole text in keystore.txt"
+            echo "  ANDROID_KEYSTORE_PASSWORD = the password above"
+            echo "  ANDROID_KEY_ALIAS         = fic-tracker"
+            echo "  ANDROID_KEY_PASSWORD      = the password above"
+            echo
+            echo "Then delete this run and its artifact, and keep this file somewhere safe."
+          } > README.txt
+      - uses: actions/upload-artifact@v4
+        with:
+          name: fic-tracker-signing-key
+          path: |
+            fic-tracker-release.jks
+            keystore.txt
+            README.txt
+          retention-days: 7

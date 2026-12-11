@@ -57,8 +57,8 @@ class _StorageScreenState extends State<StorageScreen> {
   /// Bytes that removing these rows really frees: a linked file stays.
   int _deletableBytes(List<DownloadCheck> checks) => checks
       .where((DownloadCheck check) => !check.record.isLinkedFromMyFolder)
-      .fold<int>(0, (int sum, DownloadCheck check) =>
-          sum + check.record.sizeBytes);
+      .fold<int>(
+          0, (int sum, DownloadCheck check) => sum + check.record.sizeBytes);
 
   int _linkedCount(List<DownloadCheck> checks) => checks
       .where((DownloadCheck check) => check.record.isLinkedFromMyFolder)

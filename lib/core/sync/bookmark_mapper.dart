@@ -87,8 +87,8 @@ class BookmarkMapper {
       ao3Id: existing.ao3Id ?? bookmark.ao3Id,
       // A field I corrected by hand keeps my value. Everything else follows
       // AO3.
-      title: _keep(existing, 'title', existing.title,
-          _titleOf(bookmark, details)),
+      title:
+          _keep(existing, 'title', existing.title, _titleOf(bookmark, details)),
       summary: _keep(existing, 'summary', existing.summary,
           details?.summary ?? bookmark.summary),
       workUrl: existing.workUrl ??
@@ -99,7 +99,9 @@ class BookmarkMapper {
           details?.language ?? existing.language),
       wordCount: _keep(existing, 'word_count', existing.wordCount,
           details?.wordCount ?? bookmark.wordCount),
-      chaptersPosted: _keep(existing, 'chapters_posted',
+      chaptersPosted: _keep(
+          existing,
+          'chapters_posted',
           existing.chaptersPosted,
           details?.chaptersPosted ?? bookmark.chaptersPosted),
       chaptersTotal: _keep(existing, 'chapters_total', existing.chaptersTotal,
@@ -121,7 +123,9 @@ class BookmarkMapper {
           details?.seriesName ?? bookmark.seriesName),
       seriesUrl: details?.seriesUrl ?? bookmark.seriesUrl,
       ao3SeriesId: details?.seriesId ?? bookmark.seriesId,
-      seriesPosition: _keep(existing, 'series_position',
+      seriesPosition: _keep(
+          existing,
+          'series_position',
           existing.seriesPosition,
           details?.seriesPosition ?? bookmark.seriesPosition),
       isExternal: bookmark.isExternal,
@@ -178,8 +182,8 @@ class BookmarkMapper {
           existing, 'series_name', existing.seriesName, details.seriesName),
       seriesUrl: details.seriesUrl,
       ao3SeriesId: details.seriesId,
-      seriesPosition: _keep(existing, 'series_position', existing.seriesPosition,
-          details.seriesPosition),
+      seriesPosition: _keep(existing, 'series_position',
+          existing.seriesPosition, details.seriesPosition),
       authors: details.authors.isEmpty
           ? existing.authors
           : _authors(details.authors),

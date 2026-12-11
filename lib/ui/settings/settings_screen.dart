@@ -20,6 +20,7 @@ import '../reader/quotes_screen.dart';
 import 'ao3_screen.dart';
 import 'backup_screen.dart';
 import 'theme_picker_screen.dart';
+import 'updates_section.dart';
 
 class SettingsScreen extends StatefulWidget {
   const SettingsScreen({super.key});
@@ -671,6 +672,14 @@ class _SettingsScreenState extends State<SettingsScreen> {
               ],
             ),
             const SizedBox(height: 16),
+            if (scope.updates != null)
+              _Section(
+                title: 'Updates',
+                children: <Widget>[
+                  UpdatesSection(updates: scope.updates!),
+                ],
+              ),
+            if (scope.updates != null) const SizedBox(height: 16),
             _Section(
               title: 'About',
               children: <Widget>[

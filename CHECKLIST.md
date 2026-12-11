@@ -324,3 +324,35 @@ Every requirement from [MASTER_PROMPT.md](MASTER_PROMPT.md), as a tick list.
 - [ ] S9 Stage 9: organizing, finding and tag rules
 - [ ] S10 Stage 10: extra reading features and looking back
 - [ ] S11 Stage 11: privacy, safety, help and final testing
+
+## Stage 5 and 6: what is made, and what waits for you
+
+Made:
+- [x] S5 A double-click Windows installer (Inno Setup),
+  `tool/windows/installer.iss`. It installs for the current user, needs no
+  administrator password, and never touches my library folder.
+- [x] S5 The Android release build reads the signing key from GitHub secrets
+  (`ANDROID_KEYSTORE_BASE64`, `ANDROID_KEYSTORE_PASSWORD`, `ANDROID_KEY_ALIAS`,
+  `ANDROID_KEY_PASSWORD`) and never from the repository.
+- [x] S5 The APK signature is printed by the build, so the key can be checked.
+- [x] S6 "Publish a release" workflow: one tag builds and publishes the APK, the
+  installer and the zip, with the version and the notes.
+- [x] S6 `tool/publish.sh <version>` is the one command: it sets the version,
+  commits, tags and pushes.
+- [x] S6 Update check in the app: on opening, once a day, "Check for Updates",
+  "Update Now", "Later" and an off switch.
+- [x] S6 The download is checked with GitHub's hash; a bad file is deleted and
+  nothing is installed.
+- [x] S6 Windows installs quietly and starts the app again. Android opens the
+  phone's own installer.
+- [x] S6 README, CONTRIBUTING, bug and feature request forms, third-party
+  notices, .gitignore.
+
+Waiting for you:
+- [ ] Run the "Make the signing key" workflow once in Actions, then add its four
+  values as repository secrets. Keep the downloaded file safe.
+- [ ] Choose the licence for the app.
+- [ ] Say yes before the repository is made public.
+- [ ] Use stage 5 for a while, as the master prompt asks, before more stages.
+- [ ] Stage 4 (CSV and Excel export, spreadsheet import, extra screens) is still
+  open and comes before stages 7 and up.

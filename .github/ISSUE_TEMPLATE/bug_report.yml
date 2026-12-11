@@ -1,0 +1,78 @@
+name: Bug report
+description: Something went wrong in Fic Tracker.
+title: "[Bug] "
+labels: ["bug"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Thank you for the report.
+
+        **Remove private data before you post.** Do not send your library file,
+        your notes, story text, your AO3 sign-in details, a browser cookie, or a
+        file path with your name in it. A short made-up example is better.
+
+  - type: input
+    id: version
+    attributes:
+      label: App version
+      description: Settings, under "About", shows it. For example 0.6.0.
+      placeholder: "0.6.0"
+    validations:
+      required: true
+
+  - type: dropdown
+    id: platform
+    attributes:
+      label: Device
+      options:
+        - Windows
+        - Android phone
+        - Android tablet
+    validations:
+      required: true
+
+  - type: input
+    id: os-version
+    attributes:
+      label: Windows or Android version
+      description: For example Windows 11 23H2, or Android 14.
+    validations:
+      required: true
+
+  - type: textarea
+    id: steps
+    attributes:
+      label: Steps
+      description: What did you do, one step per line?
+      placeholder: |
+        1. Open Fic Tracker.
+        2. Press Sync Now.
+        3. Wait 10 seconds.
+    validations:
+      required: true
+
+  - type: textarea
+    id: expected
+    attributes:
+      label: What you expected
+    validations:
+      required: true
+
+  - type: textarea
+    id: actual
+    attributes:
+      label: What happened
+      description: Add the exact words of any message, if you can.
+    validations:
+      required: true
+
+  - type: checkboxes
+    id: private-data
+    attributes:
+      label: Private data
+      options:
+        - label: I removed private data, titles, notes, paths and sign-in details from this report.
+          required: true
+        - label: I did not attach my library, a backup, a story file or a log.
+          required: true

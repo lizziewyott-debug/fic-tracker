@@ -3,6 +3,9 @@
          goes online. There is no analytics and no other permission. -->
     <uses-permission android:name="android.permission.INTERNET"/>
     <uses-permission android:name="android.permission.ACCESS_NETWORK_STATE"/>
+    <!-- Needed only to open a downloaded Fic Tracker update in the phone's own
+         installer. The system still asks me before it installs anything. -->
+    <uses-permission android:name="android.permission.REQUEST_INSTALL_PACKAGES"/>
     <application
         android:label="Fic Tracker"
         android:name="${applicationName}"

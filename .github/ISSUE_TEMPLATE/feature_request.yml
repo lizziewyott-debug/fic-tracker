@@ -1,0 +1,52 @@
+name: Feature request
+description: Ask for a new feature or a change in Fic Tracker.
+title: "[Feature] "
+labels: ["enhancement"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Thank you for the idea. Please check
+        [CHECKLIST.md](https://github.com/lizziewyott-debug/fic-tracker/blob/main/CHECKLIST.md)
+        first. Many features are already planned for a later stage.
+
+  - type: textarea
+    id: need
+    attributes:
+      label: What do you want to do
+      description: Say it as a task, for example "I want to see the words I read this month".
+    validations:
+      required: true
+
+  - type: textarea
+    id: why
+    attributes:
+      label: Why it helps you
+    validations:
+      required: true
+
+  - type: input
+    id: stage
+    attributes:
+      label: Stage in the master prompt, if you know it
+      description: For example stage 4, or "not in the prompt".
+      placeholder: "stage 4"
+
+  - type: dropdown
+    id: platform
+    attributes:
+      label: Where do you need it
+      options:
+        - Both Windows and Android
+        - Windows
+        - Android
+    validations:
+      required: true
+
+  - type: checkboxes
+    id: ao3-rules
+    attributes:
+      label: AO3 rules
+      options:
+        - label: This idea does not need the app to post to AO3, delete a bookmark, or send more than the bookmark tag edits I confirm.
+          required: true
