@@ -624,3 +624,20 @@ Waiting for you:
 - [x] Run for real: the file alone, three times (7 tests each time, all pass);
       the full suite twice (608 tests each time, all pass). Before the fix the
       full suite failed this test in 2 of 3 runs.
+
+## Demo mode and the library screen, through the real gate
+
+- [x] `test/demo_gate_test.dart` opens `ProfileGate`, not a hand-made scope. My
+      own library holds one fic ("My Own Fic Only"). The test goes to Settings,
+      presses "Try the demo library", then the demo switch.
+- [x] After demo mode starts: the demo banner shows, my fic is gone, and every
+      row on screen is a made-up demo fic. A new `LibraryScreen` state proves
+      the screen was rebuilt, not just refilled.
+- [x] After "Leave demo mode": the banner is gone, my fic is back, no demo fic
+      stays, and there is another new `LibraryScreen` state.
+- [x] The test also checks that the app's widget key follows the library
+      (`profile-demo`, then my own). With one key for both, the test fails.
+- [x] What the mutation showed: a shared key does not keep the old list, because
+      the gate shows its loading step between the two libraries, which rebuilds
+      the screen anyway. The key is a second guard; the fresh list comes from the
+      new library being opened.
