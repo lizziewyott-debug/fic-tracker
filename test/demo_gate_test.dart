@@ -18,6 +18,7 @@ import 'package:fic_tracker/core/seed/sample_data.dart';
 import 'package:fic_tracker/startup.dart';
 import 'package:fic_tracker/ui/library/library_screen.dart';
 import 'package:fic_tracker/ui/library/work_row.dart';
+import 'package:fic_tracker/ui/settings/demo_screen.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 
@@ -61,24 +62,37 @@ void main() {
     }
   });
 
-  /// Waits for [until], with real time between frames so file work can finish.
+  /// Waits for [until], pumping frames and letting real work run.
+  ///
+  /// Opening the demo library makes a folder, a database and 40 fics. Each
+  /// database statement needs two things: real time for the file work, and a
+  /// frame before the next statement starts. So every round does both, and a
+  /// normal demo open needs about a thousand of them. It stops after 2000
+  /// rounds or 40 seconds, and the failure names what was on screen.
   Future<void> waitFor(WidgetTester tester, Finder until) async {
-    for (int i = 0; i < 900; i++) {
+    final Stopwatch clock = Stopwatch()..start();
+    for (int i = 0; i < 2000; i++) {
       if (until.evaluate().isNotEmpty) {
         await settleAsync(tester, rounds: 20);
         return;
       }
-      await tester.pump(const Duration(milliseconds: 30));
       await tester.runAsync(
-        () => Future<void>.delayed(const Duration(milliseconds: 10)),
+        () => Future<void>.delayed(const Duration(milliseconds: 20)),
       );
-      await tester.pump();
+      await tester.pump(const Duration(milliseconds: 10));
+      if (clock.elapsed > const Duration(seconds: 40)) {
+        break;
+      }
     }
     final List<String> texts = <String>[
       for (final Element element in find.byType(Text).evaluate().toList())
         if (element.widget case final Text text) text.data ?? '',
     ]..removeWhere((String value) => value.isEmpty);
-    fail('Did not find $until.\nOn screen: $texts');
+    fail('Did not find $until after ${clock.elapsed.inSeconds}s.\n'
+        'Spinners: ${find.byType(CircularProgressIndicator).evaluate().length}, '
+        'demo screen: ${find.byType(DemoModeScreen).evaluate().length}, '
+        'last error: ${tester.takeException()}\n'
+        'On screen: $texts');
   }
 
   /// The titles the list shows now.

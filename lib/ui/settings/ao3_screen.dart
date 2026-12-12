@@ -15,6 +15,7 @@ import '../../core/sync/sync_models.dart';
 import '../../core/sync/sync_service.dart';
 import '../auth/sign_in_screen.dart';
 import '../library/gone_check_screen.dart';
+import 'settings_widgets.dart';
 
 /// The AO3 and sync settings, in the same card style as the other settings.
 class Ao3Screen extends StatefulWidget {
@@ -137,6 +138,9 @@ class _Ao3ScreenState extends State<Ao3Screen> {
   }
 
   Future<void> _signIn() async {
+    if (!mounted || _demoBlocksAo3(context)) {
+      return;
+    }
     final Ao3SignInResult? result =
         await Navigator.of(context).push<Ao3SignInResult>(
       MaterialPageRoute<Ao3SignInResult>(
@@ -227,6 +231,9 @@ class _Ao3ScreenState extends State<Ao3Screen> {
   }
 
   Future<void> _runImport() async {
+    if (!mounted || _demoBlocksAo3(context)) {
+      return;
+    }
     final SyncService? sync = _sync;
     if (sync == null || !await _confirmImport() || !mounted) {
       return;
@@ -236,7 +243,9 @@ class _Ao3ScreenState extends State<Ao3Screen> {
     await _load();
   }
 
-  /// True in demo mode, where AO3 must not be asked anything.
+  /// True in demo mode, where AO3 must not be asked anything. Every action
+  /// that would send an AO3 request goes through here first: sign-in, import,
+  /// sync, history, author check, the gone check and adding a fic by link.
   bool _demoBlocksAo3(BuildContext context) {
     if (!AppScope.of(context).demoMode) {
       return false;
@@ -277,6 +286,9 @@ class _Ao3ScreenState extends State<Ao3Screen> {
   }
 
   Future<void> _checkAuthors() async {
+    if (!mounted || _demoBlocksAo3(context)) {
+      return;
+    }
     final SyncService? sync = _sync;
     if (sync == null || !mounted) {
       return;
@@ -315,6 +327,9 @@ class _Ao3ScreenState extends State<Ao3Screen> {
   }
 
   Future<void> _addLink() async {
+    if (!mounted || _demoBlocksAo3(context)) {
+      return;
+    }
     final String link = _linkController.text.trim();
     if (link.isEmpty) {
       return;
@@ -361,6 +376,10 @@ class _Ao3ScreenState extends State<Ao3Screen> {
   }
 
   Widget _content(ThemeData theme, SyncService? sync) {
+    // In demo mode there is no AO3 side at all: no sign-in, no sync, no
+    // bookmark import, no gone check and no add by link. Only what is already
+    // on this device stays: notices and past runs.
+    final bool demo = AppScope.of(context).demoMode;
     return Align(
       alignment: Alignment.topCenter,
       child: ConstrainedBox(
@@ -372,31 +391,56 @@ class _Ao3ScreenState extends State<Ao3Screen> {
               _Banner(message: _message!, ok: _messageOk),
               const SizedBox(height: 12),
             ],
-            _accountCard(theme),
-            const SizedBox(height: 16),
-            _syncCard(theme, sync),
-            const SizedBox(height: 16),
-            _scheduleCard(theme),
-            const SizedBox(height: 16),
-            _extrasCard(theme),
-            const SizedBox(height: 16),
-            _goneCard(theme),
-            const SizedBox(height: 16),
-            _addCard(theme),
-            const SizedBox(height: 16),
-            _noticesCard(theme),
-            const SizedBox(height: 16),
-            _runsCard(theme),
+            if (demo) ...<Widget>[
+              _demoCard(theme),
+              const SizedBox(height: 16),
+              _noticesCard(theme),
+              const SizedBox(height: 16),
+              _runsCard(theme),
+            ] else ...<Widget>[
+              _accountCard(theme),
+              const SizedBox(height: 16),
+              _syncCard(theme, sync),
+              const SizedBox(height: 16),
+              _scheduleCard(theme),
+              const SizedBox(height: 16),
+              _extrasCard(theme),
+              const SizedBox(height: 16),
+              _goneCard(theme),
+              const SizedBox(height: 16),
+              _addCard(theme),
+              const SizedBox(height: 16),
+              _noticesCard(theme),
+              const SizedBox(height: 16),
+              _runsCard(theme),
+            ],
           ],
         ),
       ),
     );
   }
 
+  /// What this page says in demo mode, in place of every AO3 action.
+  Widget _demoCard(ThemeData theme) {
+    return SettingsCard(
+      key: const ValueKey<String>('ao3-demo-note'),
+      title: 'Demo mode is on',
+      children: <Widget>[
+        Text(
+          'AO3 is not used in the demo library. There is no sign-in, no sync '
+          'and no import here, so the made-up fics never ask AO3 anything and '
+          'no AO3 account is part of them. Leave demo mode to use your own '
+          'library and AO3 again.',
+          style: theme.textTheme.bodyMedium,
+        ),
+      ],
+    );
+  }
+
   /// "Check fics that may be gone": one page at a time, with a count and
   /// Stop. No fic, bookmark, note or tag is ever deleted.
   Widget _goneCard(ThemeData theme) {
-    return _Section(
+    return SettingsCard(
       title: 'Fics that may be gone',
       children: <Widget>[
         Text(
@@ -418,10 +462,10 @@ class _Ao3ScreenState extends State<Ao3Screen> {
   }
 
   Widget _accountCard(ThemeData theme) {
-    return _Section(
+    return SettingsCard(
       title: 'AO3 account',
       children: <Widget>[
-        _InfoRow(
+        InfoRow(
           icon: _signedIn ? Icons.check_circle : Icons.person_outline,
           label: _signedIn
               ? (_username == null || _username!.isEmpty
@@ -430,7 +474,7 @@ class _Ao3ScreenState extends State<Ao3Screen> {
               : 'Not signed in. Your library still works offline.',
           color: _signedIn ? null : theme.colorScheme.error,
         ),
-        const _InfoRow(
+        const InfoRow(
           icon: Icons.lock_outline,
           label: 'You type your AO3 name and password on AO3\'s own page. '
               'Fic Tracker keeps only the session, in encrypted storage on this '
@@ -460,7 +504,7 @@ class _Ao3ScreenState extends State<Ao3Screen> {
   }
 
   Widget _syncCard(ThemeData theme, SyncService? sync) {
-    return _Section(
+    return SettingsCard(
       title: 'Import and sync',
       children: <Widget>[
         Text(
@@ -470,7 +514,7 @@ class _Ao3ScreenState extends State<Ao3Screen> {
         ),
         const SizedBox(height: 10),
         if (sync == null)
-          const _InfoRow(
+          const InfoRow(
             icon: Icons.info_outline,
             label: 'Sync is not switched on in this build yet.',
           )
@@ -583,7 +627,7 @@ class _Ao3ScreenState extends State<Ao3Screen> {
 
   Widget _scheduleCard(ThemeData theme) {
     final SyncSettings? settings = _settings;
-    return _Section(
+    return SettingsCard(
       title: 'Schedule',
       children: <Widget>[
         SwitchListTile(
@@ -670,7 +714,7 @@ class _Ao3ScreenState extends State<Ao3Screen> {
 
   Widget _extrasCard(ThemeData theme) {
     final SyncSettings? settings = _settings;
-    return _Section(
+    return SettingsCard(
       title: 'Extra lists',
       children: <Widget>[
         SwitchListTile(
@@ -734,7 +778,7 @@ class _Ao3ScreenState extends State<Ao3Screen> {
   }
 
   Widget _addCard(ThemeData theme) {
-    return _Section(
+    return SettingsCard(
       title: 'Add a fic',
       children: <Widget>[
         Text(
@@ -769,7 +813,7 @@ class _Ao3ScreenState extends State<Ao3Screen> {
   }
 
   Widget _noticesCard(ThemeData theme) {
-    return _Section(
+    return SettingsCard(
       title: 'Notices',
       children: <Widget>[
         if (_notices.isEmpty)
@@ -821,7 +865,7 @@ class _Ao3ScreenState extends State<Ao3Screen> {
   }
 
   Widget _runsCard(ThemeData theme) {
-    return _Section(
+    return SettingsCard(
       title: 'Recent syncs',
       children: <Widget>[
         if (_runs.isEmpty)
@@ -912,62 +956,6 @@ class _Banner extends StatelessWidget {
         ),
         child: Text(message,
             style: theme.textTheme.bodyMedium?.copyWith(color: text)),
-      ),
-    );
-  }
-}
-
-class _Section extends StatelessWidget {
-  const _Section({required this.title, required this.children});
-
-  final String title;
-  final List<Widget> children;
-
-  @override
-  Widget build(BuildContext context) {
-    final ThemeData theme = Theme.of(context);
-    return Card(
-      margin: EdgeInsets.zero,
-      child: Padding(
-        padding: const EdgeInsets.fromLTRB(16, 14, 16, 16),
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: <Widget>[
-            Text(title, style: theme.textTheme.titleMedium),
-            const SizedBox(height: 8),
-            ...children,
-          ],
-        ),
-      ),
-    );
-  }
-}
-
-class _InfoRow extends StatelessWidget {
-  const _InfoRow({required this.icon, required this.label, this.color});
-
-  final IconData icon;
-  final String label;
-  final Color? color;
-
-  @override
-  Widget build(BuildContext context) {
-    final ThemeData theme = Theme.of(context);
-    return Padding(
-      padding: const EdgeInsets.symmetric(vertical: 3),
-      child: Row(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: <Widget>[
-          Icon(icon,
-              size: 18, color: color ?? theme.colorScheme.onSurfaceVariant),
-          const SizedBox(width: 8),
-          Expanded(
-            child: Text(
-              label,
-              style: theme.textTheme.bodyMedium?.copyWith(color: color),
-            ),
-          ),
-        ],
       ),
     );
   }

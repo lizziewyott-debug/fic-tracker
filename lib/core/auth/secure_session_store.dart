@@ -43,7 +43,6 @@ class FlutterSecureKeyValueStore implements SecureKeyValueStore {
   Future<void> delete(String key) => _storage.delete(key: key);
 }
 
-/// Keeps one AO3 session in encrypted storage.
 /// The key prefix for one profile's AO3 session.
 ///
 /// The first profile keeps no prefix, because that is the key 1.0.0 wrote and
@@ -52,6 +51,7 @@ class FlutterSecureKeyValueStore implements SecureKeyValueStore {
 String sessionNamespaceFor(String profileId) =>
     profileId == ProfileStore.firstId ? '' : 'profile.$profileId';
 
+/// Keeps one AO3 session in encrypted storage.
 class SecureSessionStore implements SessionStore {
   SecureSessionStore({SecureKeyValueStore? storage, this.namespace = ''})
       : _storage = storage ?? const FlutterSecureKeyValueStore();

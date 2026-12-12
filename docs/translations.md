@@ -10,7 +10,7 @@ What reads from the translation file today: 3 of the 58 screens.
 - `lib/ui/main_screens_screen.dart` (the screens list)
 - `lib/ui/settings/language_screen.dart`
 
-Still to move: 55 screens, about 760 texts that are English words in the
+Still to move: 55 screens, about 800 texts that are English words in the
 program. Until they move, a translation shows on those 3 screens only, and
 those 760 texts stay in English. Moving one screen means taking its words out of
 the code, giving each one a key in `assets/i18n/en.json`, and calling

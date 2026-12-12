@@ -110,6 +110,19 @@ class AppRuntime {
   }
 }
 
+/// The AO3 session store for one profile.
+///
+/// The first profile keeps the key 1.0.0 wrote, so an update does not ask for
+/// the AO3 sign-in again. Every other profile gets its own prefix.
+SecureSessionStore secureSessionStoreFor(
+  Profile profile, {
+  SecureKeyValueStore? storage,
+}) =>
+    SecureSessionStore(
+      storage: storage,
+      namespace: sessionNamespaceFor(profile.id),
+    );
+
 /// Opens one profile. A problem throws, and the caller shows a plain message.
 Future<AppRuntime> openAppRuntime({
   required Profile profile,
@@ -169,9 +182,7 @@ Future<AppRuntime> openAppRuntime({
     // Each profile keeps its own session, so two AO3 accounts can be signed in
     // on one phone without sharing a cookie. The first profile keeps the key
     // that 1.0.0 wrote, so an update does not ask for the AO3 sign-in again.
-    final SecureSessionStore secure = SecureSessionStore(
-      namespace: sessionNamespaceFor(profile.id),
-    );
+    final SecureSessionStore secure = secureSessionStoreFor(profile);
     sessionStore = secure;
     pageSource = Ao3Client(session: secure.load);
   }

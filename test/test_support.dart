@@ -133,6 +133,9 @@ Future<void> settleAsync(WidgetTester tester, {int rounds = 60}) async {
     await tester.runAsync(
       () => Future<void>.delayed(const Duration(milliseconds: 10)),
     );
+    // A little fake time as well: some awaits in the app fire a timer, and a
+    // frame with no time never fires one. 10 ms is far below the app's own
+    // waits, such as the 300 ms search debounce or the 5 second AO3 gap.
     await tester.pump(const Duration(milliseconds: 10));
   }
 }

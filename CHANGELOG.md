@@ -36,7 +36,8 @@ theme files, more than one library, and a cleaner project.
   list that can be translated: the help pages, the screens list and the
   language screen.
 - The other 55 screens still hold English words in the program itself, about
-  760 texts, so a translation shows only on those 3 screens for now. English
+  about 800 texts, so a translation shows only on those 3 screens for now.
+  English
   is the only complete language, and the app says so. `docs/translations.md`
   shows how to add a translation.
 

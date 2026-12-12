@@ -395,7 +395,7 @@ Waiting for you:
   readability warning come first. A file from a newer Fic Tracker is refused.
 - [x] Languages: 3 of the 58 screens read from one list of strings, with a
   language setting and a language file per language. The other 55 screens
-  still hold English words in the program, about 760 texts. That is the next
+  still hold English words in the program, about 800 texts. That is the next
   step, and the README and the changelog say the same.
   `docs/translations.md` explains how to add one on GitHub, and
   `tool/generate_strings.py` fills a new file from English.
@@ -641,3 +641,27 @@ Waiting for you:
       the gate shows its loading step between the two libraries, which rebuilds
       the screen anyway. The key is a second guard; the fresh list comes from the
       new library being opened.
+
+## The code review fixes
+
+- [x] Demo mode now stops every AO3 action, not only sync. `_signIn`,
+      `_runImport`, `_checkAuthors` and `_addLink` go through `_demoBlocksAo3`
+      first, and the AO3 page in demo mode shows one card (`ao3-demo-note`) plus
+      the notices and past runs. There is no sign-in, import, sync, history,
+      author check, gone check or add-by-link button. Settings hides "Sign in
+      to AO3" while demo mode is on. Tested in `test/demo_ao3_test.dart`, and
+      the demo test in `test/quick_add_test.dart` checks the same page.
+- [x] The Android session wiring is tested, not only the prefix:
+      `secureSessionStoreFor()` in `app_runtime.dart` is what the app uses now,
+      and `test/session_store_test.dart` reads the 1.0.0 key through it.
+- [x] Settings is a real split: `settings_screen.dart` is 742 lines and holds
+      the state and the page list; each page is its own file under
+      `lib/ui/settings/pages/`. `_Section` and `_InfoRow` are gone from both
+      screens and live once in `lib/ui/settings/settings_widgets.dart`. Unused
+      page parameters are removed. No key and no sentence changed.
+- [x] `settleAsync` says what it does, and why the fake clock must move a
+      little; its comment no longer claims more than that.
+- [x] The docs say "about 800" English texts left; the count is 797.
+- [x] The demo gate test was rebuilt to wait with frames plus real time. A demo
+      open needs about a thousand rounds because each database statement waits
+      for a frame, so the test takes about 20 s.

@@ -198,21 +198,19 @@ void main() {
         Ao3Urls.workPage('1234567').toString());
   });
 
-  testWidgets('demo mode asks AO3 nothing when Sync now is pressed',
+  testWidgets('demo mode keeps the AO3 sync actions off the screen',
       (WidgetTester tester) async {
     tester.view.physicalSize = const Size(900, 1000);
     tester.view.devicePixelRatio = 1;
     addTearDown(tester.view.reset);
 
     await tester.pumpWidget(app(const Ao3Screen(), demoMode: true));
-    await pumpWork(tester, find.byKey(const ValueKey<String>('sync-now')));
+    await settleAsync(tester, rounds: 40);
 
-    await tester.tap(find.byKey(const ValueKey<String>('sync-now')));
-    await tester.pump();
-    await tester.pump(const Duration(milliseconds: 100));
-
-    expect(source.requested, isEmpty, reason: 'no AO3 page was asked for');
-    expect(find.textContaining('Demo mode is on, so AO3 is not used'),
+    expect(find.byKey(const ValueKey<String>('sync-now')), findsNothing);
+    expect(find.byKey(const ValueKey<String>('import-all')), findsNothing);
+    expect(find.textContaining('AO3 is not used in the demo library'),
         findsOneWidget);
+    expect(source.requested, isEmpty, reason: 'no AO3 page was asked for');
   });
 }

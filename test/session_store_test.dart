@@ -6,6 +6,7 @@ library;
 
 import 'package:fic_tracker/core/auth/secure_session_store.dart';
 import 'package:fic_tracker/core/auth/session.dart';
+import 'package:fic_tracker/app_runtime.dart';
 import 'package:fic_tracker/core/profiles/profile_store.dart';
 import 'package:flutter_test/flutter_test.dart';
 
@@ -50,6 +51,16 @@ void main() {
     storage.values['ao3.session.cookie'] = '_otwarchive_session=old';
     final SecureSessionStore first = SecureSessionStore(storage: storage);
     expect((await first.load())?.cookie, '_otwarchive_session=old');
+
+    // The app builds its store with this helper, so the wiring is checked too.
+    final SecureSessionStore fromApp = secureSessionStoreFor(
+      Profile(
+          id: ProfileStore.firstId,
+          name: 'Mine',
+          createdAt: DateTime.utc(2026)),
+      storage: storage,
+    );
+    expect((await fromApp.load())?.cookie, '_otwarchive_session=old');
 
     // Another profile does not see the first profile's session.
     final SecureSessionStore other = SecureSessionStore(
