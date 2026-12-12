@@ -16,6 +16,10 @@ Remove private data before you post. Do not send your library file, your notes,
 story text, your sign-in details, browser cookies, or a file path with your
 name in it. A short made-up example is better than a real one.
 
+The app has a demo mode. It shows a made-up library, and it never opens your
+own library. Use it for a screenshot or a bug report, so no real fic is in the
+picture.
+
 ## Propose a feature
 
 Open a feature request on the Issues page. Say what you want to do and why. If
@@ -49,17 +53,112 @@ bookmarks, story files, backups, sync files, logs, or paths with a personal
 name. Use made-up sample data only. The file `.gitignore` already blocks most of
 these. Check `git status` before you commit.
 
-## Before a pull request
+## Set up the project
 
-Run these two commands. Both must pass:
+1. Install the Flutter SDK, channel `stable`, with Dart 3.4 or newer. Follow
+the Flutter steps for your computer first.
+2. Get the packages:
+
+   ```
+   flutter pub get
+   ```
+
+3. Run the app on this computer:
+
+   ```
+   flutter run -d windows
+   ```
+
+   On a phone, use `flutter run -d <device>`. `flutter devices` lists them.
+4. Open the folder in an editor with the Dart and Flutter plug-ins. The
+   `analysis_options.yaml` file already sets the rules.
+
+## Run the tests
+
+GitHub runs these three commands for every change. Run them yourself before a
+pull request. All three must pass.
 
 ```
-flutter analyze
+dart format --output=none --set-exit-if-changed lib test
+flutter analyze --fatal-infos
 flutter test
 ```
 
-`flutter analyze` must print "No issues found!". If you changed a database
-change or a backup, add a test that proves the old copy comes back.
+- The first command lists every file with wrong spacing. Fix it with
+  `dart format lib test`.
+- `flutter analyze --fatal-infos` must print "No issues found!".
+- `flutter test` runs every test with made-up data. It needs no phone and no
+  network. It takes about two minutes.
+
+To run one test file:
+
+```
+flutter test test/backup_test.dart
+```
+
+To run one test in a file, use part of its name:
+
+```
+flutter test test/backup_test.dart --plain-name "restore puts back"
+```
+
+On GitHub the workflow is `.github/workflows/build.yml`, job `quality`. It runs
+on each push to `main`, on every pull request, and by hand from the Actions
+tab. The Android and Windows builds run on `main` only, so a pull request is
+checked in about two minutes.
+
+If you changed the database, a backup, an import, a merge or a sync, add a test
+that shows the old data comes back.
+
+## Add a translation
+
+English is the base language and the only complete one today. Your language
+shows at once for the words you have translated; a word you have not done yet
+shows in English. So a half-finished file is safe to use.
+
+1. Copy `assets/i18n/en.json` to `assets/i18n/<code>.json`. The code is the
+   language tag, such as `de`, `fr` or `pt-BR`.
+2. Translate only the values, which are on the right of each colon. Keep every
+   key on the left exactly as it is. Do not translate `AO3`, `Fic Tracker`,
+   `EPUB`, `PDF`, `CSV`, `Excel`, URLs or file names.
+3. Keep the meaning of the `help.*` text. Do not add advice of your own.
+4. Add the language to `kLanguages` in `lib/core/i18n/language.dart`, with the
+   English name and the name in your own language:
+
+   ```dart
+   const List<Language> kLanguages = <Language>[
+     Language(kEnglishCode, 'English', 'English', complete: true),
+     Language('de', 'German', 'Deutsch'),
+   ];
+   ```
+
+   Add `complete: true` only when every key has your words. The Language
+   screen shows the state of each language.
+5. You do not need to change `pubspec.yaml`: the folder `assets/i18n/` is
+   already listed.
+6. Run the checks:
+
+   ```
+   flutter test test/i18n_test.dart
+   flutter analyze --fatal-infos
+   ```
+
+7. Send it as a pull request on GitHub. Say which words you were unsure about.
+
+Do not change `assets/i18n/en.json` unless you are fixing an English word. If
+you do, run `python3 tool/generate_strings.py` after it, because the app keeps
+the English words in `lib/core/i18n/english_strings.dart` too. A test fails when
+the two files disagree.
+
+`docs/translations.md` has the same steps with more detail.
+
+## Before a pull request
+
+- The three commands in "Run the tests" pass.
+- The change uses made-up data in every test.
+- A new menu word goes into `assets/i18n/en.json`, and `python3
+  tool/generate_strings.py` has been run.
+- A new package or font is in [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md).
 
 ## Code style
 

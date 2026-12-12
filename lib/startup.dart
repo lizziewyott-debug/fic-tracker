@@ -13,6 +13,7 @@ import 'package:path/path.dart' as p;
 import 'app.dart';
 import 'app_runtime.dart';
 import 'core/db/app_database.dart';
+import 'core/demo/demo_library.dart';
 import 'core/profiles/profile_store.dart';
 import 'core/windows/windows_extras.dart';
 import 'core/windows/windows_platform.dart';
@@ -42,6 +43,12 @@ class _ProfileGateState extends State<ProfileGate> {
   bool _locked = false;
   bool _busy = true;
   String? _problem;
+
+  /// True while the made-up demo library is open.
+  bool _demo = false;
+
+  /// The profile to go back to when demo mode ends.
+  Profile? _returnTo;
 
   @override
   void initState() {
@@ -199,6 +206,79 @@ class _ProfileGateState extends State<ProfileGate> {
     }
   }
 
+  /// Opens a new made-up library. My own library is closed first, and its
+  /// folder is never touched.
+  Future<void> _enterDemo() async {
+    if (_demo) {
+      return;
+    }
+    final AppRuntime? old = _runtime;
+    _returnTo = old?.profile ?? _profile;
+    setState(() {
+      _runtime = null;
+      _busy = true;
+      _problem = null;
+    });
+    await old?.close();
+    try {
+      await DemoLibrary.freshRoot(widget.store.rootFolder);
+      final Profile demo = DemoLibrary.profile();
+      final String? icon = _trayIconPath();
+      final AppRuntime runtime = await openAppRuntime(
+        profile: demo,
+        profiles: DemoLibrary.store(widget.store.rootFolder),
+        appVersion: widget.appVersion,
+        windowsHost: icon == null ? null : TrayWindowsHost(trayIconPath: icon),
+      );
+      await DemoLibrary.fill(runtime.database);
+      runtime.libraryRevision.value++;
+      runtime.windowsExtras.onQuickAdd = _quickAdd;
+      await runtime.windowsExtras.apply();
+      if (!mounted) {
+        await runtime.close();
+        return;
+      }
+      setState(() {
+        _runtime = runtime;
+        _demo = true;
+        _locked = false;
+        _busy = false;
+        _problem = null;
+      });
+    } on Object catch (error) {
+      setState(() {
+        _busy = false;
+        _demo = false;
+        _problem = 'The demo library could not open.\n\n$error';
+      });
+    }
+  }
+
+  /// Closes the demo library and opens my own profile again.
+  Future<void> _leaveDemo() async {
+    final Profile back = _returnTo ?? _profile;
+    final AppRuntime? old = _runtime;
+    setState(() {
+      _runtime = null;
+      _demo = false;
+      _busy = true;
+      _problem = null;
+    });
+    await old?.close();
+    if (!mounted) {
+      return;
+    }
+    setState(() => _profile = back);
+    if (back.isLocked) {
+      setState(() {
+        _locked = true;
+        _busy = false;
+      });
+      return;
+    }
+    await _open(back);
+  }
+
   Future<void> _reloadProfiles() async {
     final List<Profile> all = await widget.store.list();
     final Profile current = await widget.store.current();
@@ -236,10 +316,13 @@ class _ProfileGateState extends State<ProfileGate> {
         downloadStore: runtime.downloadStore,
         readerStore: runtime.readerStore,
         profile: runtime.profile,
-        profiles: _profiles,
-        profileStore: widget.store,
-        onSwitchProfile: _switch,
-        onProfilesChanged: _reloadProfiles,
+        profiles: _demo ? <Profile>[runtime.profile] : _profiles,
+        profileStore: _demo ? null : widget.store,
+        onSwitchProfile: _demo ? null : _switch,
+        onProfilesChanged: _demo ? null : _reloadProfiles,
+        demoMode: _demo,
+        onEnterDemo: _enterDemo,
+        onLeaveDemo: _leaveDemo,
         language: runtime.language,
         windowsExtras: runtime.windowsExtras,
       );

@@ -20,6 +20,7 @@ import '../reader/quotes_screen.dart';
 import '../reading/reading_plan_screen.dart';
 import 'ao3_screen.dart';
 import 'backup_screen.dart';
+import 'demo_screen.dart';
 import 'theme_picker_screen.dart';
 import 'updates_section.dart';
 import '../help/help_screen.dart';
@@ -811,8 +812,9 @@ class _SettingsScreenState extends State<SettingsScreen> {
               children: <Widget>[
                 const Text(
                   'The language of the menus and the help, more than one '
-                  'library with its own sign-in, and the Windows extras. All '
-                  'of them are yours on this device only.',
+                  'library with its own sign-in, a made-up library for '
+                  'screenshots, and the Windows extras. All of them are yours '
+                  'on this device only.',
                 ),
                 const SizedBox(height: 10),
                 Wrap(
@@ -830,6 +832,12 @@ class _SettingsScreenState extends State<SettingsScreen> {
                       onPressed: () => ProfilesScreen.open(context),
                       icon: const Icon(Icons.people_outline, size: 18),
                       label: const Text('Profiles'),
+                    ),
+                    OutlinedButton.icon(
+                      key: const ValueKey<String>('open-demo'),
+                      onPressed: () => DemoModeScreen.open(context),
+                      icon: const Icon(Icons.science_outlined, size: 18),
+                      label: const Text('Demo mode'),
                     ),
                     if (Platform.isWindows)
                       OutlinedButton.icon(

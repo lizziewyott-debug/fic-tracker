@@ -177,6 +177,10 @@ files.
 - Windows extras, all off until you turn them on: the close button sends the
   app to the system tray, the app starts with Windows, and one hotkey
   (Ctrl+Alt+F to begin with) opens Quick add. On Android these are not there.
+- Demo mode: a made-up library of 40 works, for screenshots, a tutorial or a
+  bug report. It opens in a folder of its own and never opens your library. A
+  label stays at the top while it is on, so a picture cannot be mistaken for a
+  real one. It lasts until you close the app.
 
 **Between my devices**
 - One `.ficsync` file carries the whole library: every work, notes, tags, the
@@ -298,6 +302,8 @@ key lives in GitHub secrets, never in the repository.
 ## Privacy
 
 - Your library, your notes and your reading places stay on your device.
+- Demo mode uses a made-up library in a separate folder. It never opens or
+  changes your own library.
 - There is no sign-in to Fic Tracker, no ads, no analytics and no hidden
   sending of data.
 - Your AO3 password is never stored. The app keeps the AO3 session only, with

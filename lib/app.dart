@@ -50,6 +50,9 @@ class AppScope extends InheritedWidget {
     this.onProfilesChanged,
     this.language,
     this.windowsExtras,
+    this.demoMode = false,
+    this.onEnterDemo,
+    this.onLeaveDemo,
     required this.downloads,
     required this.downloadQueue,
     required this.downloadStore,
@@ -105,6 +108,13 @@ class AppScope extends InheritedWidget {
   /// Where the profile list is kept. Null in tests that do not need it.
   final ProfileStore? profileStore;
 
+  /// True while the made-up demo library is open instead of my own.
+  final bool demoMode;
+
+  /// Turns demo mode on, and takes me back to my own library.
+  final Future<void> Function()? onEnterDemo;
+  final Future<void> Function()? onLeaveDemo;
+
   /// Switches the whole library to another profile. The app closes this
   /// library first, so nothing of one profile stays on screen.
   final Future<void> Function(String id)? onSwitchProfile;
@@ -158,6 +168,9 @@ class FicTrackerApp extends StatelessWidget {
     this.onProfilesChanged,
     this.language,
     this.windowsExtras,
+    this.demoMode = false,
+    this.onEnterDemo,
+    this.onLeaveDemo,
     required this.downloads,
     required this.downloadQueue,
     required this.downloadStore,
@@ -187,6 +200,9 @@ class FicTrackerApp extends StatelessWidget {
   final Future<void> Function()? onProfilesChanged;
   final LanguageController? language;
   final WindowsExtras? windowsExtras;
+  final bool demoMode;
+  final Future<void> Function()? onEnterDemo;
+  final Future<void> Function()? onLeaveDemo;
 
   @override
   Widget build(BuildContext context) {
@@ -216,6 +232,9 @@ class FicTrackerApp extends StatelessWidget {
       onProfilesChanged: onProfilesChanged,
       language: language,
       windowsExtras: windowsExtras,
+      demoMode: demoMode,
+      onEnterDemo: onEnterDemo,
+      onLeaveDemo: onLeaveDemo,
       child: _withLanguage(
         AnimatedBuilder(
           animation: themes,
@@ -229,9 +248,26 @@ class FicTrackerApp extends StatelessWidget {
               themeMode: themes.themeMode,
               // The update question sits inside the navigator, so it can open
               // a dialog over whatever screen I am on.
-              home: updates == null
-                  ? const HomeShell()
-                  : UpdatePrompt(updates: updates!, child: const HomeShell()),
+              home: demoMode
+                  ? Column(
+                      children: <Widget>[
+                        DemoBanner(onLeave: onLeaveDemo),
+                        Expanded(
+                          child: updates == null
+                              ? const HomeShell()
+                              : UpdatePrompt(
+                                  updates: updates!,
+                                  child: const HomeShell(),
+                                ),
+                        ),
+                      ],
+                    )
+                  : updates == null
+                      ? const HomeShell()
+                      : UpdatePrompt(
+                          updates: updates!,
+                          child: const HomeShell(),
+                        ),
             );
           },
         ),
@@ -247,6 +283,50 @@ class FicTrackerApp extends StatelessWidget {
       return child;
     }
     return L10nScope(controller: controller, child: child);
+  }
+}
+
+/// The label demo mode shows above every screen.
+///
+/// It is always there while demo mode is on, so a screenshot or a bug report
+/// cannot be mistaken for a real library. One press leaves demo mode.
+class DemoBanner extends StatelessWidget {
+  const DemoBanner({super.key, this.onLeave});
+
+  final Future<void> Function()? onLeave;
+
+  @override
+  Widget build(BuildContext context) {
+    final ColorScheme colors = Theme.of(context).colorScheme;
+    return Material(
+      key: const ValueKey<String>('demo-banner'),
+      color: colors.tertiaryContainer,
+      child: SafeArea(
+        bottom: false,
+        child: Padding(
+          padding: const EdgeInsets.fromLTRB(12, 6, 8, 6),
+          child: Row(
+            children: <Widget>[
+              Icon(Icons.science_outlined,
+                  size: 18, color: colors.onTertiaryContainer),
+              const SizedBox(width: 8),
+              Expanded(
+                child: Text(
+                  'DEMO MODE · This is a made-up library. Your own works are '
+                  'not open.',
+                  style: TextStyle(color: colors.onTertiaryContainer),
+                ),
+              ),
+              TextButton(
+                key: const ValueKey<String>('demo-leave'),
+                onPressed: onLeave == null ? null : () => onLeave!.call(),
+                child: const Text('Leave demo mode'),
+              ),
+            ],
+          ),
+        ),
+      ),
+    );
   }
 }
 

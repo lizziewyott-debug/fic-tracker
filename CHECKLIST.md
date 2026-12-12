@@ -415,3 +415,30 @@ Waiting for you:
   - A removed profile is moved aside to a `removed-` folder, never deleted.
   - On Windows the AO3 sign-in lives in the built-in browser, so it is shared
     by the profiles; on Android each profile keeps its own sign-in.
+
+## Stage 5 of the 1.1.0 work: project quality
+
+- [x] Demo mode: a made-up library of 40 works in `demo/`, beside the profiles,
+  made again every time it is turned on. The app opens only that library, so
+  my own works, notes, backups and sync files are never opened or written. A
+  label sits above every screen while it is on, with one press to leave. It
+  lasts for the session only.
+- [x] Automated tests with made-up data for each area the stage names:
+  imports (`spreadsheet_import_test.dart`, `csv_test.dart`), merging
+  (`duplicates_test.dart`, `ficsync_test.dart`), syncing (`sync_test.dart`,
+  `ficsync_test.dart`), bulk actions (`bulk_actions_test.dart`,
+  `bulk_bar_test.dart`, `bulk_trash_test.dart`), the deleted-work flag
+  (`gone_check_test.dart`), tag rules (`tag_rules_test.dart`), backups
+  (`backup_test.dart`) and database upgrades (`database_upgrade_test.dart`,
+  added here: a version 1 file with works in it, opened through the app, with
+  every row and every new table checked).
+- [x] GitHub runs the checks for every change: `.github/workflows/build.yml`,
+  job `quality` (format, `flutter analyze --fatal-infos`, `flutter test`) on
+  each push to `main` and on every pull request. The Android and Windows
+  builds stay on `main`.
+  - Not checked: the workflow itself has not been run, because the agent token
+    cannot start a workflow. Only the same three commands locally.
+- [x] `CONTRIBUTING.md` now has "Run the tests" (the three CI commands, one
+  file, one test by name, the workflow name) and "Add a translation" (copy
+  `en.json`, translate the values, add the language to `kLanguages`, run the
+  tests, send a pull request).

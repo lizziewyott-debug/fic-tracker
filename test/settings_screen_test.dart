@@ -268,6 +268,7 @@ void main() {
       'open-theme-files',
       'open-language',
       'open-profiles',
+      'open-demo',
       'open-backups',
       'open-sync-devices',
       'open-main-screens',

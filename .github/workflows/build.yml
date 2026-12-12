@@ -7,6 +7,10 @@ on:
   workflow_dispatch:
   push:
     branches: [main]
+  # Every pull request runs the format, analyze and test job below, so a
+  # change is checked before it reaches main. The build jobs are skipped for a
+  # pull request and run on main instead.
+  pull_request:
 
 jobs:
   quality:
@@ -27,6 +31,7 @@ jobs:
 
   android:
     name: Android APK
+    if: github.event_name != 'pull_request'
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
@@ -68,6 +73,7 @@ jobs:
 
   windows:
     name: Windows installer
+    if: github.event_name != 'pull_request'
     runs-on: windows-latest
     steps:
       - uses: actions/checkout@v4
