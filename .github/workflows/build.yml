@@ -9,6 +9,22 @@ on:
     branches: [main]
 
 jobs:
+  quality:
+    name: Format, analyze and tests
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: subosito/flutter-action@v2
+        with:
+          channel: stable
+          cache: true
+      - run: flutter pub get
+      - name: The code is formatted
+        run: dart format --output=none --set-exit-if-changed lib test
+      - name: No analyzer notice at all
+        run: flutter analyze --fatal-infos
+      - run: flutter test
+
   android:
     name: Android APK
     runs-on: ubuntu-latest

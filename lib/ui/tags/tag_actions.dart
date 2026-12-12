@@ -41,12 +41,17 @@ class TagSuggestion {
   final int count;
 }
 
-/// Every tag name in the library, most used first. Read only.
+/// Every tag name in the library, with the number of works that have it, most
+/// used first. Read only.
 Future<List<TagSuggestion>> tagSuggestions(AppDatabase database,
     {int limit = 200}) async {
+  // One tag row is shared by every work that has it, so the count comes from
+  // the links between works and tags, not from the tags table.
   final List<Map<String, Object?>> rows = await database.db.rawQuery(
-    'SELECT name, COUNT(*) AS n FROM tags '
-    'GROUP BY name COLLATE NOCASE ORDER BY n DESC, name COLLATE NOCASE LIMIT ?',
+    'SELECT t.name AS name, COUNT(DISTINCT wt.work_id) AS n '
+    'FROM tags t LEFT JOIN work_tags wt ON wt.tag_id = t.id '
+    'GROUP BY t.name COLLATE NOCASE '
+    'ORDER BY n DESC, t.name COLLATE NOCASE LIMIT ?',
     <Object?>[limit],
   );
   return <TagSuggestion>[

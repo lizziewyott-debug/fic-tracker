@@ -49,6 +49,31 @@ sending. Settings, then Privacy shows what is kept and how big it is.'''),
       '''On Windows: arrow keys move in a list, Enter opens, Esc closes a
 dialog, Ctrl+F searches the library, and Ctrl+T turns the page in the reader.
 Every button can be reached with Tab.'''),
+  HelpEntry('Finding', 'Search everything',
+      '''Open "Search everything" from the library. It looks in titles, authors,
+tags, my notes, my quotes and reviews, and the words inside saved stories.
+Press "Read the saved files now" so a later search can look inside them.'''),
+  HelpEntry('Select', 'Change many fics at once',
+      '''Long-press a fic, or Ctrl-click, Shift-click, or drag with the mouse, to
+tick several. The bar at the top says how many are ticked. Press Actions to
+choose a change. More than five fics ask first, and Undo puts the old values
+back.'''),
+  HelpEntry('Coping', 'Merge copies of the same fic',
+      '''Tick the copies, press Actions, then "Merge copies of the same fic".
+Choose the fic to keep. The notes, reading place, tags and details of the
+others join it, and Undo puts every row back. AO3 is not changed.'''),
+  HelpEntry('Plan', 'A reading plan',
+      '''Open a fic and press "Reading plan for this fic". Choose the day you want
+to finish. The app works out the pace from the fic's chapters or words and says
+when you are behind. Pause it or remove it on any day.'''),
+  HelpEntry('Related', 'Sequels, translations and podfics',
+      '''A fic page shows related fics from AO3 after you press "Find related
+fics". The app reads that page only then, one request at a time, and marks what
+is already in your library.'''),
+  HelpEntry('Notes', 'My content notes',
+      '''On a fic page, add a private note such as "Sad ending". It is never
+posted to AO3. A switch shows the notes on the TBR list and Currently Reading
+too.'''),
   HelpEntry('Problems', 'If something looks wrong',
       '''Settings, then Health check. It reads the library, the backup folder,
 the downloads and the AO3 request spacing, and tells you what to do next. If a

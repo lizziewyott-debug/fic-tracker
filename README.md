@@ -63,6 +63,23 @@ files.
 - Works that AO3 no longer shows stay in your library, with a flag.
 - A speed test with 10,000 made-up works, so you can see the list stays quick.
 
+**Finding and selecting**
+- One search box for the whole library: titles, authors, tags, my notes, my
+  quotes, my reviews, and the words inside saved stories. Each result says
+  where it matched.
+- An author's page reads AO3 only when I open it, one request at a time, and
+  marks the fics already in my library.
+- Tag groups: combine tags that name the same thing, so counts and filters
+  agree. Character names are merged only when I say so.
+- Tick fics on the library, the TBR list, search results, an author's page and
+  a shelf. Ctrl-click, Shift-click, a long press or a mouse drag ticks them.
+- Batch changes: reading status, favourite, rating, dates, shelves, my own
+  labels, moods and tropes, a column, blocking, and the trash. It says what
+  will change first, skips a fic that already has the value, and Undo puts the
+  old values back. The last ten batches are kept in Settings.
+- Merge copies of the same fic into one, with Undo. The tags and authors of
+  every copy stay.
+
 **Sync with AO3**
 - Sign in on AO3's own sign-in page inside the app. Your AO3 password is never
   stored.
@@ -110,6 +127,33 @@ files.
   to AO3.
 - A notice in Downloads when a downloaded story was updated, so you can see
   what changed.
+
+**Reading plans and my own notes**
+- A reading plan for any fic: choose the day to finish. The app works out the
+  pace from the fic's chapters or words, shows a progress bar, and says when I
+  am behind. Pause it, change the day, or remove it.
+- The reader asks before it marks the last chapter as Read, and Undo puts the
+  old values back.
+- Related fics from AO3, only when I press the button: inspirations, sequels,
+  prequels, translations, podfics and remixes, with markers for what is already
+  in my library.
+- Private content notes of my own, such as "Sad ending", from 14 presets and
+  my own words. They show on the fic, and on reading lists when I turn that on.
+
+**Organizing**
+- Shelves, and smart shelves that fill themselves from my rules.
+- Pick My Next Read, with a list of fics I keep out of the pick.
+- Series tracking: reading order, how far I am, and the missing parts.
+- A duplicate finder, cleanup lists (unread over a year, WIPs with no recent
+  update), blocked authors and tags, and private notes about authors.
+- The trash: fics go there instead of being deleted, and come back from
+  Settings.
+
+**Files**
+- Export to CSV, Excel or Google Sheets, with a preview before the file is
+  written. My reviews export too.
+- Import a spreadsheet from an old tracker. It shows every row first, and
+  makes a backup. AO3's own HTML export goes in through Settings, then Import.
 
 **Themes**
 - Light and Dark, or follow the system.
@@ -166,21 +210,21 @@ files.
 
 ## What is not built yet
 
-- Exports to CSV and Excel, spreadsheet import, and the extra screens
-  (dashboard, To Be Read list, reading goals, fandom and tag stats, reading
-  bingo). This is stage 4.
-- Reading positions travel between devices, but the story files travel only
-  when you turn on "Include downloaded story files"; files from an import are
-  put in a `sync-files` folder and are not linked to a work automatically.
-- Shelves, saved searches, "Pick My Next Read", series tracking, duplicate
-  finder and the other stage 9 features.
-- Read aloud, reading time estimates, focus timer, word replacement and the
-  "looking back" features (stage 10).
-- Privacy lock, trash bin, keyboard shortcut settings, tutorial and help pages
-  (stage 11).
-- PDF pages show as plain text, without pictures or the page layout. Zoom is
-  not built.
+- Read aloud, a reading speed estimate, a focus timer, a bedtime reminder,
+  "Previously on…", and character and ship notes.
+- A privacy lock (a PIN or fingerprint) on the app.
+- Zoom and page layout for PDFs. A PDF shows as plain text.
+- Quick add from the Android share sheet. Pasting a link works on both
+  platforms.
+- Sync while the app is closed. Sync runs while the app is open.
+- A way to follow an author, so their new fics bring a notice. The check and
+  the notice exist; no screen sets an author to "followed" yet.
 - Amazon's newer HuffCdic MOBI/AZW3 packing is refused with a plain message.
+- The AO3 bookmark tag edit has never been run against the live site. Try one
+  bookmark first.
+- Reading positions travel between devices, but story files travel only when
+  you turn on "Include downloaded story files"; files from an import are put in
+  a `sync-files` folder and are not linked to a work automatically.
 
 ## How to install
 
