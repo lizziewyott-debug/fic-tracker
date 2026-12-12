@@ -5,25 +5,18 @@
 /// and each action also checks demo mode before it sends anything.
 library;
 
-import 'dart:io';
-
-import 'package:fic_tracker/app.dart';
 import 'package:fic_tracker/core/ao3/ao3_urls.dart';
 import 'package:fic_tracker/core/ao3/fetch/page_source.dart';
 import 'package:fic_tracker/core/auth/session.dart';
-import 'package:fic_tracker/core/backup/backup_service.dart';
 import 'package:fic_tracker/core/db/dao/sync_dao.dart';
 import 'package:fic_tracker/core/sync/sync_service.dart';
-import 'package:fic_tracker/theme/app_theme.dart';
 import 'package:fic_tracker/theme/theme_controller.dart';
 import 'package:fic_tracker/ui/settings/ao3_screen.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:path/path.dart' as p;
 
 import 'test_support.dart';
 
-/// An AO3 reader that would fail the test if anything asked it for a page.
 class _NeverAsked implements Ao3PageSource {
   final List<Uri> requested = <Uri>[];
 
@@ -90,38 +83,17 @@ void main() {
     await library.dispose();
   });
 
-  Widget app(Widget home, {required bool demoMode}) {
-    final TestDownloads parts = TestDownloads.forAppDatabase(
-      database: library.database,
-      workDao: library.workDao,
-      settings: library.settings,
-      rootFolder: library.directory.path,
-    );
-    return AppScope(
-      database: library.database,
-      workDao: library.workDao,
-      settingsDao: library.settings,
-      backupService: BackupService(
+  Widget app(Widget home, {required bool demoMode}) => testApp(
         database: library.database,
+        workDao: library.workDao,
         settings: library.settings,
-        defaultFolder: Directory(p.join(library.directory.path, 'backups')),
-      ),
-      themes: themes,
-      rootFolder: library.directory.path,
-      appVersion: '1.1.0-test',
-      libraryRevision: revision,
-      demoMode: demoMode,
-      syncService: service,
-      downloads: parts.downloads,
-      downloadQueue: parts.downloadQueue,
-      downloadStore: parts.downloadStore,
-      readerStore: parts.readerStore,
-      child: MaterialApp(
-        theme: buildAppTheme(themes.lightPalette),
+        themes: themes,
+        libraryRevision: revision,
+        rootFolder: library.directory.path,
+        syncService: service,
+        demoMode: demoMode,
         home: home,
-      ),
-    );
-  }
+      );
 
   /// The actions that would ask AO3 for a page or post a sign-in.
   const List<String> ao3Actions = <String>[

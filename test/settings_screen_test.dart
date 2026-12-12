@@ -1,6 +1,5 @@
 import 'dart:io';
 
-import 'package:fic_tracker/app.dart';
 import 'package:fic_tracker/core/backup/backup_service.dart';
 import 'package:fic_tracker/core/db/app_database.dart';
 import 'package:fic_tracker/core/db/dao/settings_dao.dart';
@@ -85,31 +84,18 @@ void main() {
   Widget buildApp(BackupService service) {
     // Fresh services for each build: the library is reopened between tests, so
     // a cached service would point at a closed database.
-    final TestDownloads parts = TestDownloads.forAppDatabase(
+    // Same shape as the app: the scope sits above MaterialApp.
+    return testApp(
       database: database,
       workDao: workDao,
       settings: settings,
-      rootFolder: tempDir.path,
-    );
-    // Same shape as the app: the scope sits above MaterialApp.
-    return AppScope(
-      database: database,
-      workDao: workDao,
-      settingsDao: settings,
-      backupService: service,
       themes: themes,
+      libraryRevision: revision,
       rootFolder: tempDir.path,
       appVersion: '0.1.0-test',
-      libraryRevision: revision,
-      downloads: parts.downloads,
-      downloadQueue: parts.downloadQueue,
-      downloadStore: parts.downloadStore,
-      readerStore: parts.readerStore,
-      child: MaterialApp(
-        theme: buildAppTheme(themes.lightPalette),
-        darkTheme: buildAppTheme(themes.darkPalette),
-        home: const Scaffold(body: SettingsScreen()),
-      ),
+      backupService: service,
+      darkTheme: buildAppTheme(themes.darkPalette),
+      home: const Scaffold(body: SettingsScreen()),
     );
   }
 

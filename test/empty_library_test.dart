@@ -4,16 +4,10 @@
 /// needs a trip through Settings.
 library;
 
-import 'dart:io';
-
-import 'package:fic_tracker/app.dart';
-import 'package:fic_tracker/core/backup/backup_service.dart';
-import 'package:fic_tracker/theme/app_theme.dart';
 import 'package:fic_tracker/theme/theme_controller.dart';
 import 'package:fic_tracker/ui/library/library_screen.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:path/path.dart' as p;
 
 import 'test_support.dart';
 
@@ -36,37 +30,16 @@ void main() {
     await library.dispose();
   });
 
-  Widget app({Future<void> Function()? onEnterDemo}) {
-    final TestDownloads parts = TestDownloads.forAppDatabase(
-      database: library.database,
-      workDao: library.workDao,
-      settings: library.settings,
-      rootFolder: library.directory.path,
-    );
-    return AppScope(
-      database: library.database,
-      workDao: library.workDao,
-      settingsDao: library.settings,
-      backupService: BackupService(
+  Widget app({Future<void> Function()? onEnterDemo}) => testApp(
         database: library.database,
+        workDao: library.workDao,
         settings: library.settings,
-        defaultFolder: Directory(p.join(library.directory.path, 'backups')),
-      ),
-      themes: themes,
-      rootFolder: library.directory.path,
-      appVersion: '1.1.0-test',
-      libraryRevision: revision,
-      onEnterDemo: onEnterDemo,
-      downloads: parts.downloads,
-      downloadQueue: parts.downloadQueue,
-      downloadStore: parts.downloadStore,
-      readerStore: parts.readerStore,
-      child: MaterialApp(
-        theme: buildAppTheme(themes.lightPalette),
+        themes: themes,
+        libraryRevision: revision,
+        rootFolder: library.directory.path,
+        onEnterDemo: onEnterDemo,
         home: const Scaffold(body: LibraryScreen()),
-      ),
-    );
-  }
+      );
 
   /// Lets the library read finish, so the empty state can show.
   Future<void> settle(WidgetTester tester, Finder until) async {

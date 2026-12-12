@@ -1,7 +1,5 @@
 import 'dart:io';
 
-import 'package:fic_tracker/app.dart';
-import 'package:fic_tracker/core/backup/backup_service.dart';
 import 'package:fic_tracker/core/db/app_database.dart';
 import 'package:fic_tracker/core/db/dao/settings_dao.dart';
 import 'package:fic_tracker/core/db/dao/work_dao.dart';
@@ -9,7 +7,6 @@ import 'package:fic_tracker/core/models/author.dart';
 import 'package:fic_tracker/core/models/enums.dart';
 import 'package:fic_tracker/core/models/tag.dart';
 import 'package:fic_tracker/core/models/work.dart';
-import 'package:fic_tracker/theme/app_theme.dart';
 import 'package:fic_tracker/theme/theme_controller.dart';
 import 'package:fic_tracker/ui/search/search_screen.dart';
 import 'package:flutter/material.dart';
@@ -67,33 +64,15 @@ void main() {
   });
 
   Widget buildApp() {
-    final TestDownloads parts = TestDownloads.forAppDatabase(
+    return testApp(
       database: database,
       workDao: workDao,
       settings: settings,
-      rootFolder: tempDir.path,
-    );
-    return AppScope(
-      database: database,
-      workDao: workDao,
-      settingsDao: settings,
-      backupService: BackupService(
-        database: database,
-        settings: settings,
-        defaultFolder: Directory(p.join(tempDir.path, 'backups')),
-      ),
       themes: themes,
+      libraryRevision: revision,
       rootFolder: tempDir.path,
       appVersion: '0.1.0-test',
-      libraryRevision: revision,
-      downloads: parts.downloads,
-      downloadQueue: parts.downloadQueue,
-      downloadStore: parts.downloadStore,
-      readerStore: parts.readerStore,
-      child: MaterialApp(
-        theme: buildAppTheme(themes.lightPalette),
-        home: const SearchScreen(),
-      ),
+      home: const SearchScreen(),
     );
   }
 

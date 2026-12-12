@@ -10,7 +10,6 @@ import 'package:fic_tracker/core/db/dao/work_dao.dart';
 import 'package:fic_tracker/core/demo/demo_library.dart';
 import 'package:fic_tracker/core/models/work.dart';
 import 'package:fic_tracker/core/profiles/profile_store.dart';
-import 'package:fic_tracker/theme/app_theme.dart';
 import 'package:fic_tracker/theme/theme_controller.dart';
 import 'package:fic_tracker/ui/settings/demo_screen.dart';
 import 'package:flutter/material.dart';
@@ -140,36 +139,17 @@ void main() {
       Future<void> Function()? onLeave,
       Future<void> Function()? onEnter,
     }) {
-      final TestDownloads parts = TestDownloads.forAppDatabase(
+      return testApp(
         database: library.database,
         workDao: library.workDao,
         settings: library.settings,
-        rootFolder: library.directory.path,
-      );
-      return AppScope(
-        database: library.database,
-        workDao: library.workDao,
-        settingsDao: library.settings,
-        backupService: BackupService(
-          database: library.database,
-          settings: library.settings,
-          defaultFolder: Directory(p.join(library.directory.path, 'backups')),
-        ),
         themes: themes,
-        rootFolder: library.directory.path,
-        appVersion: '1.1.0-test',
         libraryRevision: revision,
+        rootFolder: library.directory.path,
         demoMode: demoMode,
         onEnterDemo: onEnter,
         onLeaveDemo: onLeave,
-        downloads: parts.downloads,
-        downloadQueue: parts.downloadQueue,
-        downloadStore: parts.downloadStore,
-        readerStore: parts.readerStore,
-        child: MaterialApp(
-          theme: buildAppTheme(themes.lightPalette),
-          home: home,
-        ),
+        home: home,
       );
     }
 

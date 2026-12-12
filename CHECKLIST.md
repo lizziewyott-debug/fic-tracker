@@ -682,3 +682,17 @@ Waiting for you:
 - [x] Run for real: `flutter analyze --fatal-infos` (no issues); settings,
       demo AO3, quick add and demo gate tests pass (10 tests); full suite 610
       tests pass.
+
+## One place that builds the test app
+
+- [x] `testApp()` in `test/test_support.dart` builds the `AppScope` over a
+      `MaterialApp` with the six services wired once. A test passes the home
+      widget plus the values it cares about: version, backup service, sync
+      service, demo mode, callbacks, theme.
+- [x] Eight screen tests use it now: library, settings, work detail, search,
+      demo, demo AO3, quick add and the empty library. `grep -c "AppScope("` in
+      `test/` went from 22 to 14.
+- [x] The tests lost 60 net lines of setup, and the unused imports and locals
+      that the change left are gone (`flutter analyze --fatal-infos` is clean).
+- [x] Run for real: the eight files pass (39 tests) and the full suite passes
+      (609 tests).

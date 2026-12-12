@@ -4,7 +4,6 @@ library;
 
 import 'dart:io';
 
-import 'package:fic_tracker/app.dart';
 import 'package:fic_tracker/core/backup/backup_service.dart';
 import 'package:fic_tracker/core/db/app_database.dart';
 import 'package:fic_tracker/core/db/dao/settings_dao.dart';
@@ -12,7 +11,6 @@ import 'package:fic_tracker/core/db/dao/work_dao.dart';
 import 'package:fic_tracker/core/models/enums.dart';
 import 'package:fic_tracker/core/models/work_query.dart';
 import 'package:fic_tracker/core/seed/sample_data.dart';
-import 'package:fic_tracker/theme/app_theme.dart';
 import 'package:fic_tracker/theme/theme_controller.dart';
 import 'package:fic_tracker/ui/library/library_screen.dart';
 import 'package:fic_tracker/ui/library/work_card.dart';
@@ -69,32 +67,17 @@ void main() {
   Widget buildHarness() {
     // Fresh services for each build: the library is reopened between tests, so
     // a cached service would point at a closed database.
-    final TestDownloads parts = TestDownloads.forAppDatabase(
+    final ValueNotifier<int> revision = ValueNotifier<int>(0);
+    return testApp(
       database: database,
       workDao: workDao,
       settings: settingsDao,
-      rootFolder: tempDir.path,
-    );
-    final ValueNotifier<int> revision = ValueNotifier<int>(0);
-    // Same shape as the app: the scope sits above MaterialApp, so pushed
-    // routes can read it.
-    return AppScope(
-      database: database,
-      workDao: workDao,
-      settingsDao: settingsDao,
-      backupService: backups,
       themes: themes,
+      libraryRevision: revision,
       rootFolder: tempDir.path,
       appVersion: 'test',
-      libraryRevision: revision,
-      downloads: parts.downloads,
-      downloadQueue: parts.downloadQueue,
-      downloadStore: parts.downloadStore,
-      readerStore: parts.readerStore,
-      child: MaterialApp(
-        theme: buildAppTheme(themes.lightPalette),
-        home: const Scaffold(body: LibraryScreen()),
-      ),
+      backupService: backups,
+      home: const Scaffold(body: LibraryScreen()),
     );
   }
 

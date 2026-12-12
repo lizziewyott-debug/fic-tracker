@@ -10,11 +10,9 @@ import 'package:fic_tracker/app.dart';
 import 'package:fic_tracker/core/ao3/ao3_urls.dart';
 import 'package:fic_tracker/core/ao3/fetch/page_source.dart';
 import 'package:fic_tracker/core/auth/session.dart';
-import 'package:fic_tracker/core/backup/backup_service.dart';
 import 'package:fic_tracker/core/db/dao/sync_dao.dart';
 import 'package:fic_tracker/core/models/work.dart';
 import 'package:fic_tracker/core/sync/sync_service.dart';
-import 'package:fic_tracker/theme/app_theme.dart';
 import 'package:fic_tracker/theme/theme_controller.dart';
 import 'package:fic_tracker/ui/common/quick_add_dialog.dart';
 import 'package:flutter/material.dart';
@@ -105,39 +103,17 @@ void main() {
     await library.dispose();
   });
 
-  /// The app shape: the scope sits above MaterialApp.
-  Widget app(Widget home, {bool demoMode = false}) {
-    final TestDownloads parts = TestDownloads.forAppDatabase(
-      database: library.database,
-      workDao: library.workDao,
-      settings: library.settings,
-      rootFolder: library.directory.path,
-    );
-    return AppScope(
-      database: library.database,
-      workDao: library.workDao,
-      settingsDao: library.settings,
-      backupService: BackupService(
+  Widget app(Widget home, {bool demoMode = false}) => testApp(
         database: library.database,
+        workDao: library.workDao,
         settings: library.settings,
-        defaultFolder: Directory(p.join(library.directory.path, 'backups')),
-      ),
-      themes: themes,
-      rootFolder: library.directory.path,
-      appVersion: '1.1.0-test',
-      libraryRevision: revision,
-      demoMode: demoMode,
-      syncService: service,
-      downloads: parts.downloads,
-      downloadQueue: parts.downloadQueue,
-      downloadStore: parts.downloadStore,
-      readerStore: parts.readerStore,
-      child: MaterialApp(
-        theme: buildAppTheme(themes.lightPalette),
+        themes: themes,
+        libraryRevision: revision,
+        rootFolder: library.directory.path,
+        syncService: service,
+        demoMode: demoMode,
         home: home,
-      ),
-    );
-  }
+      );
 
   Future<void> pumpWork(WidgetTester tester, Finder until) async {
     for (int i = 0; i < 80; i++) {

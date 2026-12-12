@@ -3,7 +3,9 @@ library;
 
 import 'dart:io';
 
+import 'package:fic_tracker/app.dart';
 import 'package:fic_tracker/core/ao3/fetch/page_source.dart';
+import 'package:fic_tracker/core/backup/backup_service.dart';
 import 'package:fic_tracker/core/db/app_database.dart';
 import 'package:fic_tracker/core/db/dao/sync_dao.dart';
 import 'package:fic_tracker/core/downloads/download_queue.dart';
@@ -13,6 +15,10 @@ import 'package:fic_tracker/core/reader/reader_store.dart';
 import 'package:fic_tracker/core/db/dao/settings_dao.dart';
 import 'package:fic_tracker/core/db/dao/work_dao.dart';
 import 'package:fic_tracker/core/db/schema.dart';
+import 'package:fic_tracker/core/sync/sync_service.dart';
+import 'package:fic_tracker/theme/app_theme.dart';
+import 'package:fic_tracker/theme/theme_controller.dart';
+import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:path/path.dart' as p;
 import 'package:sqflite_common_ffi/sqflite_ffi.dart';
@@ -138,4 +144,61 @@ Future<void> settleAsync(WidgetTester tester, {int rounds = 60}) async {
     // waits, such as the 300 ms search debounce or the 5 second AO3 gap.
     await tester.pump(const Duration(milliseconds: 10));
   }
+}
+
+/// The app shape a screen test needs: one [AppScope] over a [MaterialApp].
+///
+/// Each screen test used to wire the same six services by hand. They live here
+/// now, so a test passes the home widget and only the values it cares about.
+Widget testApp({
+  required AppDatabase database,
+  required WorkDao workDao,
+  required SettingsDao settings,
+  required ThemeController themes,
+  required ValueNotifier<int> libraryRevision,
+  required String rootFolder,
+  required Widget home,
+  String appVersion = '1.1.0-test',
+  BackupService? backupService,
+  SyncService? syncService,
+  bool demoMode = false,
+  Future<void> Function()? onEnterDemo,
+  Future<void> Function()? onLeaveDemo,
+  ThemeData? theme,
+  ThemeData? darkTheme,
+}) {
+  final TestDownloads parts = TestDownloads.forAppDatabase(
+    database: database,
+    workDao: workDao,
+    settings: settings,
+    rootFolder: rootFolder,
+  );
+  return AppScope(
+    database: database,
+    workDao: workDao,
+    settingsDao: settings,
+    backupService: backupService ??
+        BackupService(
+          database: database,
+          settings: settings,
+          defaultFolder: Directory(p.join(rootFolder, 'backups')),
+        ),
+    themes: themes,
+    rootFolder: rootFolder,
+    appVersion: appVersion,
+    libraryRevision: libraryRevision,
+    demoMode: demoMode,
+    syncService: syncService,
+    onEnterDemo: onEnterDemo,
+    onLeaveDemo: onLeaveDemo,
+    downloads: parts.downloads,
+    downloadQueue: parts.downloadQueue,
+    downloadStore: parts.downloadStore,
+    readerStore: parts.readerStore,
+    child: MaterialApp(
+      theme: theme ?? buildAppTheme(themes.lightPalette),
+      darkTheme: darkTheme,
+      home: home,
+    ),
+  );
 }
