@@ -141,7 +141,24 @@ void main() {
     addTearDown(tester.view.reset);
     await tester.pumpWidget(buildApp(service));
     await pumpWork(tester,
-        until: () => find.text('About').evaluate().isNotEmpty);
+        until: () => find
+            .byKey(const ValueKey<String>('settings-page-ao3'))
+            .evaluate()
+            .isNotEmpty);
+  }
+
+  /// Opens one short page of Settings, so its entries are built and can be
+  /// tapped. The way back must be there.
+  Future<void> openPage(WidgetTester tester, String id) async {
+    final Finder tile = find.byKey(ValueKey<String>('settings-page-$id'));
+    expect(tile, findsOneWidget, reason: 'the $id page is missing');
+    await tester.tap(tile);
+    await pumpWork(tester);
+    expect(
+      find.byKey(const ValueKey<String>('settings-back')),
+      findsOneWidget,
+      reason: 'the $id page has no way back',
+    );
   }
 
   test('the backup engine writes a file it can check', () async {
@@ -153,15 +170,49 @@ void main() {
     expect(await File(info.path).length(), info.sizeBytes);
   });
 
-  testWidgets('settings shows the appearance, backups, data and about sections',
+  testWidgets('settings shows the first steps and every short page',
       (WidgetTester tester) async {
     await openSettings(tester, realBackups());
 
+    // The first steps are on the first screen, not buried in a list.
+    for (final String key in <String>[
+      'quick-sign-in',
+      'quick-demo',
+      'quick-profiles',
+      'quick-language',
+    ]) {
+      expect(find.byKey(ValueKey<String>(key)), findsOneWidget,
+          reason: 'the $key button is missing');
+    }
+    // One card per page, and nothing else.
+    for (final String page in <String>[
+      'ao3',
+      'reading',
+      'look',
+      'files',
+      'help',
+      'mine',
+      'organize',
+    ]) {
+      expect(
+          find.byKey(ValueKey<String>('settings-page-$page')), findsOneWidget,
+          reason: 'the $page page is missing');
+    }
+
+    await openPage(tester, 'look');
     expect(find.text('Appearance'), findsOneWidget);
+    await tester.tap(find.byKey(const ValueKey<String>('settings-back')));
+    await pumpWork(tester);
+
+    await openPage(tester, 'files');
     expect(find.text('Backups'), findsOneWidget);
     expect(find.text('Data'), findsOneWidget);
-    expect(find.text('About'), findsOneWidget);
     expect(find.text('Back up now'), findsOneWidget);
+    await tester.tap(find.byKey(const ValueKey<String>('settings-back')));
+    await pumpWork(tester);
+
+    await openPage(tester, 'help');
+    expect(find.text('About'), findsOneWidget);
     expect(find.textContaining('Fic Tracker 0.1.0-test'), findsOneWidget);
     expect(find.textContaining('not affiliated with AO3'), findsOneWidget);
   });
@@ -169,6 +220,7 @@ void main() {
   testWidgets('choosing Dark saves the mode', (WidgetTester tester) async {
     await openSettings(tester, realBackups());
 
+    await openPage(tester, 'look');
     await tester.tap(find.text('Dark'));
     await pumpWork(tester);
 
@@ -199,6 +251,7 @@ void main() {
         result: stub,
       ),
     );
+    await openPage(tester, 'files');
     await tester.tap(find.byKey(const ValueKey<String>('backup-now')));
     await pumpWork(
       tester,
@@ -214,6 +267,7 @@ void main() {
       (WidgetTester tester) async {
     await openSettings(tester, realBackups());
 
+    await openPage(tester, 'files');
     await tester.tap(find.byKey(const ValueKey<String>('add-sample-10000')));
     await tester.pump();
     await tester.pump(const Duration(milliseconds: 300));
@@ -249,82 +303,104 @@ void main() {
   });
 
   // The rule for every screen that opens from Settings: it must show a back
-  // arrow, so I can return without closing the app.
-  testWidgets('every settings button opens a screen with a back arrow',
+  // arrow, so I can return without closing the app. Every entry that was in
+  // the old single list must still be there, on its short page.
+  testWidgets('every settings entry still opens on its page',
       (WidgetTester tester) async {
-    // A very tall window, so every button in the settings list is built.
     tester.view.physicalSize = const Size(1000, 7500);
     tester.view.devicePixelRatio = 1;
     addTearDown(tester.view.reset);
     await tester.pumpWidget(buildApp(realBackups()));
     await pumpWork(tester,
-        until: () => find.text('About').evaluate().isNotEmpty);
+        until: () => find
+            .byKey(const ValueKey<String>('settings-page-ao3'))
+            .evaluate()
+            .isNotEmpty);
 
-    const List<String> keys = <String>[
-      'open-ao3',
-      'open-downloads',
-      'open-quotes',
-      'open-theme-picker',
-      'open-theme-files',
-      'open-language',
-      'open-profiles',
-      'open-demo',
-      'open-backups',
-      'open-sync-devices',
-      'open-main-screens',
-      'open-data-files',
-      'open-help',
-      'open-privacy',
-      'open-health-check',
-      'open-safety',
-      'open-about',
-      'open-organize',
-      'open-looking-back',
-      'open-series',
-      'open-duplicates',
-      'open-tag-rules',
-      'open-reviews',
-      'open-taste',
-      'open-author-notes',
-      'open-reading-calendar',
-      'open-year-review',
-      'open-rec-cards',
-      'open-rereads',
-      'open-badges',
-      'open-word-replacements',
-      'open-bulk-history',
-      'open-trash',
-      'open-reading-plans',
-    ];
+    const Map<String, List<String>> entries = <String, List<String>>{
+      'ao3': <String>[
+        'open-ao3',
+        'open-search-everything',
+        'open-shelf-import'
+      ],
+      'reading': <String>[
+        'open-downloads',
+        'open-quotes',
+        'open-reading-plans',
+      ],
+      'look': <String>['open-theme-picker', 'open-theme-files'],
+      'files': <String>[
+        'open-backups',
+        'open-sync-devices',
+        'open-main-screens',
+        'open-data-files',
+      ],
+      'help': <String>[
+        'open-help',
+        'open-privacy',
+        'open-health-check',
+        'open-safety',
+        'open-about',
+      ],
+      'mine': <String>['open-language', 'open-profiles', 'open-demo'],
+      'organize': <String>[
+        'open-organize',
+        'open-looking-back',
+        'open-series',
+        'open-duplicates',
+        'open-tag-rules',
+        'open-reviews',
+        'open-taste',
+        'open-author-notes',
+        'open-reading-calendar',
+        'open-year-review',
+        'open-rec-cards',
+        'open-rereads',
+        'open-badges',
+        'open-word-replacements',
+        'open-bulk-history',
+        'open-trash',
+      ],
+    };
 
-    // Each button starts from a fresh app, so one screen cannot hide the
-    // problem of the next one.
-    for (final String key in keys) {
-      final Finder button = find.byKey(ValueKey<String>(key));
-      expect(button, findsOneWidget, reason: 'the $key button is missing');
-      await tester.tap(button);
-      await tester.pump();
-      await tester.pump(const Duration(milliseconds: 500));
-      // Let the screen finish its own reading, so it is not left working.
-      await tester.runAsync(
-          () => Future<void>.delayed(const Duration(milliseconds: 80)));
-      await tester.pump();
+    for (final MapEntry<String, List<String>> page in entries.entries) {
+      await openPage(tester, page.key);
+      for (final String key in page.value) {
+        final Finder button = find.byKey(ValueKey<String>(key));
+        expect(button, findsOneWidget,
+            reason: 'the $key button is missing from the ${page.key} page');
+        await tester.tap(button);
+        await tester.pump();
+        await tester.pump(const Duration(milliseconds: 500));
+        // Let the screen finish its own reading, so it is not left working.
+        await tester.runAsync(
+            () => Future<void>.delayed(const Duration(milliseconds: 80)));
+        await tester.pump();
+        expect(
+          find.byType(BackButton),
+          findsOneWidget,
+          reason: 'the screen behind $key has no back arrow',
+        );
+        // Tap the arrow itself: this is the action I use to get back.
+        await tester.pageBack();
+        await tester.pump();
+        await tester.pump(const Duration(milliseconds: 500));
+        await tester.runAsync(
+            () => Future<void>.delayed(const Duration(milliseconds: 80)));
+        await tester.pump();
+        expect(
+          find.byKey(ValueKey<String>(key)),
+          findsOneWidget,
+          reason: 'the back arrow of $key does not return to its page',
+        );
+      }
+      // And the way back to the list of pages works.
+      await tester.tap(find.byKey(const ValueKey<String>('settings-back')));
+      await pumpWork(tester);
       expect(
-        find.byType(BackButton),
+        find.byKey(ValueKey<String>('settings-page-${page.key}')),
         findsOneWidget,
-        reason: 'the screen behind $key has no back arrow',
-      );
-      // Tap the arrow itself: this is the action I use to get back.
-      await tester.pageBack();
-      await tester.pump();
-      await tester.pump(const Duration(milliseconds: 500));
-      await tester.runAsync(
-          () => Future<void>.delayed(const Duration(milliseconds: 80)));
-      await tester.pump();
-      expect(
-        find.byKey(ValueKey<String>(key)),
-        findsOneWidget,
-        reason: 'the back arrow of $key does not return to Settings',
+        reason: 'the ${page.key} page does not go back to all settings',
       );
     }
   });

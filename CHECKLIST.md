@@ -554,3 +554,16 @@ Waiting for you:
 - [x] Not fixed, on purpose: the duplicated readability warning is one screen
       and one dialog, so it is left; a full split of Settings into several
       pages is a later change, "Start here" covers the first steps.
+
+## Settings in short pages
+
+- [x] Settings is no longer one list of about 40 rows. The first screen has the
+      first steps and 7 cards: AO3 and sync, Reading and downloads, Look and
+      feel, Files and backups, Help and safety, Just for me, Organize and look
+      back. Each card opens a short page with a back arrow, and the back arrow
+      returns to the list of cards.
+- [x] Every entry that was in the old list is still there, on its page, with
+      the same key. Nothing was removed or renamed.
+- [x] The settings test now opens each page, taps every entry (33 of them),
+      checks the back arrow, and checks that each page returns to the list.
+      The other settings tests open the page they need first.
