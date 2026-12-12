@@ -17,7 +17,6 @@ import 'package:fic_tracker/core/sync/sync_service.dart';
 import 'package:fic_tracker/theme/app_theme.dart';
 import 'package:fic_tracker/theme/theme_controller.dart';
 import 'package:fic_tracker/ui/common/quick_add_dialog.dart';
-import 'package:fic_tracker/ui/settings/ao3_screen.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:path/path.dart' as p;
@@ -196,21 +195,5 @@ void main() {
     expect(works, hasLength(1));
     expect(source.requested.single.toString(),
         Ao3Urls.workPage('1234567').toString());
-  });
-
-  testWidgets('demo mode keeps the AO3 sync actions off the screen',
-      (WidgetTester tester) async {
-    tester.view.physicalSize = const Size(900, 1000);
-    tester.view.devicePixelRatio = 1;
-    addTearDown(tester.view.reset);
-
-    await tester.pumpWidget(app(const Ao3Screen(), demoMode: true));
-    await settleAsync(tester, rounds: 40);
-
-    expect(find.byKey(const ValueKey<String>('sync-now')), findsNothing);
-    expect(find.byKey(const ValueKey<String>('import-all')), findsNothing);
-    expect(find.textContaining('AO3 is not used in the demo library'),
-        findsOneWidget);
-    expect(source.requested, isEmpty, reason: 'no AO3 page was asked for');
   });
 }

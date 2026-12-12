@@ -102,12 +102,14 @@ class _SettingsScreenState extends State<SettingsScreen>
         p.normalize(scope.backupService.defaultFolder.path);
   }
 
-  Future<void> _setMode(ThemeBrightnessMode mode) async {
+  @override
+  Future<void> setMode(ThemeBrightnessMode mode) async {
     setState(() => _mode = mode);
     await AppScope.of(context).themes.setMode(mode);
   }
 
-  Future<void> _backUpNow() async {
+  @override
+  Future<void> backUpNow() async {
     if (_backupRunning) {
       return;
     }
@@ -162,7 +164,8 @@ class _SettingsScreenState extends State<SettingsScreen>
     }
   }
 
-  Future<void> _chooseFolder() async {
+  @override
+  Future<void> chooseFolder() async {
     final AppScope scope = AppScope.of(context);
     try {
       // getDirectoryPath still gives a real folder path on Windows and
@@ -194,7 +197,8 @@ class _SettingsScreenState extends State<SettingsScreen>
     }
   }
 
-  Future<void> _useDefaultFolder() async {
+  @override
+  Future<void> useDefaultFolder() async {
     final AppScope scope = AppScope.of(context);
     await scope.backupService.setSchedule(folder: '');
     final Directory folder = await scope.backupService.resolveFolder();
@@ -207,7 +211,8 @@ class _SettingsScreenState extends State<SettingsScreen>
     });
   }
 
-  Future<void> _setFrequency(BackupFrequency? value) async {
+  @override
+  Future<void> setFrequency(BackupFrequency? value) async {
     if (value == null) {
       return;
     }
@@ -219,7 +224,8 @@ class _SettingsScreenState extends State<SettingsScreen>
     setState(() => _frequency = value);
   }
 
-  Future<void> _changeKeepCount(int delta) async {
+  @override
+  Future<void> changeKeepCount(int delta) async {
     final int next = (_keepCount + delta).clamp(1, 50);
     if (next == _keepCount) {
       return;
@@ -232,7 +238,8 @@ class _SettingsScreenState extends State<SettingsScreen>
     setState(() => _keepCount = next);
   }
 
-  Future<void> _openThemePicker() async {
+  @override
+  Future<void> openThemePicker() async {
     final AppScope scope = AppScope.of(context);
     await Navigator.of(context).push(
       MaterialPageRoute<void>(
@@ -249,7 +256,8 @@ class _SettingsScreenState extends State<SettingsScreen>
     }
   }
 
-  Future<void> _openAo3() async {
+  @override
+  Future<void> openAo3() async {
     await Navigator.of(context).push(
       MaterialPageRoute<void>(
         builder: (BuildContext context) => const Ao3Screen(),
@@ -260,7 +268,8 @@ class _SettingsScreenState extends State<SettingsScreen>
     }
   }
 
-  Future<void> _openDownloads() async {
+  @override
+  Future<void> openDownloads() async {
     await Navigator.of(context).push(
       MaterialPageRoute<void>(
         builder: (BuildContext context) => const DownloadsScreen(),
@@ -271,7 +280,8 @@ class _SettingsScreenState extends State<SettingsScreen>
     }
   }
 
-  Future<void> _openQuotes() async {
+  @override
+  Future<void> openQuotes() async {
     await Navigator.of(context).push(
       MaterialPageRoute<void>(
         builder: (BuildContext context) => const QuotesScreen(),
@@ -279,7 +289,8 @@ class _SettingsScreenState extends State<SettingsScreen>
     );
   }
 
-  Future<void> _openBackups() async {
+  @override
+  Future<void> openBackups() async {
     await Navigator.of(context).push(
       MaterialPageRoute<void>(
         builder: (BuildContext context) => const BackupScreen(),
@@ -290,7 +301,8 @@ class _SettingsScreenState extends State<SettingsScreen>
     }
   }
 
-  Future<void> _addSampleData(int count) async {
+  @override
+  Future<void> addSampleData(int count) async {
     final AppScope scope = AppScope.of(context);
     if (count >= 10000) {
       final bool? go = await showDialog<bool>(
@@ -353,10 +365,7 @@ class _SettingsScreenState extends State<SettingsScreen>
 
   @override
   Widget build(BuildContext context) {
-    final AppScope scope = AppScope.of(context);
     final ThemeData theme = Theme.of(context);
-    final AppPalette palette = scope.themes.paletteFor(theme.brightness);
-    final NumberFormat number = NumberFormat.decimalPattern();
     final _SettingsPage? open = _page;
 
     return Align(
@@ -367,7 +376,7 @@ class _SettingsScreenState extends State<SettingsScreen>
           padding: const EdgeInsets.fromLTRB(16, 16, 16, 32),
           children: open == null
               ? <Widget>[
-                  ..._startHere(context, scope, theme, palette, number),
+                  ..._startHere(),
                   const SizedBox(height: 8),
                   Text('All settings', style: theme.textTheme.titleMedium),
                   const SizedBox(height: 4),
@@ -389,41 +398,31 @@ class _SettingsScreenState extends State<SettingsScreen>
                     page: open,
                     onBack: () => setState(() => _page = null),
                   ),
-                  ..._sectionsOf(context, scope, theme, palette, number, open),
+                  ..._sectionsOf(open),
                 ],
         ),
       ),
     );
   }
 
-  /// Builds the small set of facts and actions one page may use.
-  SettingsPageContext _pageContext(
-    BuildContext context,
-    AppScope scope,
-    ThemeData theme,
-    AppPalette palette,
-    NumberFormat number,
-  ) =>
-      SettingsPageContext(
-        context: context,
-        scope: scope,
-        theme: theme,
-        palette: palette,
-        number: number,
-        actions: this,
-      );
+  /// The facts and the actions one page may use. Everything comes from the
+  /// screen's own context, so no caller passes five values through.
+  SettingsPageContext _pageContext(BuildContext context) {
+    final AppScope scope = AppScope.of(context);
+    final ThemeData theme = Theme.of(context);
+    return SettingsPageContext(
+      context: context,
+      scope: scope,
+      theme: theme,
+      palette: scope.themes.paletteFor(theme.brightness),
+      number: NumberFormat.decimalPattern(),
+      actions: this,
+    );
+  }
 
   /// The sections of one Settings page.
-  List<Widget> _sectionsOf(
-    BuildContext context,
-    AppScope scope,
-    ThemeData theme,
-    AppPalette palette,
-    NumberFormat number,
-    _SettingsPage page,
-  ) {
-    final SettingsPageContext c =
-        _pageContext(context, scope, theme, palette, number);
+  List<Widget> _sectionsOf(_SettingsPage page) {
+    final SettingsPageContext c = _pageContext(context);
     switch (page) {
       case _SettingsPage.ao3:
         return settingsAo3Page(c);
@@ -443,60 +442,17 @@ class _SettingsScreenState extends State<SettingsScreen>
   }
 
   /// The first steps, kept at the top of Settings.
-  List<Widget> _startHere(
-    BuildContext context,
-    AppScope scope,
-    ThemeData theme,
-    AppPalette palette,
-    NumberFormat number,
-  ) =>
-      settingsStartHere(_pageContext(context, scope, theme, palette, number));
+  List<Widget> _startHere() => settingsStartHere(_pageContext(context));
 
-  // ---- What the pages may ask for. ----
-  @override
-  void openAo3() => _openAo3();
-
-  @override
-  void openDownloads() => _openDownloads();
-
-  @override
-  void openQuotes() => _openQuotes();
-
-  @override
-  void openBackups() => _openBackups();
-
-  @override
-  void openThemePicker() => _openThemePicker();
-
-  @override
-  void addSampleData(int count) => _addSampleData(count);
-
-  @override
-  void setMode(ThemeBrightnessMode mode) => _setMode(mode);
-
-  @override
-  void backUpNow() => _backUpNow();
-
-  @override
-  void chooseFolder() => _chooseFolder();
-
-  @override
-  void useDefaultFolder() => _useDefaultFolder();
-
-  @override
-  void setFrequency(BackupFrequency? value) => _setFrequency(value);
-
-  @override
-  void changeKeepCount(int delta) => _changeKeepCount(delta);
-
+  // ---- What the pages may read. ----
   @override
   ThemeBrightnessMode get mode => _mode;
 
   @override
-  AppPalette get lightPalette => _lightOf(AppScope.of(context));
+  AppPalette get lightPalette => AppScope.of(context).themes.lightPalette;
 
   @override
-  AppPalette get darkPalette => _darkOf(AppScope.of(context));
+  AppPalette get darkPalette => AppScope.of(context).themes.darkPalette;
 
   @override
   DateTime? get lastBackupAt => _lastBackupAt;
@@ -530,9 +486,6 @@ class _SettingsScreenState extends State<SettingsScreen>
 
   @override
   bool get loaded => _loaded;
-
-  AppPalette _lightOf(AppScope scope) => scope.themes.lightPalette;
-  AppPalette _darkOf(AppScope scope) => scope.themes.darkPalette;
 }
 
 /// The short pages Settings is split into. One page holds the entries about

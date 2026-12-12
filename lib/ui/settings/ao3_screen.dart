@@ -138,7 +138,7 @@ class _Ao3ScreenState extends State<Ao3Screen> {
   }
 
   Future<void> _signIn() async {
-    if (!mounted || _demoBlocksAo3(context)) {
+    if (_blockedByDemo()) {
       return;
     }
     final Ao3SignInResult? result =
@@ -231,7 +231,7 @@ class _Ao3ScreenState extends State<Ao3Screen> {
   }
 
   Future<void> _runImport() async {
-    if (!mounted || _demoBlocksAo3(context)) {
+    if (_blockedByDemo()) {
       return;
     }
     final SyncService? sync = _sync;
@@ -243,9 +243,9 @@ class _Ao3ScreenState extends State<Ao3Screen> {
     await _load();
   }
 
-  /// True in demo mode, where AO3 must not be asked anything. Every action
-  /// that would send an AO3 request goes through here first: sign-in, import,
-  /// sync, history, author check, the gone check and adding a fic by link.
+  /// True when this screen must stop before an AO3 request: it is gone, or
+  /// demo mode is on. Every action that would send a request calls
+  /// [_blockedByDemo] first.
   bool _demoBlocksAo3(BuildContext context) {
     if (!AppScope.of(context).demoMode) {
       return false;
@@ -259,8 +259,11 @@ class _Ao3ScreenState extends State<Ao3Screen> {
     return true;
   }
 
+  /// True when the screen is gone, or demo mode is on (and has said so).
+  bool _blockedByDemo() => !mounted || _demoBlocksAo3(context);
+
   Future<void> _runSync({required bool full}) async {
-    if (!mounted || _demoBlocksAo3(context)) {
+    if (_blockedByDemo()) {
       return;
     }
     final SyncService? sync = _sync;
@@ -273,7 +276,7 @@ class _Ao3ScreenState extends State<Ao3Screen> {
   }
 
   Future<void> _runHistory() async {
-    if (!mounted || _demoBlocksAo3(context)) {
+    if (_blockedByDemo()) {
       return;
     }
     final SyncService? sync = _sync;
@@ -286,7 +289,7 @@ class _Ao3ScreenState extends State<Ao3Screen> {
   }
 
   Future<void> _checkAuthors() async {
-    if (!mounted || _demoBlocksAo3(context)) {
+    if (_blockedByDemo()) {
       return;
     }
     final SyncService? sync = _sync;
@@ -327,7 +330,7 @@ class _Ao3ScreenState extends State<Ao3Screen> {
   }
 
   Future<void> _addLink() async {
-    if (!mounted || _demoBlocksAo3(context)) {
+    if (_blockedByDemo()) {
       return;
     }
     final String link = _linkController.text.trim();

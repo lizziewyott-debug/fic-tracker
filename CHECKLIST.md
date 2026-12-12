@@ -665,3 +665,20 @@ Waiting for you:
 - [x] The demo gate test was rebuilt to wait with frames plus real time. A demo
       open needs about a thousand rounds because each database statement waits
       for a frame, so the test takes about 20 s.
+
+## A second look at the review commit
+
+- [x] The AO3 screen has one check for every AO3 action: `_blockedByDemo()`
+      is true when the screen is gone or demo mode is on, and each action stops
+      there. The comment above `_demoBlocksAo3` no longer names the gone check,
+      which opens its own screen instead.
+- [x] Settings passes one `SettingsPageContext` around instead of five values
+      through three helpers, and the twelve one-line "ask the screen" methods
+      are gone: the screen's own methods carry the interface names. Page and
+      screen: 1506 lines before the split, 695 now.
+- [x] The demo copy of the AO3 page test in `test/quick_add_test.dart` is gone;
+      `test/demo_ao3_test.dart` holds that check, including the same page
+      without demo mode.
+- [x] Run for real: `flutter analyze --fatal-infos` (no issues); settings,
+      demo AO3, quick add and demo gate tests pass (10 tests); full suite 610
+      tests pass.

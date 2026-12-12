@@ -33,18 +33,18 @@ class SettingsPageContext {
 /// The changes and the facts a Settings page may use. The Settings screen
 /// implements this, so every page sees only this small list.
 abstract class SettingsPageActions {
-  void openAo3();
-  void openDownloads();
-  void openQuotes();
-  void openBackups();
-  void openThemePicker();
-  void addSampleData(int count);
-  void setMode(ThemeBrightnessMode mode);
-  void backUpNow();
-  void chooseFolder();
-  void useDefaultFolder();
-  void setFrequency(BackupFrequency? value);
-  void changeKeepCount(int delta);
+  Future<void> openAo3();
+  Future<void> openDownloads();
+  Future<void> openQuotes();
+  Future<void> openBackups();
+  Future<void> openThemePicker();
+  Future<void> addSampleData(int count);
+  Future<void> setMode(ThemeBrightnessMode mode);
+  Future<void> backUpNow();
+  Future<void> chooseFolder();
+  Future<void> useDefaultFolder();
+  Future<void> setFrequency(BackupFrequency? value);
+  Future<void> changeKeepCount(int delta);
 
   ThemeBrightnessMode get mode;
   AppPalette get lightPalette;
