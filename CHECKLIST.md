@@ -570,3 +570,17 @@ Waiting for you:
 - [x] The settings test now opens each page, taps every entry (33 of them),
       checks the back arrow, and checks that each page returns to the list.
       The other settings tests open the page they need first.
+
+## The empty library
+
+- [x] A new library shows three buttons: "Sign in to AO3" (opens the AO3
+      screen), "Add a fic by link" (opens Quick add) and "Try the demo library"
+      (turns demo mode on). The demo button is left out when there is no demo
+      mode to turn on, such as in a test harness.
+- [x] Tested in `test/empty_library_test.dart` (5 tests): the three buttons show
+      on an empty library, sign-in opens the AO3 screen and the back arrow
+      returns, the link button opens the Quick add box and Close shuts it, the
+      demo button asks the app for demo mode exactly once, and without a demo
+      callback the button is not built.
+- [x] Not checked: how the three buttons wrap on a real phone width. The test
+      uses a 900 by 1200 window.

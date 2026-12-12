@@ -53,6 +53,8 @@ files.
 ## What works today
 
 **My library**
+- An empty library starts with three buttons: sign in to AO3, add a fic by its
+  link, or try the demo library with made-up fics. No trip through Settings.
 - A list of your works, with search, sort and filters.
 - Cards on a phone and a wider table on a PC.
 - A work page for each story: reading status, favourite, my rating, current
