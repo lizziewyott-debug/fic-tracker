@@ -25,6 +25,10 @@ import 'updates_section.dart';
 import '../help/help_screen.dart';
 import 'about_screen.dart';
 import 'health_check_screen.dart';
+import 'language_screen.dart';
+import 'profiles_screen.dart';
+import 'theme_share_screen.dart';
+import 'windows_extras_screen.dart';
 import 'privacy_screen.dart';
 import 'safety_screen.dart';
 import '../sync/sync_devices_screen.dart';
@@ -545,10 +549,22 @@ class _SettingsScreenState extends State<SettingsScreen> {
                     ),
                   ),
                 ),
-                TextButton.icon(
-                  onPressed: _openThemePicker,
-                  icon: const Icon(Icons.palette_outlined),
-                  label: const Text('Choose a theme'),
+                Wrap(
+                  spacing: 8,
+                  runSpacing: 8,
+                  children: <Widget>[
+                    TextButton.icon(
+                      onPressed: _openThemePicker,
+                      icon: const Icon(Icons.palette_outlined),
+                      label: const Text('Choose a theme'),
+                    ),
+                    OutlinedButton.icon(
+                      key: const ValueKey<String>('open-theme-files'),
+                      onPressed: () => ThemeShareScreen.open(context),
+                      icon: const Icon(Icons.import_export, size: 18),
+                      label: const Text('Theme files'),
+                    ),
+                  ],
                 ),
               ],
             ),
@@ -785,6 +801,44 @@ class _SettingsScreenState extends State<SettingsScreen> {
                       icon: const Icon(Icons.table_chart_outlined, size: 18),
                       label: const Text('Export or import a spreadsheet'),
                     ),
+                  ],
+                ),
+              ],
+            ),
+            const SizedBox(height: 16),
+            _Section(
+              title: 'Just for me',
+              children: <Widget>[
+                const Text(
+                  'The language of the menus and the help, more than one '
+                  'library with its own sign-in, and the Windows extras. All '
+                  'of them are yours on this device only.',
+                ),
+                const SizedBox(height: 10),
+                Wrap(
+                  spacing: 8,
+                  runSpacing: 8,
+                  children: <Widget>[
+                    OutlinedButton.icon(
+                      key: const ValueKey<String>('open-language'),
+                      onPressed: () => LanguageScreen.open(context),
+                      icon: const Icon(Icons.translate, size: 18),
+                      label: const Text('Language'),
+                    ),
+                    OutlinedButton.icon(
+                      key: const ValueKey<String>('open-profiles'),
+                      onPressed: () => ProfilesScreen.open(context),
+                      icon: const Icon(Icons.people_outline, size: 18),
+                      label: const Text('Profiles'),
+                    ),
+                    if (Platform.isWindows)
+                      OutlinedButton.icon(
+                        key: const ValueKey<String>('open-windows-extras'),
+                        onPressed: () => WindowsExtrasScreen.open(context),
+                        icon: const Icon(Icons.desktop_windows_outlined,
+                            size: 18),
+                        label: const Text('Windows extras'),
+                      ),
                   ],
                 ),
               ],

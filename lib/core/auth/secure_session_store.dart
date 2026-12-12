@@ -43,15 +43,27 @@ class FlutterSecureKeyValueStore implements SecureKeyValueStore {
 
 /// Keeps one AO3 session in encrypted storage.
 class SecureSessionStore implements SessionStore {
-  SecureSessionStore({SecureKeyValueStore? storage})
+  SecureSessionStore({SecureKeyValueStore? storage, this.namespace = ''})
       : _storage = storage ?? const FlutterSecureKeyValueStore();
 
   final SecureKeyValueStore _storage;
 
-  static const String _cookieKey = 'ao3.session.cookie';
-  static const String _usernameKey = 'ao3.session.username';
-  static const String _savedAtKey = 'ao3.session.savedAt';
-  static const String _checkedAtKey = 'ao3.session.checkedAt';
+  /// A prefix that keeps one profile's session apart from another's. Empty for
+  /// the profile the app always had, so its saved session still opens.
+  final String namespace;
+
+  String get _cookieKey => namespace.isEmpty
+      ? 'ao3.session.cookie'
+      : '$namespace.ao3.session.cookie';
+  String get _usernameKey => namespace.isEmpty
+      ? 'ao3.session.username'
+      : '$namespace.ao3.session.username';
+  String get _savedAtKey => namespace.isEmpty
+      ? 'ao3.session.savedAt'
+      : '$namespace.ao3.session.savedAt';
+  String get _checkedAtKey => namespace.isEmpty
+      ? 'ao3.session.checkedAt'
+      : '$namespace.ao3.session.checkedAt';
 
   /// The saved session, or null when there is none or it cannot be read.
   ///

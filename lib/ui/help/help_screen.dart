@@ -5,6 +5,7 @@ import 'package:flutter/material.dart';
 
 import '../../app.dart';
 import '../../core/help/faq.dart';
+import '../../core/i18n/strings.dart';
 import '../../theme/palettes.dart';
 
 class HelpScreen extends StatefulWidget {
@@ -25,17 +26,19 @@ class _HelpScreenState extends State<HelpScreen> {
     final ThemeData theme = Theme.of(context);
     final AppPalette palette =
         AppScope.of(context).themes.paletteFor(theme.brightness);
+    // Reading the scope here redraws the help when the language changes.
+    final LanguageController words = L10nScope.of(context);
     final List<HelpEntry> entries = searchHelp(_text);
     return Scaffold(
-      appBar: AppBar(title: const Text('Help')),
+      appBar: AppBar(title: Text(words.t('help.title'))),
       body: ListView(
         padding: const EdgeInsets.all(16),
         children: <Widget>[
           TextField(
             key: const ValueKey<String>('help-search'),
-            decoration: const InputDecoration(
-              labelText: 'Search the help',
-              prefixIcon: Icon(Icons.search),
+            decoration: InputDecoration(
+              labelText: words.t('help.search'),
+              prefixIcon: const Icon(Icons.search),
             ),
             onChanged: (String value) => setState(() => _text = value),
           ),
@@ -43,7 +46,7 @@ class _HelpScreenState extends State<HelpScreen> {
           if (entries.isEmpty)
             Padding(
               padding: const EdgeInsets.all(16),
-              child: Text('No answer here matches that word.',
+              child: Text(words.t('help.empty'),
                   style: TextStyle(color: palette.mutedText)),
             ),
           for (final HelpEntry entry in entries) ...<Widget>[
@@ -70,8 +73,7 @@ class _HelpScreenState extends State<HelpScreen> {
           ],
           const SizedBox(height: 8),
           Text(
-            'Fic Tracker is unofficial. It is not affiliated with AO3 or the '
-            'Organization for Transformative Works.',
+            words.t('help.unofficial'),
             style:
                 theme.textTheme.bodySmall?.copyWith(color: palette.mutedText),
           ),

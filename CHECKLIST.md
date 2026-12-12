@@ -387,3 +387,31 @@ Waiting for you:
 - [ ] Use stage 5 for a while, as the master prompt asks, before more stages.
 - [ ] Stage 4 (CSV and Excel export, spreadsheet import, extra screens) is still
   open and comes before stages 7 and up.
+
+## Stage 4 of the 1.1.0 work: theme files, languages, Windows extras, profiles
+
+- [x] Theme files: export a custom theme as a `.fictheme` text file, and import
+  one. The file is read as data only, never as code; a preview and a
+  readability warning come first. A file from a newer Fic Tracker is refused.
+- [x] Languages: every menu, button and help page reads from one list of
+  strings, with a language setting and a language file per language.
+  `docs/translations.md` explains how to add one on GitHub, and
+  `tool/generate_strings.py` fills a new file from English.
+  - Complete today: English (132 keys).
+  - Other languages: none yet, and the app says so.
+- [x] Windows extras, all off by default: minimise to the system tray, start
+  with Windows (this person's own registry entry, no administrator rights),
+  and a hotkey for Quick add. Quick add takes an AO3 link through the same
+  one-request-at-a-time queue as every other AO3 read.
+  - Not tried on a real Windows computer: the tray, the hotkey, and the
+    start-with-Windows entry.
+- [x] Profiles: separate libraries, each with its own folder, settings,
+  backups, downloads and sync files. The first profile keeps the files the app
+  already had, so nothing moves. Switching closes one library and opens the
+  other.
+  - An optional PIN of 4 to 12 digits per profile, asked for when it opens. A
+    salted, scrambled copy is kept, and the PIN is not in a backup or a sync
+    file.
+  - A removed profile is moved aside to a `removed-` folder, never deleted.
+  - On Windows the AO3 sign-in lives in the built-in browser, so it is shared
+    by the profiles; on Android each profile keeps its own sign-in.

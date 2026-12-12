@@ -31,6 +31,12 @@ dependencies:
   connectivity_plus: ^6.0.5
   # Opens the downloaded APK in the phone's own installer, so I confirm it.
   open_filex: ^4.5.0
+  # Windows only, and only when I turn the extras on: a tray icon and a
+  # hotkey. "Start with Windows" uses this person's own registry entry and
+  # needs no package. Android never loads them.
+  window_manager: ^0.5.1
+  tray_manager: ^0.5.2
+  hotkey_manager: ^0.2.3
 
 dev_dependencies:
   flutter_test:
@@ -41,6 +47,7 @@ flutter:
   uses-material-design: true
   assets:
     - assets/
+    - assets/i18n/
   fonts:
     # OpenDyslexic, for the reader's easy-read option. Licensed under the SIL
     # Open Font License; the licence text sits next to the font.

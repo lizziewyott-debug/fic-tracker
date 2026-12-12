@@ -15,8 +15,11 @@ import 'core/downloads/download_service.dart';
 import 'core/downloads/download_store.dart';
 import 'core/reader/reader_store.dart';
 import 'core/ficsync/sync_service.dart';
+import 'core/i18n/strings.dart';
+import 'core/profiles/profile_store.dart';
 import 'core/sync/sync_service.dart';
 import 'core/updates/update_controller.dart';
+import 'core/windows/windows_extras.dart';
 import 'theme/app_theme.dart';
 import 'theme/theme_controller.dart';
 import 'ui/library/library_screen.dart';
@@ -40,6 +43,13 @@ class AppScope extends InheritedWidget {
     this.syncService,
     this.ao3SessionStore,
     this.updates,
+    this.profile,
+    this.profiles = const <Profile>[],
+    this.profileStore,
+    this.onSwitchProfile,
+    this.onProfilesChanged,
+    this.language,
+    this.windowsExtras,
     required this.downloads,
     required this.downloadQueue,
     required this.downloadStore,
@@ -88,6 +98,27 @@ class AppScope extends InheritedWidget {
   /// that do not need it.
   final UpdateController? updates;
 
+  /// The profile this library belongs to, and every profile there is.
+  final Profile? profile;
+  final List<Profile> profiles;
+
+  /// Where the profile list is kept. Null in tests that do not need it.
+  final ProfileStore? profileStore;
+
+  /// Switches the whole library to another profile. The app closes this
+  /// library first, so nothing of one profile stays on screen.
+  final Future<void> Function(String id)? onSwitchProfile;
+
+  /// Called after a profile is made, renamed or given a PIN, so the list in
+  /// this scope is read again.
+  final Future<void> Function()? onProfilesChanged;
+
+  /// The language in use. Null in tests that do not need a translation.
+  final LanguageController? language;
+
+  /// The Windows extras, when they are switched on. Null elsewhere.
+  final WindowsExtras? windowsExtras;
+
   static AppScope of(BuildContext context) {
     final AppScope? scope =
         context.dependOnInheritedWidgetOfExactType<AppScope>();
@@ -99,7 +130,9 @@ class AppScope extends InheritedWidget {
   bool updateShouldNotify(AppScope oldWidget) {
     return oldWidget.database != database ||
         oldWidget.startupNotice != startupNotice ||
-        oldWidget.themes != themes;
+        oldWidget.themes != themes ||
+        oldWidget.profile?.id != profile?.id ||
+        oldWidget.profiles.length != profiles.length;
   }
 }
 
@@ -118,6 +151,13 @@ class FicTrackerApp extends StatelessWidget {
     this.syncService,
     this.ao3SessionStore,
     this.updates,
+    this.profile,
+    this.profiles = const <Profile>[],
+    this.profileStore,
+    this.onSwitchProfile,
+    this.onProfilesChanged,
+    this.language,
+    this.windowsExtras,
     required this.downloads,
     required this.downloadQueue,
     required this.downloadStore,
@@ -140,6 +180,13 @@ class FicTrackerApp extends StatelessWidget {
   final DownloadStore downloadStore;
   final ReaderStore readerStore;
   final UpdateController? updates;
+  final Profile? profile;
+  final List<Profile> profiles;
+  final ProfileStore? profileStore;
+  final Future<void> Function(String id)? onSwitchProfile;
+  final Future<void> Function()? onProfilesChanged;
+  final LanguageController? language;
+  final WindowsExtras? windowsExtras;
 
   @override
   Widget build(BuildContext context) {
@@ -162,26 +209,51 @@ class FicTrackerApp extends StatelessWidget {
       downloadStore: downloadStore,
       readerStore: readerStore,
       updates: updates,
-      child: AnimatedBuilder(
-        animation: themes,
-        builder: (BuildContext context, Widget? child) {
-          return MaterialApp(
-            title: 'Fic Tracker',
-            debugShowCheckedModeBanner: false,
-            theme: buildAppTheme(themes.lightPalette),
-            darkTheme: buildAppTheme(themes.darkPalette),
-            themeMode: themes.themeMode,
-            // The update question sits inside the navigator, so it can open a
-            // dialog over whatever screen I am on.
-            home: updates == null
-                ? const HomeShell()
-                : UpdatePrompt(updates: updates!, child: const HomeShell()),
-          );
-        },
+      profile: profile,
+      profiles: profiles,
+      profileStore: profileStore,
+      onSwitchProfile: onSwitchProfile,
+      onProfilesChanged: onProfilesChanged,
+      language: language,
+      windowsExtras: windowsExtras,
+      child: _withLanguage(
+        AnimatedBuilder(
+          animation: themes,
+          builder: (BuildContext context, Widget? child) {
+            return MaterialApp(
+              navigatorKey: appNavigatorKey,
+              title: 'Fic Tracker',
+              debugShowCheckedModeBanner: false,
+              theme: buildAppTheme(themes.lightPalette),
+              darkTheme: buildAppTheme(themes.darkPalette),
+              themeMode: themes.themeMode,
+              // The update question sits inside the navigator, so it can open
+              // a dialog over whatever screen I am on.
+              home: updates == null
+                  ? const HomeShell()
+                  : UpdatePrompt(updates: updates!, child: const HomeShell()),
+            );
+          },
+        ),
       ),
     );
   }
+
+  /// The language scope sits above the navigator, so a pushed screen can read
+  /// the chosen language too.
+  Widget _withLanguage(Widget child) {
+    final LanguageController? controller = language;
+    if (controller == null) {
+      return child;
+    }
+    return L10nScope(controller: controller, child: child);
+  }
 }
+
+/// The one navigator. A hotkey or a tray menu can open a dialog with it, when
+/// no screen is asking.
+final GlobalKey<NavigatorState> appNavigatorKey =
+    GlobalKey<NavigatorState>(debugLabel: 'app-navigator');
 
 /// The two places in stage 1: the library and the settings.
 class HomeShell extends StatefulWidget {

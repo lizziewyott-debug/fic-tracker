@@ -22,6 +22,9 @@ licence text of each package is on its pub.dev page and in its own repository.
 | webview_flutter | BSD-3-Clause |
 | webview_windows | BSD-3-Clause |
 | connectivity_plus | BSD-3-Clause |
+| window_manager | MIT |
+| tray_manager | MIT |
+| hotkey_manager | MIT |
 | flutter_lints (development only) | BSD-3-Clause |
 
 Each package brings its own smaller dependencies. Their licences travel with

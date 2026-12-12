@@ -162,6 +162,21 @@ files.
 - AO3 Light and AO3 Dark, close to AO3's own look. No AO3 logo.
 - Custom themes, with a readability warning.
 - Colour-coded statuses, ratings and priorities, each with a text label.
+- Theme files: send a theme to a friend as a small text file, and open one a
+  friend sent you. You see a preview and a readability warning before it is
+  used, and nothing in the file ever runs as code.
+
+**Just for me**
+- Language: every menu, button and help page can be translated. English is the
+  only language that is complete today; the app says so. Adding a language is
+  a text file beside the others, and `docs/translations.md` shows how.
+- Profiles: more than one library on this device, each with its own sign-in,
+  settings, backups, downloads and sync files. One is open at a time, and
+  switching takes one press. A profile can have a PIN, asked for when it opens.
+  The profile you already had keeps its files, so nothing moves.
+- Windows extras, all off until you turn them on: the close button sends the
+  app to the system tray, the app starts with Windows, and one hotkey
+  (Ctrl+Alt+F to begin with) opens Quick add. On Android these are not there.
 
 **Between my devices**
 - One `.ficsync` file carries the whole library: every work, notes, tags, the
@@ -212,7 +227,8 @@ files.
 
 - Read aloud, a reading speed estimate, a focus timer, a bedtime reminder,
   "Previously on…", and character and ship notes.
-- A privacy lock (a PIN or fingerprint) on the app.
+- A fingerprint lock. A profile can have a PIN of 4 to 12 digits, and only a
+  scrambled copy of it is kept.
 - Zoom and page layout for PDFs. A PDF shows as plain text.
 - Quick add from the Android share sheet. Pasting a link works on both
   platforms.
@@ -222,6 +238,12 @@ files.
 - Amazon's newer HuffCdic MOBI/AZW3 packing is refused with a plain message.
 - The AO3 bookmark tag edit has never been run against the live site. Try one
   bookmark first.
+- English is the only complete language. Other languages are welcome, and no
+  other language is shipped yet, so every menu is in English today.
+- The Windows tray, "start with Windows" and the hotkey are written, but they
+  have not been tried on a real Windows computer yet.
+- On Windows, AO3's sign-in lives in the built-in browser and is shared by all
+  profiles. Separate AO3 sign-ins per profile work on Android.
 - Reading positions travel between devices, but story files travel only when
   you turn on "Include downloaded story files"; files from an import are put in
   a `sync-files` folder and are not linked to a work automatically.
@@ -280,6 +302,8 @@ key lives in GitHub secrets, never in the repository.
   sending of data.
 - Your AO3 password is never stored. The app keeps the AO3 session only, with
   Windows encryption or Android secure storage.
+- A profile's PIN is never stored. The app keeps a salted, scrambled copy; the
+  digits are not written down anywhere, and a backup and a sync file skip them.
 - AO3 is read one page at a time, at least 5 seconds apart. The app obeys
   "retry later".
 - The app never deletes a bookmark, and never posts kudos or comments.
