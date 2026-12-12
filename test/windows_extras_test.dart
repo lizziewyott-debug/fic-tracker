@@ -233,7 +233,9 @@ void main() {
 
       expect(extras.problem, isNull);
     });
-  });
+    // On a Windows machine these two tests describe the wrong machine, so they
+    // are skipped there instead of failing the release build.
+  }, skip: Platform.isWindows ? 'This machine is Windows.' : false);
 
   group('the screen', () {
     Widget app(ThemeController themes) {

@@ -203,7 +203,17 @@ void main() {
       addTearDown(tester.view.reset);
 
       await tester.pumpWidget(app(const ProfilesScreen()));
-      await pumpWork(tester);
+      // The list comes from the profile file on disk. Wait for the first
+      // profile, with real time and a frame at a time, so a slow machine only
+      // makes the test later, not failed.
+      for (int i = 0;
+          i < 120 && find.textContaining('Main').evaluate().isEmpty;
+          i++) {
+        await tester.runAsync(
+          () => Future<void>.delayed(const Duration(milliseconds: 20)),
+        );
+        await tester.pump(const Duration(milliseconds: 20));
+      }
 
       expect(find.textContaining('Main'), findsWidgets);
       expect(find.text('Make a profile'), findsOneWidget);

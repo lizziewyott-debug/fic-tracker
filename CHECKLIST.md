@@ -712,3 +712,20 @@ Waiting for you:
       switches, and the same sync service where one is needed.
 - [x] Run for real: the eight files pass (39 tests) and the full suite passes
       (609 tests).
+
+## Release 1.1.0 on GitHub
+
+- [x] Tag `v1.1.0` pushed, which starts the "Publish a release" workflow: it runs
+      the tests, builds the signed APK and the Windows installer, and puts them
+      on the release with `tool/release_notes/1.1.0.md`.
+- [x] The first run stopped at `flutter test` on the Windows runner: 606 passed,
+      3 failed.
+      - `windows_extras_test.dart`: the two tests named "on a machine that is not
+        Windows" describe the wrong machine there. They are skipped on Windows
+        and still run on every other system.
+      - `profiles_test.dart`: "the screen lists the profiles and can make one"
+        read the profile file and gave up after a fixed number of pumps. It now
+        waits for the first profile row, with real time, so a slow machine only
+        makes it later.
+- [x] Run for real: those two files pass (23 tests), and the full suite passes
+      (609 tests).
