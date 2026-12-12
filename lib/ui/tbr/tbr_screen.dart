@@ -9,6 +9,7 @@ import '../../app.dart';
 import '../../core/models/enums.dart';
 import '../../core/models/work.dart';
 import '../common/report_widgets.dart';
+import '../reading/content_note_line.dart';
 import '../work/work_detail_screen.dart';
 
 class TbrScreen extends StatefulWidget {
@@ -204,6 +205,7 @@ class _TbrRow extends StatelessWidget {
                       work.authorLine,
                       style: theme.textTheme.bodySmall,
                     ),
+                    ContentNoteLine(work: work),
                     if (work.recommendedBy != null &&
                         work.recommendedBy!.trim().isNotEmpty)
                       Text(

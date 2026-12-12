@@ -12,6 +12,7 @@ import 'package:flutter/rendering.dart' show SelectedContent;
 import 'package:flutter/services.dart';
 
 import '../../app.dart';
+import '../../core/db/dao/work_dao.dart';
 import '../../core/downloads/download_models.dart';
 import '../../core/models/enums.dart';
 import '../../core/models/work.dart';
@@ -25,6 +26,51 @@ import 'quotes_screen.dart';
 import 'reader_details_panel.dart';
 import 'reader_settings_sheet.dart';
 import 'reader_text.dart';
+
+/// The question the reader asks at the end of a fic.
+///
+/// It always asks, and it never marks anything by itself. It is public so a
+/// test can show the question without a whole story file.
+Future<bool?> askMarkFicRead(BuildContext context) {
+  return showDialog<bool>(
+    context: context,
+    builder: (BuildContext context) => AlertDialog(
+      title: const Text('Last chapter. Mark this fic as Read?'),
+      content: const Text(
+        'You are at the end. Fic Tracker never changes your status without '
+        'asking. Mark it Read now?',
+      ),
+      actions: <Widget>[
+        TextButton(
+          key: const ValueKey<String>('reader-mark-read-not-now'),
+          onPressed: () => Navigator.of(context).pop(false),
+          child: const Text('Not now'),
+        ),
+        FilledButton(
+          key: const ValueKey<String>('reader-mark-read'),
+          onPressed: () => Navigator.of(context).pop(true),
+          child: const Text('Mark as Read'),
+        ),
+      ],
+    ),
+  );
+}
+
+/// Puts every value back after "Mark as Read", for the Undo button.
+Future<void> undoMarkFicRead({
+  required WorkDao works,
+  required Work before,
+}) async {
+  final int? id = before.id;
+  if (id == null) {
+    return;
+  }
+  await works.setReadingStatus(id, before.readingStatus);
+  await works.updateFields(id, <String, Object?>{
+    'date_finished': before.dateFinished?.millisecondsSinceEpoch,
+    'current_chapter': before.currentChapter,
+  });
+}
 
 class ReaderScreen extends StatefulWidget {
   const ReaderScreen({super.key, required this.workId});
@@ -207,35 +253,41 @@ class _ReaderScreenState extends State<ReaderScreen> {
       if (!mounted) {
         return;
       }
-      final bool? yes = await showDialog<bool>(
-        context: context,
-        builder: (BuildContext context) => AlertDialog(
-          title: const Text('Mark this story as Read?'),
-          content: const Text(
-            'You are at the end. Fic Tracker never changes your status without '
-            'asking. Mark it Read now?',
-          ),
-          actions: <Widget>[
-            TextButton(
-              onPressed: () => Navigator.of(context).pop(false),
-              child: const Text('Not yet'),
-            ),
-            FilledButton(
-              key: const ValueKey<String>('reader-mark-read'),
-              onPressed: () => Navigator.of(context).pop(true),
-              child: const Text('Mark as Read'),
-            ),
-          ],
-        ),
-      );
+      final bool? yes = await askMarkFicRead(context);
       if (yes != true || !mounted) {
         return;
       }
+      // Kept before the change, so Undo can put every value back.
+      final AppScope scope = AppScope.of(context);
+      final Work before = controller.work;
       await controller.markRead();
       if (!mounted) {
         return;
       }
+      setState(() {});
       await _showKudosReminder(controller);
+      if (!mounted) {
+        return;
+      }
+      final ScaffoldMessengerState messenger = ScaffoldMessenger.of(context);
+      messenger.hideCurrentSnackBar();
+      messenger.showSnackBar(SnackBar(
+        content: const Text('Marked this fic as Read.'),
+        action: SnackBarAction(
+          label: 'Undo',
+          onPressed: () async {
+            await undoMarkFicRead(works: scope.workDao, before: before);
+            final int? id = before.id;
+            if (id != null) {
+              final Work? again = await scope.workDao.findById(id);
+              if (again != null && mounted) {
+                controller.work = again;
+                setState(() {});
+              }
+            }
+          },
+        ),
+      ));
     });
   }
 

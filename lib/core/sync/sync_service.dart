@@ -95,6 +95,15 @@ class SyncService extends ChangeNotifier {
     return _parser.parseWorkPage(html);
   }
 
+  /// Reads one work's page as HTML, for the related works card.
+  ///
+  /// It uses the same queue as every other AO3 read: one request at a time,
+  /// at least 5 seconds apart, and AO3's "retry later" is obeyed. It changes
+  /// nothing, on AO3 or in the library.
+  Future<String> readWorkPageHtml(String ao3Id) {
+    return _source.page(Ao3Urls.workPage(ao3Id));
+  }
+
   /// Reads one page of an author's works, for the author catalog.
   ///
   /// It uses the same queue as every other AO3 read: one request at a time,

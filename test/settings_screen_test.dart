@@ -290,6 +290,7 @@ void main() {
       'open-word-replacements',
       'open-bulk-history',
       'open-trash',
+      'open-reading-plans',
     ];
 
     // Each button starts from a fresh app, so one screen cannot hide the

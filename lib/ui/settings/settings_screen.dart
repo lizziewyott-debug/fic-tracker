@@ -17,6 +17,7 @@ import '../../core/seed/sample_data.dart';
 import '../../theme/palettes.dart';
 import '../downloads/downloads_screen.dart';
 import '../reader/quotes_screen.dart';
+import '../reading/reading_plan_screen.dart';
 import 'ao3_screen.dart';
 import 'backup_screen.dart';
 import 'theme_picker_screen.dart';
@@ -451,6 +452,13 @@ class _SettingsScreenState extends State<SettingsScreen> {
                       onPressed: _openQuotes,
                       icon: const Icon(Icons.format_quote),
                       label: const Text('My quotes'),
+                    ),
+                    OutlinedButton.icon(
+                      key: const ValueKey<String>('open-reading-plans'),
+                      onPressed: () => ReadingPlanScreen.open(context),
+                      icon:
+                          const Icon(Icons.event_available_outlined, size: 18),
+                      label: const Text('Reading plans'),
                     ),
                   ],
                 ),

@@ -23,6 +23,7 @@ import '../../theme/palettes.dart';
 import '../../theme/status_colors.dart';
 import '../author/author_catalog_screen.dart';
 import '../common/status_chip.dart';
+import '../reading/reading_plan_screen.dart';
 import '../downloads/downloads_screen.dart' show kDownloadFormats;
 import '../reader/quotes_screen.dart';
 import '../reader/reader_screen.dart';
@@ -33,6 +34,8 @@ import '../../core/safety/block_filter.dart';
 import 'work_edit_screen.dart';
 import 'work_extras_card.dart';
 import 'work_gone_card.dart';
+import 'content_notes_card.dart';
+import 'related_works_card.dart';
 import 'work_review_card.dart';
 import 'work_format.dart';
 
@@ -282,6 +285,9 @@ class _WorkDetailScreenState extends State<WorkDetailScreen> {
           WorkReviewCard(work: work, onChanged: _load),
           _readingSection(context, work, palette),
           _notesSection(context, work),
+          _planCard(context, work),
+          ContentNotesCard(work: work),
+          RelatedWorksCard(work: work),
           _downloadsSection(context, work),
         ],
       ),
@@ -343,6 +349,35 @@ class _WorkDetailScreenState extends State<WorkDetailScreen> {
         _InfoRow(label: 'Last updated', value: formatDate(work.lastUpdated)),
         if (work.isExternal)
           const _InfoRow(label: 'Kind', value: 'External bookmark'),
+      ],
+    );
+  }
+
+  /// "Finish by this day": the reading plan for this fic.
+  Widget _planCard(BuildContext context, Work work) {
+    final int? id = work.id;
+    return _Section(
+      title: 'Reading plan',
+      children: <Widget>[
+        const Text(
+          'Choose the day you want to finish this fic. Fic Tracker works out '
+          'how many chapters or words a day that needs, and says when you fall '
+          'behind. The plan stays on this device.',
+        ),
+        const SizedBox(height: 8),
+        OutlinedButton.icon(
+          key: const ValueKey<String>('open-reading-plan'),
+          onPressed: id == null
+              ? null
+              : () async {
+                  await ReadingPlanScreen.open(context, workId: id);
+                  if (context.mounted) {
+                    await _load();
+                  }
+                },
+          icon: const Icon(Icons.event_available_outlined, size: 18),
+          label: const Text('Reading plan for this fic'),
+        ),
       ],
     );
   }

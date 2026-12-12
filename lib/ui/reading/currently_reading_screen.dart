@@ -8,6 +8,7 @@ import '../../app.dart';
 import '../../core/models/enums.dart';
 import '../../core/models/work.dart';
 import '../common/report_widgets.dart';
+import 'content_note_line.dart';
 import '../work/work_detail_screen.dart';
 
 class CurrentlyReadingScreen extends StatefulWidget {
@@ -134,6 +135,7 @@ class _ReadingCard extends StatelessWidget {
         child: const Text('Open'),
       ),
       children: <Widget>[
+        ContentNoteLine(work: work),
         Semantics(
           label: 'Chapter $at of ${posted == 0 ? 'unknown' : posted}',
           child: ExcludeSemantics(

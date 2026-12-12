@@ -16,7 +16,7 @@ class MigrationStep {
 }
 
 /// The version this build expects.
-const int kSchemaVersion = 9;
+const int kSchemaVersion = 10;
 
 /// Statements for a brand new database.
 const List<String> kCreateStatements = <String>[
@@ -470,6 +470,24 @@ const List<MigrationStep> kMigrationSteps = <MigrationStep>[
     ''',
       ],
       title: '1.1.0: the trash'),
+  //
+  // Version 10 (1.1.0, reading) adds a plan for one fic: the day I want to
+  // finish it, and whether the plan is paused. The pace is worked out from the
+  // fic itself, so it is not stored.
+  MigrationStep(
+      10,
+      <String>[
+        '''
+    CREATE TABLE reading_plans(
+      work_id INTEGER PRIMARY KEY REFERENCES works(id) ON DELETE CASCADE,
+      target_date INTEGER NOT NULL,
+      paused INTEGER NOT NULL DEFAULT 0,
+      created_at INTEGER NOT NULL,
+      updated_at INTEGER NOT NULL
+    )
+    ''',
+      ],
+      title: '1.1.0: reading plans'),
 ];
 
 /// SQL for a new database: the create statements plus every version stamp.
