@@ -1,0 +1,83 @@
+# What changed
+
+Every release is listed here, newest first. Each entry says what you can do now
+that you could not do before, in plain words. The app is Fic Tracker; a story
+saved in it is called a fic.
+
+## 1.1.0 — 12 December 2026
+
+This release is about making the app yours, and about trust: a demo library,
+theme files, more than one library, and a cleaner project.
+
+**Share themes**
+- You can save a theme as a file and send it to a friend.
+- You can open a theme file a friend sent you. You see a preview first, with a
+  warning when the colours are hard to read.
+- A theme file is only colours and sizes. Nothing inside it runs.
+
+**More than one library (profiles)**
+- Keep more than one library on one computer or phone: one for each AO3
+  account, or one for a private library.
+- Each profile has its own fic, notes, settings, backups, downloads and sync
+  files. One profile is open at a time, and switching takes one press.
+- A profile can have a PIN of 4 to 12 digits. The app keeps a scrambled copy,
+  not the digits.
+- The library you already had keeps its files, so nothing moves.
+- A profile you remove is put aside in a folder, not deleted.
+
+**Demo mode**
+- A made-up library of 40 fics, for a screenshot, a tutorial or a bug report.
+- It opens in a folder of its own and never opens your own library.
+- A label stays above every screen while it is on, so a picture cannot be
+  mistaken for a real library.
+
+**Languages**
+- Every menu, button and help page now comes from a list of words that can be
+  translated.
+- English is the only complete language today, and the app says so. A
+  translation is one text file, and `docs/translations.md` shows how to add it.
+
+**Windows extras (all off until you turn them on)**
+- The close button can send the app to the system tray instead of closing it.
+- The app can start when Windows starts.
+- One hotkey opens Quick add, so a link can be saved without finding the
+  window. Quick add takes an AO3 link and adds that fic to your library.
+
+**Project quality**
+- Quick add is a new box for pasting an AO3 link.
+- A test now opens an old library file and checks that every fic, note, tag and
+  setting survives the update.
+- GitHub checks the formatting, the code and every test for each change,
+  including each pull request.
+- `CONTRIBUTING.md` says how to run the tests and how to add a translation.
+
+**Safe upgrade**
+- Before the app changes the format of your library, it copies the library file
+  to a `migration-safety` folder in the same place.
+- If a change fails, the app puts that copy back, opens the old library, and
+  says so in a plain message. Your data stays as it was.
+- Nothing about your AO3 bookmarks changes when the app updates.
+
+## 1.0.0 — 11 December 2026
+
+The first release.
+
+- Your AO3 bookmarks in one library, with search, sort, filters and seven
+  reading statuses.
+- One page for each fic: notes, my rating, current chapter, dates, my own
+  labels and why I dropped it.
+- Sync from AO3 one page at a time, at least 5 seconds apart, with progress,
+  pause and resume. Your AO3 password is never stored.
+- Shelves and smart shelves, series, a duplicate finder, and a trash instead of
+  a delete.
+- Reading plans, related works on request, and private content notes.
+- A reader for EPUB, PDF, MOBI, AZW3, HTML, TXT and DOCX, with bookmarks,
+  highlights and quotes.
+- Downloads from AO3, a queue for your next To Be Read fics, and a send to
+  e-reader step.
+- Export to CSV or Excel, and import from an old spreadsheet.
+- Sync between your own devices with one file, a preview, and Undo.
+- Bookmark tag editing, with a preview and Undo. Nothing else on AO3 changes.
+- Themes, light and dark, 14 colours each.
+- Backups, a health check, and help inside the app.
+- The app looks for a new version and can install it.

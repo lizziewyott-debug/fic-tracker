@@ -87,6 +87,18 @@ jobs:
           $apksigner = Get-ChildItem "$env:ANDROID_HOME\build-tools\*\apksigner.bat" | Sort-Object FullName | Select-Object -Last 1
           & $apksigner.FullName verify --print-certs "out\fic-tracker-$v.apk"
           Get-ChildItem out | Get-FileHash -Algorithm SHA256 | Format-Table -AutoSize
+          # The checksums go in the release too, so a person can check a file
+          # without a browser. Stable name, like the files themselves.
+          $sums = @()
+          foreach ($f in @("out/fic-tracker-$v-setup.exe", "out/fic-tracker-$v.apk", "out/fic-tracker-$v-windows.zip")) {
+            if (Test-Path $f) {
+              $h = (Get-FileHash $f -Algorithm SHA256).Hash.ToLower()
+              $sums += "$h  $(Split-Path $f -Leaf)"
+            }
+          }
+          $sums | Set-Content -Encoding ascii "out/SHA256SUMS.txt"
+          Copy-Item "out/SHA256SUMS.txt" "out/FicTracker-SHA256SUMS.txt"
+          Get-Content "out/SHA256SUMS.txt"
       - name: Publish the release
         shell: pwsh
         env:
@@ -94,6 +106,6 @@ jobs:
         run: |
           $tag = "${{ steps.version.outputs.tag }}"
           $notes = "tool/release_notes/${{ steps.version.outputs.version }}.md"
-          $args = @($tag, "out/fic-tracker-${{ steps.version.outputs.version }}.apk", "out/fic-tracker-${{ steps.version.outputs.version }}-setup.exe", "out/fic-tracker-${{ steps.version.outputs.version }}-windows.zip", "out/FicTracker-Setup.exe", "out/FicTracker.apk", "out/FicTracker-Windows.zip", "--title", "Fic Tracker ${{ steps.version.outputs.version }}")
+          $args = @($tag, "out/fic-tracker-${{ steps.version.outputs.version }}.apk", "out/fic-tracker-${{ steps.version.outputs.version }}-setup.exe", "out/fic-tracker-${{ steps.version.outputs.version }}-windows.zip", "out/FicTracker-Setup.exe", "out/FicTracker.apk", "out/FicTracker-Windows.zip", "out/SHA256SUMS.txt", "out/FicTracker-SHA256SUMS.txt", "--title", "Fic Tracker ${{ steps.version.outputs.version }}")
           if (Test-Path $notes) { $args += @("--notes-file", $notes) } else { $args += "--generate-notes" }
           gh release create @args

@@ -323,6 +323,7 @@ show made-up sample works only, never a real library.
 
 Every requirement is in [MASTER_PROMPT.md](MASTER_PROMPT.md), and
 [CHECKLIST.md](CHECKLIST.md) shows what is done and what is still open.
+[CHANGELOG.md](CHANGELOG.md) says in plain words what changed in each version.
 
 ## Licence
 

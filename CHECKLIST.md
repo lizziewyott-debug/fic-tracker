@@ -442,3 +442,38 @@ Waiting for you:
   file, one test by name, the workflow name) and "Add a translation" (copy
   `en.json`, translate the values, add the language to `kLanguages`, run the
   tests, send a pull request).
+
+## Stage 6 of the 1.1.0 work: release 1.1.0
+
+- [x] The version is 1.1.0 in both builds: `pubspec.yaml` (`1.1.0+12`) gives
+  the Android app and the Windows program their version, `kAppVersion` in
+  `lib/main.dart` gives the words in About and the update check, and
+  `windows/runner/Runner.rc` has 1.1.0 as its fallback.
+- [x] `CHANGELOG.md` is new, in plain words: 1.1.0 (theme files, profiles,
+  demo mode, languages, Windows extras, quality, safe upgrade) and 1.0.0.
+- [x] `tool/release_notes/1.1.0.md` gives the release notes the workflow puts
+  on the release page.
+- [x] Safe upgrade: before the version steps run, `AppDatabase` copies the
+  library file to `migration-safety/`. If a step throws, the copy goes back,
+  the old library opens, and a plain message says so. Tested in
+  `test/release_1_1_0_test.dart`: a 1.0.0 library (schema version 10) keeps
+  every fic, note, tag, favourite, reading status, the deleted-work flag, the
+  hidden flag, a changed note, its downloaded file, and the profiles with
+  their PINs; a step that fails puts the earlier copy back and keeps the row.
+- [x] Update check tested with made-up answers: a 1.0.0 app sees v1.1.0 and
+  gets both files under the stable names `FicTracker-Setup.exe` and
+  `FicTracker.apk`, each with its SHA-256; 1.1.0 is not offered itself.
+- [x] The release workflow keeps the old file names and now also writes
+  `SHA256SUMS.txt` and `FicTracker-SHA256SUMS.txt` and puts both on the
+  release.
+- [ ] Publish the Windows installer and the APK. Not done here: this machine
+  has no Android SDK, no Java and no signing key, and a Windows installer
+  cannot be built on Linux. The signed files come from the release workflow
+  after a tag, on GitHub.
+- [ ] The README download block and the "Latest: v1.1.0" line after the
+  release. They are written by the "Update README download info" workflow from
+  the files on the release, so they still show v1.0.0 until the release is
+  published. Not checked, because nothing was published.
+- [ ] The real auto-update from 1.0.0 to 1.1.0 inside the app. It needs a real
+  release with real files; only the update check is tested, with made-up
+  answers.
