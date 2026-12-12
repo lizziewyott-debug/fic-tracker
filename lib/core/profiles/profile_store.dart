@@ -236,7 +236,7 @@ class ProfileStore {
       ], await _currentId());
       return;
     }
-    final String salt = _saltFor(id, clean);
+    final String salt = _newSalt();
     final String hash = hashPin(clean, salt, pinRounds);
     await _write(<Profile>[
       for (final Profile profile in all)
@@ -352,7 +352,8 @@ class ProfileStore {
 
   /// A fresh random salt, so the same PIN on two profiles never makes the
   /// same hash.
-  String _saltFor(String id, String pin) {
+  /// A new random salt for one PIN. Sixteen bytes, in hex.
+  String _newSalt() {
     final Random random = Random.secure();
     final List<int> bytes = <int>[
       for (int i = 0; i < 16; i++) random.nextInt(256),

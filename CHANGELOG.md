@@ -32,10 +32,11 @@ theme files, more than one library, and a cleaner project.
   mistaken for a real library.
 
 **Languages**
-- Every menu, button and help page now comes from a list of words that can be
-  translated.
-- English is the only complete language today, and the app says so. A
-  translation is one text file, and `docs/translations.md` shows how to add it.
+- The help pages and a few screens now read their words from a list that can be
+  translated, and there is a language setting.
+- Most screens are still English words in the program itself. English is the
+  only complete language today, and the app says so. `docs/translations.md`
+  shows how to add a translation.
 
 **Windows extras (all off until you turn them on)**
 - The close button can send the app to the system tray instead of closing it.

@@ -350,6 +350,18 @@ class _HomeShellState extends State<HomeShell> {
 
   static const List<String> _titles = <String>['My library', 'Settings'];
 
+  /// The page name, and the profile name when it says something new: with
+  /// more than one profile, or when this one has a name of its own.
+  String _titleFor(BuildContext context, String page) {
+    final AppScope scope = AppScope.of(context);
+    final String? name = scope.profile?.name.trim();
+    if (name == null || name.isEmpty) {
+      return page;
+    }
+    final bool saysSomething = scope.profiles.length > 1 || name != 'Main';
+    return saysSomething ? '$page · $name' : page;
+  }
+
   @override
   void initState() {
     super.initState();
@@ -468,7 +480,7 @@ class _HomeShellState extends State<HomeShell> {
     }
 
     return Scaffold(
-      appBar: AppBar(title: Text(_titles[_index])),
+      appBar: AppBar(title: Text(_titleFor(context, _titles[_index]))),
       body: body,
       bottomNavigationBar: NavigationBar(
         selectedIndex: _index,

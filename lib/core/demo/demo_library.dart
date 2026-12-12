@@ -32,9 +32,13 @@ class DemoLibrary {
         fileName: 'demo.json',
       );
 
+  /// The id of the demo library. It is not "default", so the app treats the
+  /// demo library as a different library from my own and rebuilds the screens.
+  static const String id = 'demo';
+
   /// The one profile of the demo library.
   static Profile profile() => Profile(
-        id: ProfileStore.firstId,
+        id: id,
         name: name,
         createdAt: DateTime.now(),
       );

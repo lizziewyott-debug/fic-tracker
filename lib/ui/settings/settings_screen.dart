@@ -385,8 +385,61 @@ class _SettingsScreenState extends State<SettingsScreen> {
           padding: const EdgeInsets.fromLTRB(16, 16, 16, 32),
           children: <Widget>[
             _Section(
+              title: 'Start here',
+              children: <Widget>[
+                Text(
+                  'The three things most people do first: sign in to AO3, try '
+                  'the app with a made-up library, and choose whose library '
+                  'this is.',
+                  style: theme.textTheme.bodyMedium,
+                ),
+                const SizedBox(height: 10),
+                Wrap(
+                  spacing: 8,
+                  runSpacing: 8,
+                  children: <Widget>[
+                    OutlinedButton.icon(
+                      key: const ValueKey<String>('quick-sign-in'),
+                      onPressed: _openAo3,
+                      icon: const Icon(Icons.login, size: 18),
+                      label: const Text('Sign in to AO3'),
+                    ),
+                    OutlinedButton.icon(
+                      key: const ValueKey<String>('quick-demo'),
+                      onPressed: () => DemoModeScreen.open(context),
+                      icon: const Icon(Icons.science_outlined, size: 18),
+                      label: const Text('Try the demo library'),
+                    ),
+                    OutlinedButton.icon(
+                      key: const ValueKey<String>('quick-profiles'),
+                      onPressed: () => ProfilesScreen.open(context),
+                      icon: const Icon(Icons.people_outline, size: 18),
+                      label: const Text('Profiles'),
+                    ),
+                    OutlinedButton.icon(
+                      key: const ValueKey<String>('quick-language'),
+                      onPressed: () => LanguageScreen.open(context),
+                      icon: const Icon(Icons.translate, size: 18),
+                      label: const Text('Language'),
+                    ),
+                  ],
+                ),
+              ],
+            ),
+            const SizedBox(height: 16),
+            _Section(
               title: 'AO3 and sync',
               children: <Widget>[
+                if (scope.demoMode) ...<Widget>[
+                  Text(
+                    'Demo mode is on. Your AO3 account is not used here.',
+                    key: const ValueKey<String>('settings-demo-note'),
+                    style: theme.textTheme.bodyMedium?.copyWith(
+                      color: palette.mutedText,
+                    ),
+                  ),
+                  const SizedBox(height: 6),
+                ],
                 Text(
                   'Sign in to AO3, import your bookmarks and choose how often '
                   'Fic Tracker checks for new chapters.',

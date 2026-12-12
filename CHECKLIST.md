@@ -393,8 +393,10 @@ Waiting for you:
 - [x] Theme files: export a custom theme as a `.fictheme` text file, and import
   one. The file is read as data only, never as code; a preview and a
   readability warning come first. A file from a newer Fic Tracker is refused.
-- [x] Languages: every menu, button and help page reads from one list of
-  strings, with a language setting and a language file per language.
+- [x] Languages: the help pages and three screens read from one list of
+  strings, with a language setting and a language file per language. Most
+  screens are still English words in the program; that is the next step, and
+  the README and the changelog say so.
   `docs/translations.md` explains how to add one on GitHub, and
   `tool/generate_strings.py` fills a new file from English.
   - Complete today: English (132 keys).
@@ -459,7 +461,9 @@ Waiting for you:
   `test/release_1_1_0_test.dart`: a 1.0.0 library (schema version 10) keeps
   every fic, note, tag, favourite, reading status, the deleted-work flag, the
   hidden flag, a changed note, its downloaded file, and the profiles with
-  their PINs; a step that fails puts the earlier copy back and keeps the row.
+  their PINs. The test builds a real 1.0.0 file: database version 7, the
+  version the `v1.0.0` tag shipped. A step that fails puts the earlier copy
+  back and keeps the row.
 - [x] Update check tested with made-up answers: a 1.0.0 app sees v1.1.0 and
   gets both files under the stable names `FicTracker-Setup.exe` and
   `FicTracker.apk`, each with its SHA-256; 1.1.0 is not offered itself.
@@ -515,3 +519,38 @@ Waiting for you:
 - [ ] Windows extras (tray, start with Windows, hotkey) still are not tried on
       a real Windows computer. They are written, and their settings are
       tested.
+
+## Fixes after the code and app review
+
+- [x] The upgrade test now builds a real 1.0.0 library: database version 7,
+      the version the `v1.0.0` tag shipped, with works, notes, tags, an
+      author, a favourite, a reading status, the deleted-work flag, a hidden
+      flag, a downloaded file and a profile with a PIN. It checks the update to
+      version 10, every row, and the `migration-safety` copy.
+- [x] The first profile keeps the AO3 session key that 1.0.0 wrote
+      (`ao3.session.cookie`), so an update on Android no longer asks for the
+      sign-in again. Other profiles keep their own key.
+- [x] Demo mode asks AO3 nothing: "Sync now", "Full sync" and the History
+      import say to leave demo mode first, and the demo screen's promise is now
+      true.
+- [x] The demo library has its own id (`demo`), so entering and leaving demo
+      mode rebuilds the screens instead of reusing the closed library.
+- [x] Demo mode passes no Windows host, so it cannot change the real tray, the
+      real "start with Windows" entry or the real hotkey.
+- [x] Quick add tells the library list to reload, so a new fic shows at once.
+      Its error message gives one plain sentence, then the details.
+- [x] The empty library has three buttons: "Sign in to AO3", "Add a fic by
+      link" and "Try the demo library". The empty state scrolls on a short
+      window instead of cutting off.
+- [x] Settings starts with "Start here": Sign in to AO3, Try the demo library,
+      Profiles, Language. It also says when demo mode is on.
+- [x] The app bar shows the open profile's name when it is not the first
+      profile called "Main".
+- [x] The README and CHANGELOG no longer say every screen can be translated:
+      the help pages and three screens can, the rest is English for now.
+- [x] Smaller fixes: a new salt no longer takes unused parameters; the tray
+      window listener is added once, not on every profile switch; a comment in
+      `windows_platform.dart` no longer names a function that does not exist.
+- [x] Not fixed, on purpose: the duplicated readability warning is one screen
+      and one dialog, so it is left; a full split of Settings into several
+      pages is a later change, "Start here" covers the first steps.

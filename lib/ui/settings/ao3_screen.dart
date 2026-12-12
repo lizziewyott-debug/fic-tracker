@@ -236,9 +236,23 @@ class _Ao3ScreenState extends State<Ao3Screen> {
     await _load();
   }
 
+  /// True in demo mode, where AO3 must not be asked anything.
+  bool _demoBlocksAo3(BuildContext context) {
+    if (!AppScope.of(context).demoMode) {
+      return false;
+    }
+    ScaffoldMessenger.of(context)
+      ..hideCurrentSnackBar()
+      ..showSnackBar(const SnackBar(
+        content: Text('Demo mode is on, so AO3 is not used. Leave demo mode to '
+            'sync your own fics.'),
+      ));
+    return true;
+  }
+
   Future<void> _runSync({required bool full}) async {
     final SyncService? sync = _sync;
-    if (sync == null || !mounted) {
+    if (sync == null || !mounted || _demoBlocksAo3(context)) {
       return;
     }
     final SyncOutcome outcome = await sync.syncNow(full: full);
@@ -248,7 +262,7 @@ class _Ao3ScreenState extends State<Ao3Screen> {
 
   Future<void> _runHistory() async {
     final SyncService? sync = _sync;
-    if (sync == null || !mounted) {
+    if (sync == null || !mounted || _demoBlocksAo3(context)) {
       return;
     }
     final SyncOutcome outcome = await sync.importHistory();

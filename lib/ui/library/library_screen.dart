@@ -27,7 +27,9 @@ import '../../core/models/work_query.dart';
 import '../../theme/palettes.dart';
 import '../bulk/bulk_bar.dart';
 import '../bulk/drag_select.dart';
+import '../common/quick_add_dialog.dart';
 import '../common/status_chip.dart';
+import '../settings/ao3_screen.dart';
 import '../search/search_screen.dart';
 import '../work/work_detail_screen.dart';
 import 'bulk_edit_bar.dart';
@@ -745,12 +747,43 @@ class _LibraryScreenState extends State<LibraryScreen> {
           ),
         );
       }
-      return const EmptyState(
+      // A new person starts here, so the three ways in are one press away.
+      final AppScope scope = AppScope.of(context);
+      return EmptyState(
         icon: Icons.local_library_outlined,
         title: 'Your library is empty',
-        message: 'Sign in and sync from AO3, or add a fic by its link, and '
-            'your fics appear here. You can also add made-up sample data in '
-            'Settings to try the app.',
+        message: 'Sign in and sync from AO3, add a fic by its link, or try '
+            'the demo library with made-up fics.',
+        action: Wrap(
+          spacing: 8,
+          runSpacing: 8,
+          alignment: WrapAlignment.center,
+          children: <Widget>[
+            FilledButton.icon(
+              key: const ValueKey<String>('empty-sign-in'),
+              onPressed: () => Navigator.of(context).push(
+                MaterialPageRoute<void>(
+                  builder: (BuildContext context) => const Ao3Screen(),
+                ),
+              ),
+              icon: const Icon(Icons.login, size: 18),
+              label: const Text('Sign in to AO3'),
+            ),
+            OutlinedButton.icon(
+              key: const ValueKey<String>('empty-add-link'),
+              onPressed: () => showQuickAddDialog(context, scope.syncService),
+              icon: const Icon(Icons.add_link, size: 18),
+              label: const Text('Add a fic by link'),
+            ),
+            if (scope.onEnterDemo != null)
+              TextButton.icon(
+                key: const ValueKey<String>('empty-demo'),
+                onPressed: () => scope.onEnterDemo?.call(),
+                icon: const Icon(Icons.science_outlined, size: 18),
+                label: const Text('Try the demo library'),
+              ),
+          ],
+        ),
       );
     }
 

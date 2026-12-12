@@ -136,7 +136,7 @@ void main() {
   /// A tall window, so the whole settings list is built. A phone-sized window
   /// only builds the part that is on screen.
   Future<void> openSettings(WidgetTester tester, BackupService service) async {
-    tester.view.physicalSize = const Size(1000, 3200);
+    tester.view.physicalSize = const Size(1000, 7500);
     tester.view.devicePixelRatio = 1;
     addTearDown(tester.view.reset);
     await tester.pumpWidget(buildApp(service));
@@ -253,7 +253,7 @@ void main() {
   testWidgets('every settings button opens a screen with a back arrow',
       (WidgetTester tester) async {
     // A very tall window, so every button in the settings list is built.
-    tester.view.physicalSize = const Size(1000, 5000);
+    tester.view.physicalSize = const Size(1000, 7500);
     tester.view.devicePixelRatio = 1;
     addTearDown(tester.view.reset);
     await tester.pumpWidget(buildApp(realBackups()));

@@ -167,9 +167,12 @@ Future<AppRuntime> openAppRuntime({
     pageSource = WebViewPageSource(channel: Ao3Browser.instance);
   } else {
     // Each profile keeps its own session, so two AO3 accounts can be signed in
-    // on one phone without sharing a cookie.
-    final SecureSessionStore secure =
-        SecureSessionStore(namespace: 'profile.${profile.id}');
+    // on one phone without sharing a cookie. The first profile keeps the key
+    // that 1.0.0 wrote, so an update does not ask for the AO3 sign-in again.
+    final SecureSessionStore secure = SecureSessionStore(
+      namespace:
+          profile.id == ProfileStore.firstId ? '' : 'profile.${profile.id}',
+    );
     sessionStore = secure;
     pageSource = Ao3Client(session: secure.load);
   }

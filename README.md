@@ -167,9 +167,11 @@ files.
   used, and nothing in the file ever runs as code.
 
 **Just for me**
-- Language: every menu, button and help page can be translated. English is the
-  only language that is complete today; the app says so. Adding a language is
-  a text file beside the others, and `docs/translations.md` shows how.
+- Language: the help pages and a few screens read their words from a
+  translation file, and there is a language setting. Most screens are still
+  English words in the program itself, and English is the only complete
+  language today; the app says so. `docs/translations.md` shows how a
+  translation is added, and what is left to move into the file.
 - Profiles: more than one library on this device, each with its own sign-in,
   settings, backups, downloads and sync files. One is open at a time, and
   switching takes one press. A profile can have a PIN, asked for when it opens.

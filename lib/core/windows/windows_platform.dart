@@ -1,10 +1,9 @@
 /// The real Windows calls: the tray icon, "start with Windows" and the hotkey.
 ///
-/// This file is the only place the Windows packages are used, and only Windows
-/// builds reach the calls: `windowsExtrasHost()` returns null on every other
-/// system, and every function here checks [Platform.isWindows] first. The
-/// settings and the checks live in `windows_extras.dart`, which has no Windows
-/// package at all.
+/// This file is the only place the Windows packages are used. Every function
+/// here checks [Platform.isWindows] first and does nothing on another system,
+/// and the app passes no [TrayWindowsHost] there. The settings and the checks
+/// live in `windows_extras.dart`, which has no Windows package at all.
 library;
 
 import 'dart:async';
@@ -180,8 +179,13 @@ Future<void> setStartAtLogin({
   }
 }
 
+/// True once the window listener is added, so a profile switch does not add
+/// the same listener again on every open.
+bool _windowListenerAdded = false;
+
 /// Starts the Windows window side: the close button hides the app when the
-/// tray switch is on, and closes the app otherwise. Safe on other systems.
+/// tray switch is on, and closes the app otherwise. Safe on other systems, and
+/// safe to call again.
 Future<void> prepareWindowsWindow({
   required String iconPath,
   required bool Function() shouldHide,
@@ -190,6 +194,10 @@ Future<void> prepareWindowsWindow({
     return;
   }
   await windowManager.ensureInitialized();
+  if (_windowListenerAdded) {
+    return;
+  }
+  _windowListenerAdded = true;
   windowManager.addListener(TrayWindowListener(shouldHide: shouldHide));
 }
 

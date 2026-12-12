@@ -6,6 +6,7 @@ library;
 
 import 'package:flutter/material.dart';
 
+import '../../app.dart';
 import '../../core/ao3/fetch/page_source.dart';
 import '../../core/models/work.dart';
 import '../../core/sync/sync_service.dart';
@@ -16,6 +17,7 @@ Future<void> showQuickAddDialog(
   SyncService? sync,
 ) async {
   final TextEditingController link = TextEditingController();
+  final AppScope scope = AppScope.of(context);
   bool busy = false;
   String? problem;
   String? added;
@@ -50,6 +52,8 @@ Future<void> showQuickAddDialog(
                 } else {
                   added = work.title;
                   link.clear();
+                  // The list behind the box reloads, so the new fic shows.
+                  scope.libraryRevision.value++;
                 }
               });
             } on Ao3RateLimited {
@@ -67,7 +71,9 @@ Future<void> showQuickAddDialog(
             } on Object catch (error) {
               setState(() {
                 busy = false;
-                problem = 'The fic could not be added: $error';
+                problem =
+                    'The fic could not be added. Try again in a minute.\n\n'
+                    'Details: $error';
               });
             }
           }

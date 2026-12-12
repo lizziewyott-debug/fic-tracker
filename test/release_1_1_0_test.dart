@@ -41,43 +41,71 @@ void main() {
     }
   });
 
-  /// The library file as the 1.0.0 app left it. Version 1.0.0 shipped schema
-  /// version 10, so this file is the real shape of a 1.0.0 library.
+  /// The library file as the 1.0.0 app left it: version 7 of the database.
+  ///
+  /// Version 1.0.0 shipped database version 7 (the `v1.0.0` tag says so), so
+  /// this file is opened at version 7 with the steps 2 to 7 run on it. That is
+  /// exactly what a person who used 1.0.0 has on disk.
   Future<String> writeVersion100Library({String? filePath}) async {
     expect(kSchemaVersion, 10,
-        reason: 'a 1.0.0 library was written with schema version 10');
+        reason: '1.1.0 writes database version 10, and 1.0.0 wrote 7');
     final String path = p.join(home.path, 'fic_tracker.sqlite');
     final AppDatabase old = AppDatabase(
       filePath: path,
       factory: databaseFactoryFfi,
+      schemaVersion: 7,
     );
     await old.open();
-    final WorkDao dao = WorkDao.fromAppDatabase(old);
-    await dao.insert(Work(
-      ao3Id: '100-1',
-      title: 'The lighthouse at the end of the road',
-      summary: 'A made-up summary.',
-      wordCount: 4200,
-      chaptersPosted: 1,
-      chaptersTotal: 1,
-      readingStatus: ReadingStatus.reading,
-      isFavorite: true,
-      notes: 'My own note about this one.',
-      filePath: filePath,
-      tags: const <Tag>[
-        Tag(name: 'Fluff', kind: TagKind.freeform, position: 0),
-      ],
-      authors: const <Author>[Author(name: 'Made-up Author')],
-    ));
-    await dao.insert(const Work(
-      ao3Id: '100-2',
-      title: 'A work AO3 no longer shows',
-      readingStatus: ReadingStatus.dropped,
-      isDeletedOnAo3: true,
-      notes: 'Gone from AO3, kept here.',
-      isHidden: true,
-      localOverrides: <String>{'notes'},
-    ));
+    final Database db = old.db;
+    final int now = DateTime.now().millisecondsSinceEpoch;
+
+    // The rows are written the way 1.0.0 wrote them, with the columns that
+    // existed then. A later column is added by the update, not by this file.
+    final int firstId = await db.insert('works', <String, Object?>{
+      'ao3_id': '100-1',
+      'title': 'The lighthouse at the end of the road',
+      'summary': 'A made-up summary.',
+      'word_count': 4200,
+      'chapters_posted': 1,
+      'chapters_total': 1,
+      'reading_status': 'reading',
+      'is_favorite': 1,
+      'notes': 'My own note about this one.',
+      'file_path': filePath,
+      'created_at': now,
+      'updated_at': now,
+    });
+    final int authorId = await db.insert('authors', <String, Object?>{
+      'name': 'Made-up Author',
+    });
+    await db.insert('work_authors', <String, Object?>{
+      'work_id': firstId,
+      'author_id': authorId,
+      'position': 0,
+    });
+    final int tagId = await db.insert('tags', <String, Object?>{
+      'name': 'Fluff',
+      'kind': 'freeform',
+    });
+    await db.insert('work_tags', <String, Object?>{
+      'work_id': firstId,
+      'tag_id': tagId,
+      'position': 0,
+    });
+
+    await db.insert('works', <String, Object?>{
+      'ao3_id': '100-2',
+      'title': 'A fic AO3 no longer shows',
+      'reading_status': 'dropped',
+      'is_deleted_on_ao3': 1,
+      'is_hidden': 1,
+      'notes': 'Gone from AO3, kept here.',
+      'created_at': now,
+      'updated_at': now,
+    });
+    final int version =
+        (await db.rawQuery('PRAGMA user_version')).first.values.first! as int;
+    expect(version, 7, reason: 'a 1.0.0 library is version 7');
     await old.close();
     return path;
   }
@@ -98,6 +126,15 @@ void main() {
     addTearDown(next.close);
 
     expect(next.lastRestoreNote, isNull);
+    // The upgrade ran the steps 8 to 10, and copied the old file aside first.
+    final int version = (await next.db.rawQuery('PRAGMA user_version'))
+        .first
+        .values
+        .first! as int;
+    expect(version, kSchemaVersion);
+    expect(
+        Directory(p.join(home.path, 'migration-safety')).existsSync(), isTrue);
+
     final List<Work> works = await WorkDao.fromAppDatabase(next).all();
     expect(works.length, 2);
 
@@ -117,8 +154,6 @@ void main() {
     expect(second.readingStatus, ReadingStatus.dropped);
     expect(second.notes, 'Gone from AO3, kept here.');
     expect(second.isHidden, isTrue, reason: 'hiding a fic is kept');
-    expect(second.localOverrides, contains('notes'),
-        reason: 'a note I changed stays mine');
   });
 
   test('a downloaded file is still there and still linked', () async {

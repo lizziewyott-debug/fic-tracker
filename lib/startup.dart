@@ -224,12 +224,13 @@ class _ProfileGateState extends State<ProfileGate> {
     try {
       await DemoLibrary.freshRoot(widget.store.rootFolder);
       final Profile demo = DemoLibrary.profile();
-      final String? icon = _trayIconPath();
       final AppRuntime runtime = await openAppRuntime(
         profile: demo,
         profiles: DemoLibrary.store(widget.store.rootFolder),
         appVersion: widget.appVersion,
-        windowsHost: icon == null ? null : TrayWindowsHost(trayIconPath: icon),
+        // No Windows host: demo mode must not change the real tray, the real
+        // "start with Windows" entry or the real hotkey.
+        windowsHost: null,
         // A made-up library asks AO3 nothing: no timer, no sync on open.
         enableSync: false,
       );
