@@ -433,5 +433,71 @@ void main() {
       await tester.pump(const Duration(milliseconds: 400));
       expect(find.text('Open author'), findsOneWidget);
     });
+
+    testWidgets('a fic in my library can be ticked, and the bar appears',
+        (WidgetTester tester) async {
+      source.pages = <String, String>{
+        'https://archiveofourown.org/users/tester/works?page=1': authorPage(
+          <String>[
+            row(id: '111', title: 'Finished fic'),
+            row(id: '444', title: 'New fic'),
+          ],
+        ),
+      };
+
+      tester.view.physicalSize = const Size(900, 1600);
+      tester.view.devicePixelRatio = 1;
+      addTearDown(tester.view.reset);
+
+      await tester.runAsync(() => library.workDao.insert(
+            const Work(ao3Id: '111', title: 'Finished fic'),
+          ));
+
+      await tester.pumpWidget(
+        AppScope(
+          database: library.database,
+          workDao: library.workDao,
+          settingsDao: library.settings,
+          backupService: BackupService(
+            database: library.database,
+            settings: library.settings,
+            defaultFolder: Directory(p.join(library.directory.path, 'backups')),
+          ),
+          themes: themes,
+          rootFolder: library.directory.path,
+          appVersion: '1.1.0-test',
+          libraryRevision: revision,
+          syncService: sync,
+          downloads: parts.downloads,
+          downloadQueue: parts.downloadQueue,
+          downloadStore: parts.downloadStore,
+          readerStore: parts.readerStore,
+          child: MaterialApp(
+            theme: buildAppTheme(themes.lightPalette),
+            home: const AuthorCatalogScreen(authorName: 'tester'),
+          ),
+        ),
+      );
+
+      await pumpWork(
+        tester,
+        until: () => find.text('Finished fic').evaluate().isNotEmpty,
+      );
+
+      expect(find.byKey(const ValueKey<String>('bulk2-count')), findsNothing);
+      // Only a fic that is in my library has a tick: the other one has no
+      // work to change yet.
+      expect(find.byKey(const ValueKey<String>('author-tick-111')),
+          findsOneWidget);
+      expect(
+          find.byKey(const ValueKey<String>('author-tick-444')), findsNothing);
+
+      await tester.tap(find.byKey(const ValueKey<String>('author-tick-111')));
+      await pumpWork(tester, rounds: 10);
+
+      expect(find.text('1 fic selected'), findsOneWidget);
+      expect(
+          find.byKey(const ValueKey<String>('bulk2-actions')), findsOneWidget);
+    });
   });
 }

@@ -103,6 +103,41 @@ class GoneCheckStore {
     await _map.write(raw);
   }
 
+  /// Drops the record for these fics, so no badge shows and the next check is
+  /// a fresh one. Only the record goes: the fic stays in the library.
+  Future<Map<int, GoneCheck>> clear(Iterable<int> ids) async {
+    final Map<int, GoneCheck> all = await this.all();
+    final Map<int, GoneCheck> removed = <int, GoneCheck>{};
+    for (final int id in ids) {
+      final GoneCheck? check = all[id];
+      if (check != null) {
+        removed[id] = check;
+      }
+    }
+    if (removed.isEmpty) {
+      return removed;
+    }
+    await _map.write(<String, Object?>{
+      for (final MapEntry<int, GoneCheck> entry in all.entries)
+        if (!removed.containsKey(entry.key))
+          '${entry.key}': entry.value.toJson(),
+    });
+    return removed;
+  }
+
+  /// Puts records back, for Undo.
+  Future<void> restore(Map<int, GoneCheck> checks) async {
+    if (checks.isEmpty) {
+      return;
+    }
+    final Map<int, GoneCheck> all = await this.all();
+    all.addAll(checks);
+    await _map.write(<String, Object?>{
+      for (final MapEntry<int, GoneCheck> entry in all.entries)
+        '${entry.key}': entry.value.toJson(),
+    });
+  }
+
   /// Drops checks for works that are no longer in the library, so the key does
   /// not grow for ever. A check is only a record; no work is deleted here.
   Future<void> prune(Set<int> liveWorkIds) => _map.prune(liveWorkIds);

@@ -249,6 +249,18 @@ class DuplicateMerger {
           'WHERE work_id = ?',
           <Object?>[keepId, other.id],
         );
+        // The tags and authors of a copy join the kept work too, so a merge
+        // never loses a tag that only one copy had.
+        await txn.rawInsert(
+          'INSERT OR IGNORE INTO work_tags(work_id, tag_id, position) '
+          'SELECT ?, tag_id, position FROM work_tags WHERE work_id = ?',
+          <Object?>[keepId, other.id],
+        );
+        await txn.rawInsert(
+          'INSERT OR IGNORE INTO work_authors(work_id, author_id, position) '
+          'SELECT ?, author_id, position FROM work_authors WHERE work_id = ?',
+          <Object?>[keepId, other.id],
+        );
         await txn.delete(
           'works',
           where: 'id = ?',

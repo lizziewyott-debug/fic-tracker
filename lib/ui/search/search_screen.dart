@@ -16,6 +16,7 @@ import '../../app.dart';
 import '../../core/search/global_search.dart';
 import '../../core/search/text_index.dart';
 import '../../theme/palettes.dart';
+import '../bulk/screen_selection.dart';
 import '../work/work_detail_screen.dart';
 
 class SearchScreen extends StatefulWidget {
@@ -36,7 +37,8 @@ class SearchScreen extends StatefulWidget {
   State<SearchScreen> createState() => _SearchScreenState();
 }
 
-class _SearchScreenState extends State<SearchScreen> {
+class _SearchScreenState extends State<SearchScreen>
+    with BulkListSelection<SearchScreen> {
   final TextEditingController _text = TextEditingController();
   final FocusNode _focus = FocusNode();
   Timer? _debounce;
@@ -195,6 +197,9 @@ class _SearchScreenState extends State<SearchScreen> {
     });
     _run();
   }
+
+  @override
+  Future<void> onBulkDone() => _run();
 
   Future<void> _openHit(SearchHit hit) async {
     await Navigator.of(context).push(
@@ -390,8 +395,14 @@ class _SearchScreenState extends State<SearchScreen> {
       );
     }
     final int fics = _hits.map((SearchHit h) => h.workId).toSet().length;
+    final Set<int> seen = <int>{};
+    bindShown(<int>[
+      for (final SearchHit hit in _hits)
+        if (seen.add(hit.workId)) hit.workId,
+    ]);
     return Column(
       children: <Widget>[
+        bulkBar(),
         Padding(
           padding: const EdgeInsets.fromLTRB(16, 4, 16, 4),
           child: Semantics(
@@ -409,26 +420,39 @@ class _SearchScreenState extends State<SearchScreen> {
             itemCount: _hits.length,
             itemBuilder: (BuildContext context, int index) {
               final SearchHit hit = _hits[index];
-              return ListTile(
-                key: ValueKey<String>('search-hit-${hit.kind.name}-$index'),
-                leading: Icon(_iconFor(hit.kind), size: 20),
-                title: Text(
-                  hit.ficTitle,
-                  maxLines: 1,
-                  overflow: TextOverflow.ellipsis,
+              return dragItem(
+                hit.workId,
+                ListTile(
+                  key: ValueKey<String>('search-hit-${hit.kind.name}-$index'),
+                  selected: selection.contains(hit.workId),
+                  leading: Icon(_iconFor(hit.kind), size: 20),
+                  title: Text(
+                    hit.ficTitle,
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                  ),
+                  subtitle: Text(
+                    <String>[
+                      hit.kind.label,
+                      if (hit.authorName.trim().isNotEmpty) hit.authorName,
+                      if (hit.chapter != null) hit.chapter!,
+                      if (hit.matchText.trim().isNotEmpty) hit.matchText,
+                    ].join(' · '),
+                    maxLines: 2,
+                    overflow: TextOverflow.ellipsis,
+                  ),
+                  isThreeLine: hit.matchText.trim().isNotEmpty,
+                  onTap: () {
+                    if (!tapOpensId(hit.workId)) {
+                      return;
+                    }
+                    _openHit(hit);
+                  },
+                  onLongPress: () {
+                    selection.toggle(hit.workId);
+                    loadSelected();
+                  },
                 ),
-                subtitle: Text(
-                  <String>[
-                    hit.kind.label,
-                    if (hit.authorName.trim().isNotEmpty) hit.authorName,
-                    if (hit.chapter != null) hit.chapter!,
-                    if (hit.matchText.trim().isNotEmpty) hit.matchText,
-                  ].join(' · '),
-                  maxLines: 2,
-                  overflow: TextOverflow.ellipsis,
-                ),
-                isThreeLine: hit.matchText.trim().isNotEmpty,
-                onTap: () => _openHit(hit),
               );
             },
           ),

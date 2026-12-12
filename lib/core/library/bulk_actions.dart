@@ -9,18 +9,25 @@
 /// The trash keeps the row. Nothing here deletes a fic, a bookmark or a note.
 library;
 
+import 'dart:async';
 import 'dart:convert';
 
 import 'package:sqflite/sqflite.dart';
 
+import '../ao3/gone/gone_check.dart';
 import '../db/app_database.dart';
 import '../db/dao/settings_dao.dart';
 import '../db/dao/work_dao.dart';
+import '../downloads/download_models.dart';
+import '../downloads/download_queue.dart';
+import '../downloads/download_service.dart';
+import '../maintenance/duplicate_finder.dart';
 import '../models/enums.dart';
 import '../models/work.dart';
 import '../org/org_store.dart';
 import 'bulk_edit.dart';
 import 'library_columns.dart';
+import 'pick_hide.dart';
 
 /// What one batch did.
 class BulkRun {
@@ -833,5 +840,260 @@ class BulkActions {
     final List<Map<String, Object?>> rows =
         await _db.rawQuery('SELECT COUNT(*) AS n FROM trash');
     return (rows.first['n'] as num?)?.toInt() ?? 0;
+  }
+
+  // --------------------------------------------------------- copies, please
+
+  /// The tables that belong to a fic, in the order they must come back.
+  static const List<String> _copyTables = <String>[
+    'works',
+    'work_authors',
+    'work_tags',
+    'shelf_works',
+    'trash',
+  ];
+
+  /// Folds the ticked copies into one fic: the details of every copy join the
+  /// fic I keep, and the rows of the others go.
+  ///
+  /// Undo puts every row back exactly as it was, so a merge made by mistake
+  /// loses nothing. AO3 is not changed.
+  Future<BulkRun> mergeCopies(List<Work> works, {required int keepId}) async {
+    final List<Work> copies = <Work>[
+      for (final Work work in works)
+        if (work.id != null) work,
+    ];
+    Work? keep;
+    for (final Work work in copies) {
+      if (work.id == keepId) {
+        keep = work;
+      }
+    }
+    final List<Work> others = <Work>[
+      for (final Work work in copies)
+        if (work.id != keepId) work,
+    ];
+    if (keep == null || others.isEmpty) {
+      return BulkRun(
+        label: 'merge the copies',
+        skipped: <int, String>{
+          for (final Work work in copies) work.id!: 'there is no other copy',
+        },
+      );
+    }
+    final List<int> ids = <int>[for (final Work work in copies) work.id!];
+    final Map<String, List<Map<String, Object?>>> before = await _snapshot(ids);
+    await DuplicateMerger.fromAppDatabase(_database).merge(keep, others);
+    return _finish(BulkRun(
+      label: 'merge ${others.length} copies into "${keep.title}"',
+      applied: <int>[for (final Work work in others) work.id!],
+      undo: BulkUndo(
+        label: 'Undo: split the copies again',
+        apply: () => _restoreSnapshot(before),
+      ),
+    ));
+  }
+
+  Future<Map<String, List<Map<String, Object?>>>> _snapshot(
+    List<int> ids,
+  ) async {
+    final Map<String, List<Map<String, Object?>>> out =
+        <String, List<Map<String, Object?>>>{};
+    for (final String table in _copyTables) {
+      final String column = table == 'works' ? 'id' : 'work_id';
+      final List<Map<String, Object?>> rows = <Map<String, Object?>>[];
+      for (int start = 0; start < ids.length; start += 400) {
+        final List<int> slice = ids.sublist(
+          start,
+          (start + 400) > ids.length ? ids.length : start + 400,
+        );
+        rows.addAll(await _db.query(
+          table,
+          where:
+              '$column IN (${List<String>.filled(slice.length, '?').join(',')})',
+          whereArgs: slice,
+        ));
+      }
+      out[table] = rows;
+    }
+    return out;
+  }
+
+  Future<void> _restoreSnapshot(
+    Map<String, List<Map<String, Object?>>> before,
+  ) async {
+    // A merge can also add rows to the kept work (tags and authors of a copy),
+    // so every row of every copy is dropped before the old rows come back.
+    final List<int> ids = <int>[
+      for (final Map<String, Object?> row
+          in before['works'] ?? const <Map<String, Object?>>[])
+        if (row['id'] is num) (row['id']! as num).toInt(),
+    ];
+    await _db.transaction<void>((Transaction txn) async {
+      for (final int id in ids) {
+        for (final String table in _copyTables) {
+          if (table == 'works') {
+            continue;
+          }
+          await txn
+              .delete(table, where: 'work_id = ?', whereArgs: <Object?>[id]);
+        }
+      }
+      for (final String table in _copyTables) {
+        for (final Map<String, Object?> row
+            in before[table] ?? const <Map<String, Object?>>[]) {
+          if (table == 'works') {
+            final Map<String, Object?> fields = Map<String, Object?>.of(row)
+              ..remove('id');
+            await txn.insert(
+              table,
+              row,
+              conflictAlgorithm: ConflictAlgorithm.ignore,
+            );
+            await txn.update(
+              table,
+              fields,
+              where: 'id = ?',
+              whereArgs: <Object?>[row['id']],
+            );
+          } else {
+            await txn.insert(
+              table,
+              row,
+              conflictAlgorithm: ConflictAlgorithm.ignore,
+            );
+          }
+        }
+      }
+    });
+  }
+
+  // ------------------------------------------------------------ random pick
+
+  /// Keeps the fics out of the random pick, or puts them back in.
+  Future<BulkRun> setHiddenFromPicks(
+    List<Work> works, {
+    required bool hidden,
+  }) async {
+    final PickHideStore store = PickHideStore(_settings);
+    final List<int> ids = _ids(works);
+    final Set<int> changed = await store.setHidden(ids, hidden: hidden);
+    return _finish(BulkRun(
+      label: hidden ? 'hide from the random pick' : 'show in the random pick',
+      applied: changed.toList(),
+      skipped: <int, String>{
+        for (final int id in ids)
+          if (!changed.contains(id))
+            id: hidden ? 'already hidden' : 'was not hidden',
+      },
+      undo: changed.isEmpty
+          ? null
+          : BulkUndo(
+              label: hidden
+                  ? 'Undo: show them in the random pick again'
+                  : 'Undo: hide them from the random pick',
+              apply: () async {
+                final Set<int> now = await store.ids();
+                if (hidden) {
+                  now.removeAll(changed);
+                } else {
+                  now.addAll(changed);
+                }
+                await store.save(now);
+              },
+            ),
+    ));
+  }
+
+  // ------------------------------------------------------------- gone flag
+
+  /// Clears the "gone from AO3" mark. Only the mark goes: the fic stays.
+  Future<BulkRun> clearGoneCheck(List<Work> works) async {
+    final GoneCheckStore store = GoneCheckStore(_settings);
+    final List<int> ids = _ids(works);
+    final Map<int, GoneCheck> removed = await store.clear(ids);
+    return _finish(BulkRun(
+      label: 'clear the "gone from AO3" mark on',
+      applied: removed.keys.toList(),
+      skipped: <int, String>{
+        for (final int id in ids)
+          if (!removed.containsKey(id)) id: 'has no mark',
+      },
+      undo: removed.isEmpty
+          ? null
+          : BulkUndo(
+              label: 'Undo: put the mark back',
+              apply: () => store.restore(removed),
+            ),
+    ));
+  }
+
+  // --------------------------------------------------- files on this device
+
+  /// Copies the best saved file of each fic into a folder my e-reader reads.
+  /// A fic without a saved file is skipped, with the reason AO3 or the file
+  /// gave. A copy cannot be undone, so no Undo is offered.
+  Future<BulkRun> sendToEreader(
+    List<Work> works, {
+    required DownloadService downloads,
+    required EreaderTarget target,
+    required String folder,
+  }) async {
+    final Map<int, String> skipped = <int, String>{};
+    final List<int> copied = <int>[];
+    for (final Work work in works) {
+      final int? id = work.id;
+      if (id == null) {
+        continue;
+      }
+      final String message =
+          await downloads.sendToEreader(work, target, folder);
+      if (message.startsWith('Copied')) {
+        copied.add(id);
+      } else {
+        skipped[id] = message;
+      }
+    }
+    return _finish(BulkRun(
+      label: 'copy to my ${target.name}',
+      applied: copied,
+      skipped: skipped,
+    ));
+  }
+
+  /// Puts the ticked fics on the download queue. The queue keeps going after
+  /// this screen closes, and the Downloads screen shows the progress.
+  Future<BulkRun> queueDownloads(
+    List<Work> works, {
+    required DownloadQueue queue,
+    required List<DownloadFormat> formats,
+  }) async {
+    final Map<int, String> skipped = <int, String>{};
+    final List<Work> ready = <Work>[];
+    for (final Work work in works) {
+      final int? id = work.id;
+      if (id == null) {
+        continue;
+      }
+      if (work.isExternal) {
+        skipped[id] = 'an external bookmark has no file on AO3';
+        continue;
+      }
+      ready.add(work);
+    }
+    if (ready.isEmpty || formats.isEmpty) {
+      return BulkRun(label: 'start a download', skipped: skipped);
+    }
+    final int jobId = await queue.createJob(
+      works: ready,
+      formats: formats,
+      kind: DownloadSource.mass,
+    );
+    unawaited(queue.start(jobId));
+    return _finish(BulkRun(
+      label: 'start the download of',
+      applied: <int>[for (final Work work in ready) work.id!],
+      skipped: skipped,
+    ));
   }
 }

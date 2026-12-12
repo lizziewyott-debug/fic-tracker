@@ -15,12 +15,14 @@ import 'dart:async';
 import 'package:flutter/material.dart';
 
 import '../../app.dart';
+import '../../core/downloads/download_models.dart';
 import '../../core/library/bulk_actions.dart';
 import '../../core/library/library_columns.dart';
 import '../../core/library/selection.dart';
 import '../../core/models/enums.dart';
 import '../../core/models/work.dart';
 import '../../core/org/org_store.dart';
+import '../downloads/folder_picker.dart';
 import '../export/export_screen.dart';
 import '../looking/rec_card_screen.dart';
 import '../share/share_screen.dart';
@@ -226,6 +228,16 @@ class _BulkBarState extends State<BulkBar> {
         return _export();
       case 'ao3-tags':
         return _ao3Tags();
+      case 'merge':
+        return _mergeCopies();
+      case 'picks':
+        return _hideFromPicks();
+      case 'gone':
+        return _clearGone();
+      case 'download':
+        return _download();
+      case 'ereader':
+        return _sendToEreader();
     }
   }
 
@@ -846,6 +858,218 @@ class _BulkBarState extends State<BulkBar> {
       widget.onRun(BulkRun(label: 'edited my AO3 bookmark tags'));
     }
   }
+
+  // ---------------------------------------- copies, picks, marks and files
+
+  /// Folds the ticked copies into the one I choose to keep.
+  Future<void> _mergeCopies() async {
+    final List<Work> copies = <Work>[
+      for (final Work work in _works)
+        if (work.id != null) work,
+    ];
+    if (copies.length < 2) {
+      return;
+    }
+    final int? keepId = await showDialog<int>(
+      context: context,
+      builder: (BuildContext context) {
+        int chosen = copies.first.id!;
+        return StatefulBuilder(
+          builder: (BuildContext context, StateSetter setState) => AlertDialog(
+            title: const Text('Merge copies of the same fic'),
+            content: SizedBox(
+              width: 420,
+              child: SingleChildScrollView(
+                child: Column(
+                  mainAxisSize: MainAxisSize.min,
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: <Widget>[
+                    const Text(
+                      'Choose the fic to keep. The notes, reading place and '
+                      'details of the other copies join it, and their rows go. '
+                      'Undo puts them back. AO3 is not changed.',
+                    ),
+                    const SizedBox(height: 8),
+                    for (final Work work in copies)
+                      ListTile(
+                        key: ValueKey<String>('bulk2-keep-${work.id}'),
+                        leading: Icon(
+                          chosen == work.id
+                              ? Icons.radio_button_checked
+                              : Icons.radio_button_unchecked,
+                        ),
+                        title: Text(
+                          work.title,
+                          maxLines: 2,
+                          overflow: TextOverflow.ellipsis,
+                        ),
+                        subtitle: Text(work.authorLine),
+                        onTap: () => setState(() => chosen = work.id!),
+                      ),
+                  ],
+                ),
+              ),
+            ),
+            actions: <Widget>[
+              TextButton(
+                onPressed: () => Navigator.of(context).pop(),
+                child: const Text('Cancel'),
+              ),
+              FilledButton(
+                key: const ValueKey<String>('bulk2-merge-go'),
+                onPressed: () => Navigator.of(context).pop(chosen),
+                child: const Text('Merge'),
+              ),
+            ],
+          ),
+        );
+      },
+    );
+    if (keepId == null || !mounted) {
+      return;
+    }
+    await _run(
+      label: 'merge the ticked copies into one fic',
+      detail: 'The other copies leave the library. Undo puts them back.',
+      run: (List<Work> works) => _actions().mergeCopies(works, keepId: keepId),
+    );
+  }
+
+  Future<void> _hideFromPicks() async {
+    final String? choice = await _pickOne<String>(
+      title: 'Random pick',
+      now: 'A random pick uses the unread fics in your library.',
+      choices: <String, String>{
+        'Hide from the random pick': 'hide',
+        'Show in the random pick again': 'show',
+      },
+    );
+    if (choice == null || !mounted) {
+      return;
+    }
+    final bool hidden = choice == 'hide';
+    await _run(
+      label: hidden ? 'hide from the random pick' : 'show in the random pick',
+      detail: 'The fics stay in every list. Only the random pick leaves '
+          'them out.',
+      run: (List<Work> works) =>
+          _actions().setHiddenFromPicks(works, hidden: hidden),
+    );
+  }
+
+  Future<void> _clearGone() async {
+    await _run(
+      label: 'clear the "gone from AO3" mark on',
+      detail: 'Only the mark goes. The fic stays in your library, and the '
+          'next check reads AO3 again.',
+      run: (List<Work> works) => _actions().clearGoneCheck(works),
+    );
+  }
+
+  Future<void> _download() async {
+    final AppScope scope = AppScope.of(context);
+    List<DownloadFormat> chosen =
+        List<DownloadFormat>.of(scope.downloads.settings.formats);
+    if (chosen.isEmpty) {
+      chosen = <DownloadFormat>[DownloadFormat.epub];
+    }
+    final List<DownloadFormat>? picked = await showDialog<List<DownloadFormat>>(
+      context: context,
+      builder: (BuildContext context) => StatefulBuilder(
+        builder: (BuildContext context, StateSetter setState) => AlertDialog(
+          title: const Text('Download these fics'),
+          content: SizedBox(
+            width: 380,
+            child: SingleChildScrollView(
+              child: Column(
+                mainAxisSize: MainAxisSize.min,
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: <Widget>[
+                  const Text(
+                    'Choose the file types. The queue keeps going after you '
+                    'close this screen, and Downloads shows the progress.',
+                  ),
+                  const SizedBox(height: 8),
+                  for (final DownloadFormat format in DownloadFormat.values)
+                    CheckboxListTile(
+                      key: ValueKey<String>('bulk2-format-${format.name}'),
+                      value: chosen.contains(format),
+                      title: Text(format.label),
+                      onChanged: (bool? on) => setState(() {
+                        if (on == true) {
+                          chosen = <DownloadFormat>[...chosen, format];
+                        } else {
+                          chosen = List<DownloadFormat>.of(chosen)
+                            ..remove(format);
+                        }
+                      }),
+                    ),
+                ],
+              ),
+            ),
+          ),
+          actions: <Widget>[
+            TextButton(
+              onPressed: () => Navigator.of(context).pop(),
+              child: const Text('Cancel'),
+            ),
+            FilledButton(
+              key: const ValueKey<String>('bulk2-download-go'),
+              onPressed: chosen.isEmpty
+                  ? null
+                  : () => Navigator.of(context).pop(chosen),
+              child: const Text('Start the download'),
+            ),
+          ],
+        ),
+      ),
+    );
+    if (picked == null || picked.isEmpty || !mounted) {
+      return;
+    }
+    await _run(
+      label: 'start the download of',
+      run: (List<Work> works) => _actions()
+          .queueDownloads(works, queue: scope.downloadQueue, formats: picked),
+    );
+  }
+
+  Future<void> _sendToEreader() async {
+    final EreaderTarget? target = await _pickOne<EreaderTarget>(
+      title: 'Send to e-reader',
+      now: 'The best saved file of each fic is copied to a folder.',
+      choices: <String, EreaderTarget>{
+        for (final EreaderTarget device in kEreaderTargets)
+          '${device.name} '
+                  '(${device.formats.map((DownloadFormat f) => f.label).join(', ')})':
+              device,
+      },
+    );
+    if (target == null || !mounted) {
+      return;
+    }
+    final String? folder = await pickWritableFolder(
+      context,
+      title: 'Which folder belongs to your e-reader?',
+      refusal: 'Fic Tracker cannot write in that folder. Try another folder, '
+          'such as the e-reader\'s documents folder.',
+    );
+    if (folder == null || !mounted) {
+      return;
+    }
+    final AppScope scope = AppScope.of(context);
+    await _run(
+      label: 'copy to my ${target.name}',
+      detail: 'The copies stay in that folder. A fic with no saved file is '
+          'skipped, with the reason.',
+      run: (List<Work> works) => _actions().sendToEreader(
+        works,
+        downloads: scope.downloads,
+        target: target,
+        folder: folder,
+      ),
+    );
+  }
 }
 
 /// The menu of batch actions, grouped by what they touch.
@@ -901,6 +1125,11 @@ class _ActionSheet extends StatelessWidget {
               item('column', Icons.view_column_outlined,
                   'Set one of my columns'),
             header('Copies and safety'),
+            if (count > 1)
+              item('merge', Icons.merge_type, 'Merge copies of the same fic'),
+            item('picks', Icons.casino_outlined, 'Hide from the random pick'),
+            item('gone', Icons.cloud_off_outlined,
+                'Clear the "gone from AO3" mark'),
             item('block-authors', Icons.person_off_outlined,
                 'Block the authors'),
             item('block-tags', Icons.label_off_outlined, 'Block the tags'),
@@ -911,6 +1140,8 @@ class _ActionSheet extends StatelessWidget {
               item('rec-card', Icons.card_giftcard_outlined, 'Make a rec card'),
             item(
                 'export', Icons.table_chart_outlined, 'Export as CSV or Excel'),
+            item('download', Icons.download_outlined, 'Download these fics'),
+            item('ereader', Icons.tablet_android_outlined, 'Send to e-reader'),
             if (count > 0)
               item('ao3-tags', Icons.cloud_upload_outlined,
                   'Edit my AO3 bookmark tags'),

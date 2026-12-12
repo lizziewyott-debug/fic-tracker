@@ -15,6 +15,7 @@ import '../../core/ao3/fetch/page_source.dart';
 import '../../core/models/work.dart';
 import '../../core/sync/sync_service.dart';
 import '../../theme/palettes.dart';
+import '../bulk/screen_selection.dart';
 import '../work/work_detail_screen.dart';
 
 class AuthorCatalogScreen extends StatefulWidget {
@@ -36,7 +37,8 @@ class AuthorCatalogScreen extends StatefulWidget {
   State<AuthorCatalogScreen> createState() => _AuthorCatalogScreenState();
 }
 
-class _AuthorCatalogScreenState extends State<AuthorCatalogScreen> {
+class _AuthorCatalogScreenState extends State<AuthorCatalogScreen>
+    with BulkListSelection<AuthorCatalogScreen> {
   final List<AuthorCatalogRow> _rows = <AuthorCatalogRow>[];
 
   /// Fics I added during this visit, so the marker shows without a new read.
@@ -209,6 +211,15 @@ class _AuthorCatalogScreenState extends State<AuthorCatalogScreen> {
     });
   }
 
+  @override
+  Future<void> onBulkDone() async {
+    // The page stays as it was read: no new AO3 request. Only the markers
+    // that come from this device can change.
+    if (mounted) {
+      setState(() {});
+    }
+  }
+
   void _say(String message) {
     ScaffoldMessenger.of(context)
         .showSnackBar(SnackBar(content: Text(message)));
@@ -275,6 +286,10 @@ class _AuthorCatalogScreenState extends State<AuthorCatalogScreen> {
         AppScope.of(context).themes.paletteFor(theme.brightness);
     final NumberFormat number = NumberFormat.decimalPattern();
     final int newCount = _newRows.length;
+    bindShown(<int>[
+      for (final AuthorCatalogRow row in _rows)
+        if (row.workId != null) row.workId!,
+    ]);
     return Align(
       alignment: Alignment.topCenter,
       child: ConstrainedBox(
@@ -282,6 +297,7 @@ class _AuthorCatalogScreenState extends State<AuthorCatalogScreen> {
         child: ListView(
           padding: const EdgeInsets.fromLTRB(16, 12, 16, 32),
           children: <Widget>[
+            bulkBar(),
             Text(
               'Fic Tracker reads this page only when you open it, one request '
               'at a time, at least 5 seconds apart.',
@@ -390,8 +406,9 @@ class _AuthorCatalogScreenState extends State<AuthorCatalogScreen> {
       else if (row.item.isComplete)
         'complete',
     ];
-    return Card(
-      color: palette.surface,
+    final bool selected = selection.contains(row.workId ?? -1);
+    final Widget card = Card(
+      color: selected ? palette.surfaceAlt : palette.surface,
       margin: const EdgeInsets.only(bottom: 8),
       child: Padding(
         padding: const EdgeInsets.fromLTRB(14, 12, 14, 12),
@@ -430,6 +447,16 @@ class _AuthorCatalogScreenState extends State<AuthorCatalogScreen> {
               runSpacing: 6,
               crossAxisAlignment: WrapCrossAlignment.center,
               children: <Widget>[
+                if (row.workId != null)
+                  Checkbox(
+                    key: ValueKey<String>('author-tick-${row.item.ao3Id}'),
+                    value: selected,
+                    semanticLabel: 'Tick ${row.item.title}',
+                    onChanged: (bool? value) {
+                      selection.toggle(row.workId!);
+                      loadSelected();
+                    },
+                  ),
                 if (inLibrary)
                   const _Marker('In my library')
                 else
@@ -456,6 +483,10 @@ class _AuthorCatalogScreenState extends State<AuthorCatalogScreen> {
         ),
       ),
     );
+    if (row.workId == null) {
+      return card;
+    }
+    return dragItem(row.workId!, card);
   }
 }
 

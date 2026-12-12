@@ -509,11 +509,17 @@ class OrgStore {
   // ------------------------------------------------------- picks and clean up
 
   /// A random pick from works I have not started.
-  Future<Work?> pickNextRead({ShelfRules? rules}) async {
+  ///
+  /// [skip] holds the fics I keep out of the pick. They stay in every list.
+  Future<Work?> pickNextRead({
+    ShelfRules? rules,
+    Set<int> skip = const <int>{},
+  }) async {
     final List<Work> all = await _works.all();
     final List<Work> pool = all
         .where((Work work) =>
             !work.isHidden &&
+            !skip.contains(work.id) &&
             (work.readingStatus == ReadingStatus.unread ||
                 work.readingStatus == ReadingStatus.toBeRead) &&
             (rules == null || rules.matches(work)))

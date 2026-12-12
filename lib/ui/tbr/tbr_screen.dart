@@ -8,6 +8,7 @@ import 'package:flutter/material.dart';
 import '../../app.dart';
 import '../../core/models/enums.dart';
 import '../../core/models/work.dart';
+import '../bulk/screen_selection.dart';
 import '../common/report_widgets.dart';
 import '../reading/content_note_line.dart';
 import '../work/work_detail_screen.dart';
@@ -25,7 +26,8 @@ class TbrScreen extends StatefulWidget {
   State<TbrScreen> createState() => _TbrScreenState();
 }
 
-class _TbrScreenState extends State<TbrScreen> {
+class _TbrScreenState extends State<TbrScreen>
+    with BulkListSelection<TbrScreen> {
   /// The order I chose, kept as work ids in a setting.
   static const String orderKey = 'tbr.order';
 
@@ -87,6 +89,20 @@ class _TbrScreenState extends State<TbrScreen> {
     });
   }
 
+  @override
+  Future<void> onBulkDone() => _load();
+
+  Future<void> _open(Work work) async {
+    final int? id = work.id;
+    if (id == null) {
+      return;
+    }
+    await Navigator.of(context).push(MaterialPageRoute<void>(
+      builder: (BuildContext context) => WorkDetailScreen(workId: id),
+    ));
+    await _load();
+  }
+
   Future<void> _move(Work work, int delta, List<Work> group) async {
     final int at = group.indexOf(work);
     final int to = at + delta;
@@ -109,6 +125,10 @@ class _TbrScreenState extends State<TbrScreen> {
 
   @override
   Widget build(BuildContext context) {
+    bindShown(<int>[
+      for (final Work work in _works)
+        if (work.id != null) work.id!,
+    ]);
     if (_loading) {
       return const ReportScaffold(
         title: 'TBR List',
@@ -123,8 +143,9 @@ class _TbrScreenState extends State<TbrScreen> {
     }
     return ReportScaffold(
       title: 'TBR List',
-      child: Column(
+      child: dragRegion(Column(
         children: <Widget>[
+          bulkBar(),
           for (final Priority priority in <Priority>[
             Priority.high,
             Priority.medium,
@@ -139,33 +160,33 @@ class _TbrScreenState extends State<TbrScreen> {
                 children: <Widget>[
                   for (final Work work
                       in _works.where((Work w) => w.priority == priority))
-                    _TbrRow(
-                      work: work,
-                      group: _works
-                          .where((Work w) => w.priority == priority)
-                          .toList(),
-                      onOpen: () async {
-                        if (work.id == null) {
-                          return;
-                        }
-                        await Navigator.of(context)
-                            .push(MaterialPageRoute<void>(
-                          builder: (BuildContext context) =>
-                              WorkDetailScreen(workId: work.id!),
-                        ));
-                        await _load();
-                      },
-                      onMove: (int delta) => _move(
-                          work,
-                          delta,
-                          _works
-                              .where((Work w) => w.priority == priority)
-                              .toList()),
+                    dragItem(
+                      work.id ?? -1,
+                      _TbrRow(
+                        work: work,
+                        group: _works
+                            .where((Work w) => w.priority == priority)
+                            .toList(),
+                        selected: selection.contains(work.id ?? -1),
+                        onTap: () {
+                          if (!tapOpens(work)) {
+                            return;
+                          }
+                          _open(work);
+                        },
+                        onToggle: () => toggleBulk(work),
+                        onMove: (int delta) => _move(
+                            work,
+                            delta,
+                            _works
+                                .where((Work w) => w.priority == priority)
+                                .toList()),
+                      ),
                     ),
                 ],
               ),
         ],
-      ),
+      )),
     );
   }
 }
@@ -174,13 +195,17 @@ class _TbrRow extends StatelessWidget {
   const _TbrRow({
     required this.work,
     required this.group,
-    required this.onOpen,
+    required this.selected,
+    required this.onTap,
+    required this.onToggle,
     required this.onMove,
   });
 
   final Work work;
   final List<Work> group;
-  final Future<void> Function() onOpen;
+  final bool selected;
+  final VoidCallback onTap;
+  final VoidCallback onToggle;
   final void Function(int) onMove;
 
   @override
@@ -190,9 +215,15 @@ class _TbrRow extends StatelessWidget {
       padding: const EdgeInsets.symmetric(vertical: 4),
       child: Row(
         children: <Widget>[
+          Checkbox(
+            value: selected,
+            semanticLabel: 'Tick ${work.title}',
+            onChanged: (bool? value) => onToggle(),
+          ),
           Expanded(
             child: InkWell(
-              onTap: onOpen,
+              onTap: onTap,
+              onLongPress: onToggle,
               child: Padding(
                 padding: const EdgeInsets.symmetric(vertical: 6),
                 child: Column(

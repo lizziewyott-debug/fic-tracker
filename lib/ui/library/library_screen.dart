@@ -26,6 +26,7 @@ import '../../core/library/selection.dart';
 import '../../core/models/work_query.dart';
 import '../../theme/palettes.dart';
 import '../bulk/bulk_bar.dart';
+import '../bulk/drag_select.dart';
 import '../common/status_chip.dart';
 import '../search/search_screen.dart';
 import '../work/work_detail_screen.dart';
@@ -73,6 +74,10 @@ class _LibraryScreenState extends State<LibraryScreen> {
 
   // The last bulk change, kept until another one replaces it or I undo it.
   BulkUndo? _lastUndo;
+
+  // A mouse drag over the list ticks each fic it passes.
+  late final DragSelectController _drag =
+      DragSelectController(onSelect: _dragSelected);
 
   // Works the last AO3 check found gone. They stay in the list with a badge.
   Set<int> _goneWorks = <int>{};
@@ -329,6 +334,21 @@ class _LibraryScreenState extends State<LibraryScreen> {
     }
   }
 
+  /// Ticks the fics a mouse drag passed over.
+  void _dragSelected(Set<int> ids) {
+    bool added = false;
+    for (final int id in ids) {
+      if (!_selection.contains(id)) {
+        _selection.add(id);
+        added = true;
+      }
+    }
+    if (added) {
+      _loadSelection();
+      _refreshSelectable();
+    }
+  }
+
   /// Ticks or unticks a work for a bulk change. Nothing is changed yet.
   void _toggleBulk(Work work) {
     final int? id = work.id;
@@ -350,6 +370,10 @@ class _LibraryScreenState extends State<LibraryScreen> {
   void _onWorkTap(Work work) {
     final int? id = work.id;
     if (id == null) {
+      return;
+    }
+    // A click that ends a drag must not open the fic it lands on.
+    if (_drag.justDragged) {
       return;
     }
     final HardwareKeyboard keys = HardwareKeyboard.instance;
@@ -666,8 +690,11 @@ class _LibraryScreenState extends State<LibraryScreen> {
               child: Focus(
                 focusNode: _listFocus,
                 autofocus: landscape || wide,
-                child: _buildBody(context, controller,
-                    wide: wide, columns: columns),
+                child: DragSelectRegion(
+                  controller: _drag,
+                  child: _buildBody(context, controller,
+                      wide: wide, columns: columns),
+                ),
               ),
             ),
           ],
@@ -736,14 +763,18 @@ class _LibraryScreenState extends State<LibraryScreen> {
             return const _LoadingMore();
           }
           final Work work = controller.works[index];
-          final Widget row = WorkRow(
-            work: work,
-            selected: index == _selectedIndex,
-            bulkSelected: _selection.contains(work.id ?? -1),
-            goneFromAo3: _goneWorks.contains(work.id),
-            onLongPress: () => _toggleBulk(work),
-            extra: _extrasFor(work),
-            onTap: () => _onWorkTap(work),
+          final Widget row = DragSelectItem(
+            controller: _drag,
+            id: work.id ?? -1,
+            child: WorkRow(
+              work: work,
+              selected: index == _selectedIndex,
+              bulkSelected: _selection.contains(work.id ?? -1),
+              goneFromAo3: _goneWorks.contains(work.id),
+              onLongPress: () => _toggleBulk(work),
+              extra: _extrasFor(work),
+              onTap: () => _onWorkTap(work),
+            ),
           );
           return index == _selectedIndex
               ? KeyedSubtree(key: _selectedKey, child: row)
@@ -787,14 +818,18 @@ class _LibraryScreenState extends State<LibraryScreen> {
       return const SizedBox.shrink();
     }
     final Work work = controller.works[index];
-    final Widget card = WorkCard(
-      work: work,
-      selected: index == _selectedIndex,
-      bulkSelected: _selection.contains(work.id ?? -1),
-      goneFromAo3: _goneWorks.contains(work.id),
-      onLongPress: () => _toggleBulk(work),
-      extra: _extrasFor(work),
-      onTap: () => _onWorkTap(work),
+    final Widget card = DragSelectItem(
+      controller: _drag,
+      id: work.id ?? -1,
+      child: WorkCard(
+        work: work,
+        selected: index == _selectedIndex,
+        bulkSelected: _selection.contains(work.id ?? -1),
+        goneFromAo3: _goneWorks.contains(work.id),
+        onLongPress: () => _toggleBulk(work),
+        extra: _extrasFor(work),
+        onTap: () => _onWorkTap(work),
+      ),
     );
     return index == _selectedIndex
         ? KeyedSubtree(key: _selectedKey, child: card)

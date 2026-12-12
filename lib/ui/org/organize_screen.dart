@@ -4,9 +4,12 @@ library;
 import 'package:flutter/material.dart';
 
 import '../../app.dart';
+import '../../core/library/pick_hide.dart';
 import '../../core/models/enums.dart';
 import '../../core/models/work.dart';
 import '../../core/org/org_store.dart';
+import '../bulk/screen_selection.dart';
+import '../work/work_detail_screen.dart';
 
 /// Opens the organize screen.
 class OrganizeScreen extends StatefulWidget {
@@ -273,7 +276,10 @@ class _OrganizeScreenState extends State<OrganizeScreen> {
   }
 
   Future<void> _pick() async {
-    final Work? first = await _store.pickNextRead();
+    final Set<int> hidden = await PickHideStore(
+      AppScope.of(context).settingsDao,
+    ).ids();
+    final Work? first = await _store.pickNextRead(skip: hidden);
     if (!mounted) {
       return;
     }
@@ -678,11 +684,41 @@ class _ShelfWorksScreen extends StatefulWidget {
   State<_ShelfWorksScreen> createState() => _ShelfWorksScreenState();
 }
 
-class _ShelfWorksScreenState extends State<_ShelfWorksScreen> {
+class _ShelfWorksScreenState extends State<_ShelfWorksScreen>
+    with BulkListSelection<_ShelfWorksScreen> {
   late List<Work> _works = widget.works;
 
   @override
+  Future<void> onBulkDone() => _reload();
+
+  Future<void> _reload() async {
+    final AppScope scope = AppScope.of(context);
+    final OrgStore store = OrgStore(scope.database, scope.workDao);
+    final List<Work> next = widget.shelf.isSmart
+        ? await store.worksForRules(widget.shelf.rules!)
+        : await store.worksInShelf(widget.shelf.id);
+    if (mounted) {
+      setState(() => _works = next);
+    }
+  }
+
+  Future<void> _open(Work work) async {
+    final int? id = work.id;
+    if (id == null) {
+      return;
+    }
+    await Navigator.of(context).push<void>(MaterialPageRoute<void>(
+      builder: (BuildContext context) => WorkDetailScreen(workId: id),
+    ));
+    await _reload();
+  }
+
+  @override
   Widget build(BuildContext context) {
+    bindShown(<int>[
+      for (final Work work in _works)
+        if (work.id != null) work.id!,
+    ]);
     return Scaffold(
       appBar: AppBar(title: Text(widget.shelf.name)),
       floatingActionButton: widget.shelf.isSmart
@@ -692,8 +728,9 @@ class _ShelfWorksScreenState extends State<_ShelfWorksScreen> {
               icon: const Icon(Icons.add),
               label: const Text('Add works'),
             ),
-      body: ListView(
+      body: dragRegion(ListView(
         children: <Widget>[
+          bulkBar(),
           if (widget.shelf.isSmart)
             ListTile(
               leading: const Icon(Icons.auto_awesome_outlined),
@@ -704,38 +741,56 @@ class _ShelfWorksScreenState extends State<_ShelfWorksScreen> {
             ),
           if (_works.isEmpty) const ListTile(title: Text('No works here yet.')),
           for (int i = 0; i < _works.length; i++)
-            ListTile(
-              title: Text(_works[i].title),
-              subtitle: Text(<String>[
-                if (_works[i].authors.isNotEmpty) _works[i].authors.first.name,
-                _works[i].readingStatus.label,
-              ].join(' · ')),
-              trailing: widget.shelf.isSmart
-                  ? null
-                  : Row(
-                      mainAxisSize: MainAxisSize.min,
-                      children: <Widget>[
-                        IconButton(
-                          tooltip: 'Move up',
-                          onPressed: i == 0 ? null : () => _move(i, -1),
-                          icon: const Icon(Icons.arrow_upward),
-                        ),
-                        IconButton(
-                          tooltip: 'Move down',
-                          onPressed:
-                              i == _works.length - 1 ? null : () => _move(i, 1),
-                          icon: const Icon(Icons.arrow_downward),
-                        ),
-                        IconButton(
-                          tooltip: 'Take out of this shelf',
-                          onPressed: () => _remove(_works[i]),
-                          icon: const Icon(Icons.playlist_remove),
-                        ),
-                      ],
-                    ),
+            dragItem(
+              _works[i].id ?? -1,
+              ListTile(
+                leading: Checkbox(
+                  value: selection.contains(_works[i].id ?? -1),
+                  semanticLabel: 'Tick ${_works[i].title}',
+                  onChanged: (bool? value) => toggleBulk(_works[i]),
+                ),
+                selected: selection.contains(_works[i].id ?? -1),
+                title: Text(_works[i].title),
+                subtitle: Text(<String>[
+                  if (_works[i].authors.isNotEmpty)
+                    _works[i].authors.first.name,
+                  _works[i].readingStatus.label,
+                ].join(' · ')),
+                onTap: () {
+                  if (!tapOpens(_works[i])) {
+                    return;
+                  }
+                  _open(_works[i]);
+                },
+                onLongPress: () => toggleBulk(_works[i]),
+                trailing: widget.shelf.isSmart
+                    ? null
+                    : Row(
+                        mainAxisSize: MainAxisSize.min,
+                        children: <Widget>[
+                          IconButton(
+                            tooltip: 'Move up',
+                            onPressed: i == 0 ? null : () => _move(i, -1),
+                            icon: const Icon(Icons.arrow_upward),
+                          ),
+                          IconButton(
+                            tooltip: 'Move down',
+                            onPressed: i == _works.length - 1
+                                ? null
+                                : () => _move(i, 1),
+                            icon: const Icon(Icons.arrow_downward),
+                          ),
+                          IconButton(
+                            tooltip: 'Take out of this shelf',
+                            onPressed: () => _remove(_works[i]),
+                            icon: const Icon(Icons.playlist_remove),
+                          ),
+                        ],
+                      ),
+              ),
             ),
         ],
-      ),
+      )),
     );
   }
 
