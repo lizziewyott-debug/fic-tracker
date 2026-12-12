@@ -729,3 +729,18 @@ Waiting for you:
         makes it later.
 - [x] Run for real: those two files pass (23 tests), and the full suite passes
       (609 tests).
+
+## 1.1.0 is published
+
+- [x] Release "Fic Tracker 1.1.0" is on GitHub with 9 files: the APK, the Windows
+      installer, the Windows zip, their stable-name copies, and two checksum
+      files. The workflow built them on a Windows machine from tag `v1.1.0`.
+- [x] The release notes carry the size and SHA-256 of the two main files, and
+      README's download block shows v1.1.0 with the same numbers. The
+      "Update README download info" workflow did not run on its own (a release
+      made by the workflow's own token does not start another workflow), so both
+      were written from the GitHub API with the real asset sizes and digests.
+- [x] One more flaky test was fixed: the column chooser test waited a fixed
+      number of pumps for a database save. It now waits for the answer, so a busy
+      machine only makes it later. Run for real: that file passes (8 tests) and
+      the full suite passes (609).

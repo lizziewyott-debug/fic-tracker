@@ -192,8 +192,16 @@ void main() {
       await tester.tap(find.byKey(const ValueKey<String>('reset-columns')));
       await tester.pump();
       await tester.tap(find.byKey(const ValueKey<String>('save-columns')));
-      await pumpWork(tester, rounds: 6);
+      // Saving writes to the database, so wait for the answer instead of a
+      // fixed number of pumps: a busy machine only makes it later.
+      for (int i = 0; i < 120 && result == null; i++) {
+        await tester.runAsync(
+          () => Future<void>.delayed(const Duration(milliseconds: 20)),
+        );
+        await tester.pump(const Duration(milliseconds: 20));
+      }
 
+      expect(result, isNotNull, reason: 'the chooser did not save an answer');
       expect(result!.order, ColumnConfig.defaults().order);
       expect(result!.visible, ColumnConfig.defaults().visible);
     });
