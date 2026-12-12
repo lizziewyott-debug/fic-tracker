@@ -170,8 +170,7 @@ Future<AppRuntime> openAppRuntime({
     // on one phone without sharing a cookie. The first profile keeps the key
     // that 1.0.0 wrote, so an update does not ask for the AO3 sign-in again.
     final SecureSessionStore secure = SecureSessionStore(
-      namespace:
-          profile.id == ProfileStore.firstId ? '' : 'profile.${profile.id}',
+      namespace: sessionNamespaceFor(profile.id),
     );
     sessionStore = secure;
     pageSource = Ao3Client(session: secure.load);

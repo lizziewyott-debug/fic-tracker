@@ -584,3 +584,26 @@ Waiting for you:
       callback the button is not built.
 - [x] Not checked: how the three buttons wrap on a real phone width. The test
       uses a 900 by 1200 window.
+
+## The five defects from the code review, with tests
+
+- [x] AO3 session on Android. `sessionNamespaceFor()` keeps the first profile
+      on the key 1.0.0 wrote (`ao3.session.cookie`); other profiles get
+      `profile.<id>.ao3.session.cookie`. Tested in `test/session_store_test.dart`:
+      the first profile reads the old key, another profile does not see it.
+- [x] Demo mode and AO3. "Sync now", "Full sync" and the History import stop
+      before any AO3 read and say to leave demo mode. Tested in
+      `test/quick_add_test.dart`: with demo mode on, "Sync now" asks AO3 for
+      nothing and the message shows.
+- [x] Demo library key. The demo profile has the id `demo`, so the app widget
+      key changes when demo mode starts and ends and the screens are rebuilt.
+      Tested in `test/demo_test.dart`.
+- [x] Demo mode and the real Windows side. Opening demo passes no Windows host,
+      so it cannot remove the real "start with Windows" entry or the tray icon.
+      Not unit-tested: it needs a real Windows computer. Checked by reading
+      `startup.dart` (`windowsHost: null`) and `windows_extras.dart` (a null
+      host does nothing).
+- [x] Quick add and the list. A successful add raises the library revision, so
+      the list behind the box reloads. Tested in `test/quick_add_test.dart`
+      with a saved AO3 page: the fic is added, the revision rises by one, and
+      only the work page was requested.

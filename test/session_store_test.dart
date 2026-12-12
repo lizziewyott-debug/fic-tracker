@@ -6,6 +6,7 @@ library;
 
 import 'package:fic_tracker/core/auth/secure_session_store.dart';
 import 'package:fic_tracker/core/auth/session.dart';
+import 'package:fic_tracker/core/profiles/profile_store.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 class _MemoryStore implements SecureKeyValueStore {
@@ -38,6 +39,24 @@ void main() {
   setUp(() {
     storage = _MemoryStore();
     store = SecureSessionStore(storage: storage);
+  });
+
+  // 1.0.0 saved the session under a key with no prefix. The first profile must
+  // keep that key, or an update would ask the person to sign in again.
+  test('the first profile keeps the key 1.0.0 wrote', () async {
+    expect(sessionNamespaceFor(ProfileStore.firstId), '');
+    expect(sessionNamespaceFor('second-library'), 'profile.second-library');
+
+    storage.values['ao3.session.cookie'] = '_otwarchive_session=old';
+    final SecureSessionStore first = SecureSessionStore(storage: storage);
+    expect((await first.load())?.cookie, '_otwarchive_session=old');
+
+    // Another profile does not see the first profile's session.
+    final SecureSessionStore other = SecureSessionStore(
+      storage: storage,
+      namespace: sessionNamespaceFor('second-library'),
+    );
+    expect(await other.load(), isNull);
   });
 
   test('a saved session comes back with its user name and dates', () async {

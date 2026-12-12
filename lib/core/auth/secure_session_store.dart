@@ -10,6 +10,8 @@ library;
 
 import 'package:flutter_secure_storage/flutter_secure_storage.dart';
 
+import '../profiles/profile_store.dart';
+
 import 'session.dart';
 
 /// The few storage calls this file needs.
@@ -42,6 +44,14 @@ class FlutterSecureKeyValueStore implements SecureKeyValueStore {
 }
 
 /// Keeps one AO3 session in encrypted storage.
+/// The key prefix for one profile's AO3 session.
+///
+/// The first profile keeps no prefix, because that is the key 1.0.0 wrote and
+/// an update must not ask the person to sign in again. Every other profile gets
+/// a prefix of its own, so two AO3 accounts never share a cookie.
+String sessionNamespaceFor(String profileId) =>
+    profileId == ProfileStore.firstId ? '' : 'profile.$profileId';
+
 class SecureSessionStore implements SessionStore {
   SecureSessionStore({SecureKeyValueStore? storage, this.namespace = ''})
       : _storage = storage ?? const FlutterSecureKeyValueStore();

@@ -98,6 +98,14 @@ void main() {
       expect(second, first);
     });
 
+    test('the demo library is its own library, not the first profile', () {
+      // The app key is built from the profile id, so an id of its own makes the
+      // screens rebuild when demo mode starts and ends.
+      expect(DemoLibrary.profile().id, 'demo');
+      expect(DemoLibrary.profile().id, isNot(ProfileStore.firstId));
+      expect(DemoLibrary.profile().name, DemoLibrary.name);
+    });
+
     test('a demo file is never put in the profile list', () async {
       final ProfileStore profiles =
           ProfileStore(rootFolder: real.directory.path);

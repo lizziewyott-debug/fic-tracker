@@ -251,8 +251,11 @@ class _Ao3ScreenState extends State<Ao3Screen> {
   }
 
   Future<void> _runSync({required bool full}) async {
+    if (!mounted || _demoBlocksAo3(context)) {
+      return;
+    }
     final SyncService? sync = _sync;
-    if (sync == null || !mounted || _demoBlocksAo3(context)) {
+    if (sync == null) {
       return;
     }
     final SyncOutcome outcome = await sync.syncNow(full: full);
@@ -261,8 +264,11 @@ class _Ao3ScreenState extends State<Ao3Screen> {
   }
 
   Future<void> _runHistory() async {
+    if (!mounted || _demoBlocksAo3(context)) {
+      return;
+    }
     final SyncService? sync = _sync;
-    if (sync == null || !mounted || _demoBlocksAo3(context)) {
+    if (sync == null) {
       return;
     }
     final SyncOutcome outcome = await sync.importHistory();
