@@ -41,6 +41,8 @@ import '../series/series_screen.dart';
 import '../duplicates/duplicates_screen.dart';
 import '../notes/author_notes_screen.dart';
 import '../tags/tag_rules_screen.dart';
+import '../bulk/bulk_history_screen.dart';
+import '../bulk/trash_screen.dart';
 import '../reviews/reviews_screen.dart';
 import '../search/search_screen.dart';
 import '../share/shelf_import_screen.dart';
@@ -925,6 +927,18 @@ class _SettingsScreenState extends State<SettingsScreen> {
                       onPressed: () => WordReplacementsScreen.open(context),
                       icon: const Icon(Icons.find_replace_outlined, size: 18),
                       label: const Text('Word replacements'),
+                    ),
+                    OutlinedButton.icon(
+                      key: const ValueKey<String>('open-bulk-history'),
+                      onPressed: () => BulkHistoryScreen.open(context),
+                      icon: const Icon(Icons.history, size: 18),
+                      label: const Text('Recent bulk actions'),
+                    ),
+                    OutlinedButton.icon(
+                      key: const ValueKey<String>('open-trash'),
+                      onPressed: () => TrashScreen.open(context),
+                      icon: const Icon(Icons.delete_outline, size: 18),
+                      label: const Text('Trash'),
                     ),
                   ],
                 ),

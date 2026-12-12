@@ -14,14 +14,18 @@ import 'package:flutter/services.dart';
 
 import '../../app.dart';
 import '../../core/ao3/extras/work_extras.dart';
+import '../../core/db/dao/work_dao.dart';
 import '../../core/ao3/gone/gone_check.dart';
 import '../../core/models/enums.dart';
 import '../../core/models/work.dart';
 import '../../core/org/org_store.dart';
+import '../../core/library/bulk_actions.dart';
 import '../../core/library/bulk_edit.dart';
 import '../../core/library/library_columns.dart';
+import '../../core/library/selection.dart';
 import '../../core/models/work_query.dart';
 import '../../theme/palettes.dart';
+import '../bulk/bulk_bar.dart';
 import '../common/status_chip.dart';
 import '../search/search_screen.dart';
 import '../work/work_detail_screen.dart';
@@ -58,8 +62,14 @@ class _LibraryScreenState extends State<LibraryScreen> {
   int _selectedIndex = -1;
   bool _started = false;
 
-  // Bulk editing: the works I ticked, with history for Undo.
-  final Set<int> _bulk = <int>{};
+  // Which fics I ticked. It keeps them while I scroll, search or filter.
+  final SelectionModel _selection = SelectionModel();
+
+  // The ticked fics, read with their authors and tags for the action dialogs.
+  List<Work> _bulkWorks = const <Work>[];
+
+  // How many fics the current list holds, including the ones not on screen.
+  int _selectableCount = 0;
 
   // The last bulk change, kept until another one replaces it or I undo it.
   BulkUndo? _lastUndo;
@@ -160,8 +170,19 @@ class _LibraryScreenState extends State<LibraryScreen> {
     }
     _loadGoneWorks();
     _pruneStoresOnce();
+    final LibraryController? current = _controller;
+    if (current != null) {
+      // A range and "select all on screen" follow the order I see.
+      _selection.setVisible(<int>[
+        for (final Work work in current.works)
+          if (work.id != null) work.id!,
+      ]);
+    }
     final int length = _controller?.works.length ?? 0;
     setState(() {
+      // A cheap number until a selection starts; the exact list count is read
+      // when the selection bar opens.
+      _selectableCount = length;
       if (_selectedIndex >= length) {
         _selectedIndex = length - 1;
       }
@@ -291,35 +312,194 @@ class _LibraryScreenState extends State<LibraryScreen> {
     }
   }
 
+  /// Keeps the "Select all in this list (N)" number up to date.
+  Future<void> _refreshSelectable() async {
+    final LibraryController? controller = _controller;
+    if (controller == null || !mounted) {
+      return;
+    }
+    try {
+      final int total =
+          await AppScope.of(context).workDao.count(controller.query);
+      if (mounted && total != _selectableCount) {
+        setState(() => _selectableCount = total);
+      }
+    } on Object {
+      // A count that cannot be read only leaves the old number.
+    }
+  }
+
   /// Ticks or unticks a work for a bulk change. Nothing is changed yet.
   void _toggleBulk(Work work) {
     final int? id = work.id;
     if (id == null) {
       return;
     }
-    setState(() {
-      if (!_bulk.remove(id)) {
-        _bulk.add(id);
+    final bool first = !_selection.isActive;
+    _selection.toggle(id);
+    _loadSelection();
+    if (first) {
+      _refreshSelectable();
+    }
+  }
+
+  /// One tap on a fic: open it, or tick it when a selection is on.
+  ///
+  /// Ctrl-click (Cmd-click on a Mac) ticks one fic. Shift-click ticks every fic
+  /// from the last one I ticked to this one.
+  void _onWorkTap(Work work) {
+    final int? id = work.id;
+    if (id == null) {
+      return;
+    }
+    final HardwareKeyboard keys = HardwareKeyboard.instance;
+    if (keys.isShiftPressed) {
+      _selection.selectRangeTo(id);
+      _loadSelection();
+      return;
+    }
+    if (keys.isControlPressed || keys.isMetaPressed || _selection.isActive) {
+      _toggleBulk(work);
+      return;
+    }
+    _openWork(work);
+  }
+
+  /// Reads the ticked fics again, so a dialog can show their values.
+  Future<void> _loadSelection() async {
+    if (!mounted) {
+      return;
+    }
+    final List<Work> works =
+        await AppScope.of(context).workDao.findByIds(_selection.orderedIds());
+    if (mounted) {
+      setState(() => _bulkWorks = works);
+    }
+  }
+
+  /// Ticks every fic the current list holds, including the ones not on screen.
+  Future<int> _selectAllInList() async {
+    final LibraryController? controller = _controller;
+    if (controller == null || !mounted) {
+      return 0;
+    }
+    final List<int> ids =
+        await AppScope.of(context).workDao.idsFor(controller.query);
+    _selection.selectMatching(ids);
+    await _loadSelection();
+    if (mounted) {
+      _say('${ids.length} fics selected.');
+    }
+    return ids.length;
+  }
+
+  /// Ticks fics by a rule, so a big change needs no scrolling.
+  Future<void> _selectByRule(String rule) async {
+    final LibraryController? controller = _controller;
+    if (controller == null || !mounted) {
+      return;
+    }
+    if (rule == 'none') {
+      _clearSelection();
+      return;
+    }
+    final WorkDao dao = AppScope.of(context).workDao;
+    final WorkQuery query = controller.query;
+    List<int> ids;
+    if (rule == 'unread-small') {
+      ids = await dao.idsFor(
+        query.copyWith(statuses: <ReadingStatus>{ReadingStatus.unread}),
+      );
+      final List<Work> works = await dao.findByIds(ids);
+      ids = <int>[
+        for (final Work work in works)
+          if ((work.wordCount ?? 0) < 10000 && work.id != null) work.id!,
+      ];
+    } else if (rule == 'tag') {
+      final String? name = await _askForTag();
+      if (name == null || !mounted) {
+        return;
       }
-    });
+      ids = await dao.idsFor(query.copyWith(tags: <String>{name}));
+    } else {
+      ids = await dao.idsFor(query);
+    }
+    _selection.selectMatching(ids);
+    await _loadSelection();
+    if (mounted) {
+      _say('${ids.length} fics selected.');
+    }
+  }
+
+  Future<String?> _askForTag() async {
+    final TextEditingController text = TextEditingController();
+    final String? value = await showDialog<String>(
+      context: context,
+      builder: (BuildContext context) => AlertDialog(
+        title: const Text('Select the fics with this tag'),
+        content: TextField(
+          key: const ValueKey<String>('select-rule-tag-field'),
+          controller: text,
+          autofocus: true,
+          decoration: const InputDecoration(labelText: 'Tag name'),
+          onSubmitted: (String v) => Navigator.of(context).pop(v),
+        ),
+        actions: <Widget>[
+          TextButton(
+            onPressed: () => Navigator.of(context).pop(),
+            child: const Text('Cancel'),
+          ),
+          FilledButton(
+            onPressed: () => Navigator.of(context).pop(text.text),
+            child: const Text('Select'),
+          ),
+        ],
+      ),
+    );
+    final String name = (value ?? '').trim();
+    return name.isEmpty ? null : name;
+  }
+
+  void _selectAllFromKeyboard() {
+    _selectAllInList();
+  }
+
+  void _clearSelection() {
+    _selection.clear();
+    setState(() => _bulkWorks = const <Work>[]);
+  }
+
+  void _say(String text) {
+    ScaffoldMessenger.of(context)
+      ..hideCurrentSnackBar()
+      ..showSnackBar(SnackBar(content: Text(text)));
+  }
+
+  /// Escape: leave the selection first, then clear the search box.
+  void _escape() {
+    if (_selection.isActive) {
+      _clearSelection();
+      return;
+    }
+    _clearSearch();
   }
 
   /// After a bulk change: read the library again and offer Undo.
-  Future<void> _afterBulk(BulkUndo? undo) async {
+  Future<void> _afterBulk(BulkRun run) async {
     await _controller?.refresh();
     if (!mounted) {
       return;
     }
+    final BulkUndo? undo = run.undo;
     setState(() {
-      _bulk.clear();
       _lastUndo = undo;
+      _selection.clear();
+      _bulkWorks = const <Work>[];
     });
     final ScaffoldMessengerState messenger = ScaffoldMessenger.of(context);
     messenger.hideCurrentSnackBar();
     messenger.showSnackBar(SnackBar(
-      content: Text(undo == null
-          ? 'Nothing needed to change.'
-          : 'Updated. ${undo.label} if you change your mind.'),
+      content: Text(run.changed ? run.summary : 'Nothing needed to change.'),
       action: undo == null
           ? null
           : SnackBarAction(
@@ -433,7 +613,9 @@ class _LibraryScreenState extends State<LibraryScreen> {
             _focusSearch,
         const SingleActivator(LogicalKeyboardKey.keyF, meta: true):
             _focusSearch,
-        const SingleActivator(LogicalKeyboardKey.escape): _clearSearch,
+        const SingleActivator(LogicalKeyboardKey.escape): _escape,
+        const SingleActivator(LogicalKeyboardKey.keyA, control: true):
+            _selectAllFromKeyboard,
         const SingleActivator(LogicalKeyboardKey.arrowDown): () =>
             _moveSelection(1),
         const SingleActivator(LogicalKeyboardKey.arrowUp): () =>
@@ -456,26 +638,27 @@ class _LibraryScreenState extends State<LibraryScreen> {
               onChooseColumns: _chooseColumns,
               onOpenSaved: _openSavedSearches,
               onSearchEverything: _openSearchEverything,
+              onSelectRule: _selectByRule,
             ),
             const SizedBox(height: 8),
             _StatusFilters(controller: controller),
             if (_hasTagFilter(controller.query))
               TagFilterBar(controller: controller),
-            if (_lastUndo != null && _bulk.isEmpty)
+            if (_lastUndo != null && !_selection.isActive)
               BulkUndoBar(
                 undo: _lastUndo!,
                 onUndo: _undoLast,
                 onDismiss: () => setState(() => _lastUndo = null),
               ),
-            if (_bulk.isNotEmpty)
-              BulkEditBar(
-                works: <Work>[
-                  for (final Work work in controller.works)
-                    if (_bulk.contains(work.id)) work,
-                ],
+            if (_selection.isActive)
+              BulkBar(
+                selection: _selection,
+                works: _bulkWorks,
                 columnNames: _columns.custom,
-                onChanged: _afterBulk,
-                onClear: () => setState(_bulk.clear),
+                selectAllCount: _selectableCount,
+                onSelectAll: _selectAllInList,
+                onRun: _afterBulk,
+                onClear: _clearSelection,
               ),
             Divider(height: 1, color: palette.border),
             if (wide) const LibraryTableHeader(),
@@ -556,11 +739,11 @@ class _LibraryScreenState extends State<LibraryScreen> {
           final Widget row = WorkRow(
             work: work,
             selected: index == _selectedIndex,
-            bulkSelected: _bulk.contains(work.id),
+            bulkSelected: _selection.contains(work.id ?? -1),
             goneFromAo3: _goneWorks.contains(work.id),
             onLongPress: () => _toggleBulk(work),
             extra: _extrasFor(work),
-            onTap: () => _openWork(work),
+            onTap: () => _onWorkTap(work),
           );
           return index == _selectedIndex
               ? KeyedSubtree(key: _selectedKey, child: row)
@@ -607,11 +790,11 @@ class _LibraryScreenState extends State<LibraryScreen> {
     final Widget card = WorkCard(
       work: work,
       selected: index == _selectedIndex,
-      bulkSelected: _bulk.contains(work.id),
+      bulkSelected: _selection.contains(work.id ?? -1),
       goneFromAo3: _goneWorks.contains(work.id),
       onLongPress: () => _toggleBulk(work),
       extra: _extrasFor(work),
-      onTap: () => _openWork(work),
+      onTap: () => _onWorkTap(work),
     );
     return index == _selectedIndex
         ? KeyedSubtree(key: _selectedKey, child: card)
@@ -649,6 +832,7 @@ class _Toolbar extends StatelessWidget {
     required this.onChooseColumns,
     required this.onOpenSaved,
     required this.onSearchEverything,
+    required this.onSelectRule,
   });
 
   final LibraryController controller;
@@ -661,6 +845,7 @@ class _Toolbar extends StatelessWidget {
   final VoidCallback onChooseColumns;
   final VoidCallback onOpenSaved;
   final VoidCallback onSearchEverything;
+  final ValueChanged<String> onSelectRule;
 
   @override
   Widget build(BuildContext context) {
@@ -717,6 +902,31 @@ class _Toolbar extends StatelessWidget {
                 tooltip: 'Search everything',
                 onPressed: onSearchEverything,
                 icon: const Icon(Icons.manage_search, size: 20),
+              ),
+              PopupMenuButton<String>(
+                key: const ValueKey<String>('library-select-rule'),
+                tooltip: 'Select fics by a rule',
+                onSelected: onSelectRule,
+                itemBuilder: (BuildContext context) =>
+                    const <PopupMenuEntry<String>>[
+                  PopupMenuItem<String>(
+                    value: 'all',
+                    child: Text('Select all in this list'),
+                  ),
+                  PopupMenuItem<String>(
+                    value: 'unread-small',
+                    child: Text('Select unread fics under 10k words'),
+                  ),
+                  PopupMenuItem<String>(
+                    value: 'tag',
+                    child: Text('Select fics with a tag…'),
+                  ),
+                  PopupMenuItem<String>(
+                    value: 'none',
+                    child: Text('Clear the selection'),
+                  ),
+                ],
+                icon: const Icon(Icons.checklist, size: 20),
               ),
               const SizedBox(width: 8),
               _SortControl(controller: controller, compact: compact),

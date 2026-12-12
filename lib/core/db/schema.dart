@@ -16,7 +16,7 @@ class MigrationStep {
 }
 
 /// The version this build expects.
-const int kSchemaVersion = 8;
+const int kSchemaVersion = 9;
 
 /// Statements for a brand new database.
 const List<String> kCreateStatements = <String>[
@@ -454,6 +454,22 @@ const List<MigrationStep> kMigrationSteps = <MigrationStep>[
     ''',
       ],
       title: '1.1.0: search inside saved stories'),
+  //
+  // Version 9 (1.1.0, multi-select and bulk actions) adds the trash. A fic I
+  // put in the trash leaves every list and can come back. The row itself stays,
+  // and a bookmark is never deleted.
+  MigrationStep(
+      9,
+      <String>[
+        '''
+    CREATE TABLE trash(
+      work_id INTEGER PRIMARY KEY REFERENCES works(id) ON DELETE CASCADE,
+      trashed_at INTEGER NOT NULL,
+      note TEXT
+    )
+    ''',
+      ],
+      title: '1.1.0: the trash'),
 ];
 
 /// SQL for a new database: the create statements plus every version stamp.

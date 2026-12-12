@@ -71,6 +71,51 @@ class WorkDao {
     return value is int ? value : 0;
   }
 
+  /// Reads many fics by id, with their authors and tags.
+  ///
+  /// The selection bar uses this: "select all in this list" ticks fics that
+  /// are not on screen, so their current values must be read before a dialog
+  /// can show them.
+  Future<List<Work>> findByIds(List<int> ids) async {
+    if (ids.isEmpty) {
+      return const <Work>[];
+    }
+    final Map<int, Work> byId = <int, Work>{};
+    for (int start = 0; start < ids.length; start += _maxInList) {
+      final List<int> slice = ids.sublist(
+        start,
+        (start + _maxInList) > ids.length ? ids.length : start + _maxInList,
+      );
+      final List<Map<String, Object?>> rows = await _database.query(
+        'works',
+        where: 'id IN (${List<String>.filled(slice.length, '?').join(',')})',
+        whereArgs: slice,
+      );
+      for (final Work work in await _withRelations(rows)) {
+        byId[work.id!] = work;
+      }
+    }
+    return <Work>[
+      for (final int id in ids)
+        if (byId[id] != null) byId[id]!
+    ];
+  }
+
+  /// Every fic id that matches [query], in the list's own order.
+  ///
+  /// "Select all in this list" uses this, so it also ticks the fics that are
+  /// not on screen. It reads ids only, so 10,000 of them is cheap.
+  Future<List<int>> idsFor(WorkQuery query) async {
+    final _Where where = await _buildWhere(query);
+    final List<Map<String, Object?>> rows = await _database.rawQuery(
+      'SELECT w.id AS id FROM works w ${where.sql} ORDER BY ${_orderBy(query)}',
+      where.args,
+    );
+    return <int>[
+      for (final Map<String, Object?> row in rows) (row['id']! as num).toInt(),
+    ];
+  }
+
   Future<Work?> findById(int id) async {
     final List<Map<String, Object?>> rows = await _database.query('works',
         where: 'id = ?', whereArgs: <Object?>[id], limit: 1);
@@ -487,6 +532,9 @@ class WorkDao {
       parts.add('w.is_deleted_on_ao3 = 0');
       parts.add('w.is_hidden = 0');
     }
+    // A fic in the trash leaves every list. The row stays, and I can put it
+    // back from Settings. Nothing is deleted.
+    parts.add('NOT EXISTS (SELECT 1 FROM trash tr WHERE tr.work_id = w.id)');
     final String? search = query.search?.trim();
     if (search != null && search.isNotEmpty) {
       final String like = '%${_escapeLike(search)}%';

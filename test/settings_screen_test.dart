@@ -288,6 +288,8 @@ void main() {
       'open-rereads',
       'open-badges',
       'open-word-replacements',
+      'open-bulk-history',
+      'open-trash',
     ];
 
     // Each button starts from a fresh app, so one screen cannot hide the
