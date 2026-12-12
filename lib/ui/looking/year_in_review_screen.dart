@@ -207,7 +207,7 @@ class _YearInReviewScreenState extends State<YearInReviewScreen> {
                                 review.worksFinished > 0)
                               _line(
                                 theme,
-                                'Works finished',
+                                'Fics finished',
                                 '${review.worksFinished}',
                               ),
                             if (review.shows(ReviewBlocks.words) &&
@@ -223,7 +223,7 @@ class _YearInReviewScreenState extends State<YearInReviewScreen> {
                                 review.longestTitle != null)
                               _line(
                                 theme,
-                                'Longest work',
+                                'Longest fic',
                                 '${review.longestTitle} '
                                     '(${NumberFormat.decimalPattern().format(review.longestWords)} words)',
                               ),

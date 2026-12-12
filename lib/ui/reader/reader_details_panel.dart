@@ -143,7 +143,7 @@ class _PanelBody extends StatelessWidget {
         ),
         const SizedBox(height: 12),
         if (shown.isEmpty)
-          const Text('This work has no tags.')
+          const Text('This fic has no tags.')
         else
           for (final _TagGroup group in shown) ...<Widget>[
             Padding(
@@ -174,7 +174,7 @@ class _PanelBody extends StatelessWidget {
           ],
         const SizedBox(height: 18),
         Text(
-          'Tap a tag to see every work with it. Hold it, or right-click it, to '
+          'Tap a tag to see every fic with it. Hold it, or right-click it, to '
           'save a smart shelf or hide it.',
           style: theme.textTheme.bodySmall
               ?.copyWith(color: theme.colorScheme.onSurfaceVariant),
@@ -208,8 +208,8 @@ class _TagChip extends StatelessWidget {
     final ColorScheme scheme = theme.colorScheme;
     return Semantics(
       button: true,
-      label: '$label. Tap to show every work with this tag.',
-      onTapHint: 'Show works with this tag',
+      label: '$label. Tap to show every fic with this tag.',
+      onTapHint: 'Show fics with this tag',
       child: ExcludeSemantics(
         child: Material(
           color: scheme.surfaceContainerHighest,

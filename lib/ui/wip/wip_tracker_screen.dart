@@ -103,7 +103,7 @@ class _WipTrackerScreenState extends State<WipTrackerScreen> {
           ),
           if (_wips.isEmpty)
             const SectionCard(
-              title: 'Works in progress',
+              title: 'Fics in progress',
               children: <Widget>[
                 EmptyLine('Nothing to follow right now.'),
               ],

@@ -546,7 +546,7 @@ class _BookmarkTagEditScreenState extends State<BookmarkTagEditScreen> {
             title: _single ? 'One bookmark' : '${_works.length} bookmarks',
             children: <Widget>[
               Text(
-                'Only my bookmark tags change. AO3\'s own work tags, my notes, '
+                'Only my bookmark tags change. AO3\'s own fic tags, my notes, '
                 'my collections and the private and rec settings stay exactly '
                 'as they are.',
                 style: theme.textTheme.bodySmall,
@@ -554,7 +554,7 @@ class _BookmarkTagEditScreenState extends State<BookmarkTagEditScreen> {
               if (_skipped.isNotEmpty) ...<Widget>[
                 const SizedBox(height: 8),
                 Text(
-                  '${_skipped.length} work'
+                  '${_skipped.length} fic'
                   '${_skipped.length == 1 ? ' has' : 's have'} no AO3 '
                   'bookmark, so they are left out.',
                   style: theme.textTheme.bodySmall,
@@ -784,7 +784,7 @@ class _BookmarkTagEditScreenState extends State<BookmarkTagEditScreen> {
       return;
     }
     if (work == null) {
-      _say('This work is no longer in the library, so nothing can be sent.');
+      _say('This fic is no longer in the library, so nothing can be sent.');
       return;
     }
     setState(() {

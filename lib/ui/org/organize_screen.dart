@@ -145,7 +145,7 @@ class _OrganizeScreenState extends State<OrganizeScreen> {
               title: Text(_shelves[i].name),
               subtitle: Text(_shelves[i].isSmart
                   ? _shelves[i].rules!.describe()
-                  : '${_shelves[i].count} work${_shelves[i].count == 1 ? '' : 's'}'),
+                  : '${_shelves[i].count} fic${_shelves[i].count == 1 ? '' : 's'}'),
               onTap: () => _openShelf(_shelves[i]),
               trailing: PopupMenuButton<String>(
                 tooltip: 'Shelf actions',
@@ -218,7 +218,7 @@ class _OrganizeScreenState extends State<OrganizeScreen> {
       context: context,
       builder: (BuildContext context) => AlertDialog(
         title: Text('Delete "${shelf.name}"?'),
-        content: const Text('The shelf goes away. The works and your bookmarks '
+        content: const Text('The shelf goes away. The fics and your bookmarks '
             'stay in the library.'),
         actions: <Widget>[
           TextButton(
@@ -262,7 +262,7 @@ class _OrganizeScreenState extends State<OrganizeScreen> {
     return _section(
       title: 'Pick my next read',
       children: <Widget>[
-        _empty('One random work from the ones you have not started.'),
+        _empty('One random fic from the ones you have not started.'),
         Align(
           alignment: Alignment.centerLeft,
           child: FilledButton.icon(
@@ -291,7 +291,7 @@ class _OrganizeScreenState extends State<OrganizeScreen> {
           return AlertDialog(
             title: const Text('Your next read'),
             content: work == null
-                ? const Text('No unread work in the library yet.')
+                ? const Text('No unread fic in the library yet.')
                 : Column(
                     mainAxisSize: MainAxisSize.min,
                     crossAxisAlignment: CrossAxisAlignment.start,
@@ -376,7 +376,7 @@ class _OrganizeScreenState extends State<OrganizeScreen> {
 
   Widget _copiesCard() {
     return _section(
-      title: 'Copies of the same work',
+      title: 'Copies of the same fic',
       children: <Widget>[
         if (_copies.isEmpty)
           _empty('No copies found. Fic Tracker looks for the same AO3 id, or '
@@ -524,8 +524,7 @@ class _OrganizeScreenState extends State<OrganizeScreen> {
       ),
       children: <Widget>[
         if (_blockedAuthors.isEmpty && _blockedTags.isEmpty)
-          _empty(
-              'Nothing blocked. Blocking hides a work here; it never deletes '
+          _empty('Nothing blocked. Blocking hides a fic here; it never deletes '
               'your bookmark and never changes anything on AO3.')
         else ...<Widget>[
           for (final String name in _blockedAuthors) Text('Author: $name'),
@@ -726,7 +725,7 @@ class _ShelfWorksScreenState extends State<_ShelfWorksScreen>
           : FloatingActionButton.extended(
               onPressed: _addWorks,
               icon: const Icon(Icons.add),
-              label: const Text('Add works'),
+              label: const Text('Add fics'),
             ),
       body: dragRegion(ListView(
         children: <Widget>[
@@ -736,10 +735,10 @@ class _ShelfWorksScreenState extends State<_ShelfWorksScreen>
               leading: const Icon(Icons.auto_awesome_outlined),
               title: Text(widget.shelf.rules!.describe()),
               subtitle:
-                  const Text('This shelf fills itself. To take a work out, '
-                      'change the work or the rules.'),
+                  const Text('This shelf fills itself. To take a fic out, '
+                      'change the fic or the rules.'),
             ),
-          if (_works.isEmpty) const ListTile(title: Text('No works here yet.')),
+          if (_works.isEmpty) const ListTile(title: Text('No fics here yet.')),
           for (int i = 0; i < _works.length; i++)
             dragItem(
               _works[i].id ?? -1,
@@ -886,7 +885,7 @@ class _AddWorksDialogState extends State<_AddWorksDialog> {
     ]..sort((Work a, Work b) =>
         a.title.toLowerCase().compareTo(b.title.toLowerCase()));
     return AlertDialog(
-      title: const Text('Add works to this shelf'),
+      title: const Text('Add fics to this shelf'),
       content: SizedBox(
         width: 420,
         height: 420,
@@ -904,7 +903,7 @@ class _AddWorksDialogState extends State<_AddWorksDialog> {
             ),
             Expanded(
               child: shown.isEmpty
-                  ? const Center(child: Text('No work matches.'))
+                  ? const Center(child: Text('No fic matches.'))
                   : ListView.builder(
                       itemCount: shown.length,
                       itemBuilder: (BuildContext context, int i) {
@@ -1018,7 +1017,7 @@ class _BlockedScreenState extends State<_BlockedScreen> {
           const Padding(
             padding: EdgeInsets.all(16),
             child:
-                Text('Blocking hides a work from your library lists. It never '
+                Text('Blocking hides a fic from your library lists. It never '
                     'deletes your bookmark and never changes anything on AO3.'),
           ),
           ListTile(

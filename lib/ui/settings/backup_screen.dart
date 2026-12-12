@@ -286,7 +286,7 @@ class _BackupScreenState extends State<BackupScreen> {
               const SizedBox(height: 6),
               Text(
                 checked.isVerified
-                    ? 'Checked: OK${checked.workCount > 0 ? ' (${checked.workCount} works)' : ''}'
+                    ? 'Checked: OK${checked.workCount > 0 ? ' (${checked.workCount} fics)' : ''}'
                     : 'Check failed: ${checked.note ?? 'unknown reason'}',
                 style: theme.textTheme.bodySmall?.copyWith(
                   color: checked.isVerified ? null : theme.colorScheme.error,

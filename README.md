@@ -248,6 +248,9 @@ files.
   have not been tried on a real Windows computer yet.
 - On Windows, AO3's sign-in lives in the built-in browser and is shared by all
   profiles. Separate AO3 sign-ins per profile work on Android.
+- Keyboard use and screen readers are built in (focus order, labels, tooltips
+  and text beside every colour), but no screen reader has been tried on a real
+  computer or phone yet. Check with yours and tell me what is wrong.
 - Reading positions travel between devices, but story files travel only when
   you turn on "Include downloaded story files"; files from an import are put in
   a `sync-files` folder and are not linked to a work automatically.

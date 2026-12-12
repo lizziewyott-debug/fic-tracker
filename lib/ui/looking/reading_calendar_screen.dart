@@ -211,7 +211,7 @@ class _ReadingCalendarScreenState extends State<ReadingCalendarScreen> {
                     ),
                     const SizedBox(height: 16),
                     Text(
-                      'A day has a mark when you started or finished a work, '
+                      'A day has a mark when you started or finished a fic, '
                       'noted a reread, or the reader moved on. Your reading '
                       'stays on this device.',
                       style: theme.textTheme.bodySmall,

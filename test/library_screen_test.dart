@@ -149,7 +149,7 @@ void main() {
 
     expect(find.byType(WorkCard), findsWidgets);
     expect(find.byType(WorkRow), findsNothing);
-    expect(countText(tester), '$visibleTotal works');
+    expect(countText(tester), '$visibleTotal fics');
   });
 
   testWidgets('shows a table on a wide window', (WidgetTester tester) async {
@@ -171,33 +171,33 @@ void main() {
     addTearDown(tester.view.reset);
 
     await loadLibrary(tester, find.byType(WorkCard));
-    expect(countText(tester), '$visibleTotal works');
+    expect(countText(tester), '$visibleTotal fics');
 
     await tester.enterText(find.byType(TextField), searchTerm);
     await tester.pump(const Duration(milliseconds: 300));
 
     final String fandomCount = await waitForCount(
       tester,
-      (String count) => count != '0 works' && count != '$visibleTotal works',
+      (String count) => count != '0 fics' && count != '$visibleTotal fics',
     );
-    expect(fandomCount, isNot('$visibleTotal works'));
+    expect(fandomCount, isNot('$visibleTotal fics'));
     expect(countValue(fandomCount), greaterThan(0));
     expect(countValue(fandomCount), lessThan(visibleTotal));
 
     await tester.enterText(find.byType(TextField), 'zzzznotawordanywhere');
     await tester.pump(const Duration(milliseconds: 300));
-    await waitForCount(tester, (String count) => count == '0 works');
+    await waitForCount(tester, (String count) => count == '0 fics');
     // The empty state proves the query finished, not just that it started.
     for (int i = 0;
-        i < 60 && find.text('No works match').evaluate().isEmpty;
+        i < 60 && find.text('No fics match').evaluate().isEmpty;
         i++) {
       await tester.runAsync(
         () => Future<void>.delayed(const Duration(milliseconds: 20)),
       );
       await tester.pump(const Duration(milliseconds: 20));
     }
-    expect(find.text('No works match'), findsOneWidget);
-    expect(countText(tester), '0 works');
+    expect(find.text('No fics match'), findsOneWidget);
+    expect(countText(tester), '0 fics');
   });
 
   testWidgets('a status filter narrows the list', (WidgetTester tester) async {
@@ -206,7 +206,7 @@ void main() {
     addTearDown(tester.view.reset);
 
     await loadLibrary(tester, find.byType(WorkRow));
-    expect(countText(tester), '$visibleTotal works');
+    expect(countText(tester), '$visibleTotal fics');
 
     final Finder droppedChip = find.widgetWithText(FilterChip, 'Dropped');
     await tester.ensureVisible(droppedChip);
@@ -216,9 +216,9 @@ void main() {
 
     final String filtered = await waitForCount(
       tester,
-      (String count) => count != '0 works' && count != '$visibleTotal works',
+      (String count) => count != '0 fics' && count != '$visibleTotal fics',
     );
-    expect(filtered, isNot('$visibleTotal works'));
+    expect(filtered, isNot('$visibleTotal fics'));
     expect(countValue(filtered), lessThan(visibleTotal));
     expect(find.textContaining('Dropped'), findsWidgets);
   });

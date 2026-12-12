@@ -379,7 +379,7 @@ class _WorkEditScreenState extends State<WorkEditScreen> {
       },
       child: Scaffold(
         appBar: AppBar(
-          title: const Text('Edit work'),
+          title: const Text('Edit fic'),
           actions: <Widget>[
             TextButton(
               onPressed: _dirty && !_saving ? _discard : null,
@@ -406,8 +406,8 @@ class _WorkEditScreenState extends State<WorkEditScreen> {
             padding: const EdgeInsets.fromLTRB(16, 12, 16, 32),
             children: <Widget>[
               _EditSection(
-                title: 'The work',
-                subtitle: 'What AO3 says about this work. You can correct it '
+                title: 'The fic',
+                subtitle: 'What AO3 says about this fic. You can correct it '
                     'here, and a sync keeps your correction.',
                 children: <Widget>[
                   _textField(
@@ -474,7 +474,7 @@ class _WorkEditScreenState extends State<WorkEditScreen> {
                     ],
                   ),
                   _dropdown<WorkStatus>(
-                    label: 'Work status',
+                    label: 'Fic status',
                     value: _workStatus,
                     items: WorkStatus.values,
                     labelFor: (WorkStatus value) => value.label,
@@ -725,7 +725,7 @@ class _WorkEditScreenState extends State<WorkEditScreen> {
         target.any((String name) => name.toLowerCase() == value.toLowerCase());
     if (exists) {
       ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(content: Text('"$value" is already on this work.')),
+        SnackBar(content: Text('"$value" is already on this fic.')),
       );
       return;
     }

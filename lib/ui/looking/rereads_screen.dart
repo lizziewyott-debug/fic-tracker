@@ -50,7 +50,7 @@ class _RereadsScreenState extends State<RereadsScreen> {
 
   Future<void> _add() async {
     final Work? work =
-        await pickWork(context, title: 'Which work did you read again?');
+        await pickWork(context, title: 'Which fic did you read again?');
     if (work == null || work.id == null || !mounted) {
       return;
     }
@@ -93,7 +93,7 @@ class _RereadsScreenState extends State<RereadsScreen> {
         title: const Text('Remove this reread note?'),
         content: Text(
           'This removes only your note about reading "${reread.workTitle}" '
-          'again. The work and its bookmark stay in the library.',
+          'again. The fic and its bookmark stay in the library.',
         ),
         actions: <Widget>[
           TextButton(

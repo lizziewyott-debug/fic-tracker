@@ -156,7 +156,7 @@ class _TbrScreenState extends State<TbrScreen>
               SectionCard(
                 title: '${priority.label} priority',
                 note:
-                    '${_works.where((Work w) => w.priority == priority).length} works',
+                    '${_works.where((Work w) => w.priority == priority).length} fics',
                 children: <Widget>[
                   for (final Work work
                       in _works.where((Work w) => w.priority == priority))

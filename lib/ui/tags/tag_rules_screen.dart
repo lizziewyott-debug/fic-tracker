@@ -142,7 +142,7 @@ class _TagRulesScreenState extends State<TagRulesScreen> {
           mainAxisSize: MainAxisSize.min,
           crossAxisAlignment: CrossAxisAlignment.start,
           children: <Widget>[
-            Text('Every work with "${from.name}" will count under the other '
+            Text('Every fic with "${from.name}" will count under the other '
                 'name. AO3 is not changed.'),
             const SizedBox(height: 12),
             TextField(
@@ -316,7 +316,7 @@ class _TagRulesScreenState extends State<TagRulesScreen> {
                   leading: const Icon(Icons.favorite_outline),
                   title: Text(_mainPairing ?? 'AO3s first relationship tag'),
                   subtitle: const Text(
-                    'Used when a work is shown in a list or a card.',
+                    'Used when a fic is shown in a list or a card.',
                   ),
                   trailing: TextButton(
                     onPressed: _pickMainPairing,

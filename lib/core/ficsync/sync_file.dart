@@ -48,6 +48,10 @@ const Set<String> kSharedSettingKeys = <String>{
   'theme.customPalettes',
   'reader.settings',
   'reader.favourites',
+  // The language I read the menus in travels with the library, so my other
+  // device speaks the same language. The Windows extras and a profile PIN do
+  // not: they belong to one computer and to one person.
+  'app.language',
 };
 
 /// Settings that must never leave the device, even if a future key starts with

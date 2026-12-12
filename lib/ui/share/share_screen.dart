@@ -127,7 +127,7 @@ class _ShareScreenState extends State<ShareScreen> {
       }
       setState(() {
         _busy = false;
-        _sentMessage = 'Saved $name with ${chosen.length} works. Send it to '
+        _sentMessage = 'Saved $name with ${chosen.length} fics. Send it to '
             'your friend yourself. Nothing was uploaded.';
         _sentPath = path;
       });
@@ -213,9 +213,9 @@ class _ShareScreenState extends State<ShareScreen> {
     final bool? go = await showDialog<bool>(
       context: context,
       builder: (BuildContext context) => AlertDialog(
-        title: const Text('Add these works?'),
+        title: const Text('Add these fics?'),
         content: Text(
-          'A backup is made first. ${plan.addCount} works are added and '
+          'A backup is made first. ${plan.addCount} fics are added and '
           '${plan.fillCount} are filled in. A value you already have is never '
           'replaced, and nothing is deleted. Nothing is sent to AO3.',
         ),
@@ -267,7 +267,7 @@ class _ShareScreenState extends State<ShareScreen> {
       }
       setState(() {
         _busy = false;
-        _error = 'The works could not be added: $error. The backup is there.';
+        _error = 'The fics could not be added: $error. The backup is there.';
       });
     }
   }
@@ -303,7 +303,7 @@ class _ShareScreenState extends State<ShareScreen> {
             padding: const EdgeInsets.all(16),
             children: <Widget>[
               Text(
-                'A share file is a small text file of works you choose. It leaves '
+                'A share file is a small text file of fics you choose. It leaves '
                 'this device only when you send it yourself. It holds no password, '
                 'no session and no database.',
                 style: theme.textTheme.bodyMedium
@@ -312,17 +312,17 @@ class _ShareScreenState extends State<ShareScreen> {
               const SizedBox(height: 16),
               _card(
                 palette,
-                title: 'Send works to a friend',
+                title: 'Send fics to a friend',
                 children: <Widget>[
                   Text(_chosen.isEmpty
-                      ? 'No works chosen yet.'
-                      : '${_chosen.length} works chosen.'),
+                      ? 'No fics chosen yet.'
+                      : '${_chosen.length} fics chosen.'),
                   const SizedBox(height: 8),
                   FilledButton.icon(
                     key: const ValueKey<String>('share-choose-works'),
                     onPressed: _busy ? null : _pickWorks,
                     icon: const Icon(Icons.checklist),
-                    label: const Text('Choose works'),
+                    label: const Text('Choose fics'),
                   ),
                   const SizedBox(height: 12),
                   Text('What the file holds',
@@ -373,7 +373,7 @@ class _ShareScreenState extends State<ShareScreen> {
                 title: 'Open a share file',
                 children: <Widget>[
                   Text(
-                    'Choose the .json file a friend sent. You see every work before '
+                    'Choose the .json file a friend sent. You see every fic before '
                     'anything is written.',
                     style: theme.textTheme.bodySmall
                         ?.copyWith(color: palette.mutedText),
@@ -392,10 +392,10 @@ class _ShareScreenState extends State<ShareScreen> {
                   if (incoming != null) ...<Widget>[
                     const SizedBox(height: 12),
                     Semantics(
-                      label: '${incoming.count} works in the file, and '
+                      label: '${incoming.count} fics in the file, and '
                           '${incoming.fields.isEmpty ? 'no fields named' : incoming.fields.map((ShareField f) => f.label).join(', ')}',
                       child: Text(
-                        '${incoming.count} works in the file. Fields the sender '
+                        '${incoming.count} fics in the file. Fields the sender '
                         'shared: ${incoming.fields.isEmpty ? 'not named' : incoming.fields.map((ShareField f) => f.label).join(', ')}.',
                         style: theme.textTheme.bodyMedium,
                       ),
@@ -404,7 +404,7 @@ class _ShareScreenState extends State<ShareScreen> {
                       Padding(
                         padding: const EdgeInsets.only(top: 4),
                         child: Text(
-                          '${incoming.skippedBadEntries} works in this file are '
+                          '${incoming.skippedBadEntries} fics in this file are '
                           'damaged and were left out.',
                           style: theme.textTheme.bodySmall
                               ?.copyWith(color: theme.colorScheme.error),
@@ -455,7 +455,7 @@ class _ShareScreenState extends State<ShareScreen> {
                           ? null
                           : _apply,
                       icon: const Icon(Icons.library_add_outlined),
-                      label: const Text('Add these works'),
+                      label: const Text('Add these fics'),
                     ),
                   ],
                 ],

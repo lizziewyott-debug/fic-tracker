@@ -60,7 +60,7 @@ class _SavedSearchesSheetState extends State<_SavedSearchesSheet> {
       builder: (BuildContext context) => AlertDialog(
         title: Text('Delete “${search.name}”?'),
         content: const Text(
-          'This removes only the saved search. No work, bookmark or note is '
+          'This removes only the saved search. No fic, bookmark or note is '
           'changed.',
         ),
         actions: <Widget>[

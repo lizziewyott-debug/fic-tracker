@@ -97,7 +97,7 @@ Future<void> showTagMenu(
       PopupMenuItem<String>(
         value: 'filter',
         child:
-            Text('Show works tagged “$tag”', style: theme.textTheme.bodyMedium),
+            Text('Show fics tagged “$tag”', style: theme.textTheme.bodyMedium),
       ),
       const PopupMenuItem<String>(
         value: 'shelf',
@@ -123,7 +123,7 @@ Future<void> showTagMenu(
     case 'hide':
       await hideTag(context, tag);
       if (context.mounted) {
-        _say(context, '“$tag” is hidden. Works with it stay in your library.');
+        _say(context, '“$tag” is hidden. Fics with it stay in your library.');
       }
   }
 }

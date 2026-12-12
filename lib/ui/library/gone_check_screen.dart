@@ -146,17 +146,17 @@ class _GoneCheckScreenState extends State<GoneCheckScreen> {
     final int left = total - _done;
 
     return Scaffold(
-      appBar: AppBar(title: const Text('Check works that may be gone')),
+      appBar: AppBar(title: const Text('Check fics that may be gone')),
       body: _loading || plan == null
           ? const Center(child: CircularProgressIndicator())
           : ListView(
               padding: const EdgeInsets.all(16),
               children: <Widget>[
                 Text(
-                  'Fic Tracker reads each work\'s AO3 page once, oldest check '
+                  'Fic Tracker reads each fic\'s AO3 page once, oldest check '
                   'first. It waits at least 5 seconds between AO3 requests and '
                   'obeys AO3 when it asks the app to wait. Nothing is posted. '
-                  'A work that is gone is only flagged: your bookmark, notes '
+                  'A fic that is gone is only flagged: your bookmark, notes '
                   'and tags stay in your library.',
                   style: theme.textTheme.bodyMedium,
                 ),
@@ -172,7 +172,7 @@ class _GoneCheckScreenState extends State<GoneCheckScreen> {
                     child: Text(
                       _running
                           ? '$_done of $total checked. $left left.'
-                          : 'Ready to check $total works.',
+                          : 'Ready to check $total fics.',
                       style: theme.textTheme.titleSmall,
                     ),
                   ),
@@ -206,7 +206,7 @@ class _GoneCheckScreenState extends State<GoneCheckScreen> {
                   ),
                   const SizedBox(height: 16),
                   if (_results.isEmpty)
-                    Text('No work has been checked yet.', style: hint)
+                    Text('No fic has been checked yet.', style: hint)
                   else
                     for (final Work work in plan.works)
                       if (_results[work.id] != null)

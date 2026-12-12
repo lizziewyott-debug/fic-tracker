@@ -18,10 +18,10 @@ import 'downloads_screen.dart' show kDownloadFormats;
 import 'folder_picker.dart';
 
 enum _Scope {
-  pick('Pick works myself'),
-  all('Every work in my library'),
-  withoutFile('Only works with no file yet'),
-  updated('Only works with an outdated file');
+  pick('Pick fics myself'),
+  all('Every fic in my library'),
+  withoutFile('Only fics with no file yet'),
+  updated('Only fics with an outdated file');
 
   const _Scope(this.label);
 
@@ -103,7 +103,7 @@ class _MassDownloadScreenState extends State<MassDownloadScreen> {
       setState(() => _loading = false);
       ScaffoldMessenger.of(context).showSnackBar(
         SnackBar(
-          content: Text('The list of works could not be read: $error'),
+          content: Text('The list of fics could not be read: $error'),
         ),
       );
       return;
@@ -202,7 +202,7 @@ class _MassDownloadScreenState extends State<MassDownloadScreen> {
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: <Widget>[
-                      Text('Which works', style: theme.textTheme.titleMedium),
+                      Text('Which fics', style: theme.textTheme.titleMedium),
                       const SizedBox(height: 8),
                       for (final _Scope scope in _Scope.values)
                         RadioListTile<_Scope>(
@@ -225,7 +225,7 @@ class _MassDownloadScreenState extends State<MassDownloadScreen> {
                         Padding(
                           padding: const EdgeInsets.only(top: 4, bottom: 4),
                           child: Text(
-                            'This list stops at 2,000 works. Search the library '
+                            'This list stops at 2,000 fics. Search the library '
                             'for the others.',
                             style: theme.textTheme.bodySmall,
                           ),
@@ -233,7 +233,7 @@ class _MassDownloadScreenState extends State<MassDownloadScreen> {
                       if (_scope == _Scope.pick) ...<Widget>[
                         TextField(
                           decoration: const InputDecoration(
-                            labelText: 'Find a work',
+                            labelText: 'Find a fic',
                             prefixIcon: Icon(Icons.search),
                             isDense: true,
                             border: OutlineInputBorder(),
@@ -243,13 +243,13 @@ class _MassDownloadScreenState extends State<MassDownloadScreen> {
                         ),
                         const SizedBox(height: 6),
                         Text(
-                          '${_selected.length} chosen. Tap a work to choose it.',
+                          '${_selected.length} chosen. Tap a fic to choose it.',
                           style: theme.textTheme.bodySmall,
                         ),
                         SizedBox(
                           height: 280,
                           child: _pickable.isEmpty
-                              ? const Center(child: Text('No work matches.'))
+                              ? const Center(child: Text('No fic matches.'))
                               : ListView(
                                   children: <Widget>[
                                     for (final Work work in _pickable)
@@ -283,8 +283,8 @@ class _MassDownloadScreenState extends State<MassDownloadScreen> {
                       ],
                       if (_scope == _Scope.all || _scope == _Scope.pick)
                         Text(
-                          'At most 2,000 works at a time. External bookmarks and '
-                          'works AO3 no longer shows are skipped.',
+                          'At most 2,000 fics at a time. External bookmarks and '
+                          'fics AO3 no longer shows are skipped.',
                           style: theme.textTheme.bodySmall,
                         ),
                     ],
@@ -370,7 +370,7 @@ class _MassDownloadScreenState extends State<MassDownloadScreen> {
                         const LinearProgressIndicator()
                       else ...<Widget>[
                         Text(
-                          '${_chosen.length} works, $files '
+                          '${_chosen.length} fics, $files '
                           '${files == 1 ? 'file' : 'files'} to ask AO3 for.',
                           style: theme.textTheme.bodyMedium,
                         ),

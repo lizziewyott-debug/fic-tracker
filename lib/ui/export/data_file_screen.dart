@@ -66,7 +66,7 @@ class DataFileScreen extends StatelessWidget {
               leading: const Icon(Icons.ios_share),
               title: const Text('Share a list with a friend'),
               subtitle: const Text(
-                  'Save a few works as a small file, or open one a friend '
+                  'Save a few fics as a small file, or open one a friend '
                   'sends. Your notes stay here.'),
               trailing: const Icon(Icons.chevron_right),
               onTap: () => ShareScreen.open(context),

@@ -138,9 +138,9 @@ class _LookingBackScreenState extends State<LookingBackScreen> {
             ),
             const SizedBox(height: 8),
             if (review.isEmpty)
-              const Text('No finished works in this year yet.')
+              const Text('No finished fics in this year yet.')
             else ...<Widget>[
-              _line('${review.finished}', 'works finished'),
+              _line('${review.finished}', 'fics finished'),
               _line('${review.words}', 'words read'),
               _line('${review.daysRead}', 'days with reading'),
               _line('${review.rereads}', 'rereads finished'),
@@ -275,7 +275,7 @@ class _LookingBackScreenState extends State<LookingBackScreen> {
             const SizedBox(height: 8),
             Text(
                 'A filled square means you read that day and finished nothing. '
-                'A star means you finished a work. ${_streak > 0 ? 'Your streak: $_streak day${_streak == 1 ? '' : 's'}.' : ''}'),
+                'A star means you finished a fic. ${_streak > 0 ? 'Your streak: $_streak day${_streak == 1 ? '' : 's'}.' : ''}'),
           ],
         ),
       ),
@@ -315,7 +315,7 @@ class _LookingBackScreenState extends State<LookingBackScreen> {
                 Icon(
                   info.finished > 0 ? Icons.star : Icons.square,
                   size: 10,
-                  semanticLabel: info.finished > 0 ? 'finished a work' : 'read',
+                  semanticLabel: info.finished > 0 ? 'finished a fic' : 'read',
                   color: info.finished > 0
                       ? theme.colorScheme.onPrimary
                       : theme.colorScheme.onPrimaryContainer,
@@ -376,7 +376,7 @@ class _LookingBackScreenState extends State<LookingBackScreen> {
 
   String _titleOf(Map<String, Object?> row) {
     final Work? work = _works[row['work_id']];
-    return work?.title ?? 'A work you no longer have';
+    return work?.title ?? 'A fic you no longer have';
   }
 
   String _rereadLine(Map<String, Object?> row) {
@@ -481,7 +481,7 @@ class _LookingBackScreenState extends State<LookingBackScreen> {
                   if (hasHundred) ...<Widget>[
                     const Chip(
                       avatar: Icon(Icons.auto_stories_outlined, size: 18),
-                      label: Text('Ten works in a year'),
+                      label: Text('Ten fics in a year'),
                     ),
                   ],
                 ],
@@ -559,7 +559,7 @@ class _RereadDialogState extends State<_RereadDialog> {
             DropdownButtonFormField<Work>(
               initialValue: _work,
               isExpanded: true,
-              decoration: const InputDecoration(labelText: 'Work'),
+              decoration: const InputDecoration(labelText: 'Fic'),
               items: <DropdownMenuItem<Work>>[
                 for (final Work work in widget.works)
                   DropdownMenuItem<Work>(

@@ -72,7 +72,7 @@ class _DashboardScreenState extends State<DashboardScreen> {
         children: <Widget>[
           SectionCard(
             title: 'This year, ${figures.year}',
-            note: 'Based on ${count(figures.finished)} finished works.',
+            note: 'Based on ${count(figures.finished)} finished fics.',
             children: <Widget>[
               FigureRow(
                 label: 'Stories read',
@@ -151,7 +151,7 @@ class _DashboardScreenState extends State<DashboardScreen> {
             title: 'Newly deleted',
             note: 'Not built yet. Nothing here until stage 4 of the plan.',
             children: <Widget>[
-              EmptyLine('No deleted works to show.'),
+              EmptyLine('No deleted fics to show.'),
             ],
           ),
           const SectionCard(

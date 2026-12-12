@@ -315,9 +315,9 @@ class _SettingsScreenState extends State<SettingsScreen> {
       final bool? go = await showDialog<bool>(
         context: context,
         builder: (BuildContext dialogContext) => AlertDialog(
-          title: const Text('Add 10,000 made-up works?'),
+          title: const Text('Add 10,000 made-up fics?'),
           content: const Text(
-            'This is a speed test. It adds 10,000 invented works to the library. '
+            'This is a speed test. It adds 10,000 invented fics to the library. '
             'It takes a few seconds and makes a backup first.',
           ),
           actions: <Widget>[
@@ -354,8 +354,8 @@ class _SettingsScreenState extends State<SettingsScreen> {
     setState(() => _libraryTotal = total);
     ScaffoldMessenger.of(context).showSnackBar(
       SnackBar(
-        content: Text(
-            'Added $added made-up works. The library now has $total works.'),
+        content:
+            Text('Added $added made-up fics. The library now has $total fics.'),
       ),
     );
   }
@@ -719,15 +719,15 @@ class _SettingsScreenState extends State<SettingsScreen> {
               children: <Widget>[
                 Text(
                   'Sample data is invented test data: made-up fandoms, authors and '
-                  'works. It is not your real AO3 bookmarks and it never goes near AO3.',
+                  'fics. It is not your real AO3 bookmarks and it never goes near AO3.',
                   style: theme.textTheme.bodyMedium,
                 ),
                 const SizedBox(height: 8),
                 _InfoRow(
                   icon: Icons.local_library_outlined,
                   label: _loaded
-                      ? 'Works in this library: ${number.format(_libraryTotal)}'
-                      : 'Counting works...',
+                      ? 'Fics in this library: ${number.format(_libraryTotal)}'
+                      : 'Counting fics...',
                 ),
                 const SizedBox(height: 8),
                 Wrap(
@@ -737,17 +737,17 @@ class _SettingsScreenState extends State<SettingsScreen> {
                     OutlinedButton(
                       key: const ValueKey<String>('add-sample-10'),
                       onPressed: () => _addSampleData(10),
-                      child: const Text('Add 10 works'),
+                      child: const Text('Add 10 fics'),
                     ),
                     OutlinedButton(
                       key: const ValueKey<String>('add-sample-100'),
                       onPressed: () => _addSampleData(100),
-                      child: const Text('Add 100 works'),
+                      child: const Text('Add 100 fics'),
                     ),
                     OutlinedButton(
                       key: const ValueKey<String>('add-sample-10000'),
                       onPressed: () => _addSampleData(10000),
-                      child: const Text('Add 10,000 works (speed test)'),
+                      child: const Text('Add 10,000 fics (speed test)'),
                     ),
                   ],
                 ),
@@ -857,7 +857,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
               children: <Widget>[
                 const Text(
                   'Short answers inside the app, what is kept on this device, a '
-                  'self-test, hiding works, and what this app never does.',
+                  'self-test, hiding fics, and what this app never does.',
                 ),
                 const SizedBox(height: 10),
                 Wrap(
@@ -904,7 +904,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
               title: 'Organize and look back',
               children: <Widget>[
                 const Text(
-                  'Shelves, a random pick, series, copies of the same work, a '
+                  'Shelves, a random pick, series, copies of the same fic, a '
                   'clean-up list and blocked names. My taste shows what you '
                   'rate high and low. Looking back has your reading calendar, '
                   'rereads and the year in review.',
@@ -936,7 +936,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
                       key: const ValueKey<String>('open-duplicates'),
                       onPressed: () => DuplicatesScreen.open(context),
                       icon: const Icon(Icons.content_copy_outlined, size: 18),
-                      label: const Text('Copies of a work'),
+                      label: const Text('Copies of a fic'),
                     ),
                     OutlinedButton.icon(
                       key: const ValueKey<String>('open-tag-rules'),
@@ -1220,7 +1220,7 @@ class _SampleDataDialogState extends State<_SampleDataDialog> {
     final double progress =
         widget.count == 0 ? 0 : (_added / widget.count).clamp(0.0, 1.0);
     return AlertDialog(
-      title: const Text('Adding made-up works'),
+      title: const Text('Adding made-up fics'),
       content: Column(
         mainAxisSize: MainAxisSize.min,
         crossAxisAlignment: CrossAxisAlignment.start,

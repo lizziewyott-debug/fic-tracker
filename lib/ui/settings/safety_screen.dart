@@ -82,15 +82,15 @@ class _SafetyScreenState extends State<SafetyScreen> {
         padding: const EdgeInsets.all(16),
         children: <Widget>[
           const Text(
-            'A blocked author or tag keeps a work out of the library list. It '
-            'does not delete the work, and nothing changes on AO3.',
+            'A blocked author or tag keeps a fic out of the library list. It '
+            'does not delete the fic, and nothing changes on AO3.',
           ),
           const SizedBox(height: 8),
           SwitchListTile(
             key: const ValueKey<String>('safety-show-blocked'),
             contentPadding: EdgeInsets.zero,
             value: _showBlocked,
-            title: const Text('Show the works I hid'),
+            title: const Text('Show the fics I hid'),
             subtitle:
                 const Text('They come back in the list until you hide them '
                     'again. The names stay on this page.'),
@@ -104,8 +104,8 @@ class _SafetyScreenState extends State<SafetyScreen> {
             contentPadding: EdgeInsets.zero,
             value: _spoilers,
             title: const Text('Spoiler control'),
-            subtitle: const Text('Hide the tags and the summary of works you '
-                'have not started. You can show them on the work page.'),
+            subtitle: const Text('Hide the tags and the summary of fics you '
+                'have not started. You can show them on the fic page.'),
             onChanged: (bool value) async {
               await _store!.setSpoilers(value);
               await _load();

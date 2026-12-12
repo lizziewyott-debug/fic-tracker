@@ -248,12 +248,12 @@ void main() {
     final Work stored = (await workDao.findById(id))!;
 
     await tester.pumpWidget(harness(id));
-    await pumpUntil(tester, find.byTooltip('Edit this work'));
-    await tester.tap(find.byTooltip('Edit this work'));
-    await pumpUntil(tester, find.text('Edit work'));
+    await pumpUntil(tester, find.byTooltip('Edit this fic'));
+    await tester.tap(find.byTooltip('Edit this fic'));
+    await pumpUntil(tester, find.text('Edit fic'));
     await tester.pumpAndSettle();
 
-    expect(find.text('The work'), findsWidgets);
+    expect(find.text('The fic'), findsWidgets);
     expect(find.text('AO3 tags (read only)'), findsOneWidget);
 
     await tester.enterText(
@@ -302,9 +302,9 @@ void main() {
     ));
 
     await tester.pumpWidget(harness(id));
-    await pumpUntil(tester, find.byTooltip('Edit this work'));
-    await tester.tap(find.byTooltip('Edit this work'));
-    await pumpUntil(tester, find.text('Edit work'));
+    await pumpUntil(tester, find.byTooltip('Edit this fic'));
+    await tester.tap(find.byTooltip('Edit this fic'));
+    await pumpUntil(tester, find.text('Edit fic'));
     await tester.pumpAndSettle();
 
     await tester.enterText(

@@ -10,7 +10,7 @@ import '../../core/models/work.dart';
 /// Shows the works in a searchable list and returns the one I tap, or null.
 Future<Work?> pickWork(
   BuildContext context, {
-  String title = 'Choose a work',
+  String title = 'Choose a fic',
 }) {
   return showDialog<Work>(
     context: context,
@@ -81,7 +81,7 @@ class _WorkPickerDialogState extends State<_WorkPickerDialog> {
               child: _loading
                   ? const Center(child: CircularProgressIndicator())
                   : shown.isEmpty
-                      ? const Center(child: Text('No work matches.'))
+                      ? const Center(child: Text('No fic matches.'))
                       : ListView.builder(
                           itemCount: shown.length,
                           itemBuilder: (BuildContext context, int index) {

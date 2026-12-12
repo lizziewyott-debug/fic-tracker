@@ -243,10 +243,10 @@ void main() {
     await workDao.insert(makeWork());
 
     await tester.pumpWidget(harness(const MassDownloadScreen()));
-    await pumpUntil(tester, find.text('Pick works myself'));
+    await pumpUntil(tester, find.text('Pick fics myself'));
 
     expect(find.text('Mass download'), findsWidgets);
-    expect(find.text('Which works'), findsOneWidget);
+    expect(find.text('Which fics'), findsOneWidget);
   });
 
   testWidgets('the quote list starts with a plain empty message',

@@ -170,7 +170,7 @@ class _RelatedWorksCardState extends State<RelatedWorksCard> {
             const SizedBox(height: 4),
             Text(
               'Inspirations, sequels, translations and podfics. Fic Tracker reads '
-              'the work page only when you press the button, one request at a '
+              'the fic page only when you press the button, one request at a '
               'time, at least 5 seconds apart.',
               style:
                   theme.textTheme.bodySmall?.copyWith(color: palette.mutedText),

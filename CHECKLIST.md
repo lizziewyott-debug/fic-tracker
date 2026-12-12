@@ -477,3 +477,41 @@ Waiting for you:
 - [ ] The real auto-update from 1.0.0 to 1.1.0 inside the app. It needs a real
   release with real files; only the update check is tested, with made-up
   answers.
+
+## The rules, checked for 1.1.0
+
+- [x] AO3 limits: every read goes through the one queue in `Ao3Client` and
+      `WebViewPageSource`, one request at a time, at least 5 seconds apart,
+      and "retry later" is obeyed. Quick add, the hotkey, the tray and the
+      demo library add no other path. Demo mode starts no sync timer and its
+      sync settings are off, so a made-up library asks AO3 nothing.
+- [x] The only AO3 change is a confirmed bookmark tag edit. No new write was
+      added. There is no delete-bookmark action anywhere, and the demo library
+      never talks to AO3.
+- [x] Backups: a backup is a copy of the whole library file, so the language,
+      the Windows extras, the themes and every other setting travel in it.
+      Sync files carry the new `app.language` setting too, so my other device
+      speaks the same language. A profile PIN and the Windows extras stay on
+      the device they belong to. A 1.0.0 `.ficsync` file with no language key
+      still imports (`test/release_1_1_0_test.dart`), and a 1.0.0 library file
+      opens unchanged.
+- [x] Wording: in labels, menus, help text and messages a story is called a
+      "fic". The whole app was swept: about 220 strings in 70 screens, plus
+      four help strings in `assets/i18n/en.json` ("Copies of a fic", the import,
+      reading and tags help pages). Verbs ("it works offline"), code names,
+      widget keys, database columns, CSV headers, AO3 URLs and the
+      organization's own name stay as they are. Tests that matched the old
+      words were updated.
+- [x] Themes and screen sizes: the new screens use the app's own colours and
+      widgets, so all 28 themes apply. The settings list, the demo label and
+      the profile rows wrap on a phone; the same widgets are used on a PC.
+      Checked by tests at a phone width and a PC width, not by eye.
+- [x] Keyboard and screen readers: every new control is a standard Flutter
+      button, switch, list row or text field, so it has a focus order and a
+      label. The demo label is a real text line with a button, so a screen
+      reader reads it. The sample-data buttons say what they do.
+  - Not tested: no screen reader was run (NVDA, TalkBack), and the Tab path
+    through the new screens was not walked by hand.
+- [ ] Windows extras (tray, start with Windows, hotkey) still are not tried on
+      a real Windows computer. They are written, and their settings are
+      tested.

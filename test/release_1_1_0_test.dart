@@ -11,6 +11,7 @@ import 'dart:io';
 import 'package:fic_tracker/core/db/app_database.dart';
 import 'package:fic_tracker/core/db/dao/work_dao.dart';
 import 'package:fic_tracker/core/db/schema.dart';
+import 'package:fic_tracker/core/ficsync/sync_file.dart';
 import 'package:fic_tracker/core/models/author.dart';
 import 'package:fic_tracker/core/models/enums.dart';
 import 'package:fic_tracker/core/models/tag.dart';
@@ -235,6 +236,51 @@ void main() {
     expect(release.android?.name, 'FicTracker.apk');
     expect(release.windows?.sha256, 'a' * 64);
     expect(release.android?.sha256, 'b' * 64);
+  });
+
+  test('the language travels, and a 1.0.0 sync file still imports', () {
+    // A file 1.1.0 writes carries the language with the other shared settings.
+    final SyncFile made = SyncFile(
+      createdAt: DateTime(2026, 12, 12),
+      deviceId: 'device-a',
+      deviceName: 'My PC',
+      appVersion: '1.1.0',
+      works: const <SyncWork>[],
+      settings: const <String, String>{
+        'app.language': 'en',
+        'theme.mode': 'dark'
+      },
+    );
+    final Map<String, Object?> json = made.toJson();
+    expect((json['settings'] as Map<String, String>).keys,
+        contains('app.language'));
+
+    // A file from 1.0.0 has no language key at all, and still reads.
+    final Map<String, Object?> old = <String, Object?>{
+      'kind': kSyncKind,
+      'version': kSyncVersion,
+      'created_at': '2026-12-11T10:00:00.000Z',
+      'device_id': 'device-b',
+      'device_name': 'Old device',
+      'app_version': '1.0.0',
+      'settings': <String, Object?>{'theme.mode': 'light'},
+      'works': <Object?>[
+        <String, Object?>{
+          'sync_id': 'sync-1',
+          'ao3_id': '100-1',
+          'title': 'A fic from the first release',
+          'updated_at': '2026-12-11T09:00:00.000Z',
+        },
+      ],
+      'downloads': <Object?>[],
+      'positions': <Object?>[],
+    };
+
+    final SyncFile read = SyncFile.fromJson(old);
+
+    expect(read.appVersion, '1.0.0');
+    expect(read.works.single.toWork().title, 'A fic from the first release');
+    expect(read.settings.containsKey('app.language'), isFalse);
   });
 
   test('1.1.0 does not offer itself again', () async {

@@ -205,7 +205,7 @@ class _Ao3ScreenState extends State<Ao3Screen> {
       builder: (BuildContext dialogContext) => AlertDialog(
         title: const Text('Import all my bookmarks?'),
         content: const Text(
-          'Fic Tracker reads every page of your bookmarks, then each work page, '
+          'Fic Tracker reads every page of your bookmarks, then each fic page, '
           'one request at a time and at least 5 seconds apart. AO3 asks for '
           'that, so a big library takes a long time. You can pause or stop at '
           'any time.\n\n'
@@ -301,7 +301,7 @@ class _Ao3ScreenState extends State<Ao3Screen> {
     }
     final SyncService? sync = _sync;
     if (sync == null) {
-      _say('Adding a work is not switched on in this build yet.', ok: false);
+      _say('Adding a fic is not switched on in this build yet.', ok: false);
       return;
     }
     final Work? added = await sync.addByLink(link);
@@ -310,8 +310,8 @@ class _Ao3ScreenState extends State<Ao3Screen> {
     }
     if (added == null) {
       _say(
-          'That is not a link to a work on AO3. Copy the address from the '
-          'work page, for example https://archiveofourown.org/works/1234567.',
+          'That is not a link to a fic on AO3. Copy the address from the '
+          'fic page, for example https://archiveofourown.org/works/1234567.',
           ok: false);
       return;
     }
@@ -373,16 +373,16 @@ class _Ao3ScreenState extends State<Ao3Screen> {
     );
   }
 
-  /// "Check works that may be gone": one page at a time, with a count and
-  /// Stop. No work, bookmark, note or tag is ever deleted.
+  /// "Check fics that may be gone": one page at a time, with a count and
+  /// Stop. No fic, bookmark, note or tag is ever deleted.
   Widget _goneCard(ThemeData theme) {
     return _Section(
-      title: 'Works that may be gone',
+      title: 'Fics that may be gone',
       children: <Widget>[
         Text(
-          'Fic Tracker reads each work\'s AO3 page once, oldest check first, and '
+          'Fic Tracker reads each fic\'s AO3 page once, oldest check first, and '
           'says whether AO3 still shows it. It waits at least 5 seconds between '
-          'AO3 requests and obeys AO3 when it asks the app to wait. A work that '
+          'AO3 requests and obeys AO3 when it asks the app to wait. A fic that '
           'is gone is only flagged: your bookmark, notes and tags stay.',
           style: theme.textTheme.bodyMedium,
         ),
@@ -391,7 +391,7 @@ class _Ao3ScreenState extends State<Ao3Screen> {
           key: const ValueKey<String>('open-gone-check'),
           onPressed: () => GoneCheckScreen.open(context),
           icon: const Icon(Icons.link_off, size: 18),
-          label: const Text('Check works that may be gone'),
+          label: const Text('Check fics that may be gone'),
         ),
       ],
     );
@@ -552,8 +552,8 @@ class _Ao3ScreenState extends State<Ao3Screen> {
           ),
         const SizedBox(height: 6),
         Text(
-          'A routine sync reads your bookmark pages and a few works. A full sync '
-          'reads every work page, so it finds edits, new chapters and works AO3 '
+          'A routine sync reads your bookmark pages and a few fics. A full sync '
+          'reads every fic page, so it finds edits, new chapters and fics AO3 '
           'no longer shows. It takes minutes.',
           style: theme.textTheme.bodySmall,
         ),
@@ -633,9 +633,9 @@ class _Ao3ScreenState extends State<Ao3Screen> {
               ? null
               : (bool value) =>
                   _saveSettings(settings.copyWith(notices: value)),
-          title: const Text('Tell me about new chapters and new works'),
+          title: const Text('Tell me about new chapters and new fics'),
           subtitle: const Text(
-            'New chapters on works that are not finished, and new works by '
+            'New chapters on fics that are not finished, and new fics by '
             'authors you follow.',
           ),
         ),
@@ -686,7 +686,7 @@ class _Ao3ScreenState extends State<Ao3Screen> {
               ? null
               : (bool value) =>
                   _saveSettings(settings.copyWith(checkFollowedAuthors: value)),
-          title: const Text('Look for new works by authors I follow'),
+          title: const Text('Look for new fics by authors I follow'),
           subtitle: const Text(
               'Each author costs one more request, so this is off by default.'),
         ),
@@ -715,10 +715,10 @@ class _Ao3ScreenState extends State<Ao3Screen> {
 
   Widget _addCard(ThemeData theme) {
     return _Section(
-      title: 'Add a work',
+      title: 'Add a fic',
       children: <Widget>[
         Text(
-          'Paste a link to a work on AO3. Fic Tracker adds it to To Be Read and '
+          'Paste a link to a fic on AO3. Fic Tracker adds it to To Be Read and '
           'fills in the details. Nothing is sent to AO3.',
           style: theme.textTheme.bodyMedium,
         ),
@@ -727,7 +727,7 @@ class _Ao3ScreenState extends State<Ao3Screen> {
           key: const ValueKey<String>('add-link-field'),
           controller: _linkController,
           decoration: const InputDecoration(
-            labelText: 'Link to a work',
+            labelText: 'Link to a fic',
             hintText: 'https://archiveofourown.org/works/1234567',
             border: OutlineInputBorder(),
             isDense: true,
@@ -854,7 +854,7 @@ class _Ao3ScreenState extends State<Ao3Screen> {
       case NoticeKind.newChapter:
         return 'New chapter:';
       case NoticeKind.newWorkByAuthor:
-        return 'New work:';
+        return 'New fic:';
       case NoticeKind.workHidden:
         return 'No longer shown:';
       case NoticeKind.workDeleted:

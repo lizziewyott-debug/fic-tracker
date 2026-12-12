@@ -68,7 +68,7 @@ class _WorkGoneCardState extends State<WorkGoneCard> {
         (widget.work.ao3Id ?? '').trim().isNotEmpty;
     if (!ready) {
       _say(widget.work.ao3Id == null || widget.work.ao3Id!.trim().isEmpty
-          ? 'This work has no AO3 link, so there is nothing to check.'
+          ? 'This fic has no AO3 link, so there is nothing to check.'
           : 'Sign in to AO3 first. Open Settings, then AO3.');
       return;
     }
@@ -76,11 +76,11 @@ class _WorkGoneCardState extends State<WorkGoneCard> {
     final bool? go = await showDialog<bool>(
       context: context,
       builder: (BuildContext context) => AlertDialog(
-        title: const Text('Check this work on AO3?'),
+        title: const Text('Check this fic on AO3?'),
         content: const Text(
-          'Fic Tracker reads this work\'s page once and says whether AO3 '
+          'Fic Tracker reads this fic\'s page once and says whether AO3 '
           'still shows it. It waits at least 5 seconds between AO3 requests. '
-          'Nothing is posted. If the work is gone, your bookmark, notes and '
+          'Nothing is posted. If the fic is gone, your bookmark, notes and '
           'tags stay in your library.',
         ),
         actions: <Widget>[
@@ -116,17 +116,16 @@ class _WorkGoneCardState extends State<WorkGoneCard> {
       scope.libraryRevision.value++;
       widget.onChecked?.call();
       _say(switch (check.status) {
-        GoneStatus.stillThere => 'AO3 still shows this work.',
-        GoneStatus.gone =>
-          'AO3 no longer shows this work. Nothing was deleted.',
-        GoneStatus.couldNotCheck => check.reason ?? 'The work was not checked.',
+        GoneStatus.stillThere => 'AO3 still shows this fic.',
+        GoneStatus.gone => 'AO3 no longer shows this fic. Nothing was deleted.',
+        GoneStatus.couldNotCheck => check.reason ?? 'The fic was not checked.',
       });
     } on Object catch (error) {
       if (!mounted) {
         return;
       }
       setState(() => _checking = false);
-      _say('The work was not checked: $error');
+      _say('The fic was not checked: $error');
     }
   }
 
@@ -163,7 +162,7 @@ class _WorkGoneCardState extends State<WorkGoneCard> {
               Text('Reading the last check…', style: hint)
             else if (check == null)
               Text(
-                'This work has not been checked on AO3 yet.',
+                'This fic has not been checked on AO3 yet.',
                 style: theme.textTheme.bodyMedium,
               )
             else ...<Widget>[
@@ -197,7 +196,7 @@ class _WorkGoneCardState extends State<WorkGoneCard> {
               if (gone) ...<Widget>[
                 const SizedBox(height: 8),
                 Text(
-                  'AO3 no longer shows this work. Your bookmark, notes and tags '
+                  'AO3 no longer shows this fic. Your bookmark, notes and tags '
                   'are kept. Nothing was deleted.',
                   style: theme.textTheme.bodyMedium,
                 ),

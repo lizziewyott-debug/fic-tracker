@@ -1508,7 +1508,7 @@ class _ProblemView extends StatelessWidget {
               if (work.workUrl != null) ...<Widget>[
                 const SizedBox(height: 12),
                 Text(
-                  'You can also read this work on AO3 in your browser.',
+                  'You can also read this fic on AO3 in your browser.',
                   style: TextStyle(fontSize: 12, color: colours.muted),
                 ),
               ],

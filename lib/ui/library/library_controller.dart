@@ -196,7 +196,7 @@ class LibraryController extends ChangeNotifier {
       }
     } on Object catch (error) {
       if (!_disposed && request == _requestId) {
-        _error = 'More works could not be read: $error';
+        _error = 'More fics could not be read: $error';
       }
     } finally {
       if (!_disposed && request == _requestId) {

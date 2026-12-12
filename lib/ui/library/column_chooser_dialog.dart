@@ -85,7 +85,7 @@ class _ColumnChooserDialogState extends State<_ColumnChooserDialog> {
         title: const Text('Delete this column?'),
         content: Text(
           'The column "$name" and the words you typed in it will be removed. '
-          'The works, their notes and their tags are not changed.',
+          'The fics, their notes and their tags are not changed.',
         ),
         actions: <Widget>[
           TextButton(

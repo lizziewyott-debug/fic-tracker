@@ -207,7 +207,7 @@ class _AuthorPickerState extends State<_AuthorPicker> {
                   return ListTile(
                     dense: true,
                     title: Text(author.name),
-                    subtitle: Text('${author.workCount} works'),
+                    subtitle: Text('${author.workCount} fics'),
                     onTap: () => Navigator.of(context).pop(author),
                   );
                 },

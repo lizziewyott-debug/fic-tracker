@@ -266,7 +266,7 @@ class _DownloadsScreenState extends State<DownloadsScreen> {
         await scope.downloadStore.currentFor(choice.workId);
     if (record == null) {
       _say(
-          'Download this work first, then copy it to your ${choice.target.name}.');
+          'Download this fic first, then copy it to your ${choice.target.name}.');
       return;
     }
     setState(() => _busy = true);
@@ -384,9 +384,9 @@ class _DownloadsScreenState extends State<DownloadsScreen> {
                   ),
                   SwitchListTile(
                     contentPadding: EdgeInsets.zero,
-                    title: const Text('Save updated works again'),
+                    title: const Text('Save updated fics again'),
                     subtitle: const Text(
-                      'When a work gains chapters. The older copy stays.',
+                      'When a fic gains chapters. The older copy stays.',
                     ),
                     value: _settings.autoDownloadUpdated,
                     onChanged: (bool value) =>
@@ -399,7 +399,7 @@ class _DownloadsScreenState extends State<DownloadsScreen> {
                         const Text('Keep my next To Be Read stories offline'),
                     subtitle: const Text(
                       'Fills this list when you open the app. Your top priority '
-                      'To Be Read works then open without a connection.',
+                      'To Be Read fics then open without a connection.',
                     ),
                     value: _settings.offlineQueueOn,
                     onChanged: (bool value) {
@@ -548,7 +548,7 @@ class _DownloadsScreenState extends State<DownloadsScreen> {
         'Download queue',
         <Widget>[
           Text(
-            'No downloads yet. Use Mass download to choose works.',
+            'No downloads yet. Use Mass download to choose fics.',
             style: theme.textTheme.bodyMedium,
           ),
         ],
@@ -659,7 +659,7 @@ class _DownloadsScreenState extends State<DownloadsScreen> {
               contentPadding: EdgeInsets.zero,
               dense: true,
               leading: const Icon(Icons.error_outline),
-              title: Text('Work ${item.workId} · ${item.format.label}'),
+              title: Text('Fic ${item.workId} · ${item.format.label}'),
               subtitle: Text(item.error ?? 'Unknown problem'),
             ),
         ],

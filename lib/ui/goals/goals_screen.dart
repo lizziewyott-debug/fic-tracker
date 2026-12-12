@@ -153,7 +153,7 @@ class _GoalsScreenState extends State<GoalsScreen> {
           ),
           SectionCard(
             title: 'Month by month',
-            note: 'Words of works finished in each month.',
+            note: 'Words of fics finished in each month.',
             children: <Widget>[
               for (final MonthlyWords month in progress.months)
                 MiniBar(

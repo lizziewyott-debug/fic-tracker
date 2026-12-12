@@ -73,7 +73,7 @@ class _WordReplacementsScreenState extends State<WordReplacementsScreen> {
     }
     final Work? work = await pickWork(
       context,
-      title: 'One work, or every work?',
+      title: 'One fic, or every fic?',
     );
     await _store.add(
       WordReplacement(from: from, to: to, workId: work?.id),
@@ -151,8 +151,8 @@ class _WordReplacementsScreenState extends State<WordReplacementsScreen> {
                           title: Text('${rule.from}  ->  ${rule.to}'),
                           subtitle: Text(
                             rule.workId == null
-                                ? 'Every work'
-                                : (_titles[rule.workId] ?? 'One work'),
+                                ? 'Every fic'
+                                : (_titles[rule.workId] ?? 'One fic'),
                           ),
                           trailing: IconButton(
                             tooltip: 'Remove this rule',

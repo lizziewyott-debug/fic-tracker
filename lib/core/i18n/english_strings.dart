@@ -29,7 +29,7 @@ const Map<String, String> kEnglishStrings = <String, String>{
   'help.finding.title': 'Search everything',
   'help.finding.topic': 'Finding',
   'help.import.body':
-      'Settings, then Import. Choose the .html file that AO3 gave you. Choose whether to update works you already have. Nothing on AO3 changes.',
+      'Settings, then Import. Choose the .html file that AO3 gave you. Choose whether to update fics you already have. Nothing on AO3 changes.',
   'help.import.title': 'Bring in an AO3 bookmark export',
   'help.import.topic': 'Import',
   'help.keys.body':
@@ -53,7 +53,7 @@ const Map<String, String> kEnglishStrings = <String, String>{
   'help.problems.title': 'If something looks wrong',
   'help.problems.topic': 'Problems',
   'help.reading.body':
-      'Open a work, then Read. Tap a chapter in the list to jump to it. The app remembers the chapter and how far down you were. A swipe turns the page on a phone.',
+      'Open a fic, then Read. Tap a chapter in the list to jump to it. The app remembers the chapter and how far down you were. A swipe turns the page on a phone.',
   'help.reading.title': 'Read and keep my place',
   'help.reading.topic': 'Reading',
   'help.related.body':
@@ -74,7 +74,7 @@ const Map<String, String> kEnglishStrings = <String, String>{
   'help.start.title': 'First steps',
   'help.start.topic': 'Start',
   'help.tags.body':
-      'Open a work and press the tag button. Choose the tags, look at the before-and-after preview, then press Save to AO3. Nothing is sent before that. Only your bookmark tags change. The tags on the work itself, your notes, collections, private and rec settings stay as they are. This is the only change Fic Tracker ever makes to your AO3 account.',
+      'Open a fic and press the tag button. Choose the tags, look at the before-and-after preview, then press Save to AO3. Nothing is sent before that. Only your bookmark tags change. The tags on the fic itself, your notes, collections, private and rec settings stay as they are. This is the only change Fic Tracker ever makes to your AO3 account.',
   'help.tags.title': 'Edit my bookmark tags on AO3',
   'help.tags.topic': 'Tags',
   'help.title': 'Help',
@@ -144,7 +144,7 @@ const Map<String, String> kEnglishStrings = <String, String>{
   'settings.organize.badges': 'Streaks and badges',
   'settings.organize.bulkHistory': 'Recent bulk actions',
   'settings.organize.calendar': 'Reading calendar',
-  'settings.organize.copies': 'Copies of a work',
+  'settings.organize.copies': 'Copies of a fic',
   'settings.organize.lookingBack': 'Looking back',
   'settings.organize.open': 'Organize',
   'settings.organize.recCards': 'Rec cards',

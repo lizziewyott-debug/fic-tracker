@@ -184,7 +184,7 @@ class _ImportScreenState extends State<ImportScreen> {
               child: Padding(
                 padding: const EdgeInsets.all(12),
                 child: Text(
-                  '${_outcome!.created} new works, ${_outcome!.updated} works '
+                  '${_outcome!.created} new fics, ${_outcome!.updated} fics '
                   'updated, ${_outcome!.problems.length} problems.',
                 ),
               ),
@@ -223,7 +223,7 @@ class _ImportScreenState extends State<ImportScreen> {
                     maxLines: 1, overflow: TextOverflow.ellipsis),
                 subtitle: Text(
                   row.problem ??
-                      '${row.action == ImportAction.create ? 'New work' : 'Update'}'
+                      '${row.action == ImportAction.create ? 'New fic' : 'Update'}'
                           '${row.author == null ? '' : ' · ${row.author}'}',
                 ),
                 secondary: Tooltip(

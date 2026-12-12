@@ -180,7 +180,7 @@ class _PrivacyScreenState extends State<PrivacyScreen> {
               style: theme.textTheme.titleMedium
                   ?.copyWith(fontWeight: FontWeight.w700)),
           const SizedBox(height: 8),
-          _Row('Works in your library', '$_works'),
+          _Row('Fics in your library', '$_works'),
           _Row('Library file', _size(_dbBytes)),
           _Row('Downloaded stories', _size(_downloadBytes)),
           _Row('Backups', '$_backupCount'),

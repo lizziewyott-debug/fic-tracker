@@ -732,10 +732,10 @@ class _LibraryScreenState extends State<LibraryScreen> {
       if (controller.query.hasFilters) {
         return EmptyState(
           icon: Icons.search_off,
-          title: 'No works match',
+          title: 'No fics match',
           message:
               'Nothing in your library matches this search and these filters. '
-              'Change them, or clear them to see every work.',
+              'Change them, or clear them to see every fic.',
           action: FilledButton.tonal(
             onPressed: () {
               _search.clear();
@@ -748,8 +748,8 @@ class _LibraryScreenState extends State<LibraryScreen> {
       return const EmptyState(
         icon: Icons.local_library_outlined,
         title: 'Your library is empty',
-        message: 'Sign in and sync from AO3, or add a work by its link, and '
-            'your works appear here. You can also add made-up sample data in '
+        message: 'Sign in and sync from AO3, or add a fic by its link, and '
+            'your fics appear here. You can also add made-up sample data in '
             'Settings to try the app.',
       );
     }
@@ -996,9 +996,7 @@ class _Toolbar extends StatelessWidget {
             children: <Widget>[
               Flexible(
                 child: Text(
-                  controller.total == 1
-                      ? '1 work'
-                      : '${controller.total} works',
+                  controller.total == 1 ? '1 fic' : '${controller.total} fics',
                   key: const Key('library-count'),
                   maxLines: 1,
                   overflow: TextOverflow.ellipsis,
@@ -1128,7 +1126,7 @@ class _MoreFiltersMenu extends StatelessWidget {
           value: query.showDeleted,
           closeOnActivate: false,
           onChanged: (bool? value) => controller.setShowDeleted(value ?? false),
-          child: const Text('Show removed and hidden works'),
+          child: const Text('Show removed and hidden fics'),
         ),
       ],
     );

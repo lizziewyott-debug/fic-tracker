@@ -115,7 +115,7 @@ class _ReviewsScreenState extends State<ReviewsScreen> {
         padding: const EdgeInsets.fromLTRB(16, 12, 16, 32),
         children: <Widget>[
           Text(
-            'Private reviews of the works you wrote about. They stay on this '
+            'Private reviews of the fics you wrote about. They stay on this '
             'device and are never posted to AO3.',
             style:
                 theme.textTheme.bodyMedium?.copyWith(color: palette.mutedText),
@@ -180,7 +180,7 @@ class _ReviewsScreenState extends State<ReviewsScreen> {
               child: EmptyState(
                 icon: Icons.rate_review_outlined,
                 title: 'No reviews yet',
-                message: 'Open a work, then write in "My review". It shows up '
+                message: 'Open a fic, then write in "My review". It shows up '
                     'here, newest first.',
               ),
             )

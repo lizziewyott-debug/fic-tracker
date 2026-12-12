@@ -113,7 +113,7 @@ class _TagFilterBarState extends State<TagFilterBar> {
     _lastTotal = total;
     // Screen readers hear the new number without moving focus.
     SemanticsService.announce(
-      total == 1 ? '1 work matches' : '$total works match',
+      total == 1 ? '1 fic matches' : '$total fics match',
       Directionality.of(context),
     );
   }
@@ -452,7 +452,7 @@ class _AddTagDialogState extends State<_AddTagDialog> {
                           title: Text(tag.name),
                           subtitle: Text(used
                               ? 'Already in this filter'
-                              : '${tag.count} works'),
+                              : '${tag.count} fics'),
                           onChanged: (bool? value) {
                             setState(() {
                               if (value ?? false) {

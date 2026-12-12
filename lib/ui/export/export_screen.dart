@@ -196,7 +196,7 @@ class _ExportScreenState extends State<ExportScreen> {
         padding: const EdgeInsets.all(16),
         children: <Widget>[
           Text(
-            '${_works.length} works. Every field is included, and nothing '
+            '${_works.length} fics. Every field is included, and nothing '
             'about my account is.',
             style:
                 theme.textTheme.bodyMedium?.copyWith(color: palette.mutedText),

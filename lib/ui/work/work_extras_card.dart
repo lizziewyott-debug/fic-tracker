@@ -78,7 +78,7 @@ class _WorkExtrasCardState extends State<WorkExtrasCard> {
     final bool? go = await showDialog<bool>(
       context: context,
       builder: (BuildContext context) => AlertDialog(
-        title: const Text('Read this work\'s AO3 page once?'),
+        title: const Text('Read this fic\'s AO3 page once?'),
         content: const Text(
           'Fic Tracker reads one page from AO3 and keeps the numbers it shows. '
           'It waits at least 5 seconds between AO3 requests. Nothing is sent '
@@ -160,7 +160,7 @@ class _WorkExtrasCardState extends State<WorkExtrasCard> {
       builder: (BuildContext context) => AlertDialog(
         title: const Text('Remove this fact?'),
         content: Text('"${fact.label}: ${fact.value}" is removed from this '
-            'work only. The work itself is not touched.'),
+            'fic only. The fic itself is not touched.'),
         actions: <Widget>[
           TextButton(
             onPressed: () => Navigator.of(context).pop(false),
@@ -213,7 +213,7 @@ class _WorkExtrasCardState extends State<WorkExtrasCard> {
               if (_extras == null || _extras!.isEmpty)
                 Text(
                   'No AO3 numbers read yet. Use the button below to read this '
-                  'work\'s page once.',
+                  'fic\'s page once.',
                   style: theme.textTheme.bodyMedium,
                 )
               else ...<Widget>[
@@ -250,9 +250,9 @@ class _WorkExtrasCardState extends State<WorkExtrasCard> {
                   padding: const EdgeInsets.only(top: 6),
                   child: Text(
                     (widget.work.ao3Id ?? '').trim().isEmpty
-                        ? 'This work has no AO3 link, so there are no AO3 '
+                        ? 'This fic has no AO3 link, so there are no AO3 '
                             'numbers to read.'
-                        : 'Set up AO3 in Settings to read a work\'s page.',
+                        : 'Set up AO3 in Settings to read a fic\'s page.',
                     style: hint,
                   ),
                 ),

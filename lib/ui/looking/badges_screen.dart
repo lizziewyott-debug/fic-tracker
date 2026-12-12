@@ -188,7 +188,7 @@ class _BadgesScreenState extends State<BadgesScreen> {
                       const SizedBox(height: 16),
                       Text(
                         'A streak needs one day with reading. A day counts '
-                        'when you start or finish a work, note a reread, or '
+                        'when you start or finish a fic, note a reread, or '
                         'the reader moves on.',
                         style: theme.textTheme.bodySmall,
                       ),

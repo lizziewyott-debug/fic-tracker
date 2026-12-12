@@ -86,7 +86,7 @@ class _StorageScreenState extends State<StorageScreen> {
           'Remove ${chosen.length} file${chosen.length == 1 ? '' : 's'}?',
         ),
         content: Text(
-          '$aboutFiles The works stay in your library, with their place, marks '
+          '$aboutFiles The fics stay in your library, with their place, marks '
           'and notes. Nothing changes on AO3.',
         ),
         actions: <Widget>[
@@ -146,7 +146,7 @@ class _StorageScreenState extends State<StorageScreen> {
       builder: (BuildContext context) => AlertDialog(
         title: Text('Remove ${old.length} older copies?'),
         content: Text(
-          '$aboutFiles The newest file of each work stays, and nothing changes '
+          '$aboutFiles The newest file of each fic stays, and nothing changes '
           'in your library. Fic Tracker keeps older copies unless you ask it '
           'to clear them.',
         ),
@@ -213,7 +213,7 @@ class _StorageScreenState extends State<StorageScreen> {
                               ? 'Count the files...'
                               : '${sizeLabel(summary.totalBytes)} in '
                                   '${summary.fileCount} files across '
-                                  '${summary.worksWithFiles} works',
+                                  '${summary.worksWithFiles} fics',
                           style: theme.textTheme.titleMedium,
                         ),
                         if (summary != null) ...<Widget>[

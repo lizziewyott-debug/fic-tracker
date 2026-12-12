@@ -116,6 +116,7 @@ Future<AppRuntime> openAppRuntime({
   required ProfileStore profiles,
   required String appVersion,
   WindowsHost? windowsHost,
+  bool enableSync = true,
 }) async {
   final String root = profiles.folderFor(profile.id);
   await Directory(root).create(recursive: true);
@@ -277,7 +278,10 @@ Future<AppRuntime> openAppRuntime({
   } on Object {
     // The saved sync settings could not be read. Defaults are safe.
   }
-  syncScheduler = SyncScheduler(syncService)..start();
+  // Demo mode starts no timer, so a made-up library never asks AO3 anything.
+  if (enableSync) {
+    syncScheduler = SyncScheduler(syncService)..start();
+  }
 
   final UpdateController updates = UpdateController(
     service: UpdateService(currentVersion: appVersion),

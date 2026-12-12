@@ -42,7 +42,7 @@ class DemoModeScreen extends StatelessWidget {
                   Expanded(
                     child: Text(
                       'Demo mode is a made-up library. Use it for screenshots, '
-                      'a tutorial or a bug report. Your own works, notes and '
+                      'a tutorial or a bug report. Your own fics, notes and '
                       'files are not opened while it is on.',
                     ),
                   ),
@@ -82,7 +82,7 @@ class DemoModeScreen extends StatelessWidget {
           const SizedBox(height: 6),
           const _Point(
             'It makes a new demo library every time you turn it on, with '
-            '${DemoLibrary.workCount} made-up works by made-up authors.',
+            '${DemoLibrary.workCount} made-up fics by made-up authors.',
           ),
           const _Point(
             'It keeps the demo library in a folder of its own, apart from '

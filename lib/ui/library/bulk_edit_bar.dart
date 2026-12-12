@@ -101,7 +101,7 @@ class BulkEditBar extends StatelessWidget {
 
     return Semantics(
       container: true,
-      label: '$count works selected. Bulk actions.',
+      label: '$count fics selected. Bulk actions.',
       child: Material(
         color: palette.surfaceAlt,
         child: Padding(
@@ -126,7 +126,7 @@ class BulkEditBar extends StatelessWidget {
                 key: const ValueKey<String>('bulk-work-status'),
                 onPressed: () => _pickWorkStatus(context),
                 icon: const Icon(Icons.flag_outlined, size: 18),
-                label: const Text('Work status'),
+                label: const Text('Fic status'),
               ),
               FilledButton.tonalIcon(
                 key: const ValueKey<String>('bulk-priority'),
@@ -200,11 +200,11 @@ class BulkEditBar extends StatelessWidget {
     final bool? yes = await showDialog<bool>(
       context: context,
       builder: (BuildContext context) => AlertDialog(
-        title: Text('$action ${BulkEditor.count(works)} works?'),
+        title: Text('$action ${BulkEditor.count(works)} fics?'),
         content: Text(
           detail ??
-              'This changes ${BulkEditor.count(works)} works on this device. '
-                  'You can press Undo afterwards. No work, bookmark or note is '
+              'This changes ${BulkEditor.count(works)} fics on this device. '
+                  'You can press Undo afterwards. No fic, bookmark or note is '
                   'deleted.',
         ),
         actions: <Widget>[
@@ -267,7 +267,7 @@ class BulkEditBar extends StatelessWidget {
     final WorkStatus? value = await showDialog<WorkStatus>(
       context: context,
       builder: (BuildContext context) => SimpleDialog(
-        title: const Text('Set the work status'),
+        title: const Text('Set the fic status'),
         children: <Widget>[
           for (final WorkStatus status in WorkStatus.values)
             SimpleDialogOption(
@@ -282,7 +282,7 @@ class BulkEditBar extends StatelessWidget {
     }
     await _run(
       context,
-      action: 'set the work status to ${value.label} for',
+      action: 'set the fic status to ${value.label} for',
       build: (BulkEditor editor) => editor.setWorkStatus(works, value),
     );
   }
@@ -448,7 +448,7 @@ class BulkEditBar extends StatelessWidget {
     final String? value = await showDialog<String>(
       context: context,
       builder: (BuildContext context) => AlertDialog(
-        title: Text('$column for these works'),
+        title: Text('$column for these fics'),
         content: TextField(
           controller: text,
           autofocus: true,

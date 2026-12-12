@@ -113,7 +113,7 @@ class _DuplicatesScreenState extends State<DuplicatesScreen> {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      appBar: AppBar(title: const Text('Duplicate works')),
+      appBar: AppBar(title: const Text('Duplicate fics')),
       body: _loading
           ? const Center(child: CircularProgressIndicator())
           : _busy

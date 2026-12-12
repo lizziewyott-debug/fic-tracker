@@ -15,6 +15,7 @@ import 'app_runtime.dart';
 import 'core/db/app_database.dart';
 import 'core/demo/demo_library.dart';
 import 'core/profiles/profile_store.dart';
+import 'core/sync/sync_models.dart';
 import 'core/windows/windows_extras.dart';
 import 'core/windows/windows_platform.dart';
 import 'ui/common/quick_add_dialog.dart';
@@ -229,10 +230,19 @@ class _ProfileGateState extends State<ProfileGate> {
         profiles: DemoLibrary.store(widget.store.rootFolder),
         appVersion: widget.appVersion,
         windowsHost: icon == null ? null : TrayWindowsHost(trayIconPath: icon),
+        // A made-up library asks AO3 nothing: no timer, no sync on open.
+        enableSync: false,
       );
       await DemoLibrary.fill(runtime.database);
       runtime.libraryRevision.value++;
-      runtime.windowsExtras.onQuickAdd = _quickAdd;
+      await runtime.syncService.saveSettings(const SyncSettings(
+        everyHours: 0,
+        syncOnOpen: false,
+        background: false,
+        notices: false,
+      ));
+      // The hotkey opens no AO3 box in demo mode either.
+      runtime.windowsExtras.onQuickAdd = null;
       await runtime.windowsExtras.apply();
       if (!mounted) {
         await runtime.close();

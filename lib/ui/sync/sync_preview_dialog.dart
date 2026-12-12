@@ -23,8 +23,8 @@ Future<bool?> showSyncPreviewDialog(BuildContext context, SyncPlan plan) {
             children: <Widget>[
               Text('From: ${plan.deviceName}'),
               const SizedBox(height: 6),
-              Text('New works here: ${plan.newCount}'),
-              Text('Works to bring up to date: ${plan.changedCount}'),
+              Text('New fics here: ${plan.newCount}'),
+              Text('Fics to bring up to date: ${plan.changedCount}'),
               Text('Pieces of text changed on both devices: '
                   '${plan.conflictCount}'),
               if (plan.settings.isNotEmpty)
@@ -50,7 +50,7 @@ Future<bool?> showSyncPreviewDialog(BuildContext context, SyncPlan plan) {
                 Text('...and ${changes.length - 12} more.'),
               const SizedBox(height: 12),
               const Text(
-                'A backup is made first. Nothing is sent to AO3, and no work '
+                'A backup is made first. Nothing is sent to AO3, and no fic '
                 'is ever deleted.',
               ),
             ],

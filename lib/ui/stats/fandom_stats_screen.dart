@@ -98,17 +98,17 @@ class _FandomStatsScreenState extends State<FandomStatsScreen> {
           for (final FandomStat stat in shown)
             SectionCard(
               title: stat.fandom,
-              note: '${stat.works} works, top tags below',
+              note: '${stat.works} fics, top tags below',
               children: <Widget>[
                 if (stat.tags.isEmpty)
-                  const EmptyLine('Not enough works for a tag list yet.')
+                  const EmptyLine('Not enough fics for a tag list yet.')
                 else
                   for (final TagCount tag in stat.tags)
                     MiniBar(
                       label: tag.name,
                       value: tag.works,
                       max: stat.tags.first.works,
-                      note: 'in ${tag.works} of ${stat.works} works',
+                      note: 'in ${tag.works} of ${stat.works} fics',
                     ),
               ],
             ),

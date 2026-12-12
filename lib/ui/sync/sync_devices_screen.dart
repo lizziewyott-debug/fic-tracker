@@ -104,7 +104,7 @@ class _SyncDevicesScreenState extends State<SyncDevicesScreen> {
       setState(() {
         _busy = false;
         _status = 'Written: ${result.file.path} '
-            '(${result.workCount} works, ${_size(result.sizeBytes)}).';
+            '(${result.workCount} fics, ${_size(result.sizeBytes)}).';
       });
       await _load();
       if (mounted) {
@@ -196,7 +196,7 @@ class _SyncDevicesScreenState extends State<SyncDevicesScreen> {
       }
       setState(() {
         _busy = false;
-        _status = 'Imported. $written works were added or brought up to date.';
+        _status = 'Imported. $written fics were added or brought up to date.';
       });
       AppScope.of(context).libraryRevision.value++;
       await _load();
@@ -250,7 +250,7 @@ class _SyncDevicesScreenState extends State<SyncDevicesScreen> {
         title: const Text('Undo the last import?'),
         content: const Text(
           'The library goes back to the copy that was made just before the '
-          'last import. Works you added since then are not kept. Nothing is '
+          'last import. Fics you added since then are not kept. Nothing is '
           'sent to AO3.',
         ),
         actions: <Widget>[
@@ -318,7 +318,7 @@ class _SyncDevicesScreenState extends State<SyncDevicesScreen> {
                 children: <Widget>[
                   Text(
                     'One file carries your library to your other device. It '
-                    'holds every work, your notes, your tags and your reading '
+                    'holds every fic, your notes, your tags and your reading '
                     'place. It never holds your AO3 password, your AO3 session, '
                     'a PIN or a folder path.',
                     style: theme.textTheme.bodySmall,

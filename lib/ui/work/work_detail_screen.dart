@@ -199,10 +199,10 @@ class _WorkDetailScreenState extends State<WorkDetailScreen> {
     }
     if (work == null) {
       return Scaffold(
-        appBar: AppBar(title: const Text('Work')),
+        appBar: AppBar(title: const Text('Fic')),
         body: EmptyState(
           icon: Icons.search_off,
-          title: 'This work is not in your library',
+          title: 'This fic is not in your library',
           message: _error ??
               'It may have been removed from this library in an earlier '
                   'version. Fic Tracker never deletes a bookmark on its own.',
@@ -252,7 +252,7 @@ class _WorkDetailScreenState extends State<WorkDetailScreen> {
             onPressed: _read,
           ),
           IconButton(
-            tooltip: 'Edit this work',
+            tooltip: 'Edit this fic',
             icon: const Icon(Icons.edit_outlined),
             onPressed: _edit,
           ),
@@ -303,7 +303,7 @@ class _WorkDetailScreenState extends State<WorkDetailScreen> {
         work.tags.where((Tag t) => t.kind == TagKind.freeform).toList();
 
     return _Section(
-      title: 'The work',
+      title: 'The fic',
       children: <Widget>[
         _InfoRow(label: 'Author', value: work.authorLine),
         if (work.seriesName != null && work.seriesName!.trim().isNotEmpty)
@@ -345,7 +345,7 @@ class _WorkDetailScreenState extends State<WorkDetailScreen> {
           label: 'Chapters',
           value: work.chapterLabel.isEmpty ? 'Unknown' : work.chapterLabel,
         ),
-        _InfoRow(label: 'Work status', value: work.workStatus.label),
+        _InfoRow(label: 'Fic status', value: work.workStatus.label),
         _InfoRow(label: 'Last updated', value: formatDate(work.lastUpdated)),
         if (work.isExternal)
           const _InfoRow(label: 'Kind', value: 'External bookmark'),
@@ -535,13 +535,13 @@ class _WorkDetailScreenState extends State<WorkDetailScreen> {
             _InfoRow(label: 'Note', value: current.record.note!),
           if (current.state == FileState.outdated)
             Text(
-              'AO3 has a newer version of this work. Download again to add the '
+              'AO3 has a newer version of this fic. Download again to add the '
               'new copy; the older one is kept.',
               style: theme.textTheme.bodySmall,
             ),
           if (current.state == FileState.missing)
             Text(
-              'This file is not on the device any more. The work stays in your '
+              'This file is not on the device any more. The fic stays in your '
               'library with all its notes.',
               style: theme.textTheme.bodySmall,
             ),
@@ -563,7 +563,7 @@ class _WorkDetailScreenState extends State<WorkDetailScreen> {
                 key: const ValueKey<String>('work-download'),
                 enabled:
                     !_downloading && !work.isExternal && work.ao3Id != null,
-                tooltip: 'Download this work from AO3',
+                tooltip: 'Download this fic from AO3',
                 onSelected: _download,
                 itemBuilder: (BuildContext context) =>
                     <PopupMenuEntry<DownloadFormat>>[
@@ -973,7 +973,7 @@ class _LinkRow extends StatelessWidget {
             child: MediaQuery.sizeOf(context).width < 480
                 ? null
                 : Text(
-                    'Work link',
+                    'Fic link',
                     style: theme.textTheme.bodySmall
                         ?.copyWith(color: palette.mutedText),
                   ),
@@ -1065,9 +1065,9 @@ class _TappableTag extends StatelessWidget {
   Widget build(BuildContext context) {
     return Semantics(
       button: true,
-      label: 'Show works tagged $name',
+      label: 'Show fics tagged $name',
       child: Tooltip(
-        message: 'Show works tagged $name. Hold for more.',
+        message: 'Show fics tagged $name. Hold for more.',
         child: GestureDetector(
           onTap: () => openLibraryForTag(context, name),
           onLongPress: () => showTagMenu(context, name),

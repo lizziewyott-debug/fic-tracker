@@ -218,13 +218,13 @@ void main() {
     await tester.pump();
     await tester.pump(const Duration(milliseconds: 300));
 
-    expect(find.text('Add 10,000 made-up works?'), findsOneWidget);
-    expect(find.textContaining('invented works'), findsOneWidget);
+    expect(find.text('Add 10,000 made-up fics?'), findsOneWidget);
+    expect(find.textContaining('invented fics'), findsOneWidget);
 
     await tester.tap(find.text('Cancel'));
     await tester.pump();
     await tester.pump(const Duration(milliseconds: 300));
-    expect(find.text('Add 10,000 made-up works?'), findsNothing);
+    expect(find.text('Add 10,000 made-up fics?'), findsNothing);
 
     final int? total = await tester.runAsync(() => workDao.totalCount());
     expect(total, 0, reason: 'cancel must add nothing');

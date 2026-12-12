@@ -87,7 +87,7 @@ class _TasteScreenState extends State<TasteScreen> {
             children: <Widget>[
               EmptyLine(
                 'Fic Tracker looks at the ratings you gave and at the tags on '
-                'each work. It shows what you rate high and what you rate low. '
+                'each fic. It shows what you rate high and what you rate low. '
                 'It changes nothing and it sends nothing to AO3.',
               ),
             ],
@@ -97,11 +97,11 @@ class _TasteScreenState extends State<TasteScreen> {
             title: 'Your ratings at a glance',
             children: <Widget>[
               FigureRow(
-                label: 'Works in the library',
+                label: 'Fics in the library',
                 value: count(profile.works),
               ),
               FigureRow(
-                label: 'Works you rated',
+                label: 'Fics you rated',
                 value: count(profile.ratedWorks),
               ),
               FigureRow(
@@ -123,10 +123,10 @@ class _TasteScreenState extends State<TasteScreen> {
           ),
           if (profile.isThin)
             const SectionCard(
-              title: 'Rate a few works first',
+              title: 'Rate a few fics first',
               children: <Widget>[
                 EmptyLine(
-                  'You gave a rating to fewer than three works. Rate more works '
+                  'You gave a rating to fewer than three fics. Rate more fics '
                   'and the lists below become useful.',
                 ),
               ],
@@ -135,11 +135,11 @@ class _TasteScreenState extends State<TasteScreen> {
             key: const ValueKey<String>('taste-loves'),
             title: 'What you love',
             note:
-                'Tags you rate 4 or more of 5, with at least three rated works.',
+                'Tags you rate 4 or more of 5, with at least three rated fics.',
             children: <Widget>[
               if (profile.loved.isEmpty)
                 const EmptyLine(
-                  'Nothing yet. This needs a few rated works with the same tag.',
+                  'Nothing yet. This needs a few rated fics with the same tag.',
                 )
               else
                 _Chips(profile.loved),
@@ -148,7 +148,7 @@ class _TasteScreenState extends State<TasteScreen> {
           SectionCard(
             title: 'Not for you',
             note:
-                'Tags you rate 2 or less of 5, with at least three rated works.',
+                'Tags you rate 2 or less of 5, with at least three rated fics.',
             children: <Widget>[
               if (profile.notForMe.isEmpty)
                 const EmptyLine('Nothing yet. That is good news.')
@@ -197,7 +197,7 @@ class _TasteScreenState extends State<TasteScreen> {
                     value: band.ratedWorks == 0
                         ? 'Not rated'
                         : '${band.average.toStringAsFixed(1)} of 5',
-                    note: '${count(band.works)} works, '
+                    note: '${count(band.works)} fics, '
                         '${count(band.ratedWorks)} rated',
                   ),
               if (profile.bestLength != null)
@@ -212,7 +212,7 @@ class _TasteScreenState extends State<TasteScreen> {
           ),
           SectionCard(
             title: 'Your ratings',
-            note: 'How many works got each rating.',
+            note: 'How many fics got each rating.',
             children: <Widget>[
               for (int star = 5; star >= 1; star--)
                 FigureRow(
@@ -255,9 +255,9 @@ class _TasteBar extends StatelessWidget {
           value: tag.works,
           max: max,
           note: tag.isRated
-              ? '${count(tag.works)} works, average '
+              ? '${count(tag.works)} fics, average '
                   '${tag.average.toStringAsFixed(1)} of 5'
-              : '${count(tag.works)} works, none rated',
+              : '${count(tag.works)} fics, none rated',
         ),
       ),
     );
@@ -282,7 +282,7 @@ class _Chips extends StatelessWidget {
               button: true,
               label: '${tag.name}, average '
                   '${tag.average.toStringAsFixed(1)} of 5. '
-                  'Tap to show its works. Hold for more.',
+                  'Tap to show its fics. Hold for more.',
               child: ExcludeSemantics(
                 child: GestureDetector(
                   onLongPress: () => showTagMenu(chipContext, tag.name),

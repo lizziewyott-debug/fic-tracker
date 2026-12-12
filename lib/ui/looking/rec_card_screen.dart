@@ -46,7 +46,7 @@ class _RecCardScreenState extends State<RecCardScreen> {
 
   Future<void> _choose() async {
     final Work? work =
-        await pickWork(context, title: 'Which work do you recommend?');
+        await pickWork(context, title: 'Which fic do you recommend?');
     if (work != null && mounted) {
       setState(() => _work = work);
     }
@@ -114,14 +114,14 @@ class _RecCardScreenState extends State<RecCardScreen> {
                 children: <Widget>[
                   Expanded(
                     child: Text(
-                      work == null ? 'No work chosen yet.' : work.title,
+                      work == null ? 'No fic chosen yet.' : work.title,
                       style: theme.textTheme.titleMedium,
                     ),
                   ),
                   OutlinedButton(
                     key: const ValueKey<String>('choose-rec-work'),
                     onPressed: _choose,
-                    child: Text(work == null ? 'Choose a work' : 'Change'),
+                    child: Text(work == null ? 'Choose a fic' : 'Change'),
                   ),
                 ],
               ),
@@ -156,7 +156,7 @@ class _RecCardScreenState extends State<RecCardScreen> {
                   padding: const EdgeInsets.all(16),
                   child: work == null
                       ? Text(
-                          'Choose a work to see the card.',
+                          'Choose a fic to see the card.',
                           style: theme.textTheme.bodyMedium,
                         )
                       : Text(

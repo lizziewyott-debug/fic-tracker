@@ -251,7 +251,7 @@ class _Empty extends StatelessWidget {
             ),
             const SizedBox(height: 8),
             const Text(
-              'A work that belongs to a series on AO3 shows up here after a '
+              'A fic that belongs to a series on AO3 shows up here after a '
               'sync or an import.',
               textAlign: TextAlign.center,
             ),
