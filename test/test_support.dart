@@ -13,6 +13,7 @@ import 'package:fic_tracker/core/reader/reader_store.dart';
 import 'package:fic_tracker/core/db/dao/settings_dao.dart';
 import 'package:fic_tracker/core/db/dao/work_dao.dart';
 import 'package:fic_tracker/core/db/schema.dart';
+import 'package:flutter_test/flutter_test.dart';
 import 'package:path/path.dart' as p;
 import 'package:sqflite_common_ffi/sqflite_ffi.dart';
 
@@ -116,4 +117,22 @@ class _QuietSource implements Ao3PageSource {
   @override
   Future<Ao3File> file(Uri uri) async =>
       throw const Ao3NetworkError('A test does not read AO3.');
+}
+
+/// Lets database work started by a widget finish before the test ends.
+///
+/// A widget test turns fake time. Real file work, such as a SQLite query
+/// started from a notifier, finishes only while [WidgetTester.runAsync] runs,
+/// and its continuation needs a frame after that. So each round is one real
+/// pause and one frame. A query that is still open at the end of a test fails
+/// it with "Pending timers", because sqflite keeps a 10 second timer for the
+/// transaction. That is why a screen test can pass alone and fail in a full
+/// run, where the machine is busy.
+Future<void> settleAsync(WidgetTester tester, {int rounds = 60}) async {
+  for (int i = 0; i < rounds; i++) {
+    await tester.runAsync(
+      () => Future<void>.delayed(const Duration(milliseconds: 10)),
+    );
+    await tester.pump(const Duration(milliseconds: 10));
+  }
 }

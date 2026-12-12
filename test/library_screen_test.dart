@@ -17,6 +17,7 @@ import 'package:fic_tracker/theme/theme_controller.dart';
 import 'package:fic_tracker/ui/library/library_screen.dart';
 import 'package:fic_tracker/ui/library/work_card.dart';
 import 'package:fic_tracker/ui/library/work_row.dart';
+import 'package:fic_tracker/ui/work/work_detail_screen.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:path/path.dart' as p;
@@ -107,6 +108,11 @@ void main() {
       );
       await tester.pump(const Duration(milliseconds: 20));
       if (marker.evaluate().isNotEmpty) {
+        // The list is drawn, but the screen still reads in the background:
+        // which works AO3 dropped, extra facts, and the saved columns. Let
+        // those reads finish here, or their SQLite timers are still open when
+        // the test ends and a busy machine reports "Pending timers".
+        await settleAsync(tester);
         return;
       }
     }
@@ -245,12 +251,16 @@ void main() {
     addTearDown(tester.view.reset);
 
     await loadLibrary(tester, find.byType(WorkRow));
+    // Ask the row itself, so the title matches the sort order on screen.
+    final String title =
+        tester.widget<WorkRow>(find.byType(WorkRow).first).work.title;
     await tester.tap(find.byType(WorkRow).first);
     await tester.pump();
-    await tester.pump(const Duration(milliseconds: 400));
+    // The work page reads its own rows and facts, so give it the same time.
+    await settleAsync(tester);
 
-    // The detail screen is another agent's file; it must open, not crash.
-    expect(find.byType(Scaffold), findsWidgets);
+    expect(find.byType(WorkDetailScreen), findsOneWidget);
+    expect(find.text(title), findsWidgets);
     expect(tester.takeException(), isNull);
   });
 

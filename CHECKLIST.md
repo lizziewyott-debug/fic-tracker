@@ -607,3 +607,20 @@ Waiting for you:
       the list behind the box reloads. Tested in `test/quick_add_test.dart`
       with a saved AO3 page: the fic is added, the revision rises by one, and
       only the work page was requested.
+
+## The flaky library test
+
+- [x] Cause: after the list drew, the screen started SQLite reads in the
+      background (which works AO3 dropped, extra facts, saved columns). The
+      test ended before they finished, and sqflite's 10 second transaction
+      timer was still open, so a busy machine reported "Pending timers". Alone,
+      the reads finished in time.
+- [x] Fix: `settleAsync()` in `test/test_support.dart` gives real time and a
+      frame, round by round, so each read can finish. `loadLibrary()` calls it
+      after the list draws, and the row test calls it again after the tap.
+- [x] The test checks more than before: the work page opens
+      (`WorkDetailScreen`), and it shows the title of the row that was tapped.
+      It also still checks that nothing threw.
+- [x] Run for real: the file alone, three times (7 tests each time, all pass);
+      the full suite twice (608 tests each time, all pass). Before the fix the
+      full suite failed this test in 2 of 3 runs.
