@@ -42,6 +42,8 @@ import '../duplicates/duplicates_screen.dart';
 import '../notes/author_notes_screen.dart';
 import '../tags/tag_rules_screen.dart';
 import '../reviews/reviews_screen.dart';
+import '../search/search_screen.dart';
+import '../share/shelf_import_screen.dart';
 import '../taste/taste_screen.dart';
 
 class SettingsScreen extends StatefulWidget {
@@ -388,6 +390,37 @@ class _SettingsScreenState extends State<SettingsScreen> {
                   onPressed: _openAo3,
                   icon: const Icon(Icons.cloud_sync_outlined),
                   label: const Text('Open AO3 and sync'),
+                ),
+              ],
+            ),
+            const SizedBox(height: 16),
+            _Section(
+              title: 'Find and bring in',
+              children: <Widget>[
+                const Text(
+                  'One search box looks in titles, authors, tags, your notes, '
+                  'your highlights and quotes, your reviews, and the text of '
+                  'the fics saved on this device. You can also open a friend\'s '
+                  'recommendation list and add its fics to To Be Read.',
+                ),
+                const SizedBox(height: 10),
+                Wrap(
+                  spacing: 8,
+                  runSpacing: 8,
+                  children: <Widget>[
+                    OutlinedButton.icon(
+                      key: const ValueKey<String>('open-search-everything'),
+                      onPressed: () => SearchScreen.open(context),
+                      icon: const Icon(Icons.manage_search, size: 18),
+                      label: const Text('Search everything'),
+                    ),
+                    OutlinedButton.icon(
+                      key: const ValueKey<String>('open-shelf-import'),
+                      onPressed: () => ShelfImportScreen.open(context),
+                      icon: const Icon(Icons.playlist_add, size: 18),
+                      label: const Text('Import a shared shelf'),
+                    ),
+                  ],
                 ),
               ],
             ),

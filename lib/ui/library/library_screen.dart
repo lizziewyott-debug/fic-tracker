@@ -23,6 +23,7 @@ import '../../core/library/library_columns.dart';
 import '../../core/models/work_query.dart';
 import '../../theme/palettes.dart';
 import '../common/status_chip.dart';
+import '../search/search_screen.dart';
 import '../work/work_detail_screen.dart';
 import 'bulk_edit_bar.dart';
 import 'column_chooser_dialog.dart';
@@ -342,6 +343,14 @@ class _LibraryScreenState extends State<LibraryScreen> {
     await _controller?.refresh();
   }
 
+  /// Opens the one search box, which looks in every place a fic keeps words.
+  Future<void> _openSearchEverything() async {
+    await SearchScreen.open(context, initialQuery: _search.text);
+    if (mounted) {
+      await _controller?.refresh();
+    }
+  }
+
   /// Opens the list of saved searches and puts the one I tap on the library.
   Future<void> _openSavedSearches() async {
     final AppScope scope = AppScope.of(context);
@@ -446,6 +455,7 @@ class _LibraryScreenState extends State<LibraryScreen> {
               onClearSearch: _clearSearch,
               onChooseColumns: _chooseColumns,
               onOpenSaved: _openSavedSearches,
+              onSearchEverything: _openSearchEverything,
             ),
             const SizedBox(height: 8),
             _StatusFilters(controller: controller),
@@ -638,6 +648,7 @@ class _Toolbar extends StatelessWidget {
     required this.onClearSearch,
     required this.onChooseColumns,
     required this.onOpenSaved,
+    required this.onSearchEverything,
   });
 
   final LibraryController controller;
@@ -649,6 +660,7 @@ class _Toolbar extends StatelessWidget {
   final VoidCallback onClearSearch;
   final VoidCallback onChooseColumns;
   final VoidCallback onOpenSaved;
+  final VoidCallback onSearchEverything;
 
   @override
   Widget build(BuildContext context) {
@@ -698,6 +710,13 @@ class _Toolbar extends StatelessWidget {
                         horizontal: 10, vertical: 12),
                   ),
                 ),
+              ),
+              const SizedBox(width: 8),
+              IconButton(
+                key: const ValueKey<String>('library-search-everything'),
+                tooltip: 'Search everything',
+                onPressed: onSearchEverything,
+                icon: const Icon(Icons.manage_search, size: 20),
               ),
               const SizedBox(width: 8),
               _SortControl(controller: controller, compact: compact),

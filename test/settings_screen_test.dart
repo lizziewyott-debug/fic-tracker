@@ -136,7 +136,7 @@ void main() {
   /// A tall window, so the whole settings list is built. A phone-sized window
   /// only builds the part that is on screen.
   Future<void> openSettings(WidgetTester tester, BackupService service) async {
-    tester.view.physicalSize = const Size(1000, 2600);
+    tester.view.physicalSize = const Size(1000, 3200);
     tester.view.devicePixelRatio = 1;
     addTearDown(tester.view.reset);
     await tester.pumpWidget(buildApp(service));
@@ -246,5 +246,79 @@ void main() {
     final int? total = await tester.runAsync(() => workDao.totalCount());
     expect(total, 10);
     expect(revision.value, 1);
+  });
+
+  // The rule for every screen that opens from Settings: it must show a back
+  // arrow, so I can return without closing the app.
+  testWidgets('every settings button opens a screen with a back arrow',
+      (WidgetTester tester) async {
+    // A very tall window, so every button in the settings list is built.
+    tester.view.physicalSize = const Size(1000, 5000);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.reset);
+    await tester.pumpWidget(buildApp(realBackups()));
+    await pumpWork(tester,
+        until: () => find.text('About').evaluate().isNotEmpty);
+
+    const List<String> keys = <String>[
+      'open-ao3',
+      'open-downloads',
+      'open-quotes',
+      'open-theme-picker',
+      'open-backups',
+      'open-sync-devices',
+      'open-main-screens',
+      'open-data-files',
+      'open-help',
+      'open-privacy',
+      'open-health-check',
+      'open-safety',
+      'open-about',
+      'open-organize',
+      'open-looking-back',
+      'open-series',
+      'open-duplicates',
+      'open-tag-rules',
+      'open-reviews',
+      'open-taste',
+      'open-author-notes',
+      'open-reading-calendar',
+      'open-year-review',
+      'open-rec-cards',
+      'open-rereads',
+      'open-badges',
+      'open-word-replacements',
+    ];
+
+    // Each button starts from a fresh app, so one screen cannot hide the
+    // problem of the next one.
+    for (final String key in keys) {
+      final Finder button = find.byKey(ValueKey<String>(key));
+      expect(button, findsOneWidget, reason: 'the $key button is missing');
+      await tester.tap(button);
+      await tester.pump();
+      await tester.pump(const Duration(milliseconds: 500));
+      // Let the screen finish its own reading, so it is not left working.
+      await tester.runAsync(
+          () => Future<void>.delayed(const Duration(milliseconds: 80)));
+      await tester.pump();
+      expect(
+        find.byType(BackButton),
+        findsOneWidget,
+        reason: 'the screen behind $key has no back arrow',
+      );
+      // Tap the arrow itself: this is the action I use to get back.
+      await tester.pageBack();
+      await tester.pump();
+      await tester.pump(const Duration(milliseconds: 500));
+      await tester.runAsync(
+          () => Future<void>.delayed(const Duration(milliseconds: 80)));
+      await tester.pump();
+      expect(
+        find.byKey(ValueKey<String>(key)),
+        findsOneWidget,
+        reason: 'the back arrow of $key does not return to Settings',
+      );
+    }
   });
 }

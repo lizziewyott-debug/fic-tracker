@@ -8,6 +8,8 @@ library;
 import 'package:flutter/material.dart';
 
 import '../../app.dart';
+import '../../core/ao3/fetch/page_source.dart';
+import '../../core/tags/canonical_tag.dart';
 import '../../core/tags/tag_counts.dart';
 import '../../core/tags/tag_merge_store.dart';
 import '../../core/tags/tag_rules.dart';
@@ -32,8 +34,25 @@ class _TagRulesScreenState extends State<TagRulesScreen> {
   List<TagCount> _characters = <TagCount>[];
   List<PairClash> _clashes = <PairClash>[];
   List<TagMerge> _merges = <TagMerge>[];
+  List<TagMerge> _tagGroups = <TagMerge>[];
   String? _mainPairing;
   bool _loading = true;
+
+  /// The name I want to put in a group, and the name that stays.
+  final TextEditingController _groupFrom = TextEditingController();
+  final TextEditingController _groupTo = TextEditingController();
+  String? _groupError;
+
+  /// The group that is being checked on AO3, and the answer for each group.
+  String? _checking;
+  final Map<String, String> _canonical = <String, String>{};
+
+  @override
+  void dispose() {
+    _groupFrom.dispose();
+    _groupTo.dispose();
+    super.dispose();
+  }
 
   @override
   void initState() {
@@ -49,6 +68,7 @@ class _TagRulesScreenState extends State<TagRulesScreen> {
       final List<TagCount> relationships = await counts.relationshipsCombined();
       final List<TagCount> characters = await counts.charactersCombined();
       final List<TagMerge> merges = await store.all();
+      final List<TagMerge> tagGroups = await store.tagMerges();
       final String? main = await store.mainPairingOverride();
       if (!mounted) {
         return;
@@ -58,6 +78,7 @@ class _TagRulesScreenState extends State<TagRulesScreen> {
         _characters = characters;
         _clashes = TagRules.slashAndAmpersandClashes(relationships);
         _merges = merges;
+        _tagGroups = tagGroups;
         _mainPairing = main;
         _loading = false;
       });
@@ -165,6 +186,112 @@ class _TagRulesScreenState extends State<TagRulesScreen> {
     }
   }
 
+  /// Puts two tag names in one group. The tags saved on each fic never change.
+  Future<void> _addGroup() async {
+    final String from = _groupFrom.text.trim();
+    final String to = _groupTo.text.trim();
+    if (from.isEmpty || to.isEmpty) {
+      setState(
+          () => _groupError = 'Type both tag names, then press Add group.');
+      return;
+    }
+    final AppScope scope = AppScope.of(context);
+    final ScaffoldMessengerState messenger = ScaffoldMessenger.of(context);
+    try {
+      await TagMergeStore.fromAppDatabase(scope.database).mergeTag(from, to);
+      _groupFrom.clear();
+      _groupTo.clear();
+      if (!mounted) {
+        return;
+      }
+      setState(() => _groupError = null);
+      await _load();
+      messenger.showSnackBar(
+        SnackBar(
+          content: Text('"$from" now shows as "$to" in lists and counts.'),
+        ),
+      );
+    } on FormatException catch (error) {
+      if (mounted) {
+        setState(() => _groupError = error.message);
+      }
+    } on Object catch (error) {
+      if (mounted) {
+        setState(() => _groupError = 'The group could not be saved. $error');
+      }
+    }
+  }
+
+  /// Takes a tag group away. The tags saved on each fic were never touched.
+  Future<void> _undoGroup(TagMerge merge) async {
+    final AppScope scope = AppScope.of(context);
+    final ScaffoldMessengerState messenger = ScaffoldMessenger.of(context);
+    await TagMergeStore.fromAppDatabase(scope.database)
+        .unmergeTag(merge.fromName);
+    if (mounted) {
+      setState(() => _canonical.remove(merge.fromKey));
+    }
+    await _load();
+    messenger.showSnackBar(
+      const SnackBar(
+          content: Text('The group is gone. The tags are as they were.')),
+    );
+  }
+
+  /// Reads AO3's own main tag for a group, once, when I press the button.
+  Future<void> _checkCanonical(TagMerge merge) async {
+    final AppScope scope = AppScope.of(context);
+    final String name = merge.toName.trim().isEmpty
+        ? merge.fromName.trim()
+        : merge.toName.trim();
+    final String? syncMissing = scope.syncService == null
+        ? 'AO3 is not switched on in this build.'
+        : null;
+    if (syncMissing != null) {
+      setState(() => _canonical[merge.fromKey] = syncMissing);
+      return;
+    }
+    setState(() => _checking = merge.fromKey);
+    try {
+      final CanonicalTag tag = await CanonicalTagStore(
+        database: scope.database,
+        sync: scope.syncService!,
+      ).lookup(name);
+      if (!mounted) {
+        return;
+      }
+      setState(() {
+        _checking = null;
+        _canonical[merge.fromKey] = tag.mainTag == name
+            ? 'AO3 uses "${tag.mainTag}" as the main tag.'
+            : 'AO3 uses "${tag.mainTag}" as the main tag for "$name".';
+      });
+    } on Ao3RateLimited {
+      _checkFailed(merge.fromKey,
+          'AO3 asked the app to wait. Try again in a few minutes.');
+    } on Ao3NeedsSignIn {
+      _checkFailed(
+          merge.fromKey, 'AO3 needs you to sign in again. Open AO3 and sync.');
+    } on Ao3NotFound {
+      _checkFailed(merge.fromKey, 'AO3 has no page for "$name".');
+    } on Ao3NetworkError {
+      _checkFailed(merge.fromKey,
+          'AO3 could not be reached. Check the connection, then try again.');
+    } on Object catch (error) {
+      _checkFailed(merge.fromKey, 'The tag page could not be read. $error');
+    }
+  }
+
+  void _checkFailed(String key, String message) {
+    if (!mounted) {
+      return;
+    }
+    setState(() {
+      _checking = null;
+      _canonical[key] = message;
+    });
+  }
+
   Future<void> _unmerge(TagMerge merge) async {
     final AppScope scope = AppScope.of(context);
     final ScaffoldMessengerState messenger = ScaffoldMessenger.of(context);
@@ -203,7 +330,7 @@ class _TagRulesScreenState extends State<TagRulesScreen> {
                   ListTile(
                     dense: true,
                     title: Text(tag.name),
-                    subtitle: Text('${tag.count} works'),
+                    subtitle: Text('${tag.count} fics'),
                   ),
                 _section('"/" and "&"'),
                 if (_clashes.isEmpty)
@@ -229,11 +356,117 @@ class _TagRulesScreenState extends State<TagRulesScreen> {
                   ListTile(
                     dense: true,
                     title: Text(tag.name),
-                    subtitle: Text('${tag.count} works'),
+                    subtitle: Text('${tag.count} fics'),
                     trailing: IconButton(
                       tooltip: 'Merge this name into another',
                       icon: const Icon(Icons.merge_outlined),
                       onPressed: () => _mergeCharacter(tag),
+                    ),
+                  ),
+                _section('Tag groups'),
+                const Padding(
+                  padding: EdgeInsets.fromLTRB(16, 0, 16, 6),
+                  child: Text(
+                    'Put tags that mean the same thing in one group. Lists, '
+                    'filters and counts then use the main name. The tags saved '
+                    'on each fic do not change, and Undo puts the view back.',
+                  ),
+                ),
+                Padding(
+                  padding: const EdgeInsets.symmetric(horizontal: 16),
+                  child: Column(
+                    children: <Widget>[
+                      TextField(
+                        key: const ValueKey<String>('tag-group-from'),
+                        controller: _groupFrom,
+                        decoration: const InputDecoration(
+                          labelText: 'Tag to group, for example Pure Fluff',
+                          isDense: true,
+                        ),
+                      ),
+                      const SizedBox(height: 8),
+                      TextField(
+                        key: const ValueKey<String>('tag-group-to'),
+                        controller: _groupTo,
+                        decoration: const InputDecoration(
+                          labelText: 'Main tag to keep, for example Fluff',
+                          isDense: true,
+                        ),
+                        onSubmitted: (String _) => _addGroup(),
+                      ),
+                      const SizedBox(height: 8),
+                      Row(
+                        children: <Widget>[
+                          FilledButton.icon(
+                            key: const ValueKey<String>('tag-group-add'),
+                            onPressed: _addGroup,
+                            icon: const Icon(Icons.add, size: 18),
+                            label: const Text('Add group'),
+                          ),
+                        ],
+                      ),
+                      if (_groupError != null)
+                        Padding(
+                          padding: const EdgeInsets.only(top: 6),
+                          child: Semantics(
+                            liveRegion: true,
+                            child: Text(
+                              _groupError!,
+                              key: const ValueKey<String>('tag-group-error'),
+                              style: TextStyle(
+                                color: Theme.of(context).colorScheme.error,
+                              ),
+                            ),
+                          ),
+                        ),
+                    ],
+                  ),
+                ),
+                if (_tagGroups.isEmpty)
+                  const ListTile(
+                    title: Text('No tag groups yet.'),
+                    subtitle: Text(
+                      'A group changes how the app shows a tag. Nothing on AO3 '
+                      'changes.',
+                    ),
+                  ),
+                for (final TagMerge merge in _tagGroups)
+                  ListTile(
+                    key: ValueKey<String>('tag-group-${merge.fromKey}'),
+                    dense: true,
+                    title: Text('${merge.fromName} → ${merge.toName}'),
+                    subtitle: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: <Widget>[
+                        Text(
+                          _canonical[merge.fromKey] ??
+                              'AO3 main tag: not checked yet.',
+                        ),
+                        if (_checking == merge.fromKey)
+                          const Padding(
+                            padding: EdgeInsets.only(top: 4),
+                            child: LinearProgressIndicator(),
+                          ),
+                      ],
+                    ),
+                    trailing: Wrap(
+                      spacing: 4,
+                      children: <Widget>[
+                        TextButton(
+                          key: ValueKey<String>(
+                              'tag-group-check-${merge.fromKey}'),
+                          onPressed: _checking == null
+                              ? () => _checkCanonical(merge)
+                              : null,
+                          child: const Text('Check AO3 main tag'),
+                        ),
+                        TextButton(
+                          key: ValueKey<String>(
+                              'tag-group-undo-${merge.fromKey}'),
+                          onPressed: () => _undoGroup(merge),
+                          child: const Text('Undo'),
+                        ),
+                      ],
                     ),
                   ),
                 _section('Merged names'),

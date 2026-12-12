@@ -16,7 +16,7 @@ class MigrationStep {
 }
 
 /// The version this build expects.
-const int kSchemaVersion = 7;
+const int kSchemaVersion = 8;
 
 /// Statements for a brand new database.
 const List<String> kCreateStatements = <String>[
@@ -436,6 +436,24 @@ const List<MigrationStep> kMigrationSteps = <MigrationStep>[
         'CREATE INDEX idx_reading_events_day ON reading_events(day)',
       ],
       title: 'Stages 9 and 10: organizing and looking back'),
+  //
+  // Version 8 (1.1.0, finding things) adds the plain text of a saved story, so
+  // the search box can look inside downloaded files. The table holds a copy of
+  // words that are already on this device. It is rebuilt from the files, so it
+  // is not put in a sync file.
+  MigrationStep(
+      8,
+      <String>[
+        '''
+    CREATE TABLE file_text(
+      work_id INTEGER PRIMARY KEY REFERENCES works(id) ON DELETE CASCADE,
+      text TEXT NOT NULL,
+      letter_count INTEGER NOT NULL DEFAULT 0,
+      built_at INTEGER NOT NULL
+    )
+    ''',
+      ],
+      title: '1.1.0: search inside saved stories'),
 ];
 
 /// SQL for a new database: the create statements plus every version stamp.

@@ -77,6 +77,22 @@ class _Ao3ScreenState extends State<Ao3Screen> {
   }
 
   Future<void> _load() async {
+    try {
+      await _read();
+    } on Object catch (error) {
+      if (!mounted) {
+        return;
+      }
+      // A failed read must still show the screen, so the back arrow works.
+      setState(() {
+        _loaded = true;
+        _messageOk = false;
+        _message = 'The AO3 settings could not be read: $error';
+      });
+    }
+  }
+
+  Future<void> _read() async {
     if (!mounted) {
       return;
     }
@@ -314,11 +330,17 @@ class _Ao3ScreenState extends State<Ao3Screen> {
   Widget build(BuildContext context) {
     final ThemeData theme = Theme.of(context);
     final SyncService? sync = _sync;
+    // The app bar is on every state of this screen, so the back arrow is
+    // always there, while the settings load and if they fail.
+    return Scaffold(
+      appBar: AppBar(title: const Text('AO3 and sync')),
+      body: !_loaded
+          ? const Center(child: CircularProgressIndicator())
+          : _content(theme, sync),
+    );
+  }
 
-    if (!_loaded) {
-      return const Center(child: CircularProgressIndicator());
-    }
-
+  Widget _content(ThemeData theme, SyncService? sync) {
     return Align(
       alignment: Alignment.topCenter,
       child: ConstrainedBox(

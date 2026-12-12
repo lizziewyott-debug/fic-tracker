@@ -30,6 +30,17 @@ class Ao3Urls {
     return Uri.parse('$site/users/$name/works?page=$page');
   }
 
+  /// An author's catalog, one page at a time. The same address the author's
+  /// works page uses.
+  static Uri authorCatalogPage(String authorName, {int page = 1}) =>
+      authorWorksPage(authorName, page: page);
+
+  /// A tag's own page, where AO3 shows its main tag and its synonyms.
+  static Uri tagPage(String tagName) {
+    final String name = Uri.encodeComponent(tagName.trim());
+    return Uri.parse('$site/tags/$name');
+  }
+
   static final RegExp _workPattern = RegExp(r'/works/(\d+)');
   static final RegExp _seriesPattern = RegExp(r'/series/(\d+)');
 
@@ -42,6 +53,17 @@ class Ao3Urls {
   static String? seriesIdFromUrl(String url) {
     final RegExpMatch? match = _seriesPattern.firstMatch(url);
     return match?.group(1);
+  }
+
+  /// The author name in an author link (`/users/name`), or null.
+  static final RegExp _userPattern = RegExp(r'/users/([^/?#]+)');
+
+  static String? authorNameFromUrl(String url) {
+    final RegExpMatch? match = _userPattern.firstMatch(url);
+    if (match == null) {
+      return null;
+    }
+    return Uri.decodeComponent(match.group(1) ?? '');
   }
 
   static bool isAo3Url(String url) {

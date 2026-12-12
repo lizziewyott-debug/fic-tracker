@@ -12,13 +12,16 @@ import 'package:flutter/services.dart';
 import 'package:intl/intl.dart';
 
 import '../../app.dart';
+import '../../core/ao3/ao3_urls.dart';
 import '../../core/downloads/download_models.dart';
+import '../../core/models/author.dart';
 import '../../core/models/enums.dart';
 import '../../core/models/tag.dart';
 import '../../core/models/work.dart';
 import '../../core/reader/book_opener.dart';
 import '../../theme/palettes.dart';
 import '../../theme/status_colors.dart';
+import '../author/author_catalog_screen.dart';
 import '../common/status_chip.dart';
 import '../downloads/downloads_screen.dart' show kDownloadFormats;
 import '../reader/quotes_screen.dart';
@@ -32,6 +35,21 @@ import 'work_extras_card.dart';
 import 'work_gone_card.dart';
 import 'work_review_card.dart';
 import 'work_format.dart';
+
+/// The AO3 name to use for the author catalog, or null when there is none.
+String? _catalogAuthor(Work work) {
+  for (final Author author in work.authors) {
+    final String fromUrl =
+        (Ao3Urls.authorNameFromUrl(author.ao3Url ?? '') ?? '').trim();
+    if (fromUrl.isNotEmpty) {
+      return fromUrl;
+    }
+    if (author.name.trim().isNotEmpty) {
+      return author.name.trim();
+    }
+  }
+  return null;
+}
 
 class WorkDetailScreen extends StatefulWidget {
   const WorkDetailScreen({super.key, required this.workId});
@@ -784,6 +802,19 @@ class _Header extends StatelessWidget {
         ),
         const SizedBox(height: 4),
         Text(work.authorLine, style: theme.textTheme.titleSmall),
+        if (_catalogAuthor(work) != null)
+          Align(
+            alignment: Alignment.centerLeft,
+            child: TextButton.icon(
+              key: const ValueKey<String>('open-author-catalog'),
+              onPressed: () => AuthorCatalogScreen.open(
+                context,
+                _catalogAuthor(work)!,
+              ),
+              icon: const Icon(Icons.person_search_outlined, size: 18),
+              label: Text('More fics by ${_catalogAuthor(work)}'),
+            ),
+          ),
         if (work.isDeletedOnAo3 || work.isHidden) ...<Widget>[
           const SizedBox(height: 8),
           Wrap(

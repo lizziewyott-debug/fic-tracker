@@ -8,6 +8,7 @@ library;
 import 'package:sqflite/sqflite.dart';
 
 import '../app_database.dart';
+import '../../tags/tag_merge_store.dart';
 import '../../tags/tag_rules.dart';
 import '../../models/author.dart';
 import '../../models/enums.dart';
@@ -42,7 +43,7 @@ class WorkDao {
   static const int _maxInList = 400;
 
   Future<List<Work>> list(WorkQuery query) async {
-    final _Where where = _buildWhere(query);
+    final _Where where = await _buildWhere(query);
     final List<Map<String, Object?>> rows = await _database.rawQuery(
       'SELECT w.* FROM works w ${where.sql} ORDER BY ${_orderBy(query)} '
       'LIMIT ? OFFSET ?',
@@ -61,7 +62,7 @@ class WorkDao {
   }
 
   Future<int> count(WorkQuery query) async {
-    final _Where where = _buildWhere(query);
+    final _Where where = await _buildWhere(query);
     final List<Map<String, Object?>> rows = await _database.rawQuery(
       'SELECT COUNT(*) AS n FROM works w ${where.sql}',
       where.args,
@@ -198,10 +199,14 @@ class WorkDao {
   }
 
   /// Tag names I have used, for suggestions. Sorted by how often I use them.
+  ///
+  /// Tag groups are used here too, so the filter list shows one line for a
+  /// group, under its main name. [grouped] turns that off.
   Future<List<String>> tagNames({
     TagKind? kind,
     String? contains,
     int limit = 300,
+    bool grouped = true,
   }) async {
     final List<String> clauses = <String>[];
     final List<Object?> args = <Object?>[];
@@ -215,15 +220,78 @@ class WorkDao {
     }
     final String where =
         clauses.isEmpty ? '' : 'WHERE ${clauses.join(' AND ')}';
+    final int read = grouped ? (limit * 4).clamp(limit, 2000) : limit;
     final List<Map<String, Object?>> rows = await _database.rawQuery(
       'SELECT t.name AS name, COUNT(wt.tag_id) AS uses FROM tags t '
       'LEFT JOIN work_tags wt ON wt.tag_id = t.id $where '
       'GROUP BY t.id ORDER BY uses DESC, t.name COLLATE NOCASE LIMIT ?',
-      <Object?>[...args, limit],
+      <Object?>[...args, read],
     );
-    return rows
-        .map((Map<String, Object?> r) => (r['name'] as String?) ?? '')
-        .toList();
+    if (!grouped) {
+      return rows
+          .map((Map<String, Object?> r) => (r['name'] as String?) ?? '')
+          .toList();
+    }
+    final Map<String, String> groups = await _tagGroups();
+    if (groups.isEmpty) {
+      return rows
+          .map((Map<String, Object?> r) => (r['name'] as String?) ?? '')
+          .toList();
+    }
+    final Map<String, String> mainNames =
+        await TagMergeStore(_database).tagMainNames();
+    final Map<String, int> usesByGroup = <String, int>{};
+    final Map<String, Map<String, int>> namesByGroup =
+        <String, Map<String, int>>{};
+    for (final Map<String, Object?> row in rows) {
+      final String name = (row['name'] as String?) ?? '';
+      final int uses = ((row['uses'] as num?) ?? 0).toInt();
+      final String root = _rootOf(TagRules.comparisonKey(name), groups);
+      usesByGroup[root] = (usesByGroup[root] ?? 0) + uses;
+      namesByGroup.putIfAbsent(root, () => <String, int>{})[name] = uses;
+    }
+    final List<String> result = <String>[];
+    for (final String root in usesByGroup.keys) {
+      result.add(mainNames[root] ??
+          _mostUsed(namesByGroup[root] ?? const <String, int>{}));
+    }
+    result.sort((String a, String b) {
+      final int byUses =
+          (usesByGroup[_rootOf(TagRules.comparisonKey(b), groups)] ?? 0)
+              .compareTo(
+                  usesByGroup[_rootOf(TagRules.comparisonKey(a), groups)] ?? 0);
+      if (byUses != 0) {
+        return byUses;
+      }
+      return a.toLowerCase().compareTo(b.toLowerCase());
+    });
+    return result.length > limit ? result.sublist(0, limit) : result;
+  }
+
+  static String _mostUsed(Map<String, int> uses) {
+    String best = '';
+    int bestUses = -1;
+    for (final MapEntry<String, int> entry in uses.entries) {
+      if (entry.value > bestUses) {
+        best = entry.key;
+        bestUses = entry.value;
+      }
+    }
+    return best;
+  }
+
+  static String _rootOf(String key, Map<String, String> groups) {
+    final String? next = groups[key];
+    return next ?? key;
+  }
+
+  /// The tag groups, or an empty map when they cannot be read.
+  Future<Map<String, String>> _tagGroups() async {
+    try {
+      return await TagMergeStore(_database).tagGroupMap();
+    } on Object {
+      return <String, String>{};
+    }
   }
 
   /// Every fandom in the library, most used first.
@@ -406,9 +474,14 @@ class WorkDao {
     }).toList();
   }
 
-  _Where _buildWhere(WorkQuery query) {
+  Future<_Where> _buildWhere(WorkQuery query) async {
     final List<String> parts = <String>[];
     final List<Object?> args = <Object?>[];
+    final Map<String, String> tagGroups = (query.tags.isNotEmpty ||
+            query.allTags.isNotEmpty ||
+            query.excludedTags.isNotEmpty)
+        ? await _tagGroups()
+        : <String, String>{};
 
     if (!query.showDeleted) {
       parts.add('w.is_deleted_on_ao3 = 0');
@@ -452,7 +525,7 @@ class WorkDao {
     if (query.tags.isNotEmpty || query.allTags.isNotEmpty) {
       if (query.tagMatchAll) {
         for (final String tag in <String>{...query.tags, ...query.allTags}) {
-          final String? sql = _hasTag(tag, args);
+          final String? sql = _hasTag(tag, args, tagGroups);
           if (sql != null) {
             parts.add(sql);
           }
@@ -460,7 +533,7 @@ class WorkDao {
       } else {
         final List<String> or = <String>[];
         for (final String tag in <String>{...query.tags, ...query.allTags}) {
-          final String? sql = _hasTag(tag, args);
+          final String? sql = _hasTag(tag, args, tagGroups);
           if (sql != null) {
             or.add(sql);
           }
@@ -471,7 +544,7 @@ class WorkDao {
       }
     }
     for (final String tag in query.excludedTags) {
-      final String? sql = _hasTag(tag, args);
+      final String? sql = _hasTag(tag, args, tagGroups);
       if (sql != null) {
         parts.add('NOT $sql');
       }
@@ -491,18 +564,32 @@ class WorkDao {
     return _Where(sql, args);
   }
 
-  /// One "this work has this tag" test, with the A/B and B/A pair rule.
-  String? _hasTag(String tag, List<Object?> args) {
+  /// One "this fic has this tag" test, with the A/B and B/A pair rule and the
+  /// tag groups. A fic with any name in the group matches.
+  String? _hasTag(
+    String tag,
+    List<Object?> args,
+    Map<String, String> groups,
+  ) {
     final String clean = tag.trim();
     if (clean.isEmpty) {
       return null;
     }
-    final List<String> names = <String>[clean];
+    final Set<String> names = <String>{clean};
     if (TagRules.hasSlash(clean) || TagRules.hasAmpersand(clean)) {
       final List<String> parts = TagRules.pairParts(clean);
       if (parts.length == 2) {
         final String joiner = clean.contains('/') ? '/' : '&';
         names.add('${parts[1]}$joiner${parts[0]}');
+      }
+    }
+    if (groups.isNotEmpty) {
+      final String root = _rootOf(TagRules.comparisonKey(clean), groups);
+      names.add(root);
+      for (final MapEntry<String, String> entry in groups.entries) {
+        if (entry.value == root) {
+          names.add(entry.key);
+        }
       }
     }
     final String placeholders =

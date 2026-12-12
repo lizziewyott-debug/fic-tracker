@@ -95,6 +95,23 @@ class SyncService extends ChangeNotifier {
     return _parser.parseWorkPage(html);
   }
 
+  /// Reads one page of an author's works, for the author catalog.
+  ///
+  /// It uses the same queue as every other AO3 read: one request at a time,
+  /// at least 5 seconds apart, and AO3's "retry later" is obeyed. It changes
+  /// nothing, on AO3 or in the library.
+  Future<String> readAuthorCatalogPage(String authorName, {int page = 1}) {
+    return _source.page(Ao3Urls.authorCatalogPage(authorName, page: page));
+  }
+
+  /// Reads one tag's page on AO3, to learn AO3's main tag for that name.
+  ///
+  /// It uses the same queue and the same limits as every other AO3 read. It
+  /// changes nothing, and it is only read when I ask for it.
+  Future<String> readTagPage(String tagName) {
+    return _source.page(Ao3Urls.tagPage(tagName));
+  }
+
   // --------------------------------------------------------------- settings
 
   Future<void> loadSettings() async {
