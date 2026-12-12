@@ -696,3 +696,19 @@ Waiting for you:
       that the change left are gone (`flutter analyze --fatal-infos` is clean).
 - [x] Run for real: the eight files pass (39 tests) and the full suite passes
       (609 tests).
+
+## A second look at the test app helper
+
+- [x] The parameters are the ones the tests use: seven come from the fixture
+      (database, work DAO, settings DAO, themes, revision, folder, home), and
+      eight are optional and each used by at least one test (app version,
+      backup service, sync service, demo mode, the two demo callbacks, theme,
+      dark theme).
+- [x] Two tests passed a `BackupService` built from the same inputs as the
+      helper's own, so they now use the helper's. The library and work detail
+      tests lost their `backups` field, its import and six lines each.
+- [x] The eight tests check the same things as before: the same home widget,
+      the same theme or dark theme, the same app version string, the same demo
+      switches, and the same sync service where one is needed.
+- [x] Run for real: the eight files pass (39 tests) and the full suite passes
+      (609 tests).

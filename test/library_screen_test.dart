@@ -4,7 +4,6 @@ library;
 
 import 'dart:io';
 
-import 'package:fic_tracker/core/backup/backup_service.dart';
 import 'package:fic_tracker/core/db/app_database.dart';
 import 'package:fic_tracker/core/db/dao/settings_dao.dart';
 import 'package:fic_tracker/core/db/dao/work_dao.dart';
@@ -29,7 +28,6 @@ void main() {
   late WorkDao workDao;
   late SettingsDao settingsDao;
   late ThemeController themes;
-  late BackupService backups;
   late int visibleTotal;
   late String searchTerm;
 
@@ -46,11 +44,6 @@ void main() {
     settingsDao = SettingsDao(database.db);
     themes = ThemeController(settingsDao);
     await themes.load();
-    backups = BackupService(
-      database: database,
-      settings: settingsDao,
-      defaultFolder: Directory(p.join(tempDir.path, 'backups')),
-    );
     // Works AO3 removed or I hid are not listed by default, so ask the DAO
     // what a fresh list should hold instead of assuming all 60.
     visibleTotal = await workDao.count(const WorkQuery());
@@ -76,7 +69,6 @@ void main() {
       libraryRevision: revision,
       rootFolder: tempDir.path,
       appVersion: 'test',
-      backupService: backups,
       home: const Scaffold(body: LibraryScreen()),
     );
   }

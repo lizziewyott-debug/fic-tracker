@@ -5,7 +5,6 @@ library;
 
 import 'dart:io';
 
-import 'package:fic_tracker/core/backup/backup_service.dart';
 import 'package:fic_tracker/core/db/app_database.dart';
 import 'package:fic_tracker/core/db/dao/settings_dao.dart';
 import 'package:fic_tracker/core/db/dao/work_dao.dart';
@@ -30,7 +29,6 @@ void main() {
   late WorkDao workDao;
   late SettingsDao settingsDao;
   late ThemeController themes;
-  late BackupService backups;
   late ValueNotifier<int> revision;
 
   setUpAll(() {
@@ -47,11 +45,6 @@ void main() {
     workDao = WorkDao(database.db);
     settingsDao = SettingsDao(database.db);
     themes = ThemeController(settingsDao);
-    backups = BackupService(
-      database: database,
-      settings: settingsDao,
-      defaultFolder: Directory(p.join(tempDir.path, 'backups')),
-    );
     revision = ValueNotifier<int>(0);
   });
 
@@ -107,7 +100,6 @@ void main() {
       libraryRevision: revision,
       rootFolder: tempDir.path,
       appVersion: '0.1.0-test',
-      backupService: backups,
       theme: buildAppTheme(AppPalette.blush),
       home: WorkDetailScreen(workId: workId),
     );
