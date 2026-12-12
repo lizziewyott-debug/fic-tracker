@@ -124,11 +124,11 @@
   "help.problems.title": "If something looks wrong",
   "help.problems.body": "Settings, then Health check. It reads the library, the backup folder, the downloads and the AO3 request spacing, and tells you what to do next. If a check fails, restore a backup before you change anything else.",
   "language.title": "Language",
-  "language.intro": "Menus and help text use this language. English is complete. A word a language does not have yet shows in English.",
+  "language.intro": "The help pages, the screens list and the language screen use this language. English is complete. A word a language does not have yet shows in English.",
   "language.current": "In use now",
   "language.complete": "Complete",
   "language.partial": "Partly translated",
   "language.contribute": "Help translate Fic Tracker",
   "language.contributeSteps": "Copy assets/i18n/en.json, give it the name of your language, and translate only the words on the right. Keep the keys, and do not translate AO3 or Fic Tracker. The guide is docs/translations.md on GitHub. Then open a pull request.",
-  "settings.language.note": "Menus and help text, with English as the base."
+  "settings.language.note": "Help pages and a few screens, with English as the base."
 }

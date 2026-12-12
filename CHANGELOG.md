@@ -32,10 +32,12 @@ theme files, more than one library, and a cleaner project.
   mistaken for a real library.
 
 **Languages**
-- The help pages and a few screens now read their words from a list that can be
-  translated, and there is a language setting.
-- Most screens are still English words in the program itself. English is the
-  only complete language today, and the app says so. `docs/translations.md`
+- There is a language setting, and 3 of the 58 screens read their words from a
+  list that can be translated: the help pages, the screens list and the
+  language screen.
+- The other 55 screens still hold English words in the program itself, about
+  760 texts, so a translation shows only on those 3 screens for now. English
+  is the only complete language, and the app says so. `docs/translations.md`
   shows how to add a translation.
 
 **Windows extras (all off until you turn them on)**

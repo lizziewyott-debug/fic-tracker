@@ -86,7 +86,7 @@ const Map<String, String> kEnglishStrings = <String, String>{
       'Copy assets/i18n/en.json, give it the name of your language, and translate only the words on the right. Keep the keys, and do not translate AO3 or Fic Tracker. The guide is docs/translations.md on GitHub. Then open a pull request.',
   'language.current': 'In use now',
   'language.intro':
-      'Menus and help text use this language. English is complete. A word a language does not have yet shows in English.',
+      'The help pages, the screens list and the language screen use this language. English is complete. A word a language does not have yet shows in English.',
   'language.partial': 'Partly translated',
   'language.title': 'Language',
   'main.bingo.note': 'A saved 5x5 card. Tap a square to mark it.',
@@ -137,7 +137,8 @@ const Map<String, String> kEnglishStrings = <String, String>{
   'settings.help.privacy': 'Privacy',
   'settings.help.safety': 'Hiding and spoilers',
   'settings.help.title': 'Help and safety',
-  'settings.language.note': 'Menus and help text, with English as the base.',
+  'settings.language.note':
+      'Help pages and a few screens, with English as the base.',
   'settings.language.open': 'Language',
   'settings.language.title': 'Language',
   'settings.organize.authorNotes': 'Author notes',

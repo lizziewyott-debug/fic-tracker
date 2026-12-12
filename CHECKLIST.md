@@ -393,14 +393,17 @@ Waiting for you:
 - [x] Theme files: export a custom theme as a `.fictheme` text file, and import
   one. The file is read as data only, never as code; a preview and a
   readability warning come first. A file from a newer Fic Tracker is refused.
-- [x] Languages: the help pages and three screens read from one list of
-  strings, with a language setting and a language file per language. Most
-  screens are still English words in the program; that is the next step, and
-  the README and the changelog say so.
+- [x] Languages: 3 of the 58 screens read from one list of strings, with a
+  language setting and a language file per language. The other 55 screens
+  still hold English words in the program, about 760 texts. That is the next
+  step, and the README and the changelog say the same.
   `docs/translations.md` explains how to add one on GitHub, and
   `tool/generate_strings.py` fills a new file from English.
   - Complete today: English (132 keys).
   - Other languages: none yet, and the app says so.
+  - Left to move: 55 screens. The three that read from the list are
+    `lib/ui/help/help_screen.dart`, `lib/ui/main_screens_screen.dart` and
+    `lib/ui/settings/language_screen.dart`.
 - [x] Windows extras, all off by default: minimise to the system tray, start
   with Windows (this person's own registry entry, no administrator rights),
   and a hotkey for Quick add. Quick add takes an AO3 link through the same

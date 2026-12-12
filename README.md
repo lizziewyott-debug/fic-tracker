@@ -167,11 +167,12 @@ files.
   used, and nothing in the file ever runs as code.
 
 **Just for me**
-- Language: the help pages and a few screens read their words from a
-  translation file, and there is a language setting. Most screens are still
-  English words in the program itself, and English is the only complete
-  language today; the app says so. `docs/translations.md` shows how a
-  translation is added, and what is left to move into the file.
+- Language: there is a language setting, and 3 of the 58 screens read their
+  words from a translation file: the help pages, the screens list and the
+  language screen. The other 55 screens still hold English words in the
+  program, about 760 texts in all, so a translation shows only on those 3
+  screens today. English is the only complete language, and the app says so.
+  `docs/translations.md` shows how a translation is added.
 - Profiles: more than one library on this device, each with its own sign-in,
   settings, backups, downloads and sync files. One is open at a time, and
   switching takes one press. A profile can have a PIN, asked for when it opens.
