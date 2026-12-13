@@ -142,6 +142,25 @@ class L10n {
       controller?.t(key) ?? kEnglishStrings[key] ?? key;
 }
 
+/// One word in the chosen language, for any code, screen or not.
+///
+/// A word can hold `{name}` places; [values] fills them:
+///
+/// ```dart
+/// tr('screen.library.removed', <String, String>{'n': '3'})
+/// ```
+String tr(String key, [Map<String, String>? values]) {
+  final String text = L10n.tr(key);
+  if (values == null || values.isEmpty) {
+    return text;
+  }
+  String out = text;
+  for (final MapEntry<String, String> entry in values.entries) {
+    out = out.replaceAll('{${entry.key}}', entry.value);
+  }
+  return out;
+}
+
 /// An English-only controller, for tests that show a screen with no scope.
 class _FallbackController extends LanguageController {
   _FallbackController() : super(settings: _NoSettings());
