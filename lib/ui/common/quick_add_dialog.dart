@@ -10,6 +10,7 @@ import '../../app.dart';
 import '../../core/ao3/fetch/page_source.dart';
 import '../../core/models/work.dart';
 import '../../core/sync/sync_service.dart';
+import '../../core/i18n/strings.dart';
 
 /// Opens the quick-add box over whatever screen is showing.
 Future<void> showQuickAddDialog(
@@ -33,7 +34,8 @@ Future<void> showQuickAddDialog(
               return;
             }
             if (sync == null) {
-              setState(() => problem = 'AO3 is not switched on in this build.');
+              setState(() => problem = tr(
+                  'screen.common.quick.add.dialog.ao3_is_not_switched_on_in'));
               return;
             }
             setState(() {
@@ -48,7 +50,8 @@ Future<void> showQuickAddDialog(
               setState(() {
                 busy = false;
                 if (work == null) {
-                  problem = 'AO3 did not give a fic for that link.';
+                  problem = tr(
+                      'screen.common.quick.add.dialog.ao3_did_not_give_fic_for');
                 } else {
                   added = work.title;
                   link.clear();
@@ -59,44 +62,43 @@ Future<void> showQuickAddDialog(
             } on Ao3RateLimited {
               setState(() {
                 busy = false;
-                problem = 'AO3 asked the app to wait. Try again in a few '
-                    'minutes.';
+                problem = tr(
+                    'screen.common.quick.add.dialog.ao3_asked_the_app_to_wait');
               });
             } on Ao3NeedsSignIn {
               setState(() {
                 busy = false;
-                problem = 'AO3 needs you to sign in again. Open Settings, '
-                    'then "AO3 and sync".';
+                problem = tr(
+                    'screen.common.quick.add.dialog.ao3_needs_you_to_sign_in');
               });
             } on Object catch (error) {
               setState(() {
                 busy = false;
-                problem =
-                    'The fic could not be added. Try again in a minute.\n\n'
-                    'Details: $error';
+                problem = tr(
+                    'screen.common.quick.add.dialog.the_fic_could_not_be_added',
+                    <String, String>{'value1': '$error'});
               });
             }
           }
 
           return AlertDialog(
-            title: const Text('Quick add'),
+            title: Text(tr('screen.common.quick.add.dialog.quick_add')),
             content: SizedBox(
               width: 380,
               child: Column(
                 mainAxisSize: MainAxisSize.min,
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: <Widget>[
-                  const Text(
-                    'Paste the link to an AO3 fic. It joins your library, and '
-                    'nothing on AO3 changes.',
+                  Text(
+                    tr('screen.common.quick.add.dialog.paste_the_link_to_an_ao3'),
                   ),
                   const SizedBox(height: 12),
                   TextField(
                     key: const ValueKey<String>('quick-add-link'),
                     controller: link,
                     autofocus: true,
-                    decoration: const InputDecoration(
-                      labelText: 'AO3 link',
+                    decoration: InputDecoration(
+                      labelText: tr('screen.common.quick.add.dialog.ao3_link'),
                       hintText: 'https://archiveofourown.org/works/…',
                     ),
                     onSubmitted: (String _) => add(),
@@ -118,7 +120,8 @@ Future<void> showQuickAddDialog(
                   if (added != null) ...<Widget>[
                     const SizedBox(height: 10),
                     Text(
-                      'Added “$added” to your library.',
+                      tr('screen.common.quick.add.dialog.added_value1_to_your_library',
+                          <String, String>{'value1': '$added'}),
                       key: const ValueKey<String>('quick-add-added'),
                     ),
                   ],
@@ -128,12 +131,12 @@ Future<void> showQuickAddDialog(
             actions: <Widget>[
               TextButton(
                 onPressed: () => Navigator.of(context).pop(),
-                child: const Text('Close'),
+                child: Text(tr('common.close')),
               ),
               FilledButton(
                 key: const ValueKey<String>('quick-add-go'),
                 onPressed: busy ? null : add,
-                child: const Text('Add'),
+                child: Text(tr('screen.common.quick.add.dialog.add')),
               ),
             ],
           );

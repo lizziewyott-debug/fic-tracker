@@ -12,6 +12,7 @@ import 'package:webview_flutter/webview_flutter.dart';
 import 'package:webview_windows/webview_windows.dart';
 
 import '../../core/auth/session.dart';
+import '../../core/i18n/strings.dart';
 
 /// What the sign-in window returns.
 class Ao3SignInResult {
@@ -66,11 +67,11 @@ class SignInScreen extends StatelessWidget {
       body = _AndroidSignIn(
           store: store, onClose: (Ao3SignInResult? r) => _close(context, r));
     } else {
-      body = const Center(
+      body = Center(
         child: Padding(
-          padding: EdgeInsets.all(24),
+          padding: const EdgeInsets.all(24),
           child: Text(
-            'The sign-in window works on Windows and Android only.',
+            tr('screen.auth.sign.in.screen.the_sign_in_window_works_on'),
             textAlign: TextAlign.center,
           ),
         ),
@@ -79,13 +80,13 @@ class SignInScreen extends StatelessWidget {
 
     return Scaffold(
       appBar: AppBar(
-        title: const Text('Sign in to AO3'),
+        title: Text(tr('screen.auth.sign.in.screen.sign_in_to_ao3')),
         leading: Semantics(
           button: true,
-          label: 'Close sign in without saving',
+          label: tr('screen.auth.sign.in.screen.close_sign_in_without_saving'),
           child: IconButton(
             icon: const Icon(Icons.close),
-            tooltip: 'Close sign in',
+            tooltip: tr('screen.auth.sign.in.screen.close_sign_in'),
             onPressed: () => _close(context, null),
           ),
         ),
@@ -104,8 +105,7 @@ class SignInScreen extends StatelessWidget {
                   const SizedBox(width: 8),
                   Expanded(
                     child: Text(
-                      'Type your AO3 name and password on AO3\'s own page. '
-                      'Fic Tracker never sees or saves your password.',
+                      tr('screen.auth.sign.in.screen.type_your_ao3_name_and_password'),
                       style: theme.textTheme.bodySmall,
                     ),
                   ),
@@ -204,7 +204,8 @@ class _AndroidSignInState extends State<_AndroidSignIn> {
         return;
       }
       setState(() {});
-      _finishFail('The AO3 session could not be read: $error');
+      _finishFail(tr('screen.auth.sign.in.screen.the_ao3_session_could_not_be',
+          <String, String>{'value1': '$error'}));
     }
   }
 
@@ -226,7 +227,9 @@ class _AndroidSignInState extends State<_AndroidSignIn> {
     try {
       await widget.store.save(session);
     } on Object catch (error) {
-      _finishFail('The session could not be saved: $error');
+      _finishFail(tr(
+          'screen.auth.sign.in.screen.the_session_could_not_be_saved',
+          <String, String>{'value1': '$error'}));
       return;
     }
     _finish(Ao3SignInResult.signedIn(session));
@@ -292,9 +295,9 @@ class _WindowsSignInState extends State<_WindowsSignIn> {
       if (!mounted) {
         return;
       }
-      setState(() => _problem =
-          'The built-in browser is not ready on this PC. Fic Tracker needs the '
-              'free Microsoft WebView2 runtime.\n\n$error');
+      setState(() => _problem = tr(
+          'screen.common.ao3.browser.the_built_in_browser_is_not',
+          <String, String>{'value1': '$error'}));
       return;
     }
     if (!mounted) {
@@ -356,8 +359,9 @@ class _WindowsSignInState extends State<_WindowsSignIn> {
       try {
         await widget.store.save(session);
       } on Object catch (error) {
-        _finish(
-            Ao3SignInResult.failed('The session could not be saved: $error'));
+        _finish(Ao3SignInResult.failed(tr(
+            'screen.auth.sign.in.screen.the_session_could_not_be_saved',
+            <String, String>{'value1': '$error'})));
         return;
       }
       _finish(Ao3SignInResult.signedIn(session));
@@ -365,8 +369,7 @@ class _WindowsSignInState extends State<_WindowsSignIn> {
     }
     _finish(Ao3SignInResult.signedInWithoutSession(
       username ?? 'unknown',
-      'Windows cannot read the AO3 session cookie from the built-in browser, so '
-      'the app cannot use it for syncing yet.',
+      tr('screen.auth.sign.in.screen.windows_cannot_read_the_ao3_session'),
     ));
   }
 
@@ -399,7 +402,7 @@ class _WindowsSignInState extends State<_WindowsSignIn> {
               const SizedBox(height: 16),
               TextButton(
                 onPressed: () => widget.onClose(null),
-                child: const Text('Close'),
+                child: Text(tr('common.close')),
               ),
             ],
           ),
@@ -421,7 +424,7 @@ class _WindowsSignInState extends State<_WindowsSignIn> {
               children: <Widget>[
                 TextButton(
                   onPressed: _maybeFinish,
-                  child: const Text('I have signed in'),
+                  child: Text(tr('screen.auth.sign.in.screen.have_signed_in')),
                 ),
               ],
             ),

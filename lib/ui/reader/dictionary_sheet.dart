@@ -7,6 +7,7 @@ library;
 import 'package:flutter/material.dart';
 
 import '../../core/reader/dictionary.dart';
+import '../../core/i18n/strings.dart';
 
 Future<void> showDictionarySheet(BuildContext context, String selected) {
   final String word = OfflineDictionary.normalize(selected);
@@ -54,13 +55,14 @@ class _DictionarySheetState extends State<_DictionarySheet> {
                 shrinkWrap: true,
                 children: <Widget>[
                   Text(
-                    widget.word.isEmpty ? 'Look up a word' : widget.word,
+                    widget.word.isEmpty
+                        ? tr('screen.reader.dictionary.sheet.look_up_word')
+                        : widget.word,
                     style: theme.textTheme.headlineSmall,
                   ),
                   const SizedBox(height: 4),
                   Text(
-                    'From the dictionary on this device. Nothing is sent '
-                    'anywhere.',
+                    tr('screen.reader.dictionary.sheet.from_the_dictionary_on_this_device'),
                     style: theme.textTheme.bodySmall,
                   ),
                   const SizedBox(height: 14),
@@ -74,10 +76,10 @@ class _DictionarySheetState extends State<_DictionarySheet> {
                   else if (entry == null || entry.isEmpty)
                     Text(
                       widget.word.isEmpty
-                          ? 'Select one word in the story first.'
-                          : 'This small dictionary does not have this word. '
-                              'It holds the most common words, and it never '
-                              'guesses.',
+                          ? tr(
+                              'screen.reader.dictionary.sheet.select_one_word_in_the_story')
+                          : tr(
+                              'screen.reader.dictionary.sheet.this_small_dictionary_does_not_have'),
                       style: theme.textTheme.bodyMedium,
                     )
                   else
@@ -98,7 +100,12 @@ class _DictionarySheetState extends State<_DictionarySheet> {
                         Padding(
                           padding: const EdgeInsets.only(top: 6),
                           child: Text(
-                            '${i + 1}. ${sense.definitions[i]}',
+                            tr(
+                                'screen.reader.dictionary.sheet.value1_value2',
+                                <String, String>{
+                                  'value1': '${i + 1}',
+                                  'value2': sense.definitions[i]
+                                }),
                             style: theme.textTheme.bodyLarge,
                           ),
                         ),

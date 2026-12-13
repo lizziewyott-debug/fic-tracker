@@ -8,6 +8,7 @@ import 'package:flutter/services.dart';
 
 import '../../core/models/work.dart';
 import 'work_picker.dart';
+import '../../core/i18n/strings.dart';
 
 class RecCardScreen extends StatefulWidget {
   const RecCardScreen({super.key, this.work});
@@ -45,8 +46,8 @@ class _RecCardScreenState extends State<RecCardScreen> {
   }
 
   Future<void> _choose() async {
-    final Work? work =
-        await pickWork(context, title: 'Which fic do you recommend?');
+    final Work? work = await pickWork(context,
+        title: tr('screen.looking.rec.card.screen.which_fic_do_you_recommend'));
     if (work != null && mounted) {
       setState(() => _work = work);
     }
@@ -59,7 +60,8 @@ class _RecCardScreenState extends State<RecCardScreen> {
     }
     final StringBuffer text = StringBuffer()
       ..writeln(work.title)
-      ..writeln('by ${work.authorLine}');
+      ..writeln(tr('screen.reader.reader.details.panel.by_value1',
+          <String, String>{'value1': work.authorLine}));
     if ((work.workUrl ?? '').isNotEmpty) {
       text.writeln(work.workUrl);
     }
@@ -67,13 +69,15 @@ class _RecCardScreenState extends State<RecCardScreen> {
     if (rec.isNotEmpty) {
       text
         ..writeln()
-        ..writeln('Why I recommend it: $rec');
+        ..writeln(tr('screen.looking.rec.card.screen.why_recommend_it_value1',
+            <String, String>{'value1': rec}));
     }
     final String note = (work.notes ?? '').trim();
     if (_includeNote && note.isNotEmpty) {
       text
         ..writeln()
-        ..writeln('My note: $note');
+        ..writeln(tr('screen.looking.rec.card.screen.my_note_value1',
+            <String, String>{'value1': note}));
     }
     return text.toString().trim();
   }
@@ -91,8 +95,9 @@ class _RecCardScreenState extends State<RecCardScreen> {
       SnackBar(
         content: Text(
           _includeNote
-              ? 'Card copied, with your note.'
-              : 'Card copied without your private note.',
+              ? tr('screen.looking.rec.card.screen.card_copied_with_your_note')
+              : tr(
+                  'screen.looking.rec.card.screen.card_copied_without_your_private_note'),
         ),
       ),
     );
@@ -103,7 +108,8 @@ class _RecCardScreenState extends State<RecCardScreen> {
     final ThemeData theme = Theme.of(context);
     final Work? work = _work;
     return Scaffold(
-      appBar: AppBar(title: const Text('Rec card')),
+      appBar:
+          AppBar(title: Text(tr('screen.looking.rec.card.screen.rec_card'))),
       body: Center(
         child: ConstrainedBox(
           constraints: const BoxConstraints(maxWidth: 640),
@@ -114,14 +120,19 @@ class _RecCardScreenState extends State<RecCardScreen> {
                 children: <Widget>[
                   Expanded(
                     child: Text(
-                      work == null ? 'No fic chosen yet.' : work.title,
+                      work == null
+                          ? tr(
+                              'screen.looking.rec.card.screen.no_fic_chosen_yet')
+                          : work.title,
                       style: theme.textTheme.titleMedium,
                     ),
                   ),
                   OutlinedButton(
                     key: const ValueKey<String>('choose-rec-work'),
                     onPressed: _choose,
-                    child: Text(work == null ? 'Choose a fic' : 'Change'),
+                    child: Text(work == null
+                        ? tr('screen.looking.rec.card.screen.choose_fic')
+                        : tr('screen.looking.rec.card.screen.change')),
                   ),
                 ],
               ),
@@ -132,9 +143,10 @@ class _RecCardScreenState extends State<RecCardScreen> {
                 minLines: 3,
                 maxLines: 6,
                 onChanged: (_) => setState(() => _copied = false),
-                decoration: const InputDecoration(
-                  labelText: 'Why I recommend it',
-                  border: OutlineInputBorder(),
+                decoration: InputDecoration(
+                  labelText:
+                      tr('screen.looking.rec.card.screen.why_recommend_it'),
+                  border: const OutlineInputBorder(),
                 ),
               ),
               const SizedBox(height: 8),
@@ -143,10 +155,10 @@ class _RecCardScreenState extends State<RecCardScreen> {
                 contentPadding: EdgeInsets.zero,
                 value: _includeNote,
                 onChanged: (bool value) => setState(() => _includeNote = value),
-                title: const Text('Include my private note'),
-                subtitle: const Text(
-                  'Off by default. The note is private and should not go to '
-                  'other people unless you choose it.',
+                title: Text(tr(
+                    'screen.looking.rec.card.screen.include_my_private_note')),
+                subtitle: Text(
+                  tr('screen.looking.rec.card.screen.off_by_default_the_note_is'),
                 ),
               ),
               const SizedBox(height: 12),
@@ -156,7 +168,7 @@ class _RecCardScreenState extends State<RecCardScreen> {
                   padding: const EdgeInsets.all(16),
                   child: work == null
                       ? Text(
-                          'Choose a fic to see the card.',
+                          tr('screen.looking.rec.card.screen.choose_fic_to_see_the_card'),
                           style: theme.textTheme.bodyMedium,
                         )
                       : Text(
@@ -172,14 +184,16 @@ class _RecCardScreenState extends State<RecCardScreen> {
                     key: const ValueKey<String>('copy-rec-card'),
                     onPressed: work == null ? null : _copy,
                     icon: const Icon(Icons.copy_all_outlined),
-                    label: Text(_copied ? 'Copied' : 'Copy the card text'),
+                    label: Text(_copied
+                        ? tr('screen.looking.rec.card.screen.copied')
+                        : tr(
+                            'screen.looking.rec.card.screen.copy_the_card_text')),
                   ),
                 ],
               ),
               const SizedBox(height: 12),
               Text(
-                'Nothing is posted anywhere. The text goes to your clipboard '
-                'and you decide where it goes.',
+                tr('screen.looking.rec.card.screen.nothing_is_posted_anywhere_the_text'),
                 style: theme.textTheme.bodySmall,
               ),
             ],

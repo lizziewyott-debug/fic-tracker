@@ -10,6 +10,7 @@ import '../../core/models/work.dart';
 import '../../theme/palettes.dart';
 import '../../theme/status_colors.dart';
 import '../common/status_chip.dart';
+import '../../core/i18n/strings.dart';
 
 class WorkCard extends StatelessWidget {
   const WorkCard({
@@ -97,7 +98,8 @@ class WorkCard extends StatelessWidget {
                   ),
                   const SizedBox(height: 2),
                   Text(
-                    'by ${work.authorLine}',
+                    tr('screen.reader.reader.details.panel.by_value1',
+                        <String, String>{'value1': work.authorLine}),
                     maxLines: 1,
                     overflow: TextOverflow.ellipsis,
                     style: theme.textTheme.bodySmall
@@ -114,11 +116,17 @@ class WorkCard extends StatelessWidget {
                         StatusChip.rating(context, work.personalRating),
                       if (work.isDownloaded)
                         TagPill(
-                            label: work.downloadFormat?.label ?? 'Downloaded'),
+                            label: work.downloadFormat?.label ??
+                                tr('screen.library.library.screen.downloaded')),
                       for (final Tag fandom in fandoms.take(2))
                         TagPill(label: fandom.name),
                       if (fandoms.length > 2)
-                        TagPill(label: '+${fandoms.length - 2} fandoms'),
+                        TagPill(
+                            label: tr(
+                                'screen.library.work.card.value1_fandoms',
+                                <String, String>{
+                              'value1': '${fandoms.length - 2}'
+                            })),
                     ],
                   ),
                   const SizedBox(height: 8),
@@ -130,14 +138,19 @@ class WorkCard extends StatelessWidget {
                       _Meta(
                         icon: Icons.text_snippet_outlined,
                         label: work.wordCount == null
-                            ? 'Length unknown'
-                            : '${_thousands(work.wordCount!)} words',
+                            ? tr('screen.library.work.card.length_unknown')
+                            : tr(
+                                'screen.reader.reader.screen.value1_words',
+                                <String, String>{
+                                    'value1': _thousands(work.wordCount!)
+                                  }),
                         color: palette.mutedText,
                       ),
                       if (work.chapterLabel.isNotEmpty)
                         _Meta(
                           icon: Icons.menu_book_outlined,
-                          label: '${work.chapterLabel} chapters',
+                          label: tr('screen.library.work.card.value1_chapters',
+                              <String, String>{'value1': work.chapterLabel}),
                           color: palette.mutedText,
                         ),
                       if (work.lastUpdated != null)
@@ -154,13 +167,17 @@ class WorkCard extends StatelessWidget {
                     const SizedBox(height: 8),
                     if (work.isDeletedOnAo3 || goneFromAo3)
                       WorkFlag(
-                        label: goneFromAo3 ? 'Gone from AO3' : 'Removed on AO3',
+                        label: goneFromAo3
+                            ? tr(
+                                'screen.author.author.catalog.screen.gone_from_ao3')
+                            : tr(
+                                'screen.work.work.detail.screen.removed_on_ao3'),
                         color: colors.dropped,
                         icon: Icons.link_off,
                       ),
                     if (work.isHidden)
                       WorkFlag(
-                        label: 'Hidden',
+                        label: tr('screen.library.work.card.hidden'),
                         color: palette.mutedText,
                         icon: Icons.visibility_off_outlined,
                       ),
@@ -172,7 +189,7 @@ class WorkCard extends StatelessWidget {
                         Icon(Icons.check_circle,
                             size: 16, color: palette.primary),
                         const SizedBox(width: 4),
-                        Text('Ticked for a bulk change',
+                        Text(tr('screen.library.work.card.ticked_for_bulk_change'),
                             style: theme.textTheme.bodySmall
                                 ?.copyWith(color: palette.primary)),
                       ],
@@ -186,7 +203,12 @@ class WorkCard extends StatelessWidget {
                       children: <Widget>[
                         for (final (String, String) pair in extra)
                           Text(
-                            '${pair.$1}: ${pair.$2}',
+                            tr(
+                                'screen.common.report.widgets.value1_value2',
+                                <String, String>{
+                                  'value1': pair.$1,
+                                  'value2': pair.$2
+                                }),
                             style: theme.textTheme.bodySmall
                                 ?.copyWith(color: palette.mutedText),
                           ),
@@ -229,18 +251,34 @@ class _Meta extends StatelessWidget {
 /// A plain sentence for a screen reader, with no colour-only information.
 String describeWorkForScreenReader(Work work, {bool goneFromAo3 = false}) {
   final String rating = work.personalRating == null
-      ? 'no rating'
-      : 'rated ${work.personalRating} of 5';
-  final String length =
-      work.wordCount == null ? 'length unknown' : '${work.wordCount} words';
-  final String chapters =
-      work.chapterLabel.isEmpty ? '' : ', ${work.chapterLabel} chapters';
-  final String favorite = work.isFavorite ? ', favourite' : '';
+      ? tr('screen.library.work.card.no_rating')
+      : tr('screen.library.work.card.rated_value1_of',
+          <String, String>{'value1': '${work.personalRating}'});
+  final String length = work.wordCount == null
+      ? tr('screen.library.work.card.length_unknown_9')
+      : tr('screen.reader.reader.screen.value1_words',
+          <String, String>{'value1': '${work.wordCount}'});
+  final String chapters = work.chapterLabel.isEmpty
+      ? ''
+      : tr('screen.library.work.card.value1_chapters_11',
+          <String, String>{'value1': work.chapterLabel});
+  final String favorite =
+      work.isFavorite ? tr('screen.library.work.card.favourite') : '';
   final String removed = work.isDeletedOnAo3
-      ? ', removed on AO3'
+      ? tr('screen.library.work.card.removed_on_ao3')
       : goneFromAo3
-          ? ', gone from AO3'
+          ? tr('screen.library.work.card.gone_from_ao3')
           : '';
-  return '${work.title}, by ${work.authorLine}, ${work.readingStatus.label}, '
-      '$length$chapters, $rating$favorite$removed';
+  return tr(
+      'screen.library.work.card.value1_by_value2_value3_value4_value5',
+      <String, String>{
+        'value1': work.title,
+        'value2': work.authorLine,
+        'value3': work.readingStatus.label,
+        'value4': length,
+        'value5': chapters,
+        'value6': rating,
+        'value7': favorite,
+        'value8': removed
+      });
 }

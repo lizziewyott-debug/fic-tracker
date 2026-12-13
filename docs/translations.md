@@ -4,17 +4,39 @@ Fic Tracker shows its menus and its help text in English. The English words are
 the base: if a language misses a word, that word shows in English. So a
 half-finished translation is safe to use.
 
-What reads from the translation file today: 3 of the 58 screens.
+What reads from the translation file today: all 58 screens.
 
-- `lib/ui/help/help_screen.dart` (the help pages)
-- `lib/ui/main_screens_screen.dart` (the screens list)
-- `lib/ui/settings/language_screen.dart`
+Every word a screen shows comes from `assets/i18n/en.json`: buttons, titles,
+notes, tooltips, messages and the words beside a value. A screen calls
+`tr('screen.<file>.<words>')` where the English words used to be. A word with a
+value inside, such as "3 fics", holds a place instead:
 
-Still to move: 55 screens, about 800 texts that are English words in the
-program. Until they move, a translation shows on those 3 screens only, and
-those 760 texts stay in English. Moving one screen means taking its words out of
-the code, giving each one a key in `assets/i18n/en.json`, and calling
-`context.t('your.key')` where the words were.
+```dart
+tr('screen.library...3_fics', <String, String>{'value1': '3'})
+```
+
+and the file holds `"{value1} fics"`. The place names are the same in every
+language, so a translator moves them but does not rename them.
+
+`lib/core/i18n/strings.dart` holds `tr()`. It needs no `BuildContext`, so a
+small helper function can use it too. The language is chosen once for the whole
+app.
+
+`tool/extract_strings.py` moved the words that were in the code. It reads the
+screens, writes the keys into `en.json` and puts `tr()` where the words were.
+Run it after you add an English sentence to a screen:
+
+```
+python3 tool/extract_strings.py
+python3 tool/generate_strings.py
+python3 tool/fix_consts.py      # only if the analyzer asks for it
+dart fix --apply
+dart format lib test
+```
+
+The key is made from the file name and the first words of the English, so a key
+is easy to find and stays the same when the meaning stays the same. Two screens
+that use the same English word share one key.
 
 ## Which languages are complete
 

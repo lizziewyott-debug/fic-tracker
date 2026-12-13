@@ -15,6 +15,7 @@ import '../../core/models/work.dart';
 import '../../core/sync/sync_service.dart';
 import '../../theme/palettes.dart';
 import 'work_detail_screen.dart';
+import '../../core/i18n/strings.dart';
 
 class RelatedWorksCard extends StatefulWidget {
   const RelatedWorksCard({super.key, required this.work, this.onOpenWork});
@@ -47,12 +48,14 @@ class _RelatedWorksCardState extends State<RelatedWorksCard> {
     final String ao3Id = (widget.work.ao3Id ?? '').trim();
     final AppScope scope = AppScope.of(context);
     if (ao3Id.isEmpty) {
-      setState(() => _problem = 'This fic has no AO3 page to read.');
+      setState(() => _problem =
+          tr('screen.work.related.works.card.this_fic_has_no_ao3_page'));
       return;
     }
     final SyncService? sync = scope.syncService;
     if (sync == null) {
-      setState(() => _problem = 'AO3 is not switched on in this build.');
+      setState(() => _problem =
+          tr('screen.common.quick.add.dialog.ao3_is_not_switched_on_in'));
       return;
     }
     setState(() {
@@ -89,16 +92,17 @@ class _RelatedWorksCardState extends State<RelatedWorksCard> {
         _loaded = true;
       });
     } on Ao3RateLimited {
-      _fail('AO3 asked the app to wait. Try again in a few minutes.');
+      _fail(tr('screen.common.quick.add.dialog.ao3_asked_the_app_to_wait'));
     } on Ao3NeedsSignIn {
-      _fail(
-          'AO3 needs you to sign in again. Open Settings, then AO3 and sync.');
+      _fail(tr('screen.work.related.works.card.ao3_needs_you_to_sign_in'));
     } on Ao3NotFound {
-      _fail('AO3 does not show this fic any more.');
+      _fail(tr('screen.work.related.works.card.ao3_does_not_show_this_fic'));
     } on Ao3NetworkError catch (error) {
-      _fail('AO3 could not be reached: ${error.message}');
+      _fail(tr('screen.work.related.works.card.ao3_could_not_be_reached_value1',
+          <String, String>{'value1': error.message}));
     } on Object catch (error) {
-      _fail('The page could not be read: $error');
+      _fail(tr('screen.work.related.works.card.the_page_could_not_be_read',
+          <String, String>{'value1': '$error'}));
     }
   }
 
@@ -142,7 +146,9 @@ class _RelatedWorksCardState extends State<RelatedWorksCard> {
       return;
     }
     ScaffoldMessenger.of(context).showSnackBar(
-      SnackBar(content: Text('Link copied: ${item.url}')),
+      SnackBar(
+          content: Text(tr('screen.work.related.works.card.link_copied_value1',
+              <String, String>{'value1': item.url}))),
     );
   }
 
@@ -163,15 +169,13 @@ class _RelatedWorksCardState extends State<RelatedWorksCard> {
           crossAxisAlignment: CrossAxisAlignment.start,
           children: <Widget>[
             Text(
-              'Related fics',
+              tr('screen.work.related.works.card.related_fics'),
               style: theme.textTheme.titleMedium
                   ?.copyWith(fontWeight: FontWeight.w700),
             ),
             const SizedBox(height: 4),
             Text(
-              'Inspirations, sequels, translations and podfics. Fic Tracker reads '
-              'the fic page only when you press the button, one request at a '
-              'time, at least 5 seconds apart.',
+              tr('screen.work.related.works.card.inspirations_sequels_translations_and_podfics_fic'),
               style:
                   theme.textTheme.bodySmall?.copyWith(color: palette.mutedText),
             ),
@@ -190,10 +194,11 @@ class _RelatedWorksCardState extends State<RelatedWorksCard> {
                         )
                       : const Icon(Icons.hub_outlined, size: 18),
                   label: Text(_reading
-                      ? 'Reading the page…'
+                      ? tr('screen.work.related.works.card.reading_the_page')
                       : _loaded
-                          ? 'Read again'
-                          : 'Find related fics'),
+                          ? tr('screen.work.related.works.card.read_again')
+                          : tr(
+                              'screen.work.related.works.card.find_related_fics')),
                 ),
               ],
             ),
@@ -208,7 +213,7 @@ class _RelatedWorksCardState extends State<RelatedWorksCard> {
             if (_loaded && _items.isEmpty && _problem == null) ...<Widget>[
               const SizedBox(height: 8),
               Text(
-                'AO3 shows no related fics for this one.',
+                tr('screen.work.related.works.card.ao3_shows_no_related_fics_for'),
                 key: const ValueKey<String>('related-empty'),
                 style: theme.textTheme.bodySmall
                     ?.copyWith(color: palette.mutedText),
@@ -219,7 +224,12 @@ class _RelatedWorksCardState extends State<RelatedWorksCard> {
               Semantics(
                 liveRegion: true,
                 child: Text(
-                  '${_items.length} related ${_items.length == 1 ? 'fic' : 'fics'}',
+                  tr(
+                      'screen.work.related.works.card.value1_related_value2',
+                      <String, String>{
+                        'value1': '${_items.length}',
+                        'value2': _items.length == 1 ? 'fic' : 'fics'
+                      }),
                   key: const ValueKey<String>('related-count'),
                   style: theme.textTheme.bodySmall
                       ?.copyWith(color: palette.mutedText),
@@ -274,10 +284,12 @@ class _Row extends StatelessWidget {
         <String>[
           item.kind.label,
           if ((item.author ?? '').trim().isNotEmpty)
-            'by ${item.author!.trim()}',
-          if (mine) 'In your library',
-          if (marker?.isRead ?? false) 'Read',
-          if (!mine) 'Tap to copy the link',
+            tr('screen.reader.reader.details.panel.by_value1',
+                <String, String>{'value1': item.author!.trim()}),
+          if (mine) tr('screen.work.related.works.card.in_your_library'),
+          if (marker?.isRead ?? false)
+            tr('screen.author.author.catalog.screen.read'),
+          if (!mine) tr('screen.work.related.works.card.tap_to_copy_the_link'),
         ].join(' · '),
         style: theme.textTheme.bodySmall?.copyWith(color: palette.mutedText),
       ),

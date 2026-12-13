@@ -18,6 +18,7 @@ import '../../core/search/text_index.dart';
 import '../../theme/palettes.dart';
 import '../bulk/screen_selection.dart';
 import '../work/work_detail_screen.dart';
+import '../../core/i18n/strings.dart';
 
 class SearchScreen extends StatefulWidget {
   const SearchScreen({super.key, this.initialQuery = ''});
@@ -134,7 +135,9 @@ class _SearchScreenState extends State<SearchScreen>
       }
       setState(() {
         _searching = false;
-        _problem = 'The search could not finish: $error';
+        _problem = tr(
+            'screen.search.search.screen.the_search_could_not_finish_value1',
+            <String, String>{'value1': '$error'});
       });
     }
   }
@@ -171,7 +174,8 @@ class _SearchScreenState extends State<SearchScreen>
         _indexing = false;
         _problem = report.problems.isEmpty
             ? null
-            : 'Some files could not be read: ${report.problems.first}';
+            : tr('screen.search.search.screen.some_files_could_not_be_read',
+                <String, String>{'value1': report.problems.first});
       });
       await _countFiles();
       if (_text.text.trim().isNotEmpty) {
@@ -181,7 +185,9 @@ class _SearchScreenState extends State<SearchScreen>
       if (mounted) {
         setState(() {
           _indexing = false;
-          _problem = 'The saved files could not be read: $error';
+          _problem = tr(
+              'screen.search.search.screen.the_saved_files_could_not_be',
+              <String, String>{'value1': '$error'});
         });
       }
     }
@@ -219,7 +225,7 @@ class _SearchScreenState extends State<SearchScreen>
         AppScope.of(context).themes.paletteFor(theme.brightness);
 
     return Scaffold(
-      appBar: AppBar(title: const Text('Search everything')),
+      appBar: AppBar(title: Text(tr('help.finding.title'))),
       body: CallbackShortcuts(
         bindings: <ShortcutActivator, VoidCallback>{
           const SingleActivator(LogicalKeyboardKey.keyF, control: true):
@@ -243,13 +249,14 @@ class _SearchScreenState extends State<SearchScreen>
                   onSubmitted: (String _) => _run(),
                   textInputAction: TextInputAction.search,
                   decoration: InputDecoration(
-                    hintText:
-                        'Title, author, tag, note, quote, review or saved text',
+                    hintText: tr(
+                        'screen.search.search.screen.title_author_tag_note_quote_review'),
                     prefixIcon: const Icon(Icons.search, size: 20),
                     suffixIcon: _text.text.isEmpty
                         ? null
                         : IconButton(
-                            tooltip: 'Clear the search',
+                            tooltip: tr(
+                                'screen.search.search.screen.clear_the_search'),
                             icon: const Icon(Icons.close, size: 18),
                             onPressed: () {
                               _text.clear();
@@ -285,7 +292,7 @@ class _SearchScreenState extends State<SearchScreen>
                   children: <Widget>[
                     Expanded(
                       child: Text(
-                        'Blocked tags and spoiler control apply.',
+                        tr('screen.search.search.screen.blocked_tags_and_spoiler_control_apply'),
                         style: theme.textTheme.bodySmall
                             ?.copyWith(color: palette.mutedText),
                       ),
@@ -300,7 +307,7 @@ class _SearchScreenState extends State<SearchScreen>
                     ),
                     Flexible(
                       child: Text(
-                        'Include hidden and removed fics',
+                        tr('screen.search.search.screen.include_hidden_and_removed_fics'),
                         style: theme.textTheme.bodySmall,
                       ),
                     ),
@@ -332,8 +339,15 @@ class _SearchScreenState extends State<SearchScreen>
           children: <Widget>[
             Text(
               _indexing
-                  ? 'Reading saved fics: $_indexDone of $_indexTotal'
-                  : '$_notIndexed saved fics are not ready to search yet.',
+                  ? tr(
+                      'screen.search.search.screen.reading_saved_fics_value1_of_value2',
+                      <String, String>{
+                          'value1': '$_indexDone',
+                          'value2': '$_indexTotal'
+                        })
+                  : tr(
+                      'screen.search.search.screen.value1_saved_fics_are_not_ready',
+                      <String, String>{'value1': '$_notIndexed'}),
               key: const ValueKey<String>('search-index-line'),
               style: theme.textTheme.bodySmall,
             ),
@@ -345,13 +359,14 @@ class _SearchScreenState extends State<SearchScreen>
               const SizedBox(height: 6),
               TextButton(
                 onPressed: () => setState(() => _stopIndex = true),
-                child: const Text('Stop'),
+                child: Text(tr('screen.author.author.catalog.screen.stop')),
               ),
             ] else
               TextButton(
                 key: const ValueKey<String>('search-prepare-files'),
                 onPressed: _prepareFiles,
-                child: const Text('Read the saved files now'),
+                child: Text(
+                    tr('screen.search.search.screen.read_the_saved_files_now')),
               ),
           ],
         ),
@@ -377,9 +392,7 @@ class _SearchScreenState extends State<SearchScreen>
       return Padding(
         padding: const EdgeInsets.all(16),
         child: Text(
-          'Type a word to look in your fics. It looks in titles, authors, '
-          'tags, your notes, your highlights and quotes, your reviews, and the '
-          'text of the fics saved on this device.',
+          tr('screen.search.search.screen.type_word_to_look_in_your'),
           style: theme.textTheme.bodyMedium,
         ),
       );
@@ -388,8 +401,8 @@ class _SearchScreenState extends State<SearchScreen>
       return Padding(
         padding: const EdgeInsets.all(16),
         child: Text(
-          'No fic matched “${_text.text.trim()}”. Try fewer words, or turn on '
-          'a filter above.',
+          tr('screen.search.search.screen.no_fic_matched_value1_try_fewer',
+              <String, String>{'value1': _text.text.trim()}),
           key: const ValueKey<String>('search-empty'),
         ),
       );
@@ -408,7 +421,12 @@ class _SearchScreenState extends State<SearchScreen>
           child: Semantics(
             liveRegion: true,
             child: Text(
-              '${_hits.length} results in $fics fics',
+              tr(
+                  'screen.search.search.screen.value1_results_in_value2_fics',
+                  <String, String>{
+                    'value1': '${_hits.length}',
+                    'value2': '$fics'
+                  }),
               key: const ValueKey<String>('search-count'),
               style:
                   theme.textTheme.bodySmall?.copyWith(color: palette.mutedText),

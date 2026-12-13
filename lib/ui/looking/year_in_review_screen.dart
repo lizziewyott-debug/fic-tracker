@@ -15,6 +15,7 @@ import '../../app.dart';
 import '../../core/looking/reread_store.dart';
 import '../../core/looking/year_in_review.dart';
 import '../../core/models/work.dart';
+import '../../core/i18n/strings.dart';
 
 class YearInReviewScreen extends StatefulWidget {
   const YearInReviewScreen({super.key, this.year});
@@ -95,25 +96,34 @@ class _YearInReviewScreenState extends State<YearInReviewScreen> {
       final ByteData? bytes =
           await image.toByteData(format: ui.ImageByteFormat.png);
       if (bytes == null) {
-        throw StateError('The picture could not be made.');
+        throw StateError(tr(
+            'screen.looking.year.in.review.screen.the_picture_could_not_be_made'));
       }
       final Directory folder = Directory(scope.rootFolder);
       await folder.create(recursive: true);
-      final String name = 'Fic Tracker year in review ${review.year}.png';
+      final String name = tr(
+          'screen.looking.year.in.review.screen.fic_tracker_year_in_review_value1',
+          <String, String>{'value1': '${review.year}'});
       final File file = File(p.join(folder.path, name));
       await file.writeAsBytes(bytes.buffer.asUint8List(), flush: true);
       if (!mounted) {
         return;
       }
       ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(content: Text('Picture saved in the app folder as $name')),
+        SnackBar(
+            content: Text(tr(
+                'screen.looking.year.in.review.screen.picture_saved_in_the_app_folder',
+                <String, String>{'value1': name}))),
       );
     } on Object catch (error) {
       if (!mounted) {
         return;
       }
       ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(content: Text('The picture could not be saved: $error')),
+        SnackBar(
+            content: Text(tr(
+                'screen.looking.year.in.review.screen.the_picture_could_not_be_saved',
+                <String, String>{'value1': '$error'}))),
       );
     } finally {
       if (mounted) {
@@ -132,7 +142,7 @@ class _YearInReviewScreenState extends State<YearInReviewScreen> {
       hidden: _hidden,
     );
     return Scaffold(
-      appBar: AppBar(title: const Text('Year in review')),
+      appBar: AppBar(title: Text(tr('settings.organize.year'))),
       body: _loading
           ? const Center(child: CircularProgressIndicator())
           : Center(
@@ -148,9 +158,10 @@ class _YearInReviewScreenState extends State<YearInReviewScreen> {
                             key: const ValueKey<String>('review-year'),
                             initialValue:
                                 _years.contains(_year) ? _year : _years.first,
-                            decoration: const InputDecoration(
-                              labelText: 'Year',
-                              border: OutlineInputBorder(),
+                            decoration: InputDecoration(
+                              labelText: tr(
+                                  'screen.looking.year.in.review.screen.year'),
+                              border: const OutlineInputBorder(),
                               isDense: true,
                             ),
                             items: _years
@@ -174,8 +185,11 @@ class _YearInReviewScreenState extends State<YearInReviewScreen> {
                           onPressed:
                               _saving ? null : () => _savePicture(review),
                           icon: const Icon(Icons.image_outlined),
-                          label:
-                              Text(_saving ? 'Saving...' : 'Save as picture'),
+                          label: Text(_saving
+                              ? tr(
+                                  'screen.looking.year.in.review.screen.saving')
+                              : tr(
+                                  'screen.looking.year.in.review.screen.save_as_picture')),
                         ),
                       ],
                     ),
@@ -189,32 +203,33 @@ class _YearInReviewScreenState extends State<YearInReviewScreen> {
                           crossAxisAlignment: CrossAxisAlignment.start,
                           children: <Widget>[
                             Text(
-                              'My $_year in reading',
+                              tr('screen.looking.year.in.review.screen.my_value1_in_reading',
+                                  <String, String>{'value1': '$_year'}),
                               style: theme.textTheme.headlineSmall,
                             ),
                             const SizedBox(height: 4),
                             Text(
-                              'Fic Tracker',
+                              tr('screen.app.fic_tracker'),
                               style: theme.textTheme.bodySmall,
                             ),
                             const SizedBox(height: 16),
                             if (review.isEmpty)
                               Text(
-                                'Nothing finished in this year.',
+                                tr('screen.looking.year.in.review.screen.nothing_finished_in_this_year'),
                                 style: theme.textTheme.bodyLarge,
                               ),
                             if (review.shows(ReviewBlocks.finished) &&
                                 review.worksFinished > 0)
                               _line(
                                 theme,
-                                'Fics finished',
+                                tr('screen.looking.year.in.review.screen.fics_finished'),
                                 '${review.worksFinished}',
                               ),
                             if (review.shows(ReviewBlocks.words) &&
                                 review.wordsRead > 0)
                               _line(
                                 theme,
-                                'Words read',
+                                tr('screen.looking.year.in.review.screen.words_read'),
                                 NumberFormat.decimalPattern().format(
                                   review.wordsRead,
                                 ),
@@ -223,30 +238,43 @@ class _YearInReviewScreenState extends State<YearInReviewScreen> {
                                 review.longestTitle != null)
                               _line(
                                 theme,
-                                'Longest fic',
-                                '${review.longestTitle} '
-                                    '(${NumberFormat.decimalPattern().format(review.longestWords)} words)',
+                                tr('screen.looking.year.in.review.screen.longest_fic'),
+                                tr(
+                                    'screen.looking.year.in.review.screen.value1_value2_words',
+                                    <String, String>{
+                                      'value1': '${review.longestTitle}',
+                                      'value2': NumberFormat.decimalPattern()
+                                          .format(review.longestWords)
+                                    }),
                               ),
                             if (review.shows(ReviewBlocks.rereads) &&
                                 review.rereads > 0)
                               _line(
                                 theme,
-                                'Rereads',
+                                tr('settings.organize.rereads'),
                                 '${review.rereads}',
                               ),
                             if (review.shows(ReviewBlocks.month) &&
                                 review.bestMonth != null)
-                              _line(theme, 'Best month', review.bestMonth!),
+                              _line(
+                                  theme,
+                                  tr('screen.looking.year.in.review.screen.best_month'),
+                                  review.bestMonth!),
                             if (review.shows(ReviewBlocks.fandoms) &&
                                 review.fandoms.isNotEmpty) ...<Widget>[
                               const SizedBox(height: 12),
                               Text(
-                                'Top fandoms',
+                                tr('screen.looking.looking.back.screen.top_fandoms'),
                                 style: theme.textTheme.titleSmall,
                               ),
                               for (final ReviewCount count in review.fandoms)
                                 Text(
-                                  '${count.name} (${count.count})',
+                                  tr(
+                                      'screen.export.notes.export.screen.value1_value2',
+                                      <String, String>{
+                                        'value1': count.name,
+                                        'value2': '${count.count}'
+                                      }),
                                   style: theme.textTheme.bodyMedium,
                                 ),
                             ],
@@ -254,12 +282,17 @@ class _YearInReviewScreenState extends State<YearInReviewScreen> {
                                 review.ships.isNotEmpty) ...<Widget>[
                               const SizedBox(height: 12),
                               Text(
-                                'Top ships',
+                                tr('screen.looking.year.in.review.screen.top_ships'),
                                 style: theme.textTheme.titleSmall,
                               ),
                               for (final ReviewCount count in review.ships)
                                 Text(
-                                  '${count.name} (${count.count})',
+                                  tr(
+                                      'screen.export.notes.export.screen.value1_value2',
+                                      <String, String>{
+                                        'value1': count.name,
+                                        'value2': '${count.count}'
+                                      }),
                                   style: theme.textTheme.bodyMedium,
                                 ),
                             ],
@@ -267,18 +300,25 @@ class _YearInReviewScreenState extends State<YearInReviewScreen> {
                                 review.authors.isNotEmpty) ...<Widget>[
                               const SizedBox(height: 12),
                               Text(
-                                'Top authors',
+                                tr('screen.looking.looking.back.screen.top_authors'),
                                 style: theme.textTheme.titleSmall,
                               ),
                               for (final ReviewCount count in review.authors)
                                 Text(
-                                  '${count.name} (${count.count})',
+                                  tr(
+                                      'screen.export.notes.export.screen.value1_value2',
+                                      <String, String>{
+                                        'value1': count.name,
+                                        'value2': '${count.count}'
+                                      }),
                                   style: theme.textTheme.bodyMedium,
                                 ),
                             ],
                             const SizedBox(height: 16),
                             Text(
-                              '${review.daysRead} days with reading.',
+                              tr('screen.looking.year.in.review.screen.value1_days_with_reading',
+                                  <String,
+                                      String>{'value1': '${review.daysRead}'}),
                               style: theme.textTheme.bodySmall,
                             ),
                           ],
@@ -287,13 +327,12 @@ class _YearInReviewScreenState extends State<YearInReviewScreen> {
                     ),
                     const SizedBox(height: 20),
                     Text(
-                      'What to show',
+                      tr('screen.looking.year.in.review.screen.what_to_show'),
                       style: theme.textTheme.titleMedium,
                     ),
                     const SizedBox(height: 4),
                     Text(
-                      'Turn a part off to keep it out of the picture. This '
-                      'changes only this page, never your library.',
+                      tr('screen.looking.year.in.review.screen.turn_part_off_to_keep_it'),
                       style: theme.textTheme.bodySmall,
                     ),
                     for (final String block in ReviewBlocks.all)

@@ -9,6 +9,7 @@ import '../../core/db/app_database.dart';
 import '../../core/models/work_query.dart';
 import '../../core/org/org_store.dart';
 import '../library/library_screen.dart';
+import '../../core/i18n/strings.dart';
 
 /// Opens the library filtered to one tag. Back returns to the screen that
 /// called it, because the library is pushed on top.
@@ -48,10 +49,7 @@ Future<List<TagSuggestion>> tagSuggestions(AppDatabase database,
   // One tag row is shared by every work that has it, so the count comes from
   // the links between works and tags, not from the tags table.
   final List<Map<String, Object?>> rows = await database.db.rawQuery(
-    'SELECT t.name AS name, COUNT(DISTINCT wt.work_id) AS n '
-    'FROM tags t LEFT JOIN work_tags wt ON wt.tag_id = t.id '
-    'GROUP BY t.name COLLATE NOCASE '
-    'ORDER BY n DESC, t.name COLLATE NOCASE LIMIT ?',
+    'SELECT t.name AS name, COUNT(DISTINCT wt.work_id) AS n FROM tags t LEFT JOIN work_tags wt ON wt.tag_id = t.id GROUP BY t.name COLLATE NOCASE ORDER BY n DESC, t.name COLLATE NOCASE LIMIT ?',
     <Object?>[limit],
   );
   return <TagSuggestion>[
@@ -63,7 +61,8 @@ Future<List<TagSuggestion>> tagSuggestions(AppDatabase database,
 /// Saves a smart shelf that shows every work with [tag].
 Future<String?> saveSmartShelfForTag(BuildContext context, String tag) async {
   final AppScope scope = AppScope.of(context);
-  final String? name = await _askName(context, 'Name the shelf', tag);
+  final String? name = await _askName(
+      context, tr('screen.tags.tag.actions.name_the_shelf'), tag);
   if (name == null || name.trim().isEmpty) {
     return null;
   }
@@ -96,16 +95,18 @@ Future<void> showTagMenu(
     items: <PopupMenuEntry<String>>[
       PopupMenuItem<String>(
         value: 'filter',
-        child:
-            Text('Show fics tagged “$tag”', style: theme.textTheme.bodyMedium),
+        child: Text(
+            tr('screen.tags.tag.actions.show_fics_tagged_value1',
+                <String, String>{'value1': tag}),
+            style: theme.textTheme.bodyMedium),
       ),
-      const PopupMenuItem<String>(
+      PopupMenuItem<String>(
         value: 'shelf',
-        child: Text('Save as smart shelf'),
+        child: Text(tr('screen.tags.tag.actions.save_as_smart_shelf')),
       ),
-      const PopupMenuItem<String>(
+      PopupMenuItem<String>(
         value: 'hide',
-        child: Text('Hide this tag'),
+        child: Text(tr('screen.tags.tag.actions.hide_this_tag')),
       ),
     ],
   );
@@ -118,12 +119,18 @@ Future<void> showTagMenu(
     case 'shelf':
       final String? name = await saveSmartShelfForTag(context, tag);
       if (context.mounted && name != null) {
-        _say(context, 'Smart shelf “$name” saved.');
+        _say(
+            context,
+            tr('screen.tags.tag.actions.smart_shelf_value1_saved',
+                <String, String>{'value1': name}));
       }
     case 'hide':
       await hideTag(context, tag);
       if (context.mounted) {
-        _say(context, '“$tag” is hidden. Fics with it stay in your library.');
+        _say(
+            context,
+            tr('screen.tags.tag.actions.value1_is_hidden_fics_with_it',
+                <String, String>{'value1': tag}));
       }
   }
 }
@@ -140,17 +147,17 @@ Future<String?> _askName(BuildContext context, String title, String start) {
       content: TextField(
         controller: field,
         autofocus: true,
-        decoration: const InputDecoration(labelText: 'Name'),
+        decoration: InputDecoration(labelText: tr('screen.bulk.bulk.bar.name')),
         onSubmitted: (String value) => Navigator.of(context).pop(value),
       ),
       actions: <Widget>[
         TextButton(
           onPressed: () => Navigator.of(context).pop(),
-          child: const Text('Cancel'),
+          child: Text(tr('common.cancel')),
         ),
         FilledButton(
           onPressed: () => Navigator.of(context).pop(field.text),
-          child: const Text('Save'),
+          child: Text(tr('common.save')),
         ),
       ],
     ),

@@ -5,6 +5,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 
 import '../../core/library/library_columns.dart';
+import '../../core/i18n/strings.dart';
 
 /// Opens the chooser. Returns the new choice, or null when nothing changed.
 Future<ColumnConfig?> showColumnChooser(
@@ -49,7 +50,8 @@ class _ColumnChooserDialogState extends State<_ColumnChooserDialog> {
   }
 
   Future<void> _addColumn() async {
-    final String? name = await _askName('Add a column', '');
+    final String? name = await _askName(
+        tr('screen.library.column.chooser.dialog.add_column'), '');
     if (name == null || name.trim().isEmpty) {
       return;
     }
@@ -60,14 +62,23 @@ class _ColumnChooserDialogState extends State<_ColumnChooserDialog> {
     setState(() {
       _config = _config.copyWith(
         custom: <String>[..._config.custom, clean],
-        order: <String>[..._config.order, '$kCustomPrefix$clean'],
-        visible: <String>{..._config.visible, '$kCustomPrefix$clean'},
+        order: <String>[
+          ..._config.order,
+          tr('screen.export.import.screen.value1_value2',
+              <String, String>{'value1': kCustomPrefix, 'value2': clean})
+        ],
+        visible: <String>{
+          ..._config.visible,
+          tr('screen.export.import.screen.value1_value2',
+              <String, String>{'value1': kCustomPrefix, 'value2': clean})
+        },
       );
     });
   }
 
   Future<void> _rename(String name) async {
-    final String? next = await _askName('Rename the column', name);
+    final String? next = await _askName(
+        tr('screen.library.column.chooser.dialog.rename_the_column'), name);
     if (next == null || next.trim().isEmpty) {
       return;
     }
@@ -82,19 +93,21 @@ class _ColumnChooserDialogState extends State<_ColumnChooserDialog> {
     final bool? yes = await showDialog<bool>(
       context: context,
       builder: (BuildContext context) => AlertDialog(
-        title: const Text('Delete this column?'),
+        title:
+            Text(tr('screen.library.column.chooser.dialog.delete_this_column')),
         content: Text(
-          'The column "$name" and the words you typed in it will be removed. '
-          'The fics, their notes and their tags are not changed.',
+          tr('screen.library.column.chooser.dialog.the_column_value1_and_the_words',
+              <String, String>{'value1': name}),
         ),
         actions: <Widget>[
           TextButton(
             onPressed: () => Navigator.of(context).pop(false),
-            child: const Text('Keep it'),
+            child: Text(tr('screen.bulk.bulk.history.screen.keep_it')),
           ),
           FilledButton(
             onPressed: () => Navigator.of(context).pop(true),
-            child: const Text('Delete the column'),
+            child: Text(
+                tr('screen.library.column.chooser.dialog.delete_the_column')),
           ),
         ],
       ),
@@ -119,20 +132,21 @@ class _ColumnChooserDialogState extends State<_ColumnChooserDialog> {
           controller: text,
           autofocus: true,
           textCapitalization: TextCapitalization.sentences,
-          decoration: const InputDecoration(
-            labelText: 'Column name',
-            hintText: 'For example: Mood, Rec source, Owned',
+          decoration: InputDecoration(
+            labelText: tr('screen.library.column.chooser.dialog.column_name'),
+            hintText: tr(
+                'screen.library.column.chooser.dialog.for_example_mood_rec_source_owned'),
           ),
           onSubmitted: (String value) => Navigator.of(context).pop(value),
         ),
         actions: <Widget>[
           TextButton(
             onPressed: () => Navigator.of(context).pop(),
-            child: const Text('Cancel'),
+            child: Text(tr('common.cancel')),
           ),
           FilledButton(
             onPressed: () => Navigator.of(context).pop(text.text),
-            child: const Text('Save'),
+            child: Text(tr('common.save')),
           ),
         ],
       ),
@@ -150,7 +164,8 @@ class _ColumnChooserDialogState extends State<_ColumnChooserDialog> {
       child: Focus(
         autofocus: true,
         child: AlertDialog(
-          title: const Text('Library columns'),
+          title:
+              Text(tr('screen.library.column.chooser.dialog.library_columns')),
           content: SizedBox(
             width: 460,
             child: Column(
@@ -158,8 +173,7 @@ class _ColumnChooserDialogState extends State<_ColumnChooserDialog> {
               crossAxisAlignment: CrossAxisAlignment.start,
               children: <Widget>[
                 Text(
-                  'Tick the columns you want. Use the arrows to move one up or '
-                  'down. Your choice is kept on this device.',
+                  tr('screen.library.column.chooser.dialog.tick_the_columns_you_want_use'),
                   style: theme.textTheme.bodySmall,
                 ),
                 const SizedBox(height: 8),
@@ -173,8 +187,14 @@ class _ColumnChooserDialogState extends State<_ColumnChooserDialog> {
                       final bool custom = key.startsWith(kCustomPrefix);
                       return Semantics(
                         container: true,
-                        label:
-                            '${column.label}, ${_config.visible.contains(key) ? 'shows' : 'hidden'}',
+                        label: tr(
+                            'screen.library.column.chooser.dialog.value1_value2',
+                            <String, String>{
+                              'value1': column.label,
+                              'value2': _config.visible.contains(key)
+                                  ? 'shows'
+                                  : 'hidden'
+                            }),
                         child: ListTile(
                           dense: true,
                           contentPadding: EdgeInsets.zero,
@@ -195,22 +215,29 @@ class _ColumnChooserDialogState extends State<_ColumnChooserDialog> {
                           ),
                           title: Text(column.label),
                           subtitle: custom
-                              ? const Text('My own column')
+                              ? Text(tr(
+                                  'screen.library.column.chooser.dialog.my_own_column'))
                               : Text(column.key == 'title'
-                                  ? 'Always useful'
-                                  : 'From the library'),
+                                  ? tr(
+                                      'screen.library.column.chooser.dialog.always_useful')
+                                  : tr(
+                                      'screen.library.column.chooser.dialog.from_the_library')),
                           trailing: Row(
                             mainAxisSize: MainAxisSize.min,
                             children: <Widget>[
                               IconButton(
-                                tooltip: 'Move ${column.label} up',
+                                tooltip: tr(
+                                    'screen.library.column.chooser.dialog.move_value1_up',
+                                    <String, String>{'value1': column.label}),
                                 onPressed: index == 0
                                     ? null
                                     : () => _move(index, index - 1),
                                 icon: const Icon(Icons.arrow_upward, size: 18),
                               ),
                               IconButton(
-                                tooltip: 'Move ${column.label} down',
+                                tooltip: tr(
+                                    'screen.library.column.chooser.dialog.move_value1_down',
+                                    <String, String>{'value1': column.label}),
                                 onPressed: index == _config.order.length - 1
                                     ? null
                                     : () => _move(index, index + 1),
@@ -219,13 +246,17 @@ class _ColumnChooserDialogState extends State<_ColumnChooserDialog> {
                               ),
                               if (custom) ...<Widget>[
                                 IconButton(
-                                  tooltip: 'Rename ${column.label}',
+                                  tooltip: tr(
+                                      'screen.library.column.chooser.dialog.rename_value1',
+                                      <String, String>{'value1': column.label}),
                                   onPressed: () => _rename(column.label),
                                   icon:
                                       const Icon(Icons.edit_outlined, size: 18),
                                 ),
                                 IconButton(
-                                  tooltip: 'Delete ${column.label}',
+                                  tooltip: tr(
+                                      'screen.library.column.chooser.dialog.delete_value1',
+                                      <String, String>{'value1': column.label}),
                                   onPressed: () => _delete(column.label),
                                   icon: const Icon(Icons.delete_outline,
                                       size: 18),
@@ -247,14 +278,16 @@ class _ColumnChooserDialogState extends State<_ColumnChooserDialog> {
                       key: const ValueKey<String>('add-custom-column'),
                       onPressed: _addColumn,
                       icon: const Icon(Icons.add, size: 18),
-                      label: const Text('Add my own column'),
+                      label: Text(tr(
+                          'screen.library.column.chooser.dialog.add_my_own_column')),
                     ),
                     TextButton(
                       key: const ValueKey<String>('reset-columns'),
                       onPressed: () {
                         setState(() => _config = ColumnConfig.defaults());
                       },
-                      child: const Text('Reset to default'),
+                      child: Text(tr(
+                          'screen.library.column.chooser.dialog.reset_to_default')),
                     ),
                   ],
                 ),
@@ -264,7 +297,7 @@ class _ColumnChooserDialogState extends State<_ColumnChooserDialog> {
           actions: <Widget>[
             TextButton(
               onPressed: () => Navigator.of(context).pop(),
-              child: const Text('Cancel'),
+              child: Text(tr('common.cancel')),
             ),
             FilledButton(
               key: const ValueKey<String>('save-columns'),
@@ -274,7 +307,8 @@ class _ColumnChooserDialogState extends State<_ColumnChooserDialog> {
                   Navigator.of(context).pop(_config);
                 }
               },
-              child: const Text('Use these columns'),
+              child: Text(
+                  tr('screen.library.column.chooser.dialog.use_these_columns')),
             ),
           ],
         ),
@@ -300,20 +334,22 @@ Future<void> editCustomColumnValue(
   final String? saved = await showDialog<String>(
     context: context,
     builder: (BuildContext context) => AlertDialog(
-      title: Text('$column for “$title”'),
+      title: Text(tr('screen.library.column.chooser.dialog.value1_for_value2',
+          <String, String>{'value1': column, 'value2': title})),
       content: TextField(
         controller: text,
         autofocus: true,
-        decoration: const InputDecoration(labelText: 'Value'),
+        decoration:
+            InputDecoration(labelText: tr('screen.bulk.bulk.bar.value')),
       ),
       actions: <Widget>[
         TextButton(
           onPressed: () => Navigator.of(context).pop(),
-          child: const Text('Cancel'),
+          child: Text(tr('common.cancel')),
         ),
         FilledButton(
           onPressed: () => Navigator.of(context).pop(text.text),
-          child: const Text('Save'),
+          child: Text(tr('common.save')),
         ),
       ],
     ),

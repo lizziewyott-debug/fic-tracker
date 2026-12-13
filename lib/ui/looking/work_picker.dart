@@ -6,15 +6,17 @@ import 'package:flutter/material.dart';
 
 import '../../app.dart';
 import '../../core/models/work.dart';
+import '../../core/i18n/strings.dart';
 
 /// Shows the works in a searchable list and returns the one I tap, or null.
 Future<Work?> pickWork(
   BuildContext context, {
-  String title = 'Choose a fic',
+  String? title,
 }) {
   return showDialog<Work>(
     context: context,
-    builder: (BuildContext dialogContext) => _WorkPickerDialog(title: title),
+    builder: (BuildContext dialogContext) => _WorkPickerDialog(
+        title: title ?? tr('screen.looking.rec.card.screen.choose_fic')),
   );
 }
 
@@ -69,9 +71,10 @@ class _WorkPickerDialogState extends State<_WorkPickerDialog> {
           children: <Widget>[
             TextField(
               autofocus: true,
-              decoration: const InputDecoration(
-                labelText: 'Search by title or author',
-                prefixIcon: Icon(Icons.search),
+              decoration: InputDecoration(
+                labelText:
+                    tr('screen.looking.work.picker.search_by_title_or_author'),
+                prefixIcon: const Icon(Icons.search),
                 isDense: true,
               ),
               onChanged: (String value) => setState(() => _search = value),
@@ -81,7 +84,9 @@ class _WorkPickerDialogState extends State<_WorkPickerDialog> {
               child: _loading
                   ? const Center(child: CircularProgressIndicator())
                   : shown.isEmpty
-                      ? const Center(child: Text('No fic matches.'))
+                      ? Center(
+                          child: Text(
+                              tr('screen.looking.work.picker.no_fic_matches')))
                       : ListView.builder(
                           itemCount: shown.length,
                           itemBuilder: (BuildContext context, int index) {
@@ -101,7 +106,7 @@ class _WorkPickerDialogState extends State<_WorkPickerDialog> {
       actions: <Widget>[
         TextButton(
           onPressed: () => Navigator.of(context).pop(),
-          child: const Text('Cancel'),
+          child: Text(tr('common.cancel')),
         ),
       ],
     );

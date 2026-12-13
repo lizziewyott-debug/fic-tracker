@@ -14,6 +14,7 @@ import '../../core/models/enums.dart';
 import '../../core/models/tag.dart';
 import '../../core/models/work.dart';
 import '../tags/tag_actions.dart';
+import '../../core/i18n/strings.dart';
 
 class ReaderDetailsPanel extends StatelessWidget {
   const ReaderDetailsPanel({super.key, required this.work});
@@ -27,7 +28,9 @@ class ReaderDetailsPanel extends StatelessWidget {
     try {
       work = await AppScope.of(context).workDao.findById(workId);
     } on Object catch (error) {
-      problem = 'The library could not be read: $error';
+      problem = tr(
+          'screen.reader.reader.details.panel.the_library_could_not_be_read',
+          <String, String>{'value1': '$error'});
     }
     if (!context.mounted) {
       return;
@@ -59,8 +62,7 @@ class ReaderDetailsPanel extends StatelessWidget {
                     padding: const EdgeInsets.all(24),
                     children: <Widget>[
                       Text(problem ??
-                          'This story is not in your library any more, so it '
-                              'has no tags to show.'),
+                          tr('screen.reader.reader.details.panel.this_story_is_not_in_your')),
                     ],
                   );
                 }
@@ -87,24 +89,30 @@ class _PanelBody extends StatelessWidget {
   Widget build(BuildContext context) {
     final ThemeData theme = Theme.of(context);
     final List<_TagGroup> groups = <_TagGroup>[
-      _TagGroup('Fandoms', work.fandoms, Icons.public),
-      _TagGroup('Relationships', work.relationships, Icons.favorite_border),
+      _TagGroup(tr('screen.reader.reader.details.panel.fandoms'), work.fandoms,
+          Icons.public),
+      _TagGroup(tr('screen.reader.reader.details.panel.relationships'),
+          work.relationships, Icons.favorite_border),
       _TagGroup(
-        'Characters',
+        tr('screen.reader.reader.details.panel.characters'),
         _of(work, TagKind.character),
         Icons.person_outline,
       ),
-      _TagGroup('Warnings', _of(work, TagKind.warning), Icons.warning_amber),
-      _TagGroup('Rating', _of(work, TagKind.rating), Icons.star_border),
+      _TagGroup(tr('screen.reader.reader.details.panel.warnings'),
+          _of(work, TagKind.warning), Icons.warning_amber),
+      _TagGroup(tr('screen.reader.reader.details.panel.rating'),
+          _of(work, TagKind.rating), Icons.star_border),
       _TagGroup(
-        'Additional tags',
+        tr('screen.reader.reader.details.panel.additional_tags'),
         _of(work, TagKind.freeform),
         Icons.label_outline,
       ),
-      _TagGroup('Bookmark tags', work.bookmarkTags, Icons.bookmark_outline),
-      _TagGroup('My labels', work.customLabels, Icons.sell_outlined),
+      _TagGroup(tr('screen.reader.reader.details.panel.bookmark_tags'),
+          work.bookmarkTags, Icons.bookmark_outline),
+      _TagGroup(tr('screen.reader.reader.details.panel.my_labels'),
+          work.customLabels, Icons.sell_outlined),
       _TagGroup(
-        'Mood and trope',
+        tr('screen.reader.reader.details.panel.mood_and_trope'),
         <Tag>[
           ..._of(work, TagKind.mood),
           ..._of(work, TagKind.trope),
@@ -129,21 +137,23 @@ class _PanelBody extends StatelessWidget {
         ),
         const SizedBox(height: 2),
         Text(
-          'by ${work.authorLine}',
+          tr('screen.reader.reader.details.panel.by_value1',
+              <String, String>{'value1': work.authorLine}),
           style: theme.textTheme.bodySmall
               ?.copyWith(color: theme.colorScheme.onSurfaceVariant),
         ),
         const SizedBox(height: 6),
         Text(
           work.currentChapter == null
-              ? 'Not started yet'
-              : 'Chapter ${work.currentChapter}',
+              ? tr('screen.reader.reader.details.panel.not_started_yet')
+              : tr('screen.reader.reader.details.panel.chapter_value1',
+                  <String, String>{'value1': '${work.currentChapter}'}),
           style: theme.textTheme.bodySmall
               ?.copyWith(color: theme.colorScheme.onSurfaceVariant),
         ),
         const SizedBox(height: 12),
         if (shown.isEmpty)
-          const Text('This fic has no tags.')
+          Text(tr('screen.reader.reader.details.panel.this_fic_has_no_tags'))
         else
           for (final _TagGroup group in shown) ...<Widget>[
             Padding(
@@ -174,8 +184,7 @@ class _PanelBody extends StatelessWidget {
           ],
         const SizedBox(height: 18),
         Text(
-          'Tap a tag to see every fic with it. Hold it, or right-click it, to '
-          'save a smart shelf or hide it.',
+          tr('screen.reader.reader.details.panel.tap_tag_to_see_every_fic'),
           style: theme.textTheme.bodySmall
               ?.copyWith(color: theme.colorScheme.onSurfaceVariant),
         ),
@@ -208,8 +217,11 @@ class _TagChip extends StatelessWidget {
     final ColorScheme scheme = theme.colorScheme;
     return Semantics(
       button: true,
-      label: '$label. Tap to show every fic with this tag.',
-      onTapHint: 'Show fics with this tag',
+      label: tr(
+          'screen.reader.reader.details.panel.value1_tap_to_show_every_fic',
+          <String, String>{'value1': label}),
+      onTapHint:
+          tr('screen.reader.reader.details.panel.show_fics_with_this_tag'),
       child: ExcludeSemantics(
         child: Material(
           color: scheme.surfaceContainerHighest,

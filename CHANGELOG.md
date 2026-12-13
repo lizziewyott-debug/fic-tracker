@@ -128,6 +128,17 @@ device; nothing is sent to AO3.
 - The chapters due this week are listed with their expected day, and an overdue
   one is marked.
 
+**Every screen in the language file**
+- Every word a screen shows now comes from `assets/i18n/en.json`, not from the
+  program: titles, buttons, notes, tooltips, messages and the words beside a
+  value. The file holds about 2,100 words.
+- "3 fics" keeps a place for the number, so a translation can put the number
+  where its own grammar needs it.
+- English is still built in, so the app reads no file for it. A language that
+  misses a word shows the English word. A half-finished translation is safe.
+- A new tool moves new English words into the file, so the words and the file
+  cannot drift apart.
+
 **Offline dictionary**
 - Select a word in the reader and choose Look up: a sheet shows its part of
   speech, meanings and an example.

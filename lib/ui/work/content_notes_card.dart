@@ -9,6 +9,7 @@ import '../../app.dart';
 import '../../core/models/work.dart';
 import '../../core/reading/content_notes.dart';
 import '../../theme/palettes.dart';
+import '../../core/i18n/strings.dart';
 
 class ContentNotesCard extends StatefulWidget {
   const ContentNotesCard({super.key, required this.work});
@@ -79,20 +80,19 @@ class _ContentNotesCardState extends State<ContentNotesCard> {
     final bool? sure = await showDialog<bool>(
       context: context,
       builder: (BuildContext context) => AlertDialog(
-        title: const Text('Clear these notes?'),
-        content: const Text(
-          'The content notes for this fic are removed. The fic, its bookmark '
-          'and its other notes stay as they are.',
+        title: Text(tr('screen.work.content.notes.card.clear_these_notes')),
+        content: Text(
+          tr('screen.work.content.notes.card.the_content_notes_for_this_fic'),
         ),
         actions: <Widget>[
           TextButton(
             onPressed: () => Navigator.of(context).pop(false),
-            child: const Text('Keep them'),
+            child: Text(tr('screen.work.content.notes.card.keep_them')),
           ),
           FilledButton(
             key: const ValueKey<String>('content-notes-clear-confirm'),
             onPressed: () => Navigator.of(context).pop(true),
-            child: const Text('Clear'),
+            child: Text(tr('screen.bulk.bulk.bar.clear')),
           ),
         ],
       ),
@@ -131,18 +131,20 @@ class _ContentNotesCardState extends State<ContentNotesCard> {
           children: <Widget>[
             Semantics(
               header: true,
-              child: Text('Content notes', style: theme.textTheme.titleMedium),
+              child: Text(tr('screen.work.content.notes.card.content_notes'),
+                  style: theme.textTheme.titleMedium),
             ),
             const SizedBox(height: 4),
             Text(
-              'Private. These notes stay on this device and are never posted.',
+              tr('screen.work.content.notes.card.private_these_notes_stay_on_this'),
               style: hint,
             ),
             const SizedBox(height: 10),
             if (_loading)
               const LinearProgressIndicator()
             else if (_notes.isEmpty)
-              Text('No content notes yet.', style: hint)
+              Text(tr('screen.work.content.notes.card.no_content_notes_yet'),
+                  style: hint)
             else
               Wrap(
                 spacing: 8,
@@ -157,9 +159,10 @@ class _ContentNotesCardState extends State<ContentNotesCard> {
                 key: const ValueKey<String>('content-notes-switch'),
                 contentPadding: EdgeInsets.zero,
                 value: _showOnLists,
-                title: const Text('Show on my reading lists'),
+                title: Text(tr(
+                    'screen.work.content.notes.card.show_on_my_reading_lists')),
                 subtitle: Text(
-                  'A short line under the title, for example on To Be Read.',
+                  tr('screen.work.content.notes.card.short_line_under_the_title_for'),
                   style: hint,
                 ),
                 onChanged: _setShowOnLists,
@@ -173,13 +176,15 @@ class _ContentNotesCardState extends State<ContentNotesCard> {
                   key: const ValueKey<String>('content-notes-open'),
                   onPressed: _loading ? null : _edit,
                   icon: const Icon(Icons.add, size: 18),
-                  label: Text(_notes.isEmpty ? 'Add notes' : 'Add or change'),
+                  label: Text(_notes.isEmpty
+                      ? tr('screen.work.content.notes.card.add_notes')
+                      : tr('screen.work.content.notes.card.add_or_change')),
                 ),
                 if (_notes.isNotEmpty)
                   TextButton(
                     key: const ValueKey<String>('content-notes-clear'),
                     onPressed: _clear,
-                    child: const Text('Clear'),
+                    child: Text(tr('screen.bulk.bulk.bar.clear')),
                   ),
               ],
             ),
@@ -242,7 +247,7 @@ class _NotesDialogState extends State<_NotesDialog> {
   Widget build(BuildContext context) {
     final ThemeData theme = Theme.of(context);
     return AlertDialog(
-      title: const Text('Content notes'),
+      title: Text(tr('screen.work.content.notes.card.content_notes')),
       content: SizedBox(
         width: 460,
         child: SingleChildScrollView(
@@ -251,7 +256,7 @@ class _NotesDialogState extends State<_NotesDialog> {
             mainAxisSize: MainAxisSize.min,
             children: <Widget>[
               Text(
-                'Pick a note, or type your own. These notes are private.',
+                tr('screen.work.content.notes.card.pick_note_or_type_your_own'),
                 style: theme.textTheme.bodySmall,
               ),
               const SizedBox(height: 10),
@@ -278,10 +283,12 @@ class _NotesDialogState extends State<_NotesDialog> {
                     child: TextField(
                       key: const ValueKey<String>('content-note-custom-field'),
                       controller: _custom,
-                      decoration: const InputDecoration(
-                        labelText: 'My own note',
-                        hintText: 'For example: takes place in winter',
-                        border: OutlineInputBorder(),
+                      decoration: InputDecoration(
+                        labelText:
+                            tr('screen.work.content.notes.card.my_own_note'),
+                        hintText: tr(
+                            'screen.work.content.notes.card.for_example_takes_place_in_winter'),
+                        border: const OutlineInputBorder(),
                         isDense: true,
                       ),
                       onSubmitted: (String _) => _addCustom(),
@@ -291,13 +298,14 @@ class _NotesDialogState extends State<_NotesDialog> {
                   OutlinedButton(
                     key: const ValueKey<String>('content-note-add-custom'),
                     onPressed: _addCustom,
-                    child: const Text('Add'),
+                    child: Text(tr('screen.common.quick.add.dialog.add')),
                   ),
                 ],
               ),
               if (_chosen.isNotEmpty) ...<Widget>[
                 const SizedBox(height: 12),
-                Text('Chosen', style: theme.textTheme.titleSmall),
+                Text(tr('screen.work.content.notes.card.chosen'),
+                    style: theme.textTheme.titleSmall),
                 const SizedBox(height: 6),
                 Wrap(
                   spacing: 8,
@@ -319,12 +327,12 @@ class _NotesDialogState extends State<_NotesDialog> {
       actions: <Widget>[
         TextButton(
           onPressed: () => Navigator.of(context).pop(),
-          child: const Text('Cancel'),
+          child: Text(tr('common.cancel')),
         ),
         FilledButton(
           key: const ValueKey<String>('content-notes-save'),
           onPressed: () => Navigator.of(context).pop(_chosen),
-          child: const Text('Save'),
+          child: Text(tr('common.save')),
         ),
       ],
     );

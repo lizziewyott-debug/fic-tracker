@@ -11,6 +11,7 @@ import '../../app.dart';
 import '../../core/library/bulk_actions.dart';
 import '../../core/library/library_columns.dart';
 import '../../core/models/work.dart';
+import '../../core/i18n/strings.dart';
 
 class TrashScreen extends StatefulWidget {
   const TrashScreen({super.key});
@@ -75,7 +76,13 @@ class _TrashScreenState extends State<TrashScreen> {
     }
     setState(() {
       _busy = false;
-      _note = '${run.count} ${run.count == 1 ? 'fic is' : 'fics are'} back.';
+      _note =
+          tr('screen.bulk.trash.screen.value1_value2_back', <String, String>{
+        'value1': '${run.count}',
+        'value2': run.count == 1
+            ? tr('screen.bulk.trash.screen.fic_is')
+            : tr('screen.bulk.trash.screen.fics_are')
+      });
     });
     AppScope.of(context).libraryRevision.value++;
     await _load();
@@ -86,15 +93,14 @@ class _TrashScreenState extends State<TrashScreen> {
     final ThemeData theme = Theme.of(context);
     final DateFormat when = DateFormat.yMMMd().add_Hm();
     return Scaffold(
-      appBar: AppBar(title: const Text('Trash')),
+      appBar: AppBar(title: Text(tr('settings.organize.trash'))),
       body: !_loaded
           ? const Center(child: CircularProgressIndicator())
           : ListView(
               padding: const EdgeInsets.all(16),
               children: <Widget>[
                 Text(
-                  'Nothing is deleted. A bookmark is never removed from AO3. '
-                  'A fic here is out of every list until you put it back.',
+                  tr('screen.bulk.trash.screen.nothing_is_deleted_bookmark_is_never'),
                   style: theme.textTheme.bodySmall,
                 ),
                 const SizedBox(height: 10),
@@ -115,8 +121,9 @@ class _TrashScreenState extends State<TrashScreen> {
                       icon: const Icon(Icons.restore, size: 18),
                       label: Text(
                         _fics.isEmpty
-                            ? 'Nothing to put back'
-                            : 'Put all ${_fics.length} back',
+                            ? tr('screen.bulk.trash.screen.nothing_to_put_back')
+                            : tr('screen.bulk.trash.screen.put_all_value1_back',
+                                <String, String>{'value1': '${_fics.length}'}),
                       ),
                     ),
                   ],
@@ -134,21 +141,31 @@ class _TrashScreenState extends State<TrashScreen> {
                         overflow: TextOverflow.ellipsis,
                       ),
                       subtitle: Text(
-                        '${work.authorLine}'
-                        '${work.hiddenAt == null ? '' : ' · ${when.format(work.hiddenAt!)}'}',
+                        tr(
+                            'screen.export.import.screen.value1_value2',
+                            <String, String>{
+                              'value1': work.authorLine,
+                              'value2': work.hiddenAt == null
+                                  ? ''
+                                  : tr(
+                                      'screen.export.import.screen.value1',
+                                      <String, String>{
+                                          'value1': when.format(work.hiddenAt!)
+                                        })
+                            }),
                         maxLines: 1,
                         overflow: TextOverflow.ellipsis,
                       ),
                       trailing: TextButton(
                         key: ValueKey<String>('trash-restore-${work.id}'),
                         onPressed: _busy ? null : () => _restore(<Work>[work]),
-                        child: const Text('Put back'),
+                        child: Text(tr('screen.bulk.trash.screen.put_back')),
                       ),
                     ),
                   ),
                 if (_fics.isEmpty && _loaded)
                   Text(
-                    'The trash is empty.',
+                    tr('screen.bulk.trash.screen.the_trash_is_empty'),
                     key: const ValueKey<String>('trash-empty'),
                     style: theme.textTheme.bodyMedium,
                   ),

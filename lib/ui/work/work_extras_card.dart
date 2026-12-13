@@ -14,6 +14,7 @@ import '../../core/ao3/extras/work_extras_service.dart';
 import '../../core/models/work.dart';
 import '../../theme/palettes.dart';
 import 'work_format.dart';
+import '../../core/i18n/strings.dart';
 
 class WorkExtrasCard extends StatefulWidget {
   const WorkExtrasCard({super.key, required this.work});
@@ -78,20 +79,19 @@ class _WorkExtrasCardState extends State<WorkExtrasCard> {
     final bool? go = await showDialog<bool>(
       context: context,
       builder: (BuildContext context) => AlertDialog(
-        title: const Text('Read this fic\'s AO3 page once?'),
-        content: const Text(
-          'Fic Tracker reads one page from AO3 and keeps the numbers it shows. '
-          'It waits at least 5 seconds between AO3 requests. Nothing is sent '
-          'or changed on AO3.',
+        title: Text(
+            tr('screen.work.work.extras.card.read_this_fic_ao3_page_once')),
+        content: Text(
+          tr('screen.work.work.extras.card.fic_tracker_reads_one_page_from'),
         ),
         actions: <Widget>[
           TextButton(
             onPressed: () => Navigator.of(context).pop(false),
-            child: const Text('Cancel'),
+            child: Text(tr('common.cancel')),
           ),
           FilledButton(
             onPressed: () => Navigator.of(context).pop(true),
-            child: const Text('Read once'),
+            child: Text(tr('screen.work.work.extras.card.read_once')),
           ),
         ],
       ),
@@ -115,8 +115,8 @@ class _WorkExtrasCardState extends State<WorkExtrasCard> {
         _reading = false;
       });
       _say(extras.isEmpty
-          ? 'The page came through, but it showed no numbers.'
-          : 'The AO3 numbers are up to date.');
+          ? tr('screen.work.work.extras.card.the_page_came_through_but_it')
+          : tr('screen.work.work.extras.card.the_ao3_numbers_are_up_to'));
     } on WorkExtrasError catch (error) {
       if (!mounted) {
         return;
@@ -128,7 +128,8 @@ class _WorkExtrasCardState extends State<WorkExtrasCard> {
         return;
       }
       setState(() => _reading = false);
-      _say('The AO3 numbers could not be read: $error');
+      _say(tr('screen.work.work.extras.card.the_ao3_numbers_could_not_be',
+          <String, String>{'value1': '$error'}));
     }
   }
 
@@ -158,17 +159,18 @@ class _WorkExtrasCardState extends State<WorkExtrasCard> {
     final bool? go = await showDialog<bool>(
       context: context,
       builder: (BuildContext context) => AlertDialog(
-        title: const Text('Remove this fact?'),
-        content: Text('"${fact.label}: ${fact.value}" is removed from this '
-            'fic only. The fic itself is not touched.'),
+        title: Text(tr('screen.work.work.extras.card.remove_this_fact')),
+        content: Text(tr(
+            'screen.work.work.extras.card.value1_value2_is_removed_from_this',
+            <String, String>{'value1': fact.label, 'value2': fact.value})),
         actions: <Widget>[
           TextButton(
             onPressed: () => Navigator.of(context).pop(false),
-            child: const Text('Cancel'),
+            child: Text(tr('common.cancel')),
           ),
           FilledButton(
             onPressed: () => Navigator.of(context).pop(true),
-            child: const Text('Remove the fact'),
+            child: Text(tr('screen.work.work.extras.card.remove_the_fact')),
           ),
         ],
       ),
@@ -204,30 +206,43 @@ class _WorkExtrasCardState extends State<WorkExtrasCard> {
           children: <Widget>[
             Semantics(
               header: true,
-              child: Text('AO3 extras', style: theme.textTheme.titleMedium),
+              child: Text(tr('screen.work.work.extras.card.ao3_extras'),
+                  style: theme.textTheme.titleMedium),
             ),
             const SizedBox(height: 10),
             if (_loading)
-              Text('Reading what you saved…', style: hint)
+              Text(tr('screen.work.work.extras.card.reading_what_you_saved'),
+                  style: hint)
             else ...<Widget>[
               if (_extras == null || _extras!.isEmpty)
                 Text(
-                  'No AO3 numbers read yet. Use the button below to read this '
-                  'fic\'s page once.',
+                  tr('screen.work.work.extras.card.no_ao3_numbers_read_yet_use'),
                   style: theme.textTheme.bodyMedium,
                 )
               else ...<Widget>[
-                _numberRow('Kudos', _extras!.kudos),
-                _numberRow('Hits', _extras!.hits),
-                _numberRow('Bookmarks on AO3', _extras!.bookmarks),
-                _numberRow('Comments', _extras!.comments),
-                _numberRow('Collections', _extras!.collections),
+                _numberRow(
+                    tr('screen.work.work.extras.card.kudos'), _extras!.kudos),
+                _numberRow(
+                    tr('screen.work.work.extras.card.hits'), _extras!.hits),
+                _numberRow(tr('screen.work.work.extras.card.bookmarks_on_ao3'),
+                    _extras!.bookmarks),
+                _numberRow(tr('screen.work.work.extras.card.comments'),
+                    _extras!.comments),
+                _numberRow(tr('screen.work.work.extras.card.collections'),
+                    _extras!.collections),
                 if (_extras!.chapterLabel.isNotEmpty)
-                  _numberText('Chapters on AO3', _extras!.chapterLabel),
+                  _numberText(
+                      tr('screen.work.work.extras.card.chapters_on_ao3'),
+                      _extras!.chapterLabel),
                 if (_extras!.fetchedAt != null)
                   Text(
-                    'Read from AO3 on '
-                    '${DateFormat.yMMMd().add_Hm().format(_extras!.fetchedAt!)}',
+                    tr(
+                        'screen.work.work.extras.card.read_from_ao3_on_value1',
+                        <String, String>{
+                          'value1': DateFormat.yMMMd()
+                              .add_Hm()
+                              .format(_extras!.fetchedAt!)
+                        }),
                     style: hint,
                   ),
               ],
@@ -241,7 +256,9 @@ class _WorkExtrasCardState extends State<WorkExtrasCard> {
                     key: const ValueKey<String>('work-extras-refresh'),
                     onPressed: canRead && !_reading ? _refresh : null,
                     icon: const Icon(Icons.refresh),
-                    label: Text(_reading ? 'Reading AO3…' : 'Refresh from AO3'),
+                    label: Text(_reading
+                        ? tr('screen.work.work.extras.card.reading_ao3')
+                        : tr('screen.work.work.extras.card.refresh_from_ao3')),
                   ),
                 ],
               ),
@@ -250,22 +267,23 @@ class _WorkExtrasCardState extends State<WorkExtrasCard> {
                   padding: const EdgeInsets.only(top: 6),
                   child: Text(
                     (widget.work.ao3Id ?? '').trim().isEmpty
-                        ? 'This fic has no AO3 link, so there are no AO3 '
-                            'numbers to read.'
-                        : 'Set up AO3 in Settings to read a fic\'s page.',
+                        ? tr(
+                            'screen.work.work.extras.card.this_fic_has_no_ao3_link')
+                        : tr(
+                            'screen.work.work.extras.card.set_up_ao3_in_settings_to'),
                     style: hint,
                   ),
                 ),
               const Divider(height: 24),
               Semantics(
                 header: true,
-                child: Text('My own facts', style: theme.textTheme.titleSmall),
+                child: Text(tr('screen.work.work.extras.card.my_own_facts'),
+                    style: theme.textTheme.titleSmall),
               ),
               const SizedBox(height: 4),
               if (_facts.isEmpty)
                 Text(
-                  'No facts of your own yet. Add anything you want to remember, '
-                  'for example "Mood" and "Slow and quiet".',
+                  tr('screen.work.work.extras.card.no_facts_of_your_own_yet'),
                   style: theme.textTheme.bodyMedium,
                 )
               else
@@ -284,12 +302,16 @@ class _WorkExtrasCardState extends State<WorkExtrasCard> {
                             mainAxisSize: MainAxisSize.min,
                             children: <Widget>[
                               IconButton(
-                                tooltip: 'Change ${fact.label}',
+                                tooltip: tr(
+                                    'screen.work.work.extras.card.change_value1',
+                                    <String, String>{'value1': fact.label}),
                                 icon: const Icon(Icons.edit_outlined, size: 20),
                                 onPressed: () => _editFact(fact: fact),
                               ),
                               IconButton(
-                                tooltip: 'Remove ${fact.label}',
+                                tooltip: tr(
+                                    'screen.work.work.edit.screen.remove_value1',
+                                    <String, String>{'value1': fact.label}),
                                 icon: const Icon(Icons.close, size: 20),
                                 onPressed: () => _removeFact(fact),
                               ),
@@ -305,11 +327,11 @@ class _WorkExtrasCardState extends State<WorkExtrasCard> {
                 key: const ValueKey<String>('work-extras-add-fact'),
                 onPressed: () => _editFact(),
                 icon: const Icon(Icons.add),
-                label: const Text('Add a fact'),
+                label: Text(tr('screen.work.work.extras.card.add_fact')),
               ),
               const SizedBox(height: 6),
               Text(
-                'These facts stay on this device. Nothing here is sent to AO3.',
+                tr('screen.work.work.extras.card.these_facts_stay_on_this_device'),
                 style: hint,
               ),
             ],
@@ -341,7 +363,7 @@ class _WorkExtrasCardState extends State<WorkExtrasCard> {
           ),
           Expanded(
             child: Text(
-              value ?? 'Not shown',
+              value ?? tr('screen.work.work.extras.card.not_shown'),
               style: theme.textTheme.bodyMedium,
             ),
           ),
@@ -377,7 +399,9 @@ class _FactDialogState extends State<_FactDialog> {
   Widget build(BuildContext context) {
     final bool canSave = _label.text.trim().isNotEmpty;
     return AlertDialog(
-      title: Text(widget.fact == null ? 'Add a fact' : 'Change the fact'),
+      title: Text(widget.fact == null
+          ? tr('screen.work.work.extras.card.add_fact')
+          : tr('screen.work.work.extras.card.change_the_fact')),
       content: Column(
         mainAxisSize: MainAxisSize.min,
         children: <Widget>[
@@ -385,9 +409,9 @@ class _FactDialogState extends State<_FactDialog> {
             key: const ValueKey<String>('fact-label'),
             controller: _label,
             autofocus: true,
-            decoration: const InputDecoration(
-              labelText: 'Name',
-              helperText: 'For example: Mood',
+            decoration: InputDecoration(
+              labelText: tr('screen.bulk.bulk.bar.name'),
+              helperText: tr('screen.work.work.extras.card.for_example_mood'),
             ),
             onChanged: (_) => setState(() {}),
           ),
@@ -395,9 +419,10 @@ class _FactDialogState extends State<_FactDialog> {
           TextField(
             key: const ValueKey<String>('fact-value'),
             controller: _value,
-            decoration: const InputDecoration(
-              labelText: 'Value',
-              helperText: 'For example: Slow and quiet',
+            decoration: InputDecoration(
+              labelText: tr('screen.bulk.bulk.bar.value'),
+              helperText:
+                  tr('screen.work.work.extras.card.for_example_slow_and_quiet'),
             ),
           ),
         ],
@@ -405,7 +430,7 @@ class _FactDialogState extends State<_FactDialog> {
       actions: <Widget>[
         TextButton(
           onPressed: () => Navigator.of(context).pop(),
-          child: const Text('Cancel'),
+          child: Text(tr('common.cancel')),
         ),
         FilledButton(
           onPressed: canSave
@@ -413,7 +438,7 @@ class _FactDialogState extends State<_FactDialog> {
                     MyFact(_label.text.trim(), _value.text.trim()),
                   )
               : null,
-          child: const Text('Save the fact'),
+          child: Text(tr('screen.work.work.extras.card.save_the_fact')),
         ),
       ],
     );

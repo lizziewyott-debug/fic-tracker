@@ -10,6 +10,7 @@ import '../../app.dart';
 import '../../core/models/work.dart';
 import '../../core/reviews/work_review.dart';
 import '../../theme/palettes.dart';
+import '../../core/i18n/strings.dart';
 
 class WorkReviewCard extends StatefulWidget {
   const WorkReviewCard({super.key, required this.work, this.onChanged});
@@ -148,15 +149,17 @@ class _WorkReviewCardState extends State<WorkReviewCard> {
           children: <Widget>[
             Semantics(
               header: true,
-              child: Text('My review', style: theme.textTheme.titleMedium),
+              child: Text(tr('screen.work.work.review.card.my_review'),
+                  style: theme.textTheme.titleMedium),
             ),
             const SizedBox(height: 4),
             Text(
-              'Private. It stays on this device and is never posted to AO3.',
+              tr('screen.work.work.review.card.private_it_stays_on_this_device'),
               style: hint,
             ),
             const SizedBox(height: 12),
-            Text('What did I think?', style: theme.textTheme.titleSmall),
+            Text(tr('screen.work.work.review.card.what_did_think'),
+                style: theme.textTheme.titleSmall),
             const SizedBox(height: 6),
             Wrap(
               spacing: 8,
@@ -174,19 +177,23 @@ class _WorkReviewCardState extends State<WorkReviewCard> {
             const SizedBox(height: 12),
             Semantics(
               label: rating == null
-                  ? 'My rating: not set'
-                  : 'My rating: $rating of 5',
+                  ? tr('screen.work.work.review.card.my_rating_not_set')
+                  : tr('screen.looking.rereads.screen.my_rating_value1_of',
+                      <String, String>{'value1': '$rating'}),
               child: ExcludeSemantics(
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: <Widget>[
-                    Text('My rating', style: theme.textTheme.titleSmall),
+                    Text(tr('screen.bulk.bulk.bar.my_rating'),
+                        style: theme.textTheme.titleSmall),
                     Row(
                       children: <Widget>[
                         for (int star = 1; star <= 5; star++)
                           IconButton(
                             key: ValueKey<String>('review-star-$star'),
-                            tooltip: '$star of 5',
+                            tooltip: tr(
+                                'screen.looking.rereads.screen.value1_of',
+                                <String, String>{'value1': '$star'}),
                             onPressed: () => _setRating(star),
                             icon: Icon(
                               (rating ?? 0) >= star
@@ -199,7 +206,7 @@ class _WorkReviewCardState extends State<WorkReviewCard> {
                           TextButton(
                             key: const ValueKey<String>('review-clear-rating'),
                             onPressed: () => _setRating(rating),
-                            child: const Text('Clear'),
+                            child: Text(tr('screen.bulk.bulk.bar.clear')),
                           ),
                       ],
                     ),
@@ -208,7 +215,8 @@ class _WorkReviewCardState extends State<WorkReviewCard> {
               ),
             ),
             const SizedBox(height: 4),
-            Text('Would I read it again?', style: theme.textTheme.titleSmall),
+            Text(tr('screen.work.work.review.card.would_read_it_again'),
+                style: theme.textTheme.titleSmall),
             const SizedBox(height: 6),
             Wrap(
               spacing: 8,
@@ -216,13 +224,13 @@ class _WorkReviewCardState extends State<WorkReviewCard> {
               children: <Widget>[
                 ChoiceChip(
                   key: const ValueKey<String>('review-read-again-yes'),
-                  label: const Text('Yes'),
+                  label: Text(tr('screen.work.work.review.card.yes')),
                   selected: _review.readAgain == true,
                   onSelected: (bool _) => _setReadAgain(true),
                 ),
                 ChoiceChip(
                   key: const ValueKey<String>('review-read-again-no'),
-                  label: const Text('No'),
+                  label: Text(tr('screen.work.work.review.card.no')),
                   selected: _review.readAgain == false,
                   onSelected: (bool _) => _setReadAgain(false),
                 ),
@@ -237,9 +245,9 @@ class _WorkReviewCardState extends State<WorkReviewCard> {
               textInputAction: TextInputAction.newline,
               onChanged: (_) => _queueSave(),
               onTapOutside: (_) => _flush(),
-              decoration: const InputDecoration(
-                labelText: 'What I liked',
-                border: OutlineInputBorder(),
+              decoration: InputDecoration(
+                labelText: tr('screen.work.work.review.card.what_liked'),
+                border: const OutlineInputBorder(),
                 alignLabelWithHint: true,
               ),
             ),
@@ -252,15 +260,17 @@ class _WorkReviewCardState extends State<WorkReviewCard> {
               textInputAction: TextInputAction.newline,
               onChanged: (_) => _queueSave(),
               onTapOutside: (_) => _flush(),
-              decoration: const InputDecoration(
-                labelText: 'What did not work for me',
-                border: OutlineInputBorder(),
+              decoration: InputDecoration(
+                labelText:
+                    tr('screen.work.work.review.card.what_did_not_work_for_me'),
+                border: const OutlineInputBorder(),
                 alignLabelWithHint: true,
               ),
             ),
             if (_loading) ...<Widget>[
               const SizedBox(height: 8),
-              Text('Reading my review…', style: hint),
+              Text(tr('screen.work.work.review.card.reading_my_review'),
+                  style: hint),
             ],
           ],
         ),

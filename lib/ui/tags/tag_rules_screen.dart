@@ -13,6 +13,7 @@ import '../../core/tags/canonical_tag.dart';
 import '../../core/tags/tag_counts.dart';
 import '../../core/tags/tag_merge_store.dart';
 import '../../core/tags/tag_rules.dart';
+import '../../core/i18n/strings.dart';
 
 class TagRulesScreen extends StatefulWidget {
   const TagRulesScreen({super.key});
@@ -87,7 +88,8 @@ class _TagRulesScreenState extends State<TagRulesScreen> {
         return;
       }
       setState(() => _loading = false);
-      _say('The tag list could not be read. $error');
+      _say(tr('screen.tags.tag.rules.screen.the_tag_list_could_not_be',
+          <String, String>{'value1': '$error'}));
     }
   }
 
@@ -101,11 +103,12 @@ class _TagRulesScreenState extends State<TagRulesScreen> {
     final String? picked = await showDialog<String>(
       context: context,
       builder: (BuildContext context) => SimpleDialog(
-        title: const Text('Main pairing'),
+        title: Text(tr('screen.tags.tag.rules.screen.main_pairing')),
         children: <Widget>[
           SimpleDialogOption(
             onPressed: () => Navigator.of(context).pop(''),
-            child: const Text('AO3s first relationship tag'),
+            child: Text(
+                tr('screen.tags.tag.rules.screen.ao3s_first_relationship_tag')),
           ),
           for (final TagCount tag in _relationships.take(30))
             SimpleDialogOption(
@@ -126,7 +129,9 @@ class _TagRulesScreenState extends State<TagRulesScreen> {
     }
     setState(() => _mainPairing = picked.isEmpty ? null : picked);
     messenger.showSnackBar(
-      const SnackBar(content: Text('The main pairing is saved.')),
+      SnackBar(
+          content: Text(
+              tr('screen.tags.tag.rules.screen.the_main_pairing_is_saved'))),
     );
   }
 
@@ -137,29 +142,32 @@ class _TagRulesScreenState extends State<TagRulesScreen> {
     final String? into = await showDialog<String>(
       context: context,
       builder: (BuildContext context) => AlertDialog(
-        title: const Text('Merge this name into another'),
+        title: Text(
+            tr('screen.tags.tag.rules.screen.merge_this_name_into_another')),
         content: Column(
           mainAxisSize: MainAxisSize.min,
           crossAxisAlignment: CrossAxisAlignment.start,
           children: <Widget>[
-            Text('Every fic with "${from.name}" will count under the other '
-                'name. AO3 is not changed.'),
+            Text(tr(
+                'screen.tags.tag.rules.screen.every_fic_with_value1_will_count',
+                <String, String>{'value1': from.name})),
             const SizedBox(height: 12),
             TextField(
               controller: controller,
               autofocus: true,
-              decoration: const InputDecoration(labelText: 'Name to keep'),
+              decoration: InputDecoration(
+                  labelText: tr('screen.tags.tag.rules.screen.name_to_keep')),
             ),
           ],
         ),
         actions: <Widget>[
           TextButton(
             onPressed: () => Navigator.of(context).pop(),
-            child: const Text('Cancel'),
+            child: Text(tr('common.cancel')),
           ),
           FilledButton(
             onPressed: () => Navigator.of(context).pop(controller.text),
-            child: const Text('Merge'),
+            child: Text(tr('screen.bulk.bulk.bar.merge')),
           ),
         ],
       ),
@@ -175,13 +183,18 @@ class _TagRulesScreenState extends State<TagRulesScreen> {
           .mergeCharacters(from.name, target);
       await _load();
       messenger.showSnackBar(
-        const SnackBar(content: Text('The two names are counted as one now.')),
+        SnackBar(
+            content: Text(tr(
+                'screen.tags.tag.rules.screen.the_two_names_are_counted_as'))),
       );
     } on FormatException catch (error) {
       messenger.showSnackBar(SnackBar(content: Text(error.message)));
     } on Object catch (error) {
       messenger.showSnackBar(
-        SnackBar(content: Text('The names could not be merged. $error')),
+        SnackBar(
+            content: Text(tr(
+                'screen.tags.tag.rules.screen.the_names_could_not_be_merged',
+                <String, String>{'value1': '$error'}))),
       );
     }
   }
@@ -191,8 +204,8 @@ class _TagRulesScreenState extends State<TagRulesScreen> {
     final String from = _groupFrom.text.trim();
     final String to = _groupTo.text.trim();
     if (from.isEmpty || to.isEmpty) {
-      setState(
-          () => _groupError = 'Type both tag names, then press Add group.');
+      setState(() => _groupError =
+          tr('screen.tags.tag.rules.screen.type_both_tag_names_then_press'));
       return;
     }
     final AppScope scope = AppScope.of(context);
@@ -208,7 +221,9 @@ class _TagRulesScreenState extends State<TagRulesScreen> {
       await _load();
       messenger.showSnackBar(
         SnackBar(
-          content: Text('"$from" now shows as "$to" in lists and counts.'),
+          content: Text(tr(
+              'screen.tags.tag.rules.screen.value1_now_shows_as_value2_in',
+              <String, String>{'value1': from, 'value2': to})),
         ),
       );
     } on FormatException catch (error) {
@@ -217,7 +232,9 @@ class _TagRulesScreenState extends State<TagRulesScreen> {
       }
     } on Object catch (error) {
       if (mounted) {
-        setState(() => _groupError = 'The group could not be saved. $error');
+        setState(() => _groupError = tr(
+            'screen.tags.tag.rules.screen.the_group_could_not_be_saved',
+            <String, String>{'value1': '$error'}));
       }
     }
   }
@@ -233,8 +250,9 @@ class _TagRulesScreenState extends State<TagRulesScreen> {
     }
     await _load();
     messenger.showSnackBar(
-      const SnackBar(
-          content: Text('The group is gone. The tags are as they were.')),
+      SnackBar(
+          content: Text(
+              tr('screen.tags.tag.rules.screen.the_group_is_gone_the_tags'))),
     );
   }
 
@@ -245,7 +263,7 @@ class _TagRulesScreenState extends State<TagRulesScreen> {
         ? merge.fromName.trim()
         : merge.toName.trim();
     final String? syncMissing = scope.syncService == null
-        ? 'AO3 is not switched on in this build.'
+        ? tr('screen.common.quick.add.dialog.ao3_is_not_switched_on_in')
         : null;
     if (syncMissing != null) {
       setState(() => _canonical[merge.fromKey] = syncMissing);
@@ -263,22 +281,30 @@ class _TagRulesScreenState extends State<TagRulesScreen> {
       setState(() {
         _checking = null;
         _canonical[merge.fromKey] = tag.mainTag == name
-            ? 'AO3 uses "${tag.mainTag}" as the main tag.'
-            : 'AO3 uses "${tag.mainTag}" as the main tag for "$name".';
+            ? tr('screen.tags.tag.rules.screen.ao3_uses_value1_as_the_main',
+                <String, String>{'value1': tag.mainTag})
+            : tr('screen.tags.tag.rules.screen.ao3_uses_value1_as_the_main_16',
+                <String, String>{'value1': tag.mainTag, 'value2': name});
       });
     } on Ao3RateLimited {
       _checkFailed(merge.fromKey,
-          'AO3 asked the app to wait. Try again in a few minutes.');
+          tr('screen.common.quick.add.dialog.ao3_asked_the_app_to_wait'));
     } on Ao3NeedsSignIn {
-      _checkFailed(
-          merge.fromKey, 'AO3 needs you to sign in again. Open AO3 and sync.');
+      _checkFailed(merge.fromKey,
+          tr('screen.tags.tag.rules.screen.ao3_needs_you_to_sign_in'));
     } on Ao3NotFound {
-      _checkFailed(merge.fromKey, 'AO3 has no page for "$name".');
+      _checkFailed(
+          merge.fromKey,
+          tr('screen.tags.tag.rules.screen.ao3_has_no_page_for_value1',
+              <String, String>{'value1': name}));
     } on Ao3NetworkError {
       _checkFailed(merge.fromKey,
-          'AO3 could not be reached. Check the connection, then try again.');
+          tr('screen.tags.tag.rules.screen.ao3_could_not_be_reached_check'));
     } on Object catch (error) {
-      _checkFailed(merge.fromKey, 'The tag page could not be read. $error');
+      _checkFailed(
+          merge.fromKey,
+          tr('screen.tags.tag.rules.screen.the_tag_page_could_not_be',
+              <String, String>{'value1': '$error'}));
     }
   }
 
@@ -298,78 +324,94 @@ class _TagRulesScreenState extends State<TagRulesScreen> {
     await TagMergeStore.fromAppDatabase(scope.database).unmerge(merge.fromName);
     await _load();
     messenger.showSnackBar(
-      const SnackBar(content: Text('The names are separate again.')),
+      SnackBar(
+          content: Text(
+              tr('screen.tags.tag.rules.screen.the_names_are_separate_again'))),
     );
   }
 
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      appBar: AppBar(title: const Text('Tag rules')),
+      appBar: AppBar(title: Text(tr('settings.organize.tagRules'))),
       body: _loading
           ? const Center(child: CircularProgressIndicator())
           : ListView(
               padding: const EdgeInsets.only(bottom: 32),
               children: <Widget>[
-                _section('Main pairing'),
+                _section(tr('screen.tags.tag.rules.screen.main_pairing')),
                 ListTile(
                   leading: const Icon(Icons.favorite_outline),
-                  title: Text(_mainPairing ?? 'AO3s first relationship tag'),
-                  subtitle: const Text(
-                    'Used when a fic is shown in a list or a card.',
+                  title: Text(_mainPairing ??
+                      tr('screen.tags.tag.rules.screen.ao3s_first_relationship_tag')),
+                  subtitle: Text(
+                    tr('screen.tags.tag.rules.screen.used_when_fic_is_shown_in'),
                   ),
                   trailing: TextButton(
                     onPressed: _pickMainPairing,
-                    child: const Text('Change'),
+                    child: Text(tr('screen.looking.rec.card.screen.change')),
                   ),
                 ),
-                _section('Relationship tags'),
+                _section(tr('screen.tags.tag.rules.screen.relationship_tags')),
                 if (_relationships.isEmpty)
-                  const ListTile(title: Text('No relationship tags yet.')),
+                  ListTile(
+                      title: Text(tr(
+                          'screen.tags.tag.rules.screen.no_relationship_tags_yet'))),
                 for (final TagCount tag in _relationships.take(50))
                   ListTile(
                     dense: true,
                     title: Text(tag.name),
-                    subtitle: Text('${tag.count} fics'),
+                    subtitle: Text(tr(
+                        'screen.notes.author.notes.screen.value1_fics',
+                        <String, String>{'value1': '${tag.count}'})),
                   ),
-                _section('"/" and "&"'),
+                _section(tr('screen.tags.tag.rules.screen.and')),
                 if (_clashes.isEmpty)
-                  const ListTile(
-                    title: Text('No pair is written both ways.'),
+                  ListTile(
+                    title: Text(tr(
+                        'screen.tags.tag.rules.screen.no_pair_is_written_both_ways')),
                     subtitle: Text(
-                      'A "/" pairing and a "&" pairing are never merged.',
+                      tr('screen.tags.tag.rules.screen.pairing_and_pairing_are_never_merged'),
                     ),
                   ),
                 for (final PairClash clash in _clashes)
                   ListTile(
                     dense: true,
                     leading: const Icon(Icons.info_outline),
-                    title: Text('${clash.slashName}  ·  ${clash.andName}'),
-                    subtitle: const Text(
-                      'Two tags, kept apart. Fix the tag on AO3 to join them.',
+                    title: Text(tr(
+                        'screen.tags.tag.rules.screen.value1_value2',
+                        <String, String>{
+                          'value1': clash.slashName,
+                          'value2': clash.andName
+                        })),
+                    subtitle: Text(
+                      tr('screen.tags.tag.rules.screen.two_tags_kept_apart_fix_the'),
                     ),
                   ),
-                _section('Character names'),
+                _section(tr('screen.tags.tag.rules.screen.character_names')),
                 if (_characters.isEmpty)
-                  const ListTile(title: Text('No character tags yet.')),
+                  ListTile(
+                      title: Text(tr(
+                          'screen.tags.tag.rules.screen.no_character_tags_yet'))),
                 for (final TagCount tag in _characters.take(50))
                   ListTile(
                     dense: true,
                     title: Text(tag.name),
-                    subtitle: Text('${tag.count} fics'),
+                    subtitle: Text(tr(
+                        'screen.notes.author.notes.screen.value1_fics',
+                        <String, String>{'value1': '${tag.count}'})),
                     trailing: IconButton(
-                      tooltip: 'Merge this name into another',
+                      tooltip: tr(
+                          'screen.tags.tag.rules.screen.merge_this_name_into_another'),
                       icon: const Icon(Icons.merge_outlined),
                       onPressed: () => _mergeCharacter(tag),
                     ),
                   ),
-                _section('Tag groups'),
-                const Padding(
-                  padding: EdgeInsets.fromLTRB(16, 0, 16, 6),
+                _section(tr('screen.tags.tag.rules.screen.tag_groups')),
+                Padding(
+                  padding: const EdgeInsets.fromLTRB(16, 0, 16, 6),
                   child: Text(
-                    'Put tags that mean the same thing in one group. Lists, '
-                    'filters and counts then use the main name. The tags saved '
-                    'on each fic do not change, and Undo puts the view back.',
+                    tr('screen.tags.tag.rules.screen.put_tags_that_mean_the_same'),
                   ),
                 ),
                 Padding(
@@ -379,8 +421,9 @@ class _TagRulesScreenState extends State<TagRulesScreen> {
                       TextField(
                         key: const ValueKey<String>('tag-group-from'),
                         controller: _groupFrom,
-                        decoration: const InputDecoration(
-                          labelText: 'Tag to group, for example Pure Fluff',
+                        decoration: InputDecoration(
+                          labelText: tr(
+                              'screen.tags.tag.rules.screen.tag_to_group_for_example_pure'),
                           isDense: true,
                         ),
                       ),
@@ -388,8 +431,9 @@ class _TagRulesScreenState extends State<TagRulesScreen> {
                       TextField(
                         key: const ValueKey<String>('tag-group-to'),
                         controller: _groupTo,
-                        decoration: const InputDecoration(
-                          labelText: 'Main tag to keep, for example Fluff',
+                        decoration: InputDecoration(
+                          labelText: tr(
+                              'screen.tags.tag.rules.screen.main_tag_to_keep_for_example'),
                           isDense: true,
                         ),
                         onSubmitted: (String _) => _addGroup(),
@@ -401,7 +445,8 @@ class _TagRulesScreenState extends State<TagRulesScreen> {
                             key: const ValueKey<String>('tag-group-add'),
                             onPressed: _addGroup,
                             icon: const Icon(Icons.add, size: 18),
-                            label: const Text('Add group'),
+                            label: Text(
+                                tr('screen.tags.tag.rules.screen.add_group')),
                           ),
                         ],
                       ),
@@ -423,24 +468,29 @@ class _TagRulesScreenState extends State<TagRulesScreen> {
                   ),
                 ),
                 if (_tagGroups.isEmpty)
-                  const ListTile(
-                    title: Text('No tag groups yet.'),
+                  ListTile(
+                    title: Text(
+                        tr('screen.tags.tag.rules.screen.no_tag_groups_yet')),
                     subtitle: Text(
-                      'A group changes how the app shows a tag. Nothing on AO3 '
-                      'changes.',
+                      tr('screen.tags.tag.rules.screen.group_changes_how_the_app_shows'),
                     ),
                   ),
                 for (final TagMerge merge in _tagGroups)
                   ListTile(
                     key: ValueKey<String>('tag-group-${merge.fromKey}'),
                     dense: true,
-                    title: Text('${merge.fromName} → ${merge.toName}'),
+                    title: Text(tr(
+                        'screen.tags.tag.rules.screen.value1_value2_40',
+                        <String, String>{
+                          'value1': merge.fromName,
+                          'value2': merge.toName
+                        })),
                     subtitle: Column(
                       crossAxisAlignment: CrossAxisAlignment.start,
                       children: <Widget>[
                         Text(
                           _canonical[merge.fromKey] ??
-                              'AO3 main tag: not checked yet.',
+                              tr('screen.tags.tag.rules.screen.ao3_main_tag_not_checked_yet'),
                         ),
                         if (_checking == merge.fromKey)
                           const Padding(
@@ -458,27 +508,35 @@ class _TagRulesScreenState extends State<TagRulesScreen> {
                           onPressed: _checking == null
                               ? () => _checkCanonical(merge)
                               : null,
-                          child: const Text('Check AO3 main tag'),
+                          child: Text(tr(
+                              'screen.tags.tag.rules.screen.check_ao3_main_tag')),
                         ),
                         TextButton(
                           key: ValueKey<String>(
                               'tag-group-undo-${merge.fromKey}'),
                           onPressed: () => _undoGroup(merge),
-                          child: const Text('Undo'),
+                          child: Text(tr('screen.bulk.bulk.bar.undo')),
                         ),
                       ],
                     ),
                   ),
-                _section('Merged names'),
+                _section(tr('screen.tags.tag.rules.screen.merged_names')),
                 if (_merges.isEmpty)
-                  const ListTile(title: Text('No merged names.')),
+                  ListTile(
+                      title: Text(
+                          tr('screen.tags.tag.rules.screen.no_merged_names'))),
                 for (final TagMerge merge in _merges)
                   ListTile(
                     dense: true,
-                    title: Text('${merge.fromName} → ${merge.toName}'),
+                    title: Text(tr(
+                        'screen.tags.tag.rules.screen.value1_value2_40',
+                        <String, String>{
+                          'value1': merge.fromName,
+                          'value2': merge.toName
+                        })),
                     trailing: TextButton(
                       onPressed: () => _unmerge(merge),
-                      child: const Text('Separate'),
+                      child: Text(tr('screen.tags.tag.rules.screen.separate')),
                     ),
                   ),
               ],

@@ -11,6 +11,7 @@ import 'package:flutter/rendering.dart';
 import '../../app.dart';
 import '../../core/models/work.dart';
 import '../../core/org/org_store.dart';
+import '../../core/i18n/strings.dart';
 
 /// Opens the looking back screen.
 class LookingBackScreen extends StatefulWidget {
@@ -77,10 +78,11 @@ class _LookingBackScreenState extends State<LookingBackScreen> {
   Widget build(BuildContext context) {
     return Scaffold(
       appBar: AppBar(
-        title: const Text('Looking back'),
+        title: Text(tr('settings.organize.lookingBack')),
         actions: <Widget>[
           IconButton(
-            tooltip: 'Save the year card as a picture',
+            tooltip: tr(
+                'screen.looking.looking.back.screen.save_the_year_card_as_picture'),
             onPressed: _savePicture,
             icon: const Icon(Icons.download_outlined),
           ),
@@ -114,7 +116,8 @@ class _LookingBackScreenState extends State<LookingBackScreen> {
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: <Widget>[
-            Text('My year in reading', style: theme.textTheme.titleLarge),
+            Text(tr('screen.looking.looking.back.screen.my_year_in_reading'),
+                style: theme.textTheme.titleLarge),
             const SizedBox(height: 4),
             DropdownButton<int>(
               value: _year,
@@ -138,32 +141,51 @@ class _LookingBackScreenState extends State<LookingBackScreen> {
             ),
             const SizedBox(height: 8),
             if (review.isEmpty)
-              const Text('No finished fics in this year yet.')
+              Text(tr(
+                  'screen.looking.looking.back.screen.no_finished_fics_in_this_year'))
             else ...<Widget>[
-              _line('${review.finished}', 'fics finished'),
-              _line('${review.words}', 'words read'),
-              _line('${review.daysRead}', 'days with reading'),
-              _line('${review.rereads}', 'rereads finished'),
+              _line('${review.finished}',
+                  tr('screen.looking.looking.back.screen.fics_finished')),
+              _line('${review.words}',
+                  tr('screen.looking.looking.back.screen.words_read')),
+              _line('${review.daysRead}',
+                  tr('screen.looking.looking.back.screen.days_with_reading')),
+              _line('${review.rereads}',
+                  tr('screen.looking.looking.back.screen.rereads_finished')),
               if (review.longestTitle.isNotEmpty)
-                _line(review.longestTitle,
-                    'longest, ${review.longestWords} words'),
+                _line(
+                    review.longestTitle,
+                    tr('screen.looking.looking.back.screen.longest_value1_words',
+                        <String, String>{'value1': '${review.longestWords}'})),
               if (review.topFandoms.isNotEmpty) ...<Widget>[
                 const SizedBox(height: 8),
-                Text('Top fandoms', style: theme.textTheme.titleSmall),
+                Text(tr('screen.looking.looking.back.screen.top_fandoms'),
+                    style: theme.textTheme.titleSmall),
                 for (final MapEntry<String, int> e in review.topFandoms)
-                  Text('${e.value} · ${e.key}'),
+                  Text(tr('screen.app.value1_value2', <String, String>{
+                    'value1': '${e.value}',
+                    'value2': e.key
+                  })),
               ],
               if (review.topPairings.isNotEmpty) ...<Widget>[
                 const SizedBox(height: 8),
-                Text('Top pairings', style: theme.textTheme.titleSmall),
+                Text(tr('screen.looking.looking.back.screen.top_pairings'),
+                    style: theme.textTheme.titleSmall),
                 for (final MapEntry<String, int> e in review.topPairings)
-                  Text('${e.value} · ${e.key}'),
+                  Text(tr('screen.app.value1_value2', <String, String>{
+                    'value1': '${e.value}',
+                    'value2': e.key
+                  })),
               ],
               if (review.topAuthors.isNotEmpty) ...<Widget>[
                 const SizedBox(height: 8),
-                Text('Top authors', style: theme.textTheme.titleSmall),
+                Text(tr('screen.looking.looking.back.screen.top_authors'),
+                    style: theme.textTheme.titleSmall),
                 for (final MapEntry<String, int> e in review.topAuthors)
-                  Text('${e.value} · ${e.key}'),
+                  Text(tr('screen.app.value1_value2', <String, String>{
+                    'value1': '${e.value}',
+                    'value2': e.key
+                  })),
               ],
             ],
           ],
@@ -174,7 +196,8 @@ class _LookingBackScreenState extends State<LookingBackScreen> {
 
   Widget _line(String value, String label) => Padding(
         padding: const EdgeInsets.only(top: 2),
-        child: Text('$value $label'),
+        child: Text(tr('screen.looking.looking.back.screen.value1_value2',
+            <String, String>{'value1': value, 'value2': label})),
       );
 
   Future<void> _savePicture() async {
@@ -197,7 +220,9 @@ class _LookingBackScreenState extends State<LookingBackScreen> {
       return;
     }
     ScaffoldMessenger.of(context).showSnackBar(
-      SnackBar(content: Text('Saved to ${file.path}')),
+      SnackBar(
+          content: Text(tr('screen.looking.looking.back.screen.saved_to_value1',
+              <String, String>{'value1': file.path}))),
     );
   }
 
@@ -221,7 +246,8 @@ class _LookingBackScreenState extends State<LookingBackScreen> {
             Row(
               children: <Widget>[
                 IconButton(
-                  tooltip: 'Month before',
+                  tooltip:
+                      tr('screen.looking.looking.back.screen.month_before'),
                   icon: const Icon(Icons.chevron_left),
                   onPressed: () => setState(
                     () => _month = DateTime(_month.year, _month.month - 1),
@@ -229,13 +255,18 @@ class _LookingBackScreenState extends State<LookingBackScreen> {
                 ),
                 Expanded(
                   child: Text(
-                    '${_monthLabel(_month)} ${_month.year}',
+                    tr(
+                        'screen.looking.looking.back.screen.value1_value2',
+                        <String, String>{
+                          'value1': _monthLabel(_month),
+                          'value2': '${_month.year}'
+                        }),
                     textAlign: TextAlign.center,
                     style: Theme.of(context).textTheme.titleMedium,
                   ),
                 ),
                 IconButton(
-                  tooltip: 'Month after',
+                  tooltip: tr('screen.looking.looking.back.screen.month_after'),
                   icon: const Icon(Icons.chevron_right),
                   onPressed: () => setState(
                     () => _month = DateTime(_month.year, _month.month + 1),
@@ -273,18 +304,37 @@ class _LookingBackScreenState extends State<LookingBackScreen> {
               ],
             ),
             const SizedBox(height: 8),
-            Text(
-                'A filled square means you read that day and finished nothing. '
-                'A star means you finished a fic. ${_streak > 0 ? 'Your streak: $_streak day${_streak == 1 ? '' : 's'}.' : ''}'),
+            Text(tr(
+                'screen.looking.looking.back.screen.filled_square_means_you_read_that',
+                <String, String>{
+                  'value1': _streak > 0
+                      ? tr(
+                          'screen.looking.looking.back.screen.your_streak_value1_day_value2',
+                          <String, String>{
+                              'value1': '$_streak',
+                              'value2': _streak == 1 ? '' : 's'
+                            })
+                      : ''
+                })),
           ],
         ),
       ),
     );
   }
 
-  static String _monthLabel(DateTime month) => const <String>[
-        'January', 'February', 'March', 'April', 'May', 'June', //
-        'July', 'August', 'September', 'October', 'November', 'December',
+  static String _monthLabel(DateTime month) => <String>[
+        tr('screen.looking.looking.back.screen.january'),
+        tr('screen.looking.looking.back.screen.february'),
+        tr('screen.looking.looking.back.screen.march'),
+        tr('screen.looking.looking.back.screen.april'),
+        tr('screen.looking.looking.back.screen.may'),
+        tr('screen.looking.looking.back.screen.june'), //
+        tr('screen.looking.looking.back.screen.july'),
+        tr('screen.looking.looking.back.screen.august'),
+        tr('screen.looking.looking.back.screen.september'),
+        tr('screen.looking.looking.back.screen.october'),
+        tr('screen.looking.looking.back.screen.november'),
+        tr('screen.looking.looking.back.screen.december'),
       ][month.month - 1];
 
   Widget _dayCell(DateTime day) {
@@ -315,7 +365,9 @@ class _LookingBackScreenState extends State<LookingBackScreen> {
                 Icon(
                   info.finished > 0 ? Icons.star : Icons.square,
                   size: 10,
-                  semanticLabel: info.finished > 0 ? 'finished a fic' : 'read',
+                  semanticLabel: info.finished > 0
+                      ? tr('screen.looking.looking.back.screen.finished_fic')
+                      : 'read',
                   color: info.finished > 0
                       ? theme.colorScheme.onPrimary
                       : theme.colorScheme.onPrimaryContainer,
@@ -340,18 +392,18 @@ class _LookingBackScreenState extends State<LookingBackScreen> {
             Row(
               children: <Widget>[
                 Expanded(
-                  child: Text('Rereads',
+                  child: Text(tr('settings.organize.rereads'),
                       style: Theme.of(context).textTheme.titleMedium),
                 ),
                 TextButton.icon(
                   onPressed: _addReread,
                   icon: const Icon(Icons.add),
-                  label: const Text('Add'),
+                  label: Text(tr('screen.common.quick.add.dialog.add')),
                 ),
               ],
             ),
             if (_rereads.isEmpty)
-              const Text('No rereads yet.')
+              Text(tr('screen.looking.looking.back.screen.no_rereads_yet'))
             else
               for (final Map<String, Object?> row in _rereads.take(30))
                 ListTile(
@@ -360,7 +412,8 @@ class _LookingBackScreenState extends State<LookingBackScreen> {
                   title: Text(_titleOf(row)),
                   subtitle: Text(_rereadLine(row)),
                   trailing: IconButton(
-                    tooltip: 'Remove this reread',
+                    tooltip: tr(
+                        'screen.looking.looking.back.screen.remove_this_reread'),
                     icon: const Icon(Icons.close),
                     onPressed: () async {
                       await _store.deleteReread(row['id']! as int);
@@ -376,7 +429,8 @@ class _LookingBackScreenState extends State<LookingBackScreen> {
 
   String _titleOf(Map<String, Object?> row) {
     final Work? work = _works[row['work_id']];
-    return work?.title ?? 'A fic you no longer have';
+    return work?.title ??
+        tr('screen.looking.looking.back.screen.fic_you_no_longer_have');
   }
 
   String _rereadLine(Map<String, Object?> row) {
@@ -384,22 +438,30 @@ class _LookingBackScreenState extends State<LookingBackScreen> {
     final Object? started = row['started_at'];
     final Object? finished = row['finished_at'];
     if (started is int) {
-      parts.add(
-          'started ${_date(DateTime.fromMillisecondsSinceEpoch(started))}');
+      parts.add(tr(
+          'screen.looking.looking.back.screen.started_value1', <String, String>{
+        'value1': _date(DateTime.fromMillisecondsSinceEpoch(started))
+      }));
     }
     if (finished is int) {
-      parts.add(
-          'finished ${_date(DateTime.fromMillisecondsSinceEpoch(finished))}');
+      parts.add(tr(
+          'screen.looking.looking.back.screen.finished_value1',
+          <String, String>{
+            'value1': _date(DateTime.fromMillisecondsSinceEpoch(finished))
+          }));
     }
     final Object? rating = row['personal_rating'];
     if (rating is int && rating > 0) {
-      parts.add('$rating of 10');
+      parts.add(tr('screen.looking.looking.back.screen.value1_of_10',
+          <String, String>{'value1': '$rating'}));
     }
     final Object? thoughts = row['thoughts'];
     if (thoughts is String && thoughts.isNotEmpty) {
       parts.add(thoughts);
     }
-    return parts.isEmpty ? 'No dates' : parts.join(' · ');
+    return parts.isEmpty
+        ? tr('screen.looking.looking.back.screen.no_dates')
+        : parts.join(' · ');
   }
 
   static String _date(DateTime when) =>
@@ -444,7 +506,7 @@ class _LookingBackScreenState extends State<LookingBackScreen> {
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: <Widget>[
-            Text('Streaks and badges',
+            Text(tr('settings.organize.badges'),
                 style: Theme.of(context).textTheme.titleMedium),
             SwitchListTile(
               contentPadding: EdgeInsets.zero,
@@ -458,9 +520,10 @@ class _LookingBackScreenState extends State<LookingBackScreen> {
                 }
                 setState(() => _badges = value);
               },
-              title: const Text('Show streaks and badges'),
-              subtitle:
-                  const Text('Turn this off to hide them. Your records stay.'),
+              title: Text(
+                  tr('screen.looking.badges.screen.show_streaks_and_badges')),
+              subtitle: Text(tr(
+                  'screen.looking.looking.back.screen.turn_this_off_to_hide_them')),
             ),
             if (_badges) ...<Widget>[
               const SizedBox(height: 4),
@@ -470,18 +533,24 @@ class _LookingBackScreenState extends State<LookingBackScreen> {
                   Chip(
                     avatar: const Icon(Icons.local_fire_department_outlined,
                         size: 18),
-                    label:
-                        Text(_streak > 0 ? '$_streak day streak' : 'No streak'),
+                    label: Text(_streak > 0
+                        ? tr(
+                            'screen.looking.looking.back.screen.value1_day_streak',
+                            <String, String>{'value1': '$_streak'})
+                        : tr('screen.looking.looking.back.screen.no_streak')),
                   ),
                   if (hasStreak)
-                    const Chip(
-                      avatar: Icon(Icons.military_tech_outlined, size: 18),
-                      label: Text('Three days in a row'),
+                    Chip(
+                      avatar:
+                          const Icon(Icons.military_tech_outlined, size: 18),
+                      label: Text(tr(
+                          'screen.looking.looking.back.screen.three_days_in_row')),
                     ),
                   if (hasHundred) ...<Widget>[
-                    const Chip(
-                      avatar: Icon(Icons.auto_stories_outlined, size: 18),
-                      label: Text('Ten fics in a year'),
+                    Chip(
+                      avatar: const Icon(Icons.auto_stories_outlined, size: 18),
+                      label: Text(tr(
+                          'screen.looking.looking.back.screen.ten_fics_in_year')),
                     ),
                   ],
                 ],
@@ -550,7 +619,7 @@ class _RereadDialogState extends State<_RereadDialog> {
   Widget build(BuildContext context) {
     final ThemeData theme = Theme.of(context);
     return AlertDialog(
-      title: const Text('A reread'),
+      title: Text(tr('screen.looking.looking.back.screen.reread')),
       content: SingleChildScrollView(
         child: Column(
           mainAxisSize: MainAxisSize.min,
@@ -559,7 +628,8 @@ class _RereadDialogState extends State<_RereadDialog> {
             DropdownButtonFormField<Work>(
               initialValue: _work,
               isExpanded: true,
-              decoration: const InputDecoration(labelText: 'Fic'),
+              decoration: InputDecoration(
+                  labelText: tr('screen.looking.looking.back.screen.fic')),
               items: <DropdownMenuItem<Work>>[
                 for (final Work work in widget.works)
                   DropdownMenuItem<Work>(
@@ -575,11 +645,15 @@ class _RereadDialogState extends State<_RereadDialog> {
               children: <Widget>[
                 OutlinedButton(
                   onPressed: () => _pickDate(start: true),
-                  child: Text(_started == null ? 'Started' : 'Started on'),
+                  child: Text(_started == null
+                      ? tr('screen.looking.looking.back.screen.started')
+                      : tr('screen.looking.looking.back.screen.started_on')),
                 ),
                 OutlinedButton(
                   onPressed: () => _pickDate(start: false),
-                  child: Text(_finished == null ? 'Finished' : 'Finished on'),
+                  child: Text(_finished == null
+                      ? tr('screen.looking.looking.back.screen.finished')
+                      : tr('screen.looking.looking.back.screen.finished_on')),
                 ),
               ],
             ),
@@ -591,11 +665,13 @@ class _RereadDialogState extends State<_RereadDialog> {
                     _started = null;
                     _finished = null;
                   }),
-                  child: const Text('Clear dates'),
+                  child: Text(
+                      tr('screen.looking.looking.back.screen.clear_dates')),
                 ),
               ),
             const SizedBox(height: 8),
-            Text('My rating', style: theme.textTheme.labelLarge),
+            Text(tr('screen.bulk.bulk.bar.my_rating'),
+                style: theme.textTheme.labelLarge),
             Row(
               children: <Widget>[
                 Expanded(
@@ -615,8 +691,9 @@ class _RereadDialogState extends State<_RereadDialog> {
               controller: _thoughts,
               minLines: 1,
               maxLines: 4,
-              decoration: const InputDecoration(
-                  labelText: 'Thoughts (only you see these)'),
+              decoration: InputDecoration(
+                  labelText: tr(
+                      'screen.looking.looking.back.screen.thoughts_only_you_see_these')),
             ),
           ],
         ),
@@ -624,7 +701,7 @@ class _RereadDialogState extends State<_RereadDialog> {
       actions: <Widget>[
         TextButton(
             onPressed: () => Navigator.pop(context),
-            child: const Text('Cancel')),
+            child: Text(tr('common.cancel'))),
         FilledButton(
           onPressed: _work?.id == null
               ? null
@@ -637,7 +714,7 @@ class _RereadDialogState extends State<_RereadDialog> {
                     rating: (_rating ?? 0) == 0 ? null : _rating,
                     thoughts: _thoughts.text,
                   )),
-          child: const Text('Save reread'),
+          child: Text(tr('screen.looking.looking.back.screen.save_reread')),
         ),
       ],
     );

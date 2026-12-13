@@ -18,6 +18,7 @@ import '../../theme/palettes.dart';
 import '../tags/tag_actions.dart';
 import 'library_controller.dart';
 import 'saved_search_store.dart';
+import '../../core/i18n/strings.dart';
 
 /// The key the chosen sort is kept under.
 const String kTagSortKey = 'library.tag_sort';
@@ -146,13 +147,19 @@ class _TagFilterBarState extends State<TagFilterBar> {
     final String? picked = await showDialog<String>(
       context: context,
       builder: (BuildContext context) => SimpleDialog(
-        title: const Text('Add one of my tag groups'),
+        title:
+            Text(tr('screen.library.tag.filter.bar.add_one_of_my_tag_groups')),
         children: <Widget>[
           for (final TagGroup group in groups)
             SimpleDialogOption(
               key: ValueKey<String>('filter-group-${group.id}'),
               onPressed: () => Navigator.of(context).pop(group.name),
-              child: Text('${group.name} · ${group.tags.length} tags'),
+              child: Text(tr(
+                  'screen.library.tag.filter.bar.value1_value2_tags',
+                  <String, String>{
+                    'value1': group.name,
+                    'value2': '${group.tags.length}'
+                  })),
             ),
         ],
       ),
@@ -183,7 +190,8 @@ class _TagFilterBarState extends State<TagFilterBar> {
   }
 
   Future<void> _saveSearch() async {
-    final String? name = await askText(context, 'Name this search', '');
+    final String? name = await askText(
+        context, tr('screen.library.tag.filter.bar.name_this_search'), '');
     if (name == null || name.trim().isEmpty || !mounted) {
       return;
     }
@@ -193,7 +201,8 @@ class _TagFilterBarState extends State<TagFilterBar> {
       ScaffoldMessenger.maybeOf(context)?.showSnackBar(
         SnackBar(
           content: Text(
-            'Search “${name.trim()}” saved. Open it again from Saved searches.',
+            tr('screen.library.tag.filter.bar.search_value1_saved_open_it_again',
+                <String, String>{'value1': name.trim()}),
           ),
         ),
       );
@@ -201,15 +210,17 @@ class _TagFilterBarState extends State<TagFilterBar> {
   }
 
   Future<void> _saveShelf() async {
-    final String? name = await askText(context, 'Name the smart shelf', '');
+    final String? name = await askText(
+        context, tr('screen.library.tag.filter.bar.name_the_smart_shelf'), '');
     if (name == null || name.trim().isEmpty || !mounted) {
       return;
     }
     if (_included.isEmpty) {
       // A shelf keeps the tags a work must have, so a filter with only
       // excluded tags cannot be a shelf.
-      ScaffoldMessenger.maybeOf(context)?.showSnackBar(const SnackBar(
-        content: Text('Add at least one tag before you save a smart shelf.'),
+      ScaffoldMessenger.maybeOf(context)?.showSnackBar(SnackBar(
+        content: Text(
+            tr('screen.library.tag.filter.bar.add_at_least_one_tag_before')),
       ));
       return;
     }
@@ -240,7 +251,9 @@ class _TagFilterBarState extends State<TagFilterBar> {
     scope.libraryRevision.value++;
     if (mounted) {
       ScaffoldMessenger.maybeOf(context)?.showSnackBar(
-        SnackBar(content: Text('Smart shelf “${name.trim()}” saved.')),
+        SnackBar(
+            content: Text(tr('screen.tags.tag.actions.smart_shelf_value1_saved',
+                <String, String>{'value1': name.trim()}))),
       );
     }
   }
@@ -277,11 +290,15 @@ class _TagFilterBarState extends State<TagFilterBar> {
                 if (!empty)
                   SegmentedButton<bool>(
                     key: const Key('tag-match-mode'),
-                    segments: const <ButtonSegment<bool>>[
+                    segments: <ButtonSegment<bool>>[
                       ButtonSegment<bool>(
-                          value: true, label: Text('All of these')),
+                          value: true,
+                          label: Text(tr(
+                              'screen.library.tag.filter.bar.all_of_these'))),
                       ButtonSegment<bool>(
-                          value: false, label: Text('Any of these')),
+                          value: false,
+                          label: Text(tr(
+                              'screen.library.tag.filter.bar.any_of_these'))),
                     ],
                     selected: <bool>{_query.tagMatchAll},
                     onSelectionChanged: (Set<bool> value) =>
@@ -309,7 +326,7 @@ class _TagFilterBarState extends State<TagFilterBar> {
                 ActionChip(
                   key: const Key('tag-add'),
                   avatar: const Icon(Icons.add, size: 16),
-                  label: const Text('Add tag'),
+                  label: Text(tr('screen.library.tag.filter.bar.add_tag')),
                   onPressed: _openAddTag,
                   visualDensity: VisualDensity.compact,
                 ),
@@ -317,7 +334,8 @@ class _TagFilterBarState extends State<TagFilterBar> {
                   ActionChip(
                     key: const Key('tag-add-group'),
                     avatar: const Icon(Icons.folder_special_outlined, size: 16),
-                    label: const Text('Add my group'),
+                    label:
+                        Text(tr('screen.library.tag.filter.bar.add_my_group')),
                     onPressed: _openAddGroup,
                     visualDensity: VisualDensity.compact,
                   ),
@@ -326,11 +344,12 @@ class _TagFilterBarState extends State<TagFilterBar> {
                     key: const Key('tag-clear-all'),
                     onPressed: _clearTags,
                     icon: const Icon(Icons.filter_alt_off, size: 16),
-                    label: const Text('Clear all'),
+                    label: Text(tr('screen.library.tag.filter.bar.clear_all')),
                   ),
                 PopupMenuButton<String>(
                   key: const Key('tag-save-menu'),
-                  tooltip: 'Save this combination',
+                  tooltip:
+                      tr('screen.library.tag.filter.bar.save_this_combination'),
                   icon: const Icon(Icons.bookmark_add_outlined, size: 20),
                   onSelected: (String value) {
                     if (value == 'search') {
@@ -340,20 +359,23 @@ class _TagFilterBarState extends State<TagFilterBar> {
                     }
                   },
                   itemBuilder: (BuildContext context) =>
-                      const <PopupMenuEntry<String>>[
+                      <PopupMenuEntry<String>>[
                     PopupMenuItem<String>(
                       value: 'search',
-                      child: Text('Save this search'),
+                      child: Text(
+                          tr('screen.library.tag.filter.bar.save_this_search')),
                     ),
                     PopupMenuItem<String>(
                       value: 'shelf',
-                      child: Text('Save as smart shelf'),
+                      child: Text(
+                          tr('screen.tags.tag.actions.save_as_smart_shelf')),
                     ),
                   ],
                 ),
                 PopupMenuButton<WorkSort>(
                   key: const Key('tag-sort'),
-                  tooltip: 'Sort the filtered list',
+                  tooltip: tr(
+                      'screen.library.tag.filter.bar.sort_the_filtered_list'),
                   icon: const Icon(Icons.sort, size: 20),
                   initialValue: _query.sort,
                   onSelected: _sort,
@@ -362,12 +384,16 @@ class _TagFilterBarState extends State<TagFilterBar> {
                     for (final WorkSort sort in WorkSort.values)
                       PopupMenuItem<WorkSort>(
                         value: sort,
-                        child: Text('Sort: ${sort.label}'),
+                        child: Text(tr(
+                            'screen.library.library.screen.sort_value1',
+                            <String, String>{'value1': sort.label})),
                       ),
                   ],
                 ),
                 Text(
-                  any ? 'any of these' : 'all of these',
+                  any
+                      ? tr('screen.library.tag.filter.bar.any_of_these_16')
+                      : tr('screen.library.tag.filter.bar.all_of_these_18'),
                   style: theme.textTheme.labelSmall
                       ?.copyWith(color: palette.mutedText),
                 ),
@@ -411,8 +437,10 @@ class _TagChipState extends State<_TagChip> {
   Widget build(BuildContext context) {
     final ThemeData theme = Theme.of(context);
     final String said = widget.excluded
-        ? '${widget.label}, excluded'
-        : '${widget.label}, included';
+        ? tr('screen.library.tag.filter.bar.value1_excluded',
+            <String, String>{'value1': widget.label})
+        : tr('screen.library.tag.filter.bar.value1_included',
+            <String, String>{'value1': widget.label});
 
     return Focus(
       focusNode: _focus,
@@ -441,12 +469,13 @@ class _TagChipState extends State<_TagChip> {
           ),
           avatar: widget.excluded ? const Icon(Icons.block, size: 16) : null,
           onDeleted: widget.onRemove,
-          deleteButtonTooltipMessage:
-              widget.excluded ? 'Include this tag again' : 'Remove this tag',
+          deleteButtonTooltipMessage: widget.excluded
+              ? tr('screen.library.tag.filter.bar.include_this_tag_again')
+              : tr('screen.library.tag.filter.bar.remove_this_tag'),
           onPressed: widget.onExclude,
           tooltip: widget.excluded
-              ? 'Left out. Press to change.'
-              : 'Included. Press to exclude.',
+              ? tr('screen.library.tag.filter.bar.left_out_press_to_change')
+              : tr('screen.library.tag.filter.bar.included_press_to_exclude'),
           visualDensity: VisualDensity.compact,
         ),
       ),
@@ -485,7 +514,7 @@ class _AddTagDialogState extends State<_AddTagDialog> {
         .take(40)
         .toList();
     return AlertDialog(
-      title: const Text('Add a tag'),
+      title: Text(tr('screen.library.tag.filter.bar.add_tag_26')),
       content: SizedBox(
         width: 380,
         height: 420,
@@ -495,16 +524,18 @@ class _AddTagDialogState extends State<_AddTagDialog> {
               controller: _text,
               focusNode: _focus,
               autofocus: true,
-              decoration: const InputDecoration(
-                labelText: 'Find a tag',
-                prefixIcon: Icon(Icons.search, size: 20),
+              decoration: InputDecoration(
+                labelText: tr('screen.library.tag.filter.bar.find_tag'),
+                prefixIcon: const Icon(Icons.search, size: 20),
               ),
               onChanged: (String _) => setState(() {}),
             ),
             const SizedBox(height: 8),
             Expanded(
               child: matches.isEmpty
-                  ? const Center(child: Text('No tag matches that word.'))
+                  ? Center(
+                      child: Text(tr(
+                          'screen.library.tag.filter.bar.no_tag_matches_that_word')))
                   : ListView.builder(
                       itemCount: matches.length,
                       itemBuilder: (BuildContext context, int index) {
@@ -517,8 +548,11 @@ class _AddTagDialogState extends State<_AddTagDialog> {
                           dense: true,
                           title: Text(tag.name),
                           subtitle: Text(used
-                              ? 'Already in this filter'
-                              : '${tag.count} fics'),
+                              ? tr(
+                                  'screen.library.tag.filter.bar.already_in_this_filter')
+                              : tr(
+                                  'screen.notes.author.notes.screen.value1_fics',
+                                  <String, String>{'value1': '${tag.count}'})),
                           onChanged: (bool? value) {
                             setState(() {
                               if (value ?? false) {
@@ -538,12 +572,14 @@ class _AddTagDialogState extends State<_AddTagDialog> {
       actions: <Widget>[
         TextButton(
           onPressed: () => Navigator.of(context).pop(),
-          child: const Text('Cancel'),
+          child: Text(tr('common.cancel')),
         ),
         FilledButton(
           onPressed: () => Navigator.of(context).pop(_picked),
-          child: Text(
-              _picked.length == 1 ? 'Add 1 tag' : 'Add ${_picked.length} tags'),
+          child: Text(_picked.length == 1
+              ? tr('screen.library.tag.filter.bar.add_tag_31')
+              : tr('screen.library.tag.filter.bar.add_value1_tags',
+                  <String, String>{'value1': '${_picked.length}'})),
         ),
       ],
     );

@@ -10,6 +10,7 @@ import '../../app.dart';
 import '../../core/models/enums.dart';
 import '../../core/models/work.dart';
 import '../work/work_detail_screen.dart';
+import '../../core/i18n/strings.dart';
 
 /// One series: its parts in reading order.
 class SeriesView {
@@ -146,7 +147,7 @@ class _SeriesScreenState extends State<SeriesScreen> {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      appBar: AppBar(title: const Text('Series')),
+      appBar: AppBar(title: Text(tr('settings.organize.series'))),
       body: _loading
           ? const Center(child: CircularProgressIndicator())
           : _series.isEmpty
@@ -185,8 +186,16 @@ class _SeriesCard extends StatelessWidget {
       child: ExpansionTile(
         title: Text(series.name),
         subtitle: Text(
-          '$read of $total read'
-          '${series.missing.isEmpty ? '' : ' · missing parts ${series.missing.join(', ')}'}',
+          tr(
+              'screen.series.series.screen.value1_of_value2_read_value3',
+              <String, String>{
+                'value1': '$read',
+                'value2': '$total',
+                'value3': series.missing.isEmpty
+                    ? ''
+                    : tr('screen.series.series.screen.missing_parts_value1',
+                        <String, String>{'value1': series.missing.join(', ')})
+              }),
         ),
         children: <Widget>[
           for (final Work work in series.parts)
@@ -202,8 +211,15 @@ class _SeriesCard extends StatelessWidget {
                 overflow: TextOverflow.ellipsis,
               ),
               subtitle: Text(
-                '${work.readingStatus.label}'
-                '${work.chapterLabel.isEmpty ? '' : ' · ${work.chapterLabel}'}',
+                tr(
+                    'screen.export.import.screen.value1_value2',
+                    <String, String>{
+                      'value1': work.readingStatus.label,
+                      'value2': work.chapterLabel.isEmpty
+                          ? ''
+                          : tr('screen.export.import.screen.value1',
+                              <String, String>{'value1': work.chapterLabel})
+                    }),
               ),
               trailing: work.readingStatus == ReadingStatus.read
                   ? Icon(Icons.check, color: theme.colorScheme.primary)
@@ -218,7 +234,11 @@ class _SeriesCard extends StatelessWidget {
                 child: FilledButton.tonalIcon(
                   onPressed: () => onOpen(next),
                   icon: const Icon(Icons.play_arrow),
-                  label: Text('Start part ${next.seriesPosition ?? '?'}'),
+                  label: Text(tr(
+                      'screen.series.series.screen.start_part_value1',
+                      <String, String>{
+                        'value1': '${next.seriesPosition ?? '?'}'
+                      })),
                 ),
               ),
             ),
@@ -246,13 +266,12 @@ class _Empty extends StatelessWidget {
             ),
             const SizedBox(height: 12),
             Text(
-              'No series in your library yet.',
+              tr('screen.series.series.screen.no_series_in_your_library_yet'),
               style: Theme.of(context).textTheme.titleMedium,
             ),
             const SizedBox(height: 8),
-            const Text(
-              'A fic that belongs to a series on AO3 shows up here after a '
-              'sync or an import.',
+            Text(
+              tr('screen.series.series.screen.fic_that_belongs_to_series_on'),
               textAlign: TextAlign.center,
             ),
           ],

@@ -16,6 +16,7 @@ import '../../core/reviews/review_export.dart';
 import '../../core/reviews/work_review.dart';
 import '../../theme/palettes.dart';
 import '../downloads/folder_picker.dart';
+import '../../core/i18n/strings.dart';
 
 enum ExportKind { csv, reviews, excel, sheets }
 
@@ -79,8 +80,9 @@ class _ExportScreenState extends State<ExportScreen> {
     final AppScope scope = AppScope.of(context);
     final String? folder = await pickWritableFolder(
       context,
-      title: 'Where should the file go?',
-      refusal: 'That folder cannot be written to. Choose another.',
+      title: tr('screen.export.export.screen.where_should_the_file_go'),
+      refusal:
+          tr('screen.export.export.screen.that_folder_cannot_be_written_to'),
     );
     if (folder == null || !mounted) {
       return;
@@ -92,7 +94,12 @@ class _ExportScreenState extends State<ExportScreen> {
     });
     try {
       final String name = _name(kind, DateTime.now());
-      final String path = '$folder${Platform.pathSeparator}$name';
+      final String path = tr(
+          'screen.export.export.screen.value1_value2_value3', <String, String>{
+        'value1': folder,
+        'value2': Platform.pathSeparator,
+        'value3': name
+      });
       final File file = File(path);
       switch (kind) {
         case ExportKind.csv:
@@ -118,7 +125,13 @@ class _ExportScreenState extends State<ExportScreen> {
       }
       setState(() {
         _busy = false;
-        _status = 'Saved $name (${_size(size)}).\n$path';
+        _status = tr(
+            'screen.export.export.screen.saved_value1_value2_value3',
+            <String, String>{
+              'value1': name,
+              'value2': _size(size),
+              'value3': path
+            });
       });
     } on Object catch (error) {
       if (!mounted) {
@@ -126,7 +139,8 @@ class _ExportScreenState extends State<ExportScreen> {
       }
       setState(() {
         _busy = false;
-        _error = 'The file could not be written: $error';
+        _error = tr('screen.export.export.screen.the_file_could_not_be_written',
+            <String, String>{'value1': '$error'});
       });
     }
   }
@@ -134,7 +148,7 @@ class _ExportScreenState extends State<ExportScreen> {
   List<int> _excelBytes() {
     return WorkbookBuilder(<Sheet>[
       Sheet(
-        name: 'Library',
+        name: tr('screen.app.library'),
         autoFilter: true,
         widths: <double>[
           40,
@@ -176,12 +190,15 @@ class _ExportScreenState extends State<ExportScreen> {
 
   String _size(int bytes) {
     if (bytes < 1024) {
-      return '$bytes bytes';
+      return tr('screen.export.export.screen.value1_bytes',
+          <String, String>{'value1': '$bytes'});
     }
     if (bytes < 1024 * 1024) {
-      return '${(bytes / 1024).toStringAsFixed(0)} kB';
+      return tr('screen.export.export.screen.value1_kb',
+          <String, String>{'value1': (bytes / 1024).toStringAsFixed(0)});
     }
-    return '${(bytes / (1024 * 1024)).toStringAsFixed(1)} MB';
+    return tr('screen.export.export.screen.value1_mb',
+        <String, String>{'value1': (bytes / (1024 * 1024)).toStringAsFixed(1)});
   }
 
   @override
@@ -191,45 +208,47 @@ class _ExportScreenState extends State<ExportScreen> {
         AppScope.of(context).themes.paletteFor(theme.brightness);
     final List<List<ExportCell>> rows = exportRows(_works, reviews: _reviews);
     return Scaffold(
-      appBar: AppBar(title: const Text('Export my library')),
+      appBar: AppBar(
+          title: Text(tr('screen.export.data.file.screen.export_my_library'))),
       body: ListView(
         padding: const EdgeInsets.all(16),
         children: <Widget>[
           Text(
-            '${_works.length} fics. Every field is included, and nothing '
-            'about my account is.',
+            tr('screen.export.export.screen.value1_fics_every_field_is_included',
+                <String, String>{'value1': '${_works.length}'}),
             style:
                 theme.textTheme.bodyMedium?.copyWith(color: palette.mutedText),
           ),
           const SizedBox(height: 12),
           _button(
-            'Export CSV',
-            'One table. Opens in Excel or Google Sheets.',
+            tr('screen.export.export.screen.export_csv'),
+            tr('screen.export.export.screen.one_table_opens_in_excel_or'),
             ExportKind.csv,
             palette,
           ),
           _button(
-            'Export my reviews',
-            'One CSV table of the reviews you wrote, newest first.',
+            tr('screen.export.export.screen.export_my_reviews'),
+            tr('screen.export.export.screen.one_csv_table_of_the_reviews'),
             ExportKind.reviews,
             palette,
           ),
           _button(
-            'Export Excel',
-            'A workbook with a Library tab, colours and a filter row.',
+            tr('screen.export.export.screen.export_excel'),
+            tr('screen.export.export.screen.workbook_with_library_tab_colours_and'),
             ExportKind.excel,
             palette,
           ),
           _button(
-            'Export for Google Sheets',
-            'Eight tabs: Dashboard, Story Log, Currently Reading, WIP Tracker, '
-                'TBR List, Reading Goals, Fandom and Tag Stats, Reading Bingo.',
+            tr('screen.export.export.screen.export_for_google_sheets'),
+            tr('screen.export.export.screen.eight_tabs_dashboard_story_log_currently'),
             ExportKind.sheets,
             palette,
           ),
           if (_busy) ...<Widget>[
             const SizedBox(height: 12),
-            const LinearProgressIndicator(semanticsLabel: 'Writing the file'),
+            LinearProgressIndicator(
+                semanticsLabel:
+                    tr('screen.export.export.screen.writing_the_file')),
           ],
           if (_status != null) ...<Widget>[
             const SizedBox(height: 12),
@@ -245,7 +264,8 @@ class _ExportScreenState extends State<ExportScreen> {
                 )),
           ],
           const SizedBox(height: 20),
-          Text('First rows', style: theme.textTheme.titleSmall),
+          Text(tr('screen.export.export.screen.first_rows'),
+              style: theme.textTheme.titleSmall),
           const SizedBox(height: 8),
           SingleChildScrollView(
             scrollDirection: Axis.horizontal,

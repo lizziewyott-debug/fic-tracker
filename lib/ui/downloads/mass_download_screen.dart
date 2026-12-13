@@ -16,16 +16,24 @@ import '../../core/models/work.dart';
 import '../../core/models/work_query.dart';
 import 'downloads_screen.dart' show kDownloadFormats;
 import 'folder_picker.dart';
+import '../../core/i18n/strings.dart';
 
 enum _Scope {
-  pick('Pick fics myself'),
-  all('Every fic in my library'),
-  withoutFile('Only fics with no file yet'),
-  updated('Only fics with an outdated file');
+  pick,
+  all,
+  withoutFile,
+  updated;
 
-  const _Scope(this.label);
-
-  final String label;
+  String get label => switch (this) {
+        _Scope.pick =>
+          tr('screen.downloads.mass.download.screen.pick_fics_myself'),
+        _Scope.all =>
+          tr('screen.downloads.mass.download.screen.every_fic_in_my_library'),
+        _Scope.withoutFile => tr(
+            'screen.downloads.mass.download.screen.only_fics_with_no_file_yet'),
+        _Scope.updated => tr(
+            'screen.downloads.mass.download.screen.only_fics_with_an_outdated_file'),
+      };
 }
 
 class MassDownloadScreen extends StatefulWidget {
@@ -103,7 +111,9 @@ class _MassDownloadScreenState extends State<MassDownloadScreen> {
       setState(() => _loading = false);
       ScaffoldMessenger.of(context).showSnackBar(
         SnackBar(
-          content: Text('The list of fics could not be read: $error'),
+          content: Text(tr(
+              'screen.downloads.mass.download.screen.the_list_of_fics_could_not',
+              <String, String>{'value1': '$error'})),
         ),
       );
       return;
@@ -131,10 +141,10 @@ class _MassDownloadScreenState extends State<MassDownloadScreen> {
   Future<void> _chooseFolder() async {
     final String? chosen = await pickWritableFolder(
       context,
-      title: 'Where should downloaded files go?',
-      refusal:
-          'Fic Tracker cannot write in that folder. It will keep using its '
-          'own downloads folder.',
+      title: tr(
+          'screen.downloads.downloads.screen.where_should_downloaded_files_go'),
+      refusal: tr(
+          'screen.downloads.downloads.screen.fic_tracker_cannot_write_in_that'),
     );
     if (chosen != null && mounted) {
       setState(() => _folder = chosen);
@@ -187,7 +197,8 @@ class _MassDownloadScreenState extends State<MassDownloadScreen> {
     final ThemeData theme = Theme.of(context);
     final int files = _chosen.length * _formats.length;
     return Scaffold(
-      appBar: AppBar(title: const Text('Mass download')),
+      appBar: AppBar(
+          title: Text(tr('screen.downloads.downloads.screen.mass_download'))),
       body: Align(
         alignment: Alignment.topCenter,
         child: ConstrainedBox(
@@ -202,7 +213,9 @@ class _MassDownloadScreenState extends State<MassDownloadScreen> {
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: <Widget>[
-                      Text('Which fics', style: theme.textTheme.titleMedium),
+                      Text(
+                          tr('screen.downloads.mass.download.screen.which_fics'),
+                          style: theme.textTheme.titleMedium),
                       const SizedBox(height: 8),
                       for (final _Scope scope in _Scope.values)
                         RadioListTile<_Scope>(
@@ -225,31 +238,35 @@ class _MassDownloadScreenState extends State<MassDownloadScreen> {
                         Padding(
                           padding: const EdgeInsets.only(top: 4, bottom: 4),
                           child: Text(
-                            'This list stops at 2,000 fics. Search the library '
-                            'for the others.',
+                            tr('screen.downloads.mass.download.screen.this_list_stops_at_000_fics'),
                             style: theme.textTheme.bodySmall,
                           ),
                         ),
                       if (_scope == _Scope.pick) ...<Widget>[
                         TextField(
-                          decoration: const InputDecoration(
-                            labelText: 'Find a fic',
-                            prefixIcon: Icon(Icons.search),
+                          decoration: InputDecoration(
+                            labelText: tr(
+                                'screen.downloads.mass.download.screen.find_fic'),
+                            prefixIcon: const Icon(Icons.search),
                             isDense: true,
-                            border: OutlineInputBorder(),
+                            border: const OutlineInputBorder(),
                           ),
                           onChanged: (String value) =>
                               setState(() => _pickSearch = value),
                         ),
                         const SizedBox(height: 6),
                         Text(
-                          '${_selected.length} chosen. Tap a fic to choose it.',
+                          tr('screen.downloads.mass.download.screen.value1_chosen_tap_fic_to_choose',
+                              <String,
+                                  String>{'value1': '${_selected.length}'}),
                           style: theme.textTheme.bodySmall,
                         ),
                         SizedBox(
                           height: 280,
                           child: _pickable.isEmpty
-                              ? const Center(child: Text('No fic matches.'))
+                              ? Center(
+                                  child: Text(tr(
+                                      'screen.looking.work.picker.no_fic_matches')))
                               : ListView(
                                   children: <Widget>[
                                     for (final Work work in _pickable)
@@ -283,8 +300,7 @@ class _MassDownloadScreenState extends State<MassDownloadScreen> {
                       ],
                       if (_scope == _Scope.all || _scope == _Scope.pick)
                         Text(
-                          'At most 2,000 fics at a time. External bookmarks and '
-                          'fics AO3 no longer shows are skipped.',
+                          tr('screen.downloads.mass.download.screen.at_most_000_fics_at_time'),
                           style: theme.textTheme.bodySmall,
                         ),
                     ],
@@ -299,7 +315,9 @@ class _MassDownloadScreenState extends State<MassDownloadScreen> {
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: <Widget>[
-                      Text('Which files', style: theme.textTheme.titleMedium),
+                      Text(
+                          tr('screen.downloads.mass.download.screen.which_files'),
+                          style: theme.textTheme.titleMedium),
                       const SizedBox(height: 8),
                       Wrap(
                         spacing: 8,
@@ -315,7 +333,7 @@ class _MassDownloadScreenState extends State<MassDownloadScreen> {
                       ),
                       const SizedBox(height: 6),
                       Text(
-                        'These choices are remembered next time.',
+                        tr('screen.downloads.mass.download.screen.these_choices_are_remembered_next_time'),
                         style: theme.textTheme.bodySmall,
                       ),
                       const Divider(height: 24),
@@ -325,10 +343,12 @@ class _MassDownloadScreenState extends State<MassDownloadScreen> {
                             child: Column(
                               crossAxisAlignment: CrossAxisAlignment.start,
                               children: <Widget>[
-                                const Text('Folder'),
+                                Text(tr(
+                                    'screen.downloads.downloads.screen.folder')),
                                 Text(
                                   _folder.trim().isEmpty
-                                      ? 'The app\'s own downloads folder'
+                                      ? tr(
+                                          'screen.downloads.downloads.screen.the_app_own_downloads_folder')
                                       : _folder,
                                   style: theme.textTheme.bodySmall,
                                   maxLines: 2,
@@ -339,14 +359,15 @@ class _MassDownloadScreenState extends State<MassDownloadScreen> {
                           ),
                           TextButton(
                             onPressed: _chooseFolder,
-                            child: const Text('Choose'),
+                            child: Text(
+                                tr('screen.downloads.downloads.screen.choose')),
                           ),
                         ],
                       ),
                       SwitchListTile(
                         contentPadding: EdgeInsets.zero,
-                        title: const Text(
-                            'Skip files that are already up to date'),
+                        title: Text(tr(
+                            'screen.downloads.downloads.screen.skip_files_that_are_already_up')),
                         value: _skipCurrent,
                         onChanged: (bool value) =>
                             setState(() => _skipCurrent = value),
@@ -363,15 +384,21 @@ class _MassDownloadScreenState extends State<MassDownloadScreen> {
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: <Widget>[
-                      Text('Before you start',
+                      Text(
+                          tr('screen.downloads.mass.download.screen.before_you_start'),
                           style: theme.textTheme.titleMedium),
                       const SizedBox(height: 6),
                       if (_loading)
                         const LinearProgressIndicator()
                       else ...<Widget>[
                         Text(
-                          '${_chosen.length} fics, $files '
-                          '${files == 1 ? 'file' : 'files'} to ask AO3 for.',
+                          tr(
+                              'screen.downloads.mass.download.screen.value1_fics_value2_value3_to_ask',
+                              <String, String>{
+                                'value1': '${_chosen.length}',
+                                'value2': '$files',
+                                'value3': files == 1 ? 'file' : 'files'
+                              }),
                           style: theme.textTheme.bodyMedium,
                         ),
                         const SizedBox(height: 4),
@@ -382,8 +409,7 @@ class _MassDownloadScreenState extends State<MassDownloadScreen> {
                       ],
                       const SizedBox(height: 12),
                       Text(
-                        'You can pause, resume or cancel while it runs. Files '
-                        'already saved are kept.',
+                        tr('screen.downloads.mass.download.screen.you_can_pause_resume_or_cancel'),
                         style: theme.textTheme.bodySmall,
                       ),
                       const SizedBox(height: 12),
@@ -392,7 +418,8 @@ class _MassDownloadScreenState extends State<MassDownloadScreen> {
                           Expanded(
                             child: OutlinedButton(
                               onPressed: () => Navigator.of(context).pop(false),
-                              child: const Text('Not now'),
+                              child: Text(
+                                  tr('screen.reader.reader.screen.not_now')),
                             ),
                           ),
                           const SizedBox(width: 12),
@@ -405,8 +432,11 @@ class _MassDownloadScreenState extends State<MassDownloadScreen> {
                                       ? null
                                       : _start,
                               icon: const Icon(Icons.download),
-                              label: Text(
-                                  _starting ? 'Starting...' : 'Start download'),
+                              label: Text(_starting
+                                  ? tr(
+                                      'screen.downloads.mass.download.screen.starting')
+                                  : tr(
+                                      'screen.downloads.mass.download.screen.start_download')),
                             ),
                           ),
                         ],

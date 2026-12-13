@@ -10,6 +10,7 @@ import '../../core/db/dao/settings_dao.dart';
 import '../../core/main_screens/goals.dart';
 import '../../core/models/work.dart';
 import '../common/report_widgets.dart';
+import '../../core/i18n/strings.dart';
 
 class GoalsScreen extends StatefulWidget {
   const GoalsScreen({super.key});
@@ -62,7 +63,7 @@ class _GoalsScreenState extends State<GoalsScreen> {
     final int? words = await showDialog<int>(
       context: context,
       builder: (BuildContext context) => AlertDialog(
-        title: const Text('Yearly word goal'),
+        title: Text(tr('screen.goals.goals.screen.yearly_word_goal')),
         content: TextField(
           controller: controller,
           autofocus: true,
@@ -70,17 +71,18 @@ class _GoalsScreenState extends State<GoalsScreen> {
           inputFormatters: <TextInputFormatter>[
             FilteringTextInputFormatter.digitsOnly,
           ],
-          decoration: const InputDecoration(labelText: 'Words in the year'),
+          decoration: InputDecoration(
+              labelText: tr('screen.goals.goals.screen.words_in_the_year')),
         ),
         actions: <Widget>[
           TextButton(
             onPressed: () => Navigator.of(context).pop(),
-            child: const Text('Cancel'),
+            child: Text(tr('common.cancel')),
           ),
           FilledButton(
             onPressed: () =>
                 Navigator.of(context).pop(int.tryParse(controller.text)),
-            child: const Text('Save'),
+            child: Text(tr('common.save')),
           ),
         ],
       ),
@@ -96,19 +98,19 @@ class _GoalsScreenState extends State<GoalsScreen> {
   Widget build(BuildContext context) {
     final GoalProgress? progress = _progress;
     if (_loading || progress == null) {
-      return const ReportScaffold(
-        title: 'Reading Goals',
-        child: Center(child: CircularProgressIndicator()),
+      return ReportScaffold(
+        title: tr('main.goals.title'),
+        child: const Center(child: CircularProgressIndicator()),
       );
     }
     final int maxMonth = progress.months
         .fold<int>(0, (int m, MonthlyWords w) => w.words > m ? w.words : m);
     final int abs = progress.difference.abs();
     return ReportScaffold(
-      title: 'Reading Goals',
+      title: tr('main.goals.title'),
       actions: <Widget>[
         IconButton(
-          tooltip: 'Change the goal',
+          tooltip: tr('screen.goals.goals.screen.change_the_goal'),
           onPressed: () => _editGoal(progress.goalWords),
           icon: const Icon(Icons.edit_outlined),
         ),
@@ -116,29 +118,37 @@ class _GoalsScreenState extends State<GoalsScreen> {
       child: Column(
         children: <Widget>[
           SectionCard(
-            title: 'The year ${progress.year}',
+            title: tr('screen.goals.goals.screen.the_year_value1',
+                <String, String>{'value1': '${progress.year}'}),
             trailing: TextButton(
               onPressed: () => _editGoal(progress.goalWords),
-              child: const Text('Change'),
+              child: Text(tr('screen.looking.rec.card.screen.change')),
             ),
             children: <Widget>[
               FigureRow(
-                label: 'Goal',
+                label: tr('screen.goals.goals.screen.goal'),
                 value: count(progress.goalWords),
                 note: 'words',
               ),
               FigureRow(
-                label: 'Read so far',
+                label: tr('screen.goals.goals.screen.read_so_far'),
                 value: count(progress.wordsRead),
-                note: '${(progress.fraction * 100).round()}% of the goal',
+                note: tr(
+                    'screen.goals.goals.screen.value1_of_the_goal',
+                    <String, String>{
+                      'value1': '${(progress.fraction * 100).round()}'
+                    }),
               ),
               FigureRow(
-                label: progress.ahead ? 'Ahead by' : 'Behind by',
+                label: progress.ahead
+                    ? tr('screen.goals.goals.screen.ahead_by')
+                    : tr('screen.goals.goals.screen.behind_by'),
                 value: count(abs),
-                note: 'On plan for today: ${count(progress.expectedByNow)}',
+                note: tr('screen.goals.goals.screen.on_plan_for_today_value1',
+                    <String, String>{'value1': count(progress.expectedByNow)}),
               ),
               FigureRow(
-                label: 'Days left',
+                label: tr('screen.goals.goals.screen.days_left'),
                 value: count(progress.daysLeft),
               ),
               const SizedBox(height: 4),
@@ -152,8 +162,9 @@ class _GoalsScreenState extends State<GoalsScreen> {
             ],
           ),
           SectionCard(
-            title: 'Month by month',
-            note: 'Words of fics finished in each month.',
+            title: tr('screen.goals.goals.screen.month_by_month'),
+            note:
+                tr('screen.goals.goals.screen.words_of_fics_finished_in_each'),
             children: <Widget>[
               for (final MonthlyWords month in progress.months)
                 MiniBar(

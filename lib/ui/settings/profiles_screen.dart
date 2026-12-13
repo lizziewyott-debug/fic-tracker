@@ -11,6 +11,7 @@ import 'package:flutter/services.dart';
 
 import '../../app.dart';
 import '../../core/profiles/profile_store.dart';
+import '../../core/i18n/strings.dart';
 
 class ProfilesScreen extends StatefulWidget {
   const ProfilesScreen({super.key});
@@ -71,21 +72,20 @@ class _ProfilesScreenState extends State<ProfilesScreen> {
     final bool? yes = await showDialog<bool>(
       context: context,
       builder: (BuildContext context) => AlertDialog(
-        title: Text('Open “${profile.name}”?'),
-        content: const Text(
-          'The library on screen closes, and the library of this profile '
-          'opens. Nothing is deleted, and the other profile keeps every file '
-          'it has.',
+        title: Text(tr('screen.settings.profiles.screen.open_value1',
+            <String, String>{'value1': profile.name})),
+        content: Text(
+          tr('screen.settings.profiles.screen.the_library_on_screen_closes_and'),
         ),
         actions: <Widget>[
           TextButton(
             onPressed: () => Navigator.of(context).pop(false),
-            child: const Text('Cancel'),
+            child: Text(tr('common.cancel')),
           ),
           FilledButton(
             key: const ValueKey<String>('profile-switch-go'),
             onPressed: () => Navigator.of(context).pop(true),
-            child: const Text('Open it'),
+            child: Text(tr('screen.settings.profiles.screen.open_it')),
           ),
         ],
       ),
@@ -100,9 +100,9 @@ class _ProfilesScreenState extends State<ProfilesScreen> {
   Future<void> _create() async {
     final ProfileStore? store = AppScope.of(context).profileStore;
     final String? name = await _askText(
-      'Make a profile',
-      'Profile name',
-      'For example: my other account',
+      tr('screen.settings.profiles.screen.make_profile'),
+      tr('screen.settings.profiles.screen.profile_name'),
+      tr('screen.settings.profiles.screen.for_example_my_other_account'),
     );
     if (name == null || name.trim().isEmpty || store == null || !mounted) {
       return;
@@ -111,15 +111,16 @@ class _ProfilesScreenState extends State<ProfilesScreen> {
       await store.create(name);
       await _afterChange();
     } on Object catch (error) {
-      _say('The profile could not be made: $error');
+      _say(tr('screen.settings.profiles.screen.the_profile_could_not_be_made',
+          <String, String>{'value1': '$error'}));
     }
   }
 
   Future<void> _rename(Profile profile) async {
     final ProfileStore? store = AppScope.of(context).profileStore;
     final String? name = await _askText(
-      'Rename the profile',
-      'Profile name',
+      tr('screen.settings.profiles.screen.rename_the_profile'),
+      tr('screen.settings.profiles.screen.profile_name'),
       profile.name,
     );
     if (name == null || name.trim().isEmpty || store == null || !mounted) {
@@ -137,20 +138,21 @@ class _ProfilesScreenState extends State<ProfilesScreen> {
     final bool? yes = await showDialog<bool>(
       context: context,
       builder: (BuildContext context) => AlertDialog(
-        title: Text('Remove “${profile.name}” from the list?'),
-        content: const Text(
-          'The profile leaves this list. Its folder is moved aside, not '
-          'deleted, so a backup or a sync file can still be read from it.',
+        title: Text(tr(
+            'screen.settings.profiles.screen.remove_value1_from_the_list',
+            <String, String>{'value1': profile.name})),
+        content: Text(
+          tr('screen.settings.profiles.screen.the_profile_leaves_this_list_its'),
         ),
         actions: <Widget>[
           TextButton(
             onPressed: () => Navigator.of(context).pop(false),
-            child: const Text('Keep it'),
+            child: Text(tr('screen.bulk.bulk.history.screen.keep_it')),
           ),
           FilledButton(
             key: const ValueKey<String>('profile-remove-go'),
             onPressed: () => Navigator.of(context).pop(true),
-            child: const Text('Remove it'),
+            child: Text(tr('screen.bulk.bulk.bar.remove_it')),
           ),
         ],
       ),
@@ -171,19 +173,21 @@ class _ProfilesScreenState extends State<ProfilesScreen> {
       final bool? clear = await showDialog<bool>(
         context: context,
         builder: (BuildContext context) => AlertDialog(
-          title: const Text('Remove the PIN?'),
+          title: Text(tr('screen.settings.profiles.screen.remove_the_pin')),
           content: Text(
-            'Anyone who opens ${profile.name} can see its library after that.',
+            tr('screen.settings.profiles.screen.anyone_who_opens_value1_can_see',
+                <String, String>{'value1': profile.name}),
           ),
           actions: <Widget>[
             TextButton(
               onPressed: () => Navigator.of(context).pop(false),
-              child: const Text('Keep the PIN'),
+              child: Text(tr('screen.settings.profiles.screen.keep_the_pin')),
             ),
             FilledButton(
               key: const ValueKey<String>('profile-pin-clear'),
               onPressed: () => Navigator.of(context).pop(true),
-              child: const Text('Remove the PIN'),
+              child:
+                  Text(tr('screen.settings.profiles.screen.remove_the_pin_15')),
             ),
           ],
         ),
@@ -200,7 +204,8 @@ class _ProfilesScreenState extends State<ProfilesScreen> {
     }
     await store.setPin(profile.id, pin);
     await _afterChange();
-    _say('A PIN is now needed for ${profile.name}.');
+    _say(tr('screen.settings.profiles.screen.pin_is_now_needed_for_value1',
+        <String, String>{'value1': profile.name}));
   }
 
   /// Asks for a 4 to 12 digit PIN twice.
@@ -212,17 +217,16 @@ class _ProfilesScreenState extends State<ProfilesScreen> {
       context: context,
       builder: (BuildContext context) => StatefulBuilder(
         builder: (BuildContext context, StateSetter setState) => AlertDialog(
-          title: Text('PIN for “$name”'),
+          title: Text(tr('screen.settings.profiles.screen.pin_for_value1',
+              <String, String>{'value1': name})),
           content: SizedBox(
             width: 360,
             child: Column(
               mainAxisSize: MainAxisSize.min,
               crossAxisAlignment: CrossAxisAlignment.start,
               children: <Widget>[
-                const Text(
-                  'Use 4 to 12 digits. The PIN is not written down; the app '
-                  'keeps only a scrambled copy, and it is asked for when this '
-                  'profile opens.',
+                Text(
+                  tr('screen.settings.profiles.screen.use_to_12_digits_the_pin'),
                 ),
                 const SizedBox(height: 12),
                 TextField(
@@ -235,7 +239,8 @@ class _ProfilesScreenState extends State<ProfilesScreen> {
                     FilteringTextInputFormatter.digitsOnly,
                     LengthLimitingTextInputFormatter(12),
                   ],
-                  decoration: const InputDecoration(labelText: 'PIN'),
+                  decoration: InputDecoration(
+                      labelText: tr('screen.settings.profiles.screen.pin')),
                 ),
                 const SizedBox(height: 8),
                 TextField(
@@ -247,7 +252,9 @@ class _ProfilesScreenState extends State<ProfilesScreen> {
                     FilteringTextInputFormatter.digitsOnly,
                     LengthLimitingTextInputFormatter(12),
                   ],
-                  decoration: const InputDecoration(labelText: 'The same PIN'),
+                  decoration: InputDecoration(
+                      labelText:
+                          tr('screen.settings.profiles.screen.the_same_pin')),
                 ),
                 if (problem != null) ...<Widget>[
                   const SizedBox(height: 10),
@@ -265,7 +272,7 @@ class _ProfilesScreenState extends State<ProfilesScreen> {
           actions: <Widget>[
             TextButton(
               onPressed: () => Navigator.of(context).pop(),
-              child: const Text('Cancel'),
+              child: Text(tr('common.cancel')),
             ),
             FilledButton(
               key: const ValueKey<String>('profile-pin-save'),
@@ -273,16 +280,18 @@ class _ProfilesScreenState extends State<ProfilesScreen> {
                 final String a = first.text.trim();
                 final String b = second.text.trim();
                 if (a.length < 4) {
-                  setState(() => problem = 'Use at least 4 digits.');
+                  setState(() => problem = tr(
+                      'screen.settings.profiles.screen.use_at_least_digits'));
                   return;
                 }
                 if (a != b) {
-                  setState(() => problem = 'The two PINs are not the same.');
+                  setState(() => problem = tr(
+                      'screen.settings.profiles.screen.the_two_pins_are_not_the'));
                   return;
                 }
                 Navigator.of(context).pop(a);
               },
-              child: const Text('Save the PIN'),
+              child: Text(tr('screen.settings.profiles.screen.save_the_pin')),
             ),
           ],
         ),
@@ -310,12 +319,12 @@ class _ProfilesScreenState extends State<ProfilesScreen> {
         actions: <Widget>[
           TextButton(
             onPressed: () => Navigator.of(context).pop(),
-            child: const Text('Cancel'),
+            child: Text(tr('common.cancel')),
           ),
           FilledButton(
             key: const ValueKey<String>('profile-name-save'),
             onPressed: () => Navigator.of(context).pop(text.text),
-            child: const Text('Save'),
+            child: Text(tr('common.save')),
           ),
         ],
       ),
@@ -336,13 +345,13 @@ class _ProfilesScreenState extends State<ProfilesScreen> {
     final ThemeData theme = Theme.of(context);
     final bool hasStore = AppScope.of(context).profileStore != null;
     return Scaffold(
-      appBar: AppBar(title: const Text('Profiles')),
+      appBar:
+          AppBar(title: Text(tr('screen.settings.profiles.screen.profiles'))),
       body: ListView(
         padding: const EdgeInsets.all(16),
         children: <Widget>[
           Text(
-            'Each profile keeps its own library, settings, backups, downloads '
-            'and sync files. One profile is open at a time.',
+            tr('screen.settings.profiles.screen.each_profile_keeps_its_own_library'),
             style: theme.textTheme.bodyMedium,
           ),
           const SizedBox(height: 12),
@@ -358,19 +367,25 @@ class _ProfilesScreenState extends State<ProfilesScreen> {
                 ),
                 title: Text(
                   profile.id == _currentId
-                      ? '${profile.name} (open now)'
+                      ? tr('screen.settings.profiles.screen.value1_open_now',
+                          <String, String>{'value1': profile.name})
                       : profile.name,
                 ),
                 subtitle: Text(<String>[
-                  if (profile.isLocked) 'PIN on' else 'No PIN',
+                  if (profile.isLocked)
+                    tr('screen.settings.profiles.screen.pin_on')
+                  else
+                    tr('screen.settings.profiles.screen.no_pin'),
                   profile.id == ProfileStore.firstId
-                      ? 'Keeps the files your first library used'
-                      : 'Its own folder',
+                      ? tr(
+                          'screen.settings.profiles.screen.keeps_the_files_your_first_library')
+                      : tr('screen.settings.profiles.screen.its_own_folder'),
                 ].join(' · ')),
                 trailing: hasStore
                     ? PopupMenuButton<String>(
                         key: ValueKey<String>('profile-menu-${profile.id}'),
-                        tooltip: 'More for this profile',
+                        tooltip: tr(
+                            'screen.settings.profiles.screen.more_for_this_profile'),
                         onSelected: (String choice) async {
                           switch (choice) {
                             case 'open':
@@ -386,25 +401,30 @@ class _ProfilesScreenState extends State<ProfilesScreen> {
                         itemBuilder: (BuildContext context) =>
                             <PopupMenuEntry<String>>[
                           if (profile.id != _currentId)
-                            const PopupMenuItem<String>(
+                            PopupMenuItem<String>(
                               value: 'open',
-                              child: Text('Open this profile'),
+                              child: Text(tr(
+                                  'screen.settings.profiles.screen.open_this_profile')),
                             ),
-                          const PopupMenuItem<String>(
+                          PopupMenuItem<String>(
                             value: 'rename',
-                            child: Text('Rename'),
+                            child: Text(tr(
+                                'screen.tags.bookmark.tag.edit.screen.rename')),
                           ),
                           PopupMenuItem<String>(
                             value: 'pin',
                             child: Text(profile.isLocked
-                                ? 'Remove the PIN'
-                                : 'Add a PIN'),
+                                ? tr(
+                                    'screen.settings.profiles.screen.remove_the_pin_15')
+                                : tr(
+                                    'screen.settings.profiles.screen.add_pin')),
                           ),
                           if (profile.id != _currentId &&
                               profile.id != ProfileStore.firstId)
-                            const PopupMenuItem<String>(
+                            PopupMenuItem<String>(
                               value: 'remove',
-                              child: Text('Remove from the list'),
+                              child: Text(tr(
+                                  'screen.settings.profiles.screen.remove_from_the_list')),
                             ),
                         ],
                       )
@@ -420,14 +440,12 @@ class _ProfilesScreenState extends State<ProfilesScreen> {
               key: const ValueKey<String>('profile-new'),
               onPressed: hasStore && !_busy ? _create : null,
               icon: const Icon(Icons.add, size: 18),
-              label: const Text('Make a profile'),
+              label: Text(tr('screen.settings.profiles.screen.make_profile')),
             ),
           ),
           const SizedBox(height: 16),
           Text(
-            'On Windows the AO3 sign-in is the one in the built-in browser, so '
-            'it is shared by the profiles. On Android each profile keeps its '
-            'own sign-in.',
+            tr('screen.settings.profiles.screen.on_windows_the_ao3_sign_in'),
             style: theme.textTheme.bodySmall,
           ),
         ],

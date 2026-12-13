@@ -10,6 +10,7 @@ import '../../core/main_screens/wip_tracker.dart';
 import '../../core/models/work.dart';
 import '../common/report_widgets.dart';
 import '../work/work_detail_screen.dart';
+import '../../core/i18n/strings.dart';
 
 class WipTrackerScreen extends StatefulWidget {
   const WipTrackerScreen({super.key});
@@ -25,8 +26,8 @@ class WipTrackerScreen extends StatefulWidget {
 }
 
 class _WipTrackerScreenState extends State<WipTrackerScreen> {
-  List<WipInfo> _wips = const <WipInfo>[];
-  List<Work> _all = const <Work>[];
+  List<WipInfo> _wips = <WipInfo>[];
+  List<Work> _all = <Work>[];
   bool _loading = true;
   DateTime _month = DateTime(DateTime.now().year, DateTime.now().month);
 
@@ -60,28 +61,29 @@ class _WipTrackerScreenState extends State<WipTrackerScreen> {
   @override
   Widget build(BuildContext context) {
     if (_loading) {
-      return const ReportScaffold(
-        title: 'WIP Tracker',
-        child: Center(child: CircularProgressIndicator()),
+      return ReportScaffold(
+        title: tr('main.wip.title'),
+        child: const Center(child: CircularProgressIndicator()),
       );
     }
     final Set<int> days = updateDaysInMonth(_all, _month.year, _month.month);
     return ReportScaffold(
-      title: 'WIP Tracker',
+      title: tr('main.wip.title'),
       child: Column(
         children: <Widget>[
           SectionCard(
-            title: 'Updates in ${DateFormat.yMMMM().format(_month)}',
+            title: tr('screen.wip.wip.tracker.screen.updates_in_value1',
+                <String, String>{'value1': DateFormat.yMMMM().format(_month)}),
             trailing: Row(
               mainAxisSize: MainAxisSize.min,
               children: <Widget>[
                 IconButton(
-                  tooltip: 'Earlier month',
+                  tooltip: tr('screen.wip.wip.tracker.screen.earlier_month'),
                   onPressed: () => _shiftMonth(-1),
                   icon: const Icon(Icons.chevron_left),
                 ),
                 IconButton(
-                  tooltip: 'Later month',
+                  tooltip: tr('screen.wip.wip.tracker.screen.later_month'),
                   onPressed: () => _shiftMonth(1),
                   icon: const Icon(Icons.chevron_right),
                 ),
@@ -90,8 +92,13 @@ class _WipTrackerScreenState extends State<WipTrackerScreen> {
             children: <Widget>[
               Semantics(
                 label: days.isEmpty
-                    ? 'No update days this month'
-                    : 'Update days this month: ${(days.toList()..sort()).join(', ')}',
+                    ? tr(
+                        'screen.wip.wip.tracker.screen.no_update_days_this_month')
+                    : tr(
+                        'screen.wip.wip.tracker.screen.update_days_this_month_value1',
+                        <String, String>{
+                            'value1': (days.toList()..sort()).join(', ')
+                          }),
                 child: ExcludeSemantics(
                   child: _MonthGrid(
                     month: _month,
@@ -102,10 +109,11 @@ class _WipTrackerScreenState extends State<WipTrackerScreen> {
             ],
           ),
           if (_wips.isEmpty)
-            const SectionCard(
-              title: 'Fics in progress',
+            SectionCard(
+              title: tr('screen.wip.wip.tracker.screen.fics_in_progress'),
               children: <Widget>[
-                EmptyLine('Nothing to follow right now.'),
+                EmptyLine(tr(
+                    'screen.wip.wip.tracker.screen.nothing_to_follow_right_now')),
               ],
             )
           else
@@ -124,32 +132,40 @@ class _WipTrackerScreenState extends State<WipTrackerScreen> {
                     ));
                     await _load();
                   },
-                  child: const Text('Open'),
+                  child: Text(tr('common.open')),
                 ),
                 children: <Widget>[
                   FigureRow(
-                    label: 'Last update',
+                    label: tr('screen.wip.wip.tracker.screen.last_update'),
                     value: info.lastUpdate == null
-                        ? 'Not recorded'
+                        ? tr(
+                            'screen.reading.currently.reading.screen.not_recorded')
                         : shortDate(info.lastUpdate!),
                     note: info.weekdayLabel,
                   ),
                   FigureRow(
-                    label: 'Between chapters',
-                    value: 'about ${info.gapDays} days',
-                    note: info.estimated ? 'Estimate' : null,
+                    label: tr('screen.wip.wip.tracker.screen.between_chapters'),
+                    value: tr('screen.wip.wip.tracker.screen.about_value1_days',
+                        <String, String>{'value1': '${info.gapDays}'}),
+                    note: info.estimated
+                        ? tr('screen.wip.wip.tracker.screen.estimate')
+                        : null,
                   ),
                   FigureRow(
-                    label: 'Next expected',
+                    label: tr('screen.wip.wip.tracker.screen.next_expected'),
                     value: info.nextExpected == null
-                        ? 'Not known'
+                        ? tr('screen.wip.wip.tracker.screen.not_known')
                         : shortDate(info.nextExpected!),
-                    note:
-                        info.daysLate > 0 ? '${info.daysLate} days late' : null,
+                    note: info.daysLate > 0
+                        ? tr('screen.wip.wip.tracker.screen.value1_days_late',
+                            <String, String>{'value1': '${info.daysLate}'})
+                        : null,
                   ),
                   FigureRow(
-                    label: 'Overdue',
-                    value: info.overdue ? 'Yes' : 'No',
+                    label: tr('screen.wip.wip.tracker.screen.overdue'),
+                    value: info.overdue
+                        ? tr('screen.work.work.review.card.yes')
+                        : tr('screen.work.work.review.card.no'),
                   ),
                 ],
               ),
@@ -172,14 +188,14 @@ class _MonthGrid extends StatelessWidget {
     final int firstWeekday =
         DateTime(month.year, month.month, 1).weekday; // 1 is Monday.
     final List<Widget> cells = <Widget>[
-      for (final String name in const <String>[
-        'Mon',
-        'Tue',
-        'Wed',
-        'Thu',
-        'Fri',
-        'Sat',
-        'Sun'
+      for (final String name in <String>[
+        tr('screen.looking.reading.calendar.screen.mon'),
+        tr('screen.looking.reading.calendar.screen.tue'),
+        tr('screen.looking.reading.calendar.screen.wed'),
+        tr('screen.looking.reading.calendar.screen.thu'),
+        tr('screen.looking.reading.calendar.screen.fri'),
+        tr('screen.looking.reading.calendar.screen.sat'),
+        tr('screen.looking.reading.calendar.screen.sun')
       ])
         Center(
           child: Text(name, style: theme.textTheme.bodySmall),

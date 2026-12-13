@@ -6,6 +6,7 @@ import 'package:flutter/material.dart';
 import '../../app.dart';
 import '../../core/safety/safe_mode.dart';
 import 'backup_screen.dart';
+import '../../core/i18n/strings.dart';
 
 class SafeModeScreen extends StatefulWidget {
   const SafeModeScreen({super.key});
@@ -58,28 +59,25 @@ class _SafeModeScreenState extends State<SafeModeScreen> {
     final ThemeData theme = Theme.of(context);
     final bool? on = _on;
     return Scaffold(
-      appBar: AppBar(title: const Text('Safe mode')),
+      appBar:
+          AppBar(title: Text(tr('screen.settings.safe.mode.screen.safe_mode'))),
       body: on == null
           ? const Center(child: CircularProgressIndicator())
           : ListView(
               padding: const EdgeInsets.all(16),
               children: <Widget>[
-                const Text(
-                  'Safe mode opens the app with syncing, background tasks, '
-                  'automatic downloads and add-ons off. Reading, notes and '
-                  'restoring a backup still work, so a problem can be fixed '
-                  'without the app changing anything underneath.',
+                Text(
+                  tr('screen.settings.safe.mode.screen.safe_mode_opens_the_app_with'),
                 ),
                 const SizedBox(height: 12),
                 SwitchListTile(
                   key: const ValueKey<String>('safe-mode-switch'),
                   contentPadding: EdgeInsets.zero,
                   value: on,
-                  title: const Text('Open in safe mode'),
-                  subtitle: const Text(
-                    'This takes effect the next time Fic Tracker opens. After '
-                    'two starts that did not finish, the app offers safe mode '
-                    'by itself.',
+                  title: Text(
+                      tr('screen.settings.safe.mode.screen.open_in_safe_mode')),
+                  subtitle: Text(
+                    tr('screen.settings.safe.mode.screen.this_takes_effect_the_next_time'),
                   ),
                   onChanged: _set,
                 ),
@@ -87,18 +85,21 @@ class _SafeModeScreenState extends State<SafeModeScreen> {
                   const SizedBox(height: 8),
                   Text(
                     _unfinished == 1
-                        ? 'One start did not finish.'
-                        : '$_unfinished starts in a row did not finish.',
+                        ? tr(
+                            'screen.settings.safe.mode.screen.one_start_did_not_finish')
+                        : tr(
+                            'screen.settings.safe.mode.screen.value1_starts_in_row_did_not',
+                            <String, String>{'value1': '$_unfinished'}),
                     style: theme.textTheme.bodySmall,
                   ),
                 ],
                 const Divider(height: 28),
-                Text('Fix a problem from here',
+                Text(
+                    tr('screen.settings.safe.mode.screen.fix_problem_from_here'),
                     style: theme.textTheme.titleSmall),
                 const SizedBox(height: 6),
-                const Text(
-                  'Restoring a backup does not need syncing or a network. The '
-                  'current library is copied first, so a restore can be undone.',
+                Text(
+                  tr('screen.settings.safe.mode.screen.restoring_backup_does_not_need_syncing'),
                 ),
                 const SizedBox(height: 8),
                 OutlinedButton.icon(
@@ -109,12 +110,12 @@ class _SafeModeScreenState extends State<SafeModeScreen> {
                     ),
                   ),
                   icon: const Icon(Icons.restore, size: 18),
-                  label: const Text('Restore from a backup'),
+                  label: Text(tr(
+                      'screen.settings.safe.mode.screen.restore_from_backup')),
                 ),
                 const Divider(height: 28),
-                const Text(
-                  'Leaving safe mode turns the switches back on. A sync may '
-                  'then run at the next sign-in or at the next scheduled time.',
+                Text(
+                  tr('screen.settings.safe.mode.screen.leaving_safe_mode_turns_the_switches'),
                 ),
               ],
             ),

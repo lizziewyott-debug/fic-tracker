@@ -10,6 +10,7 @@ import 'settings_page_context.dart';
 import '../demo_screen.dart';
 import '../language_screen.dart';
 import '../profiles_screen.dart';
+import '../../../core/i18n/strings.dart';
 
 /// The first steps, kept at the top of Settings.
 List<Widget> settingsStartHere(SettingsPageContext c) {
@@ -19,12 +20,10 @@ List<Widget> settingsStartHere(SettingsPageContext c) {
   final SettingsPageActions a = c.actions;
   return <Widget>[
     SettingsCard(
-      title: 'Start here',
+      title: tr('screen.settings.pages.settings.start.here.start_here'),
       children: <Widget>[
         Text(
-          'The three things most people do first: sign in to AO3, try '
-          'the app with a made-up library, and choose whose library '
-          'this is.',
+          tr('screen.settings.pages.settings.start.here.the_three_things_most_people_do'),
           style: theme.textTheme.bodyMedium,
         ),
         const SizedBox(height: 10),
@@ -37,25 +36,26 @@ List<Widget> settingsStartHere(SettingsPageContext c) {
                 key: const ValueKey<String>('quick-sign-in'),
                 onPressed: a.openAo3,
                 icon: const Icon(Icons.login, size: 18),
-                label: const Text('Sign in to AO3'),
+                label: Text(tr('screen.auth.sign.in.screen.sign_in_to_ao3')),
               ),
             OutlinedButton.icon(
               key: const ValueKey<String>('quick-demo'),
               onPressed: () => DemoModeScreen.open(context),
               icon: const Icon(Icons.science_outlined, size: 18),
-              label: const Text('Try the demo library'),
+              label: Text(
+                  tr('screen.library.library.screen.try_the_demo_library')),
             ),
             OutlinedButton.icon(
               key: const ValueKey<String>('quick-profiles'),
               onPressed: () => ProfilesScreen.open(context),
               icon: const Icon(Icons.people_outline, size: 18),
-              label: const Text('Profiles'),
+              label: Text(tr('screen.settings.profiles.screen.profiles')),
             ),
             OutlinedButton.icon(
               key: const ValueKey<String>('quick-language'),
               onPressed: () => LanguageScreen.open(context),
               icon: const Icon(Icons.translate, size: 18),
-              label: const Text('Language'),
+              label: Text(tr('language.title')),
             ),
           ],
         ),

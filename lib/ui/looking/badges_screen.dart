@@ -10,6 +10,7 @@ import '../../core/looking/reading_calendar.dart';
 import '../../core/looking/reread_store.dart';
 import '../../core/looking/streaks.dart';
 import '../../core/models/work.dart';
+import '../../core/i18n/strings.dart';
 
 /// Settings key for the badges page. On unless I turn it off.
 const String kBadgesOnKey = 'looking.badges_on';
@@ -102,7 +103,7 @@ class _BadgesScreenState extends State<BadgesScreen> {
   Widget build(BuildContext context) {
     final ThemeData theme = Theme.of(context);
     return Scaffold(
-      appBar: AppBar(title: const Text('Streaks and badges')),
+      appBar: AppBar(title: Text(tr('settings.organize.badges'))),
       body: _loading
           ? const Center(child: CircularProgressIndicator())
           : Center(
@@ -116,10 +117,10 @@ class _BadgesScreenState extends State<BadgesScreen> {
                       contentPadding: EdgeInsets.zero,
                       value: _on,
                       onChanged: _setOn,
-                      title: const Text('Show streaks and badges'),
-                      subtitle: const Text(
-                        'This is for fun only. Turning it off hides these '
-                        'figures and changes nothing else.',
+                      title: Text(tr(
+                          'screen.looking.badges.screen.show_streaks_and_badges')),
+                      subtitle: Text(
+                        tr('screen.looking.badges.screen.this_is_for_fun_only_turning'),
                       ),
                     ),
                     const Divider(),
@@ -127,8 +128,7 @@ class _BadgesScreenState extends State<BadgesScreen> {
                       Padding(
                         padding: const EdgeInsets.only(top: 16),
                         child: Text(
-                          'Streaks and badges are off. Your reading is still '
-                          'recorded in the calendar.',
+                          tr('screen.looking.badges.screen.streaks_and_badges_are_off_your'),
                           style: theme.textTheme.bodyMedium,
                         ),
                       )
@@ -145,20 +145,29 @@ class _BadgesScreenState extends State<BadgesScreen> {
                                   crossAxisAlignment: CrossAxisAlignment.start,
                                   children: <Widget>[
                                     Text(
-                                      'Reading streak',
+                                      tr('screen.looking.badges.screen.reading_streak'),
                                       style: theme.textTheme.titleMedium,
                                     ),
                                     Text(
                                       _streak.current == 0
-                                          ? 'No streak right now.'
-                                          : '${_streak.current} days in a row.',
+                                          ? tr(
+                                              'screen.looking.badges.screen.no_streak_right_now')
+                                          : tr(
+                                              'screen.looking.badges.screen.value1_days_in_row',
+                                              <String, String>{
+                                                  'value1': '${_streak.current}'
+                                                }),
                                       style: theme.textTheme.bodyMedium,
                                     ),
                                   ],
                                 ),
                               ),
                               Text(
-                                'Best: ${_streak.longest}',
+                                tr(
+                                    'screen.looking.badges.screen.best_value1',
+                                    <String, String>{
+                                      'value1': '${_streak.longest}'
+                                    }),
                                 style: theme.textTheme.bodySmall,
                               ),
                             ],
@@ -166,7 +175,8 @@ class _BadgesScreenState extends State<BadgesScreen> {
                         ),
                       ),
                       const SizedBox(height: 16),
-                      Text('Badges', style: theme.textTheme.titleMedium),
+                      Text(tr('screen.looking.badges.screen.badges'),
+                          style: theme.textTheme.titleMedium),
                       const SizedBox(height: 8),
                       for (final BadgeInfo badge in _badges)
                         ListTile(
@@ -182,14 +192,13 @@ class _BadgesScreenState extends State<BadgesScreen> {
                           title: Text(badge.name),
                           subtitle: Text(badge.detail),
                           trailing: badge.earned
-                              ? const Text('Earned')
-                              : const Text('Not yet'),
+                              ? Text(tr('screen.looking.badges.screen.earned'))
+                              : Text(
+                                  tr('screen.looking.badges.screen.not_yet')),
                         ),
                       const SizedBox(height: 16),
                       Text(
-                        'A streak needs one day with reading. A day counts '
-                        'when you start or finish a fic, note a reread, or '
-                        'the reader moves on.',
+                        tr('screen.looking.badges.screen.streak_needs_one_day_with_reading'),
                         style: theme.textTheme.bodySmall,
                       ),
                     ],

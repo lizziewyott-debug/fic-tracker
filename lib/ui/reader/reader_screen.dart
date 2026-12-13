@@ -27,6 +27,7 @@ import 'quotes_screen.dart';
 import 'reader_details_panel.dart';
 import 'reader_settings_sheet.dart';
 import 'reader_text.dart';
+import '../../core/i18n/strings.dart';
 
 /// The question the reader asks at the end of a fic.
 ///
@@ -36,21 +37,21 @@ Future<bool?> askMarkFicRead(BuildContext context) {
   return showDialog<bool>(
     context: context,
     builder: (BuildContext context) => AlertDialog(
-      title: const Text('Last chapter. Mark this fic as Read?'),
-      content: const Text(
-        'You are at the end. Fic Tracker never changes your status without '
-        'asking. Mark it Read now?',
+      title:
+          Text(tr('screen.reader.reader.screen.last_chapter_mark_this_fic_as')),
+      content: Text(
+        tr('screen.reader.reader.screen.you_are_at_the_end_fic'),
       ),
       actions: <Widget>[
         TextButton(
           key: const ValueKey<String>('reader-mark-read-not-now'),
           onPressed: () => Navigator.of(context).pop(false),
-          child: const Text('Not now'),
+          child: Text(tr('screen.reader.reader.screen.not_now')),
         ),
         FilledButton(
           key: const ValueKey<String>('reader-mark-read'),
           onPressed: () => Navigator.of(context).pop(true),
-          child: const Text('Mark as Read'),
+          child: Text(tr('screen.reader.reader.screen.mark_as_read')),
         ),
       ],
     ),
@@ -115,7 +116,7 @@ class _ReaderScreenState extends State<ReaderScreen> {
     _started = true;
     final AppScope scope = AppScope.of(context);
     final ReaderController controller = ReaderController(
-      work: const Work(title: 'Loading'),
+      work: Work(title: tr('screen.reader.reader.screen.loading')),
       downloads: scope.downloads,
       store: scope.readerStore,
       workDao: scope.workDao,
@@ -132,7 +133,10 @@ class _ReaderScreenState extends State<ReaderScreen> {
     } on Object catch (error) {
       if (mounted) {
         ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(content: Text('The library could not be read: $error')),
+          SnackBar(
+              content: Text(tr(
+                  'screen.reader.reader.details.panel.the_library_could_not_be_read',
+                  <String, String>{'value1': '$error'}))),
         );
       }
       return;
@@ -273,9 +277,10 @@ class _ReaderScreenState extends State<ReaderScreen> {
       final ScaffoldMessengerState messenger = ScaffoldMessenger.of(context);
       messenger.hideCurrentSnackBar();
       messenger.showSnackBar(SnackBar(
-        content: const Text('Marked this fic as Read.'),
+        content:
+            Text(tr('screen.reader.reader.screen.marked_this_fic_as_read')),
         action: SnackBarAction(
-          label: 'Undo',
+          label: tr('screen.bulk.bulk.bar.undo'),
           onPressed: () async {
             await undoMarkFicRead(works: scope.workDao, before: before);
             final int? id = before.id;
@@ -297,14 +302,13 @@ class _ReaderScreenState extends State<ReaderScreen> {
     await showDialog<void>(
       context: context,
       builder: (BuildContext context) => AlertDialog(
-        title: const Text('Marked as Read'),
+        title: Text(tr('screen.reader.reader.screen.marked_as_read')),
         content: Column(
           mainAxisSize: MainAxisSize.min,
           crossAxisAlignment: CrossAxisAlignment.start,
           children: <Widget>[
-            const Text(
-              'You finished this story. If you enjoyed it, this is a good '
-              'moment to leave kudos or a comment on AO3.',
+            Text(
+              tr('screen.reader.reader.screen.you_finished_this_story_if_you'),
             ),
             if (link.isNotEmpty) ...<Widget>[
               const SizedBox(height: 12),
@@ -312,9 +316,9 @@ class _ReaderScreenState extends State<ReaderScreen> {
                   style: Theme.of(context).textTheme.bodySmall),
             ],
             const SizedBox(height: 8),
-            const Text(
-              'Fic Tracker never posts anything to AO3 for you.',
-              style: TextStyle(fontSize: 12),
+            Text(
+              tr('screen.reader.reader.screen.fic_tracker_never_posts_anything_to'),
+              style: const TextStyle(fontSize: 12),
             ),
           ],
         ),
@@ -326,19 +330,19 @@ class _ReaderScreenState extends State<ReaderScreen> {
                 if (context.mounted) {
                   Navigator.of(context).pop();
                   ScaffoldMessenger.of(context).showSnackBar(
-                    const SnackBar(
-                      content:
-                          Text('AO3 link copied. Paste it in your browser.'),
+                    SnackBar(
+                      content: Text(tr(
+                          'screen.reader.reader.screen.ao3_link_copied_paste_it_in')),
                     ),
                   );
                 }
               },
               icon: const Icon(Icons.copy_all_outlined, size: 18),
-              label: const Text('Copy AO3 link'),
+              label: Text(tr('screen.reader.reader.screen.copy_ao3_link')),
             ),
           FilledButton(
             onPressed: () => Navigator.of(context).pop(),
-            child: const Text('Close'),
+            child: Text(tr('common.close')),
           ),
         ],
       ),
@@ -382,8 +386,8 @@ class _ReaderScreenState extends State<ReaderScreen> {
     ScaffoldMessenger.of(context).showSnackBar(
       SnackBar(
         content: Text(mark == null
-            ? 'A bookmark needs a page to sit on.'
-            : 'Bookmark added to this chapter.'),
+            ? tr('screen.reader.reader.screen.bookmark_needs_page_to_sit_on')
+            : tr('screen.reader.reader.screen.bookmark_added_to_this_chapter')),
       ),
     );
   }
@@ -407,7 +411,7 @@ class _ReaderScreenState extends State<ReaderScreen> {
     final bool? save = await showDialog<bool>(
       context: context,
       builder: (BuildContext context) => AlertDialog(
-        title: const Text('Highlight this text'),
+        title: Text(tr('screen.reader.reader.screen.highlight_this_text')),
         content: Column(
           mainAxisSize: MainAxisSize.min,
           crossAxisAlignment: CrossAxisAlignment.start,
@@ -422,11 +426,11 @@ class _ReaderScreenState extends State<ReaderScreen> {
             TextField(
               controller: note,
               maxLines: 3,
-              decoration: const InputDecoration(
-                labelText: 'Note (optional)',
-                helperText:
-                    'A note makes this a quote, kept in your quote list.',
-                border: OutlineInputBorder(),
+              decoration: InputDecoration(
+                labelText: tr('screen.reader.reader.screen.note_optional'),
+                helperText: tr(
+                    'screen.reader.reader.screen.note_makes_this_quote_kept_in'),
+                border: const OutlineInputBorder(),
               ),
             ),
           ],
@@ -434,12 +438,12 @@ class _ReaderScreenState extends State<ReaderScreen> {
         actions: <Widget>[
           TextButton(
             onPressed: () => Navigator.of(context).pop(false),
-            child: const Text('Cancel'),
+            child: Text(tr('common.cancel')),
           ),
           FilledButton(
             key: const ValueKey<String>('reader-save-highlight'),
             onPressed: () => Navigator.of(context).pop(true),
-            child: const Text('Save'),
+            child: Text(tr('common.save')),
           ),
         ],
       ),
@@ -457,16 +461,18 @@ class _ReaderScreenState extends State<ReaderScreen> {
     setState(() => _selected = null);
     if (mark == null) {
       ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(
+        SnackBar(
           content: Text(
-            'The selected text was not found in this story, so it was not saved.',
+            tr('screen.reader.reader.screen.the_selected_text_was_not_found'),
           ),
         ),
       );
       return;
     }
     ScaffoldMessenger.of(context).showSnackBar(
-      const SnackBar(content: Text('Highlight saved in this story.')),
+      SnackBar(
+          content: Text(
+              tr('screen.reader.reader.screen.highlight_saved_in_this_story'))),
     );
   }
 
@@ -489,9 +495,10 @@ class _ReaderScreenState extends State<ReaderScreen> {
               itemCount: book.chapters.length + 1,
               itemBuilder: (BuildContext context, int index) {
                 if (index == 0) {
-                  return const ListTile(
-                    title: Text('Contents'),
-                    subtitle: Text('Tap a chapter to go there.'),
+                  return ListTile(
+                    title: Text(tr('screen.reader.reader.screen.contents')),
+                    subtitle: Text(tr(
+                        'screen.reader.reader.screen.tap_chapter_to_go_there')),
                   );
                 }
                 final int chapterIndex = index - 1;
@@ -502,7 +509,8 @@ class _ReaderScreenState extends State<ReaderScreen> {
                   leading: Text('${chapterIndex + 1}'),
                   title: Text(chapter.title),
                   subtitle: Text(
-                    '${chapter.wordCount} words',
+                    tr('screen.reader.reader.screen.value1_words',
+                        <String, String>{'value1': '${chapter.wordCount}'}),
                   ),
                   onTap: () async {
                     Navigator.of(context).pop();
@@ -574,10 +582,11 @@ class _ReaderScreenState extends State<ReaderScreen> {
                       child: TextField(
                         controller: query,
                         autofocus: true,
-                        decoration: const InputDecoration(
-                          labelText: 'Find in this story',
-                          prefixIcon: Icon(Icons.search),
-                          border: OutlineInputBorder(),
+                        decoration: InputDecoration(
+                          labelText: tr(
+                              'screen.reader.reader.screen.find_in_this_story'),
+                          prefixIcon: const Icon(Icons.search),
+                          border: const OutlineInputBorder(),
                         ),
                         onChanged: (String value) {
                           setSheetState(() => hits = book.search(value));
@@ -589,8 +598,10 @@ class _ReaderScreenState extends State<ReaderScreen> {
                           ? Center(
                               child: Text(
                                 query.text.trim().isEmpty
-                                    ? 'Type a word or phrase.'
-                                    : 'No match in this story.',
+                                    ? tr(
+                                        'screen.reader.reader.screen.type_word_or_phrase')
+                                    : tr(
+                                        'screen.reader.reader.screen.no_match_in_this_story'),
                               ),
                             )
                           : ListView.builder(
@@ -650,10 +661,17 @@ class _ReaderScreenState extends State<ReaderScreen> {
               controller: scroll,
               children: <Widget>[
                 ListTile(
-                  title: const Text('My marks in this story'),
+                  title: Text(
+                      tr('screen.reader.reader.screen.my_marks_in_this_story')),
                   subtitle: Text(
-                    '${bookmarks.length} bookmark${bookmarks.length == 1 ? '' : 's'}, '
-                    '${highlights.length} highlight${highlights.length == 1 ? '' : 's'}',
+                    tr(
+                        'screen.reader.reader.screen.value1_bookmark_value2_value3_highlight_value4',
+                        <String, String>{
+                          'value1': '${bookmarks.length}',
+                          'value2': bookmarks.length == 1 ? '' : 's',
+                          'value3': '${highlights.length}',
+                          'value4': highlights.length == 1 ? '' : 's'
+                        }),
                   ),
                   trailing: TextButton(
                     onPressed: () {
@@ -666,7 +684,7 @@ class _ReaderScreenState extends State<ReaderScreen> {
                         ),
                       );
                     },
-                    child: const Text('All quotes'),
+                    child: Text(tr('screen.reader.reader.screen.all_quotes')),
                   ),
                 ),
                 const Divider(height: 1),
@@ -679,14 +697,22 @@ class _ReaderScreenState extends State<ReaderScreen> {
                     ),
                     title: Text(
                       mark.text.isEmpty
-                          ? 'Chapter ${mark.chapterIndex + 1}'
+                          ? tr(
+                              'screen.reader.reader.details.panel.chapter_value1',
+                              <String, String>{
+                                  'value1': '${mark.chapterIndex + 1}'
+                                })
                           : mark.text,
                       maxLines: 3,
                       overflow: TextOverflow.ellipsis,
                     ),
                     subtitle: Text(
                       <String>[
-                        'Chapter ${mark.chapterIndex + 1}',
+                        tr(
+                            'screen.reader.reader.details.panel.chapter_value1',
+                            <String, String>{
+                              'value1': '${mark.chapterIndex + 1}'
+                            }),
                         if ((mark.note ?? '').trim().isNotEmpty) mark.note!,
                       ].join(' · '),
                     ),
@@ -698,7 +724,8 @@ class _ReaderScreenState extends State<ReaderScreen> {
                           final bool? save = await showDialog<bool>(
                             context: context,
                             builder: (BuildContext context) => AlertDialog(
-                              title: const Text('Note for this quote'),
+                              title: Text(tr(
+                                  'screen.reader.quotes.screen.note_for_this_quote')),
                               content: TextField(
                                 controller: note,
                                 maxLines: 4,
@@ -710,12 +737,12 @@ class _ReaderScreenState extends State<ReaderScreen> {
                                 TextButton(
                                   onPressed: () =>
                                       Navigator.of(context).pop(false),
-                                  child: const Text('Cancel'),
+                                  child: Text(tr('common.cancel')),
                                 ),
                                 FilledButton(
                                   onPressed: () =>
                                       Navigator.of(context).pop(true),
-                                  child: const Text('Save'),
+                                  child: Text(tr('common.save')),
                                 ),
                               ],
                             ),
@@ -733,22 +760,23 @@ class _ReaderScreenState extends State<ReaderScreen> {
                           final bool? yes = await showDialog<bool>(
                             context: context,
                             builder: (BuildContext context) => AlertDialog(
-                              title: const Text('Remove this mark?'),
-                              content: const Text(
-                                'This removes your bookmark or highlight from '
-                                'this story. The story itself is not changed, '
-                                'and nothing goes to AO3.',
+                              title: Text(tr(
+                                  'screen.reader.reader.screen.remove_this_mark')),
+                              content: Text(
+                                tr('screen.reader.reader.screen.this_removes_your_bookmark_or_highlight'),
                               ),
                               actions: <Widget>[
                                 TextButton(
                                   onPressed: () =>
                                       Navigator.of(context).pop(false),
-                                  child: const Text('Keep it'),
+                                  child: Text(tr(
+                                      'screen.bulk.bulk.history.screen.keep_it')),
                                 ),
                                 FilledButton(
                                   onPressed: () =>
                                       Navigator.of(context).pop(true),
-                                  child: const Text('Remove'),
+                                  child: Text(
+                                      tr('screen.reader.quotes.screen.remove')),
                                 ),
                               ],
                             ),
@@ -769,14 +797,16 @@ class _ReaderScreenState extends State<ReaderScreen> {
                         }
                       },
                       itemBuilder: (BuildContext context) =>
-                          const <PopupMenuEntry<String>>[
+                          <PopupMenuEntry<String>>[
                         PopupMenuItem<String>(
                           value: 'note',
-                          child: Text('Add or change a note'),
+                          child: Text(tr(
+                              'screen.reader.reader.screen.add_or_change_note')),
                         ),
                         PopupMenuItem<String>(
                           value: 'delete',
-                          child: Text('Remove this mark'),
+                          child: Text(tr(
+                              'screen.reader.reader.screen.remove_this_mark_32')),
                         ),
                       ],
                     ),
@@ -789,11 +819,10 @@ class _ReaderScreenState extends State<ReaderScreen> {
                     },
                   ),
                 if (marks.isEmpty)
-                  const Padding(
-                    padding: EdgeInsets.all(24),
+                  Padding(
+                    padding: const EdgeInsets.all(24),
                     child: Text(
-                      'No marks yet. Use the bookmark button for a place, or '
-                      'select words to highlight them.',
+                      tr('screen.reader.reader.screen.no_marks_yet_use_the_bookmark'),
                     ),
                   ),
               ],
@@ -839,10 +868,11 @@ class _ReaderScreenState extends State<ReaderScreen> {
     if (_missing) {
       return Scaffold(
         appBar: AppBar(),
-        body: const Center(
+        body: Center(
           child: Padding(
-            padding: EdgeInsets.all(24),
-            child: Text('This story is not in your library any more.'),
+            padding: const EdgeInsets.all(24),
+            child: Text(
+                tr('screen.reader.reader.screen.this_story_is_not_in_your')),
           ),
         ),
       );
@@ -879,30 +909,32 @@ class _ReaderScreenState extends State<ReaderScreen> {
               appBar: _appBar(context, controller, colours),
               body: _body(context, controller, colours),
               bottomNavigationBar: _bottomBar(context, controller, colours),
-              floatingActionButton:
-                  _selected == null || _selected!.trim().isEmpty
-                      ? null
-                      : Column(
-                          mainAxisSize: MainAxisSize.min,
-                          crossAxisAlignment: CrossAxisAlignment.end,
-                          children: <Widget>[
-                            FloatingActionButton.small(
-                              key: const ValueKey<String>('reader-look-up'),
-                              tooltip: 'Look up a word',
-                              heroTag: 'reader-look-up',
-                              onPressed: _lookUpSelection,
-                              child: const Icon(Icons.menu_book_outlined),
-                            ),
-                            const SizedBox(height: 8),
-                            FloatingActionButton.extended(
-                              key: const ValueKey<String>('reader-highlight'),
-                              heroTag: 'reader-highlight',
-                              onPressed: _highlightSelection,
-                              icon: const Icon(Icons.border_color),
-                              label: const Text('Highlight'),
-                            ),
-                          ],
+              floatingActionButton: _selected == null ||
+                      _selected!.trim().isEmpty
+                  ? null
+                  : Column(
+                      mainAxisSize: MainAxisSize.min,
+                      crossAxisAlignment: CrossAxisAlignment.end,
+                      children: <Widget>[
+                        FloatingActionButton.small(
+                          key: const ValueKey<String>('reader-look-up'),
+                          tooltip:
+                              tr('screen.reader.dictionary.sheet.look_up_word'),
+                          heroTag: 'reader-look-up',
+                          onPressed: _lookUpSelection,
+                          child: const Icon(Icons.menu_book_outlined),
                         ),
+                        const SizedBox(height: 8),
+                        FloatingActionButton.extended(
+                          key: const ValueKey<String>('reader-highlight'),
+                          heroTag: 'reader-highlight',
+                          onPressed: _highlightSelection,
+                          icon: const Icon(Icons.border_color),
+                          label:
+                              Text(tr('screen.reader.reader.screen.highlight')),
+                        ),
+                      ],
+                    ),
             ),
           ),
         );
@@ -933,7 +965,13 @@ class _ReaderScreenState extends State<ReaderScreen> {
           ),
           if (chapter != null)
             Text(
-              '${chapter.title} · chapter ${controller.chapterIndex + 1} of $chapterCount',
+              tr(
+                  'screen.reader.reader.screen.value1_chapter_value2_of_value3',
+                  <String, String>{
+                    'value1': chapter.title,
+                    'value2': '${controller.chapterIndex + 1}',
+                    'value3': '$chapterCount'
+                  }),
               maxLines: 1,
               overflow: TextOverflow.ellipsis,
               style: TextStyle(fontSize: 11, color: colours.muted),
@@ -952,32 +990,32 @@ class _ReaderScreenState extends State<ReaderScreen> {
       return <Widget>[
         IconButton(
           key: const ValueKey<String>('reader-details'),
-          tooltip: 'Details and tags',
+          tooltip: tr('screen.reader.reader.screen.details_and_tags'),
           icon: const Icon(Icons.sell_outlined),
           onPressed: _openDetails,
         ),
         IconButton(
-          tooltip: 'Contents',
+          tooltip: tr('screen.reader.reader.screen.contents'),
           icon: const Icon(Icons.list_alt),
           onPressed: _openContents,
         ),
         IconButton(
-          tooltip: 'Find in this story',
+          tooltip: tr('screen.reader.reader.screen.find_in_this_story'),
           icon: const Icon(Icons.search),
           onPressed: _openSearch,
         ),
         IconButton(
-          tooltip: 'Bookmark this place',
+          tooltip: tr('screen.reader.reader.screen.bookmark_this_place'),
           icon: const Icon(Icons.bookmark_add_outlined),
           onPressed: _addBookmark,
         ),
         IconButton(
-          tooltip: 'My marks',
+          tooltip: tr('screen.reader.reader.screen.my_marks'),
           icon: const Icon(Icons.auto_stories_outlined),
           onPressed: _openMarks,
         ),
         IconButton(
-          tooltip: 'Reading settings',
+          tooltip: tr('screen.reader.reader.screen.reading_settings'),
           icon: const Icon(Icons.tune),
           onPressed: _openSettings,
         ),
@@ -986,17 +1024,17 @@ class _ReaderScreenState extends State<ReaderScreen> {
     return <Widget>[
       IconButton(
         key: const ValueKey<String>('reader-details'),
-        tooltip: 'Details and tags',
+        tooltip: tr('screen.reader.reader.screen.details_and_tags'),
         icon: const Icon(Icons.sell_outlined),
         onPressed: _openDetails,
       ),
       IconButton(
-        tooltip: 'Find in this story',
+        tooltip: tr('screen.reader.reader.screen.find_in_this_story'),
         icon: const Icon(Icons.search),
         onPressed: _openSearch,
       ),
       PopupMenuButton<String>(
-        tooltip: 'More',
+        tooltip: tr('screen.reader.reader.screen.more'),
         onSelected: (String value) {
           switch (value) {
             case 'details':
@@ -1011,20 +1049,24 @@ class _ReaderScreenState extends State<ReaderScreen> {
               _openSettings();
           }
         },
-        itemBuilder: (BuildContext context) => const <PopupMenuEntry<String>>[
+        itemBuilder: (BuildContext context) => <PopupMenuEntry<String>>[
           PopupMenuItem<String>(
             value: 'details',
-            child: Text('Details and tags'),
+            child: Text(tr('screen.reader.reader.screen.details_and_tags')),
           ),
-          PopupMenuItem<String>(value: 'contents', child: Text('Contents')),
+          PopupMenuItem<String>(
+              value: 'contents',
+              child: Text(tr('screen.reader.reader.screen.contents'))),
           PopupMenuItem<String>(
             value: 'bookmark',
-            child: Text('Bookmark this place'),
+            child: Text(tr('screen.reader.reader.screen.bookmark_this_place')),
           ),
-          PopupMenuItem<String>(value: 'marks', child: Text('My marks')),
+          PopupMenuItem<String>(
+              value: 'marks',
+              child: Text(tr('screen.reader.reader.screen.my_marks'))),
           PopupMenuItem<String>(
             value: 'settings',
-            child: Text('Reading settings'),
+            child: Text(tr('screen.reader.reader.screen.reading_settings')),
           ),
         ],
       ),
@@ -1051,7 +1093,8 @@ class _ReaderScreenState extends State<ReaderScreen> {
     final BookDocument? book = controller.book;
     if (book == null || controller.pages.isEmpty) {
       return Center(
-        child: Text('This story has no readable text.',
+        child: Text(
+            tr('screen.reader.reader.screen.this_story_has_no_readable_text'),
             style: TextStyle(color: colours.text)),
       );
     }
@@ -1140,7 +1183,8 @@ class _ReaderScreenState extends State<ReaderScreen> {
                     Icons.drag_handle,
                     size: 18,
                     color: colours.muted,
-                    semanticLabel: 'Reading ruler. Drag up or down.',
+                    semanticLabel: tr(
+                        'screen.reader.reader.screen.reading_ruler_drag_up_or_down'),
                   ),
                 ),
               ),
@@ -1342,9 +1386,18 @@ class _ReaderScreenState extends State<ReaderScreen> {
     final String place = controller.pages.isEmpty
         ? ''
         : _shownFlow == ReaderFlow.pages
-            ? 'Page ${controller.pageIndex + 1} of ${controller.pages.length}'
-            : 'Chapter ${controller.chapterIndex + 1} of '
-                '${controller.book?.chapters.length ?? 0}';
+            ? tr(
+                'screen.reader.reader.screen.page_value1_of_value2',
+                <String, String>{
+                    'value1': '${controller.pageIndex + 1}',
+                    'value2': '${controller.pages.length}'
+                  })
+            : tr(
+                'screen.reader.reader.screen.chapter_value1_of_value2',
+                <String, String>{
+                    'value1': '${controller.chapterIndex + 1}',
+                    'value2': '${controller.book?.chapters.length ?? 0}'
+                  });
     return Container(
       color: colours.panel,
       child: SafeArea(
@@ -1363,7 +1416,7 @@ class _ReaderScreenState extends State<ReaderScreen> {
               child: Row(
                 children: <Widget>[
                   IconButton(
-                    tooltip: 'Previous page',
+                    tooltip: tr('screen.reader.reader.screen.previous_page'),
                     onPressed: open ? () => _turn(-1) : null,
                     icon: const Icon(Icons.chevron_left),
                   ),
@@ -1386,7 +1439,7 @@ class _ReaderScreenState extends State<ReaderScreen> {
                     ),
                   ),
                   IconButton(
-                    tooltip: 'Next page',
+                    tooltip: tr('screen.reader.reader.screen.next_page'),
                     onPressed: open ? () => _turn(1) : null,
                     icon: const Icon(Icons.chevron_right),
                   ),
@@ -1413,7 +1466,9 @@ class _ReaderScreenState extends State<ReaderScreen> {
     }
     if (!result.ok) {
       ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(content: Text(result.error ?? 'The download did not work.')),
+        SnackBar(
+            content: Text(result.error ??
+                tr('screen.reader.reader.screen.the_download_did_not_work'))),
       );
       return;
     }
@@ -1522,18 +1577,19 @@ class _ProblemView extends StatelessWidget {
                     key: const ValueKey<String>('reader-download'),
                     onPressed: () => onDownload(),
                     icon: const Icon(Icons.download),
-                    label: const Text('Download from AO3'),
+                    label: Text(
+                        tr('screen.reader.reader.screen.download_from_ao3')),
                   ),
                   OutlinedButton(
                     onPressed: () => Navigator.of(context).maybePop(),
-                    child: const Text('Back'),
+                    child: Text(tr('common.back')),
                   ),
                 ],
               ),
               if (work.workUrl != null) ...<Widget>[
                 const SizedBox(height: 12),
                 Text(
-                  'You can also read this fic on AO3 in your browser.',
+                  tr('screen.reader.reader.screen.you_can_also_read_this_fic'),
                   style: TextStyle(fontSize: 12, color: colours.muted),
                 ),
               ],

@@ -9,6 +9,7 @@ import 'package:intl/intl.dart';
 
 import '../../app.dart';
 import '../../core/library/bulk_actions.dart';
+import '../../core/i18n/strings.dart';
 
 class BulkHistoryScreen extends StatefulWidget {
   const BulkHistoryScreen({super.key});
@@ -53,20 +54,19 @@ class _BulkHistoryScreenState extends State<BulkHistoryScreen> {
     final bool? go = await showDialog<bool>(
       context: context,
       builder: (BuildContext context) => AlertDialog(
-        title: const Text('Clear the list?'),
-        content: const Text(
-          'This only clears this list of recent bulk actions. Your fics and '
-          'their values do not change.',
+        title: Text(tr('screen.bulk.bulk.history.screen.clear_the_list')),
+        content: Text(
+          tr('screen.bulk.bulk.history.screen.this_only_clears_this_list_of'),
         ),
         actions: <Widget>[
           TextButton(
             onPressed: () => Navigator.of(context).pop(false),
-            child: const Text('Keep it'),
+            child: Text(tr('screen.bulk.bulk.history.screen.keep_it')),
           ),
           FilledButton(
             key: const ValueKey<String>('bulk-history-clear-yes'),
             onPressed: () => Navigator.of(context).pop(true),
-            child: const Text('Clear the list'),
+            child: Text(tr('screen.bulk.bulk.history.screen.clear_the_list_5')),
           ),
         ],
       ),
@@ -84,12 +84,12 @@ class _BulkHistoryScreenState extends State<BulkHistoryScreen> {
     final DateFormat when = DateFormat.yMMMd().add_Hm();
     return Scaffold(
       appBar: AppBar(
-        title: const Text('Recent bulk actions'),
+        title: Text(tr('settings.organize.bulkHistory')),
         actions: <Widget>[
           if (_entries.isNotEmpty)
             IconButton(
               key: const ValueKey<String>('bulk-history-clear'),
-              tooltip: 'Clear the list',
+              tooltip: tr('screen.bulk.bulk.history.screen.clear_the_list_5'),
               onPressed: _clear,
               icon: const Icon(Icons.delete_sweep_outlined),
             ),
@@ -98,15 +98,16 @@ class _BulkHistoryScreenState extends State<BulkHistoryScreen> {
       body: !_loaded
           ? const Center(child: CircularProgressIndicator())
           : _entries.isEmpty
-              ? const Padding(
-                  padding: EdgeInsets.all(16),
-                  child: Text('No bulk actions yet.'),
+              ? Padding(
+                  padding: const EdgeInsets.all(16),
+                  child: Text(tr(
+                      'screen.bulk.bulk.history.screen.no_bulk_actions_yet')),
                 )
               : ListView(
                   padding: const EdgeInsets.all(12),
                   children: <Widget>[
                     Text(
-                      'Undo works until you close the app. The list stays.',
+                      tr('screen.bulk.bulk.history.screen.undo_works_until_you_close_the'),
                       style: theme.textTheme.bodySmall,
                     ),
                     const SizedBox(height: 8),
@@ -119,8 +120,13 @@ class _BulkHistoryScreenState extends State<BulkHistoryScreen> {
                           leading: const Icon(Icons.history),
                           title: Text(entry.label),
                           subtitle: Text(
-                            '${entry.count} ${entry.count == 1 ? 'fic' : 'fics'}'
-                            ' · ${when.format(entry.at)}',
+                            tr(
+                                'screen.bulk.bulk.history.screen.value1_value2_value3',
+                                <String, String>{
+                                  'value1': '${entry.count}',
+                                  'value2': entry.count == 1 ? 'fic' : 'fics',
+                                  'value3': when.format(entry.at)
+                                }),
                           ),
                         ),
                       ),

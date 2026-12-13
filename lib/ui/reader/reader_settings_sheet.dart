@@ -4,6 +4,7 @@ library;
 import 'package:flutter/material.dart';
 
 import '../../core/reader/reader_settings.dart';
+import '../../core/i18n/strings.dart';
 
 /// Shows the settings sheet. Returns the new settings, or null when I close it
 /// without saving.
@@ -44,9 +45,11 @@ class _ReaderSettingsSheetState extends State<_ReaderSettingsSheet> {
           crossAxisAlignment: CrossAxisAlignment.start,
           mainAxisSize: MainAxisSize.min,
           children: <Widget>[
-            Text('Reading settings', style: theme.textTheme.titleLarge),
+            Text(tr('screen.reader.reader.screen.reading_settings'),
+                style: theme.textTheme.titleLarge),
             const SizedBox(height: 12),
-            Text('Letters', style: theme.textTheme.titleSmall),
+            Text(tr('screen.reader.reader.settings.sheet.letters'),
+                style: theme.textTheme.titleSmall),
             const SizedBox(height: 6),
             Wrap(
               spacing: 8,
@@ -63,23 +66,24 @@ class _ReaderSettingsSheetState extends State<_ReaderSettingsSheet> {
             ),
             const SizedBox(height: 8),
             Text(
-              'Easy-read uses OpenDyslexic, a font made for readers with '
-              'dyslexia. It is built into the app.',
+              tr('screen.reader.reader.settings.sheet.easy_read_uses_opendyslexic_font_made'),
               style: theme.textTheme.bodySmall,
             ),
             const SizedBox(height: 12),
             _SliderRow(
-              label: 'Letter size',
+              label: tr('screen.reader.reader.settings.sheet.letter_size'),
               value: _settings.fontSize,
               min: 14,
               max: 34,
               divisions: 40,
-              reading: '${_settings.fontSize.round()} pt',
+              reading: tr('screen.reader.reader.settings.sheet.value1_pt',
+                  <String, String>{'value1': '${_settings.fontSize.round()}'}),
               onChanged: (double value) =>
                   _set(_settings.copyWith(fontSize: value)),
             ),
             _SliderRow(
-              label: 'Space between lines',
+              label:
+                  tr('screen.reader.reader.settings.sheet.space_between_lines'),
               value: _settings.lineHeight,
               min: 1.2,
               max: 2.4,
@@ -89,29 +93,33 @@ class _ReaderSettingsSheetState extends State<_ReaderSettingsSheet> {
                   _set(_settings.copyWith(lineHeight: value)),
             ),
             _SliderRow(
-              label: 'Side margins',
+              label: tr('screen.reader.reader.settings.sheet.side_margins'),
               value: _settings.margin,
               min: 8,
               max: 80,
               divisions: 36,
-              reading: '${_settings.margin.round()} px',
+              reading: tr('screen.reader.reader.settings.sheet.value1_px',
+                  <String, String>{'value1': '${_settings.margin.round()}'}),
               onChanged: (double value) =>
                   _set(_settings.copyWith(margin: value)),
             ),
             const Divider(height: 24),
-            Text('How the story moves', style: theme.textTheme.titleSmall),
+            Text(tr('screen.reader.reader.settings.sheet.how_the_story_moves'),
+                style: theme.textTheme.titleSmall),
             const SizedBox(height: 6),
             SegmentedButton<ReaderFlow>(
-              segments: const <ButtonSegment<ReaderFlow>>[
+              segments: <ButtonSegment<ReaderFlow>>[
                 ButtonSegment<ReaderFlow>(
                   value: ReaderFlow.scroll,
-                  icon: Icon(Icons.swap_vert),
-                  label: Text('One chapter'),
+                  icon: const Icon(Icons.swap_vert),
+                  label: Text(
+                      tr('screen.reader.reader.settings.sheet.one_chapter')),
                 ),
                 ButtonSegment<ReaderFlow>(
                   value: ReaderFlow.pages,
-                  icon: Icon(Icons.swipe),
-                  label: Text('One page'),
+                  icon: const Icon(Icons.swipe),
+                  label:
+                      Text(tr('screen.reader.reader.settings.sheet.one_page')),
                 ),
               ],
               selected: <ReaderFlow>{_settings.flow},
@@ -124,17 +132,18 @@ class _ReaderSettingsSheetState extends State<_ReaderSettingsSheet> {
             ),
             const SizedBox(height: 6),
             Text(
-              'One chapter: the whole chapter moves as you scroll, and a swipe '
-              'moves to the next chapter. One page: one page at a time, with a '
-              'swipe or the arrow buttons.',
+              tr('screen.reader.reader.settings.sheet.one_chapter_the_whole_chapter_moves'),
               style: theme.textTheme.bodySmall,
             ),
             const Divider(height: 24),
-            Text('Colour', style: theme.textTheme.titleSmall),
+            Text(tr('screen.reader.reader.settings.sheet.colour'),
+                style: theme.textTheme.titleSmall),
             SwitchListTile(
               contentPadding: EdgeInsets.zero,
-              title: const Text('Sepia paper'),
-              subtitle: const Text('Warm paper and soft brown letters.'),
+              title:
+                  Text(tr('screen.reader.reader.settings.sheet.sepia_paper')),
+              subtitle: Text(tr(
+                  'screen.reader.reader.settings.sheet.warm_paper_and_soft_brown_letters')),
               value: _settings.sepia,
               onChanged: (bool value) => _set(
                 _settings.copyWith(
@@ -145,8 +154,10 @@ class _ReaderSettingsSheetState extends State<_ReaderSettingsSheet> {
             ),
             SwitchListTile(
               contentPadding: EdgeInsets.zero,
-              title: const Text('High contrast'),
-              subtitle: const Text('Black on white, or white on black.'),
+              title:
+                  Text(tr('screen.reader.reader.settings.sheet.high_contrast')),
+              subtitle: Text(tr(
+                  'screen.reader.reader.settings.sheet.black_on_white_or_white_on')),
               value: _settings.highContrast,
               onChanged: (bool value) => _set(
                 _settings.copyWith(
@@ -157,29 +168,31 @@ class _ReaderSettingsSheetState extends State<_ReaderSettingsSheet> {
             ),
             SwitchListTile(
               contentPadding: EdgeInsets.zero,
-              title: const Text('Reading ruler'),
-              subtitle: const Text(
-                'A soft band that follows your place. Drag it up or down.',
+              title:
+                  Text(tr('screen.reader.reader.settings.sheet.reading_ruler')),
+              subtitle: Text(
+                tr('screen.reader.reader.settings.sheet.soft_band_that_follows_your_place'),
               ),
               value: _settings.rulerOn,
               onChanged: (bool value) =>
                   _set(_settings.copyWith(rulerOn: value)),
             ),
             const Divider(height: 24),
-            Text('Reading speed', style: theme.textTheme.titleSmall),
+            Text(tr('screen.reader.reader.settings.sheet.reading_speed'),
+                style: theme.textTheme.titleSmall),
             _SliderRow(
-              label: 'Words a minute',
+              label: tr('screen.reader.reader.settings.sheet.words_minute'),
               value: _settings.wordsPerMinute.toDouble(),
               min: 80,
               max: 400,
               divisions: 32,
-              reading: '${_settings.wordsPerMinute} wpm',
+              reading: tr('screen.reader.reader.settings.sheet.value1_wpm',
+                  <String, String>{'value1': '${_settings.wordsPerMinute}'}),
               onChanged: (double value) =>
                   _set(_settings.copyWith(wordsPerMinute: value.round())),
             ),
             Text(
-              'The time left on the page uses your own speed. Change it until '
-              'the number feels right.',
+              tr('screen.reader.reader.settings.sheet.the_time_left_on_the_page'),
               style: theme.textTheme.bodySmall,
             ),
             const SizedBox(height: 16),
@@ -189,18 +202,20 @@ class _ReaderSettingsSheetState extends State<_ReaderSettingsSheet> {
                   onPressed: () => setState(
                     () => _settings = const ReaderSettings(),
                   ),
-                  child: const Text('Back to the usual'),
+                  child: Text(tr(
+                      'screen.reader.reader.settings.sheet.back_to_the_usual')),
                 ),
                 const Spacer(),
                 OutlinedButton(
                   onPressed: () => Navigator.of(context).pop(),
-                  child: const Text('Cancel'),
+                  child: Text(tr('common.cancel')),
                 ),
                 const SizedBox(width: 8),
                 FilledButton(
                   key: const ValueKey<String>('reader-settings-save'),
                   onPressed: () => Navigator.of(context).pop(_settings),
-                  child: const Text('Use these'),
+                  child:
+                      Text(tr('screen.reader.reader.settings.sheet.use_these')),
                 ),
               ],
             ),

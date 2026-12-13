@@ -13,6 +13,7 @@ import 'package:flutter/material.dart';
 
 import '../../app.dart';
 import '../../core/podfic/podfic_store.dart';
+import '../../core/i18n/strings.dart';
 
 class PodficPlayerScreen extends StatefulWidget {
   const PodficPlayerScreen({
@@ -77,7 +78,8 @@ class _PodficPlayerScreenState extends State<PodficPlayerScreen> {
     if (track == null) {
       setState(() {
         _loading = false;
-        _problem = 'No audio file is chosen for this fic.';
+        _problem =
+            tr('screen.work.podfic.player.screen.no_audio_file_is_chosen_for');
       });
       return;
     }
@@ -87,8 +89,8 @@ class _PodficPlayerScreenState extends State<PodficPlayerScreen> {
       setState(() {
         _track = track;
         _loading = false;
-        _problem = 'This audio file is not on the device any more. Choose it '
-            'again from the fic page.';
+        _problem =
+            tr('screen.work.podfic.player.screen.this_audio_file_is_not_on');
       });
       return;
     }
@@ -127,7 +129,9 @@ class _PodficPlayerScreenState extends State<PodficPlayerScreen> {
       }
     } on Object catch (error) {
       if (mounted) {
-        setState(() => _problem = 'This file could not be played: $error');
+        setState(() => _problem = tr(
+            'screen.work.podfic.player.screen.this_file_could_not_be_played',
+            <String, String>{'value1': '$error'}));
       }
     }
     if (!mounted) {
@@ -193,7 +197,9 @@ class _PodficPlayerScreenState extends State<PodficPlayerScreen> {
         _playing = false;
       });
       ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(content: Text('The sleep timer stopped the podfic.')),
+        SnackBar(
+            content: Text(tr(
+                'screen.work.podfic.player.screen.the_sleep_timer_stopped_the_podfic'))),
       );
     });
   }
@@ -228,7 +234,8 @@ class _PodficPlayerScreenState extends State<PodficPlayerScreen> {
     final ThemeData theme = Theme.of(context);
     final PodficTrack? track = _track;
     return Scaffold(
-      appBar: AppBar(title: const Text('Podfic')),
+      appBar:
+          AppBar(title: Text(tr('screen.work.podfic.player.screen.podfic'))),
       body: _loading
           ? const Center(child: CircularProgressIndicator())
           : ListView(
@@ -239,13 +246,13 @@ class _PodficPlayerScreenState extends State<PodficPlayerScreen> {
                 Text(
                   track?.title?.trim().isNotEmpty == true
                       ? track!.title!
-                      : (track?.fileName ?? 'No file'),
+                      : (track?.fileName ??
+                          tr('screen.work.podfic.player.screen.no_file')),
                   style: theme.textTheme.bodyMedium,
                 ),
                 const SizedBox(height: 4),
                 Text(
-                  'This file is on this device. Fic Tracker does not download '
-                  'podfics.',
+                  tr('screen.work.podfic.player.screen.this_file_is_on_this_device'),
                   style: theme.textTheme.bodySmall,
                 ),
                 if (_problem != null) ...<Widget>[
@@ -259,7 +266,9 @@ class _PodficPlayerScreenState extends State<PodficPlayerScreen> {
                       key: const ValueKey<String>('podfic-play'),
                       iconSize: 48,
                       onPressed: _toggle,
-                      tooltip: _playing ? 'Pause' : 'Play',
+                      tooltip: _playing
+                          ? tr('screen.reading.reading.plan.screen.pause')
+                          : tr('screen.work.podfic.player.screen.play'),
                       icon: Icon(_playing ? Icons.pause : Icons.play_arrow),
                     ),
                   ),
@@ -288,7 +297,8 @@ class _PodficPlayerScreenState extends State<PodficPlayerScreen> {
                     ],
                   ),
                   const SizedBox(height: 20),
-                  Text('Speed', style: theme.textTheme.titleSmall),
+                  Text(tr('screen.work.podfic.player.screen.speed'),
+                      style: theme.textTheme.titleSmall),
                   const SizedBox(height: 6),
                   Wrap(
                     spacing: 6,
@@ -305,7 +315,7 @@ class _PodficPlayerScreenState extends State<PodficPlayerScreen> {
                         ChoiceChip(
                           label: Text(
                             speed == 1.0
-                                ? 'Normal'
+                                ? tr('screen.work.podfic.player.screen.normal')
                                 : '${speed.toStringAsFixed(2)}×'
                                     .replaceAll('0×', '×'),
                           ),
@@ -315,20 +325,23 @@ class _PodficPlayerScreenState extends State<PodficPlayerScreen> {
                     ],
                   ),
                   const SizedBox(height: 20),
-                  Text('Sleep timer', style: theme.textTheme.titleSmall),
+                  Text(tr('screen.work.podfic.player.screen.sleep_timer'),
+                      style: theme.textTheme.titleSmall),
                   const SizedBox(height: 6),
                   Wrap(
                     spacing: 6,
                     runSpacing: 6,
                     children: <Widget>[
                       ChoiceChip(
-                        label: const Text('Off'),
+                        label: Text(tr('screen.work.podfic.player.screen.off')),
                         selected: _sleepMinutes == null,
                         onSelected: (_) => _setSleep(null),
                       ),
                       for (final int minutes in const <int>[15, 30, 60])
                         ChoiceChip(
-                          label: Text('$minutes min'),
+                          label: Text(tr(
+                              'screen.work.podfic.player.screen.value1_min',
+                              <String, String>{'value1': '$minutes'})),
                           selected: _sleepMinutes == minutes,
                           onSelected: (_) => _setSleep(minutes),
                         ),
@@ -337,14 +350,14 @@ class _PodficPlayerScreenState extends State<PodficPlayerScreen> {
                   if (_sleepMinutes != null) ...<Widget>[
                     const SizedBox(height: 8),
                     Text(
-                      'The podfic pauses in $_sleepMinutes minutes.',
+                      tr('screen.work.podfic.player.screen.the_podfic_pauses_in_value1_minutes',
+                          <String, String>{'value1': '$_sleepMinutes'}),
                       style: theme.textTheme.bodySmall,
                     ),
                   ],
                   const SizedBox(height: 24),
                   Text(
-                    'Your place is saved about every five seconds and when you '
-                    'leave this screen. It stays on this device.',
+                    tr('screen.work.podfic.player.screen.your_place_is_saved_about_every'),
                     style: theme.textTheme.bodySmall,
                   ),
                 ],

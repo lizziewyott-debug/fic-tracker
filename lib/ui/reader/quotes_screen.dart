@@ -10,6 +10,7 @@ import '../../app.dart';
 import '../../core/reader/reader_store.dart';
 import '../common/status_chip.dart';
 import '../work/work_detail_screen.dart';
+import '../../core/i18n/strings.dart';
 
 class QuotesScreen extends StatefulWidget {
   const QuotesScreen({super.key});
@@ -59,7 +60,8 @@ class _QuotesScreenState extends State<QuotesScreen> {
       }
       setState(() {
         _loading = false;
-        _error = 'Your quotes could not be read: $error';
+        _error = tr('screen.reader.quotes.screen.your_quotes_could_not_be_read',
+            <String, String>{'value1': '$error'});
       });
     }
   }
@@ -76,7 +78,7 @@ class _QuotesScreenState extends State<QuotesScreen> {
     final bool? save = await showDialog<bool>(
       context: context,
       builder: (BuildContext context) => AlertDialog(
-        title: const Text('Note for this quote'),
+        title: Text(tr('screen.reader.quotes.screen.note_for_this_quote')),
         content: TextField(
           controller: note,
           maxLines: 4,
@@ -86,11 +88,11 @@ class _QuotesScreenState extends State<QuotesScreen> {
         actions: <Widget>[
           TextButton(
             onPressed: () => Navigator.of(context).pop(false),
-            child: const Text('Cancel'),
+            child: Text(tr('common.cancel')),
           ),
           FilledButton(
             onPressed: () => Navigator.of(context).pop(true),
-            child: const Text('Save'),
+            child: Text(tr('common.save')),
           ),
         ],
       ),
@@ -110,19 +112,18 @@ class _QuotesScreenState extends State<QuotesScreen> {
     final bool? yes = await showDialog<bool>(
       context: context,
       builder: (BuildContext context) => AlertDialog(
-        title: const Text('Remove this quote?'),
-        content: const Text(
-          'The quote and its note are removed from your collection. The story '
-          'file is not changed, and nothing goes to AO3.',
+        title: Text(tr('screen.reader.quotes.screen.remove_this_quote')),
+        content: Text(
+          tr('screen.reader.quotes.screen.the_quote_and_its_note_are'),
         ),
         actions: <Widget>[
           TextButton(
             onPressed: () => Navigator.of(context).pop(false),
-            child: const Text('Keep it'),
+            child: Text(tr('screen.bulk.bulk.history.screen.keep_it')),
           ),
           FilledButton(
             onPressed: () => Navigator.of(context).pop(true),
-            child: const Text('Remove'),
+            child: Text(tr('screen.reader.quotes.screen.remove')),
           ),
         ],
       ),
@@ -137,7 +138,7 @@ class _QuotesScreenState extends State<QuotesScreen> {
   Widget build(BuildContext context) {
     final ThemeData theme = Theme.of(context);
     return Scaffold(
-      appBar: AppBar(title: const Text('My quotes')),
+      appBar: AppBar(title: Text(tr('settings.downloads.quotes'))),
       body: Column(
         children: <Widget>[
           Padding(
@@ -145,11 +146,12 @@ class _QuotesScreenState extends State<QuotesScreen> {
             child: TextField(
               controller: _search,
               onChanged: _onSearchChanged,
-              decoration: const InputDecoration(
-                labelText: 'Search quotes, notes or story titles',
-                prefixIcon: Icon(Icons.search),
+              decoration: InputDecoration(
+                labelText: tr(
+                    'screen.reader.quotes.screen.search_quotes_notes_or_story_titles'),
+                prefixIcon: const Icon(Icons.search),
                 isDense: true,
-                border: OutlineInputBorder(),
+                border: const OutlineInputBorder(),
               ),
             ),
           ),
@@ -166,17 +168,18 @@ class _QuotesScreenState extends State<QuotesScreen> {
     if (_error != null) {
       return EmptyState(
         icon: Icons.error_outline,
-        title: 'Your quotes did not open',
+        title: tr('screen.reader.quotes.screen.your_quotes_did_not_open'),
         message: _error!,
-        action: FilledButton(onPressed: _load, child: const Text('Try again')),
+        action:
+            FilledButton(onPressed: _load, child: Text(tr('common.tryAgain'))),
       );
     }
     if (_quotes.isEmpty) {
-      return const EmptyState(
+      return EmptyState(
         icon: Icons.format_quote,
-        title: 'No quotes yet',
-        message: 'Select words while you read and save them with a note. They '
-            'all appear here, and each one goes back to its story.',
+        title: tr('screen.reader.quotes.screen.no_quotes_yet'),
+        message:
+            tr('screen.reader.quotes.screen.select_words_while_you_read_and'),
       );
     }
     return ListView.separated(
@@ -222,8 +225,13 @@ class _QuotesScreenState extends State<QuotesScreen> {
                           padding: const EdgeInsets.symmetric(vertical: 6),
                           child: Text(
                             <String>[
-                              quote.workTitle ?? 'Story',
-                              'chapter ${quote.chapterIndex + 1}',
+                              quote.workTitle ??
+                                  tr('screen.reader.quotes.screen.story'),
+                              tr(
+                                  'screen.reader.quotes.screen.chapter_value1',
+                                  <String, String>{
+                                    'value1': '${quote.chapterIndex + 1}'
+                                  }),
                               if (quote.createdAt != null)
                                 DateFormat.yMMMd().format(quote.createdAt!),
                             ].join(' · '),
@@ -235,7 +243,7 @@ class _QuotesScreenState extends State<QuotesScreen> {
                       ),
                     ),
                     PopupMenuButton<String>(
-                      tooltip: 'Quote actions',
+                      tooltip: tr('screen.reader.quotes.screen.quote_actions'),
                       onSelected: (String value) {
                         if (value == 'note') {
                           _editNote(quote);
@@ -244,14 +252,16 @@ class _QuotesScreenState extends State<QuotesScreen> {
                         }
                       },
                       itemBuilder: (BuildContext context) =>
-                          const <PopupMenuEntry<String>>[
+                          <PopupMenuEntry<String>>[
                         PopupMenuItem<String>(
                           value: 'note',
-                          child: Text('Change the note'),
+                          child: Text(tr(
+                              'screen.reader.quotes.screen.change_the_note')),
                         ),
                         PopupMenuItem<String>(
                           value: 'delete',
-                          child: Text('Remove this quote'),
+                          child: Text(tr(
+                              'screen.reader.quotes.screen.remove_this_quote_15')),
                         ),
                       ],
                     ),

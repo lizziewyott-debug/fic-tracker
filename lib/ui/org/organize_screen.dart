@@ -11,6 +11,7 @@ import '../../core/org/org_store.dart';
 import '../../core/tags/tag_group_store.dart';
 import '../bulk/screen_selection.dart';
 import '../work/work_detail_screen.dart';
+import '../../core/i18n/strings.dart';
 
 /// Opens the organize screen.
 class OrganizeScreen extends StatefulWidget {
@@ -73,7 +74,7 @@ class _OrganizeScreenState extends State<OrganizeScreen> {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      appBar: AppBar(title: const Text('Organize')),
+      appBar: AppBar(title: Text(tr('settings.organize.open'))),
       body: _loading
           ? const Center(child: CircularProgressIndicator())
           : ListView(
@@ -126,16 +127,15 @@ class _OrganizeScreenState extends State<OrganizeScreen> {
 
   Widget _shelfCard() {
     return _section(
-      title: 'Shelves',
+      title: tr('screen.org.organize.screen.shelves'),
       action: TextButton.icon(
         onPressed: _newShelf,
         icon: const Icon(Icons.add),
-        label: const Text('New shelf'),
+        label: Text(tr('screen.org.organize.screen.new_shelf')),
       ),
       children: <Widget>[
         if (_shelves.isEmpty)
-          _empty('No shelves yet. A shelf is a list you keep yourself, like '
-              '"Rainy day". A smart shelf fills itself from rules you choose.')
+          _empty(tr('screen.org.organize.screen.no_shelves_yet_shelf_is_list'))
         else
           for (int i = 0; i < _shelves.length; i++)
             ListTile(
@@ -146,10 +146,15 @@ class _OrganizeScreenState extends State<OrganizeScreen> {
               title: Text(_shelves[i].name),
               subtitle: Text(_shelves[i].isSmart
                   ? _shelves[i].rules!.describe()
-                  : '${_shelves[i].count} fic${_shelves[i].count == 1 ? '' : 's'}'),
+                  : tr(
+                      'screen.org.organize.screen.value1_fic_value2',
+                      <String, String>{
+                          'value1': '${_shelves[i].count}',
+                          'value2': _shelves[i].count == 1 ? '' : 's'
+                        })),
               onTap: () => _openShelf(_shelves[i]),
               trailing: PopupMenuButton<String>(
-                tooltip: 'Shelf actions',
+                tooltip: tr('screen.org.organize.screen.shelf_actions'),
                 onSelected: (String choice) async {
                   if (choice == 'rename') {
                     await _renameShelf(_shelves[i]);
@@ -163,13 +168,21 @@ class _OrganizeScreenState extends State<OrganizeScreen> {
                     await _load();
                   }
                 },
-                itemBuilder: (BuildContext _) => const <PopupMenuEntry<String>>[
-                  PopupMenuItem<String>(value: 'rename', child: Text('Rename')),
-                  PopupMenuItem<String>(value: 'up', child: Text('Move up')),
+                itemBuilder: (BuildContext _) => <PopupMenuEntry<String>>[
                   PopupMenuItem<String>(
-                      value: 'down', child: Text('Move down')),
+                      value: 'rename',
+                      child: Text(
+                          tr('screen.tags.bookmark.tag.edit.screen.rename'))),
                   PopupMenuItem<String>(
-                      value: 'delete', child: Text('Delete shelf')),
+                      value: 'up',
+                      child: Text(tr('screen.tbr.tbr.screen.move_up'))),
+                  PopupMenuItem<String>(
+                      value: 'down',
+                      child: Text(tr('screen.tbr.tbr.screen.move_down'))),
+                  PopupMenuItem<String>(
+                      value: 'delete',
+                      child:
+                          Text(tr('screen.org.organize.screen.delete_shelf'))),
                 ],
               ),
             ),
@@ -195,15 +208,15 @@ class _OrganizeScreenState extends State<OrganizeScreen> {
     final bool? ok = await showDialog<bool>(
       context: context,
       builder: (BuildContext context) => AlertDialog(
-        title: const Text('Shelf name'),
+        title: Text(tr('screen.bulk.bulk.bar.shelf_name')),
         content: TextField(controller: controller, autofocus: true),
         actions: <Widget>[
           TextButton(
               onPressed: () => Navigator.pop(context, false),
-              child: const Text('Cancel')),
+              child: Text(tr('common.cancel'))),
           FilledButton(
             onPressed: () => Navigator.pop(context, true),
-            child: const Text('Save'),
+            child: Text(tr('common.save')),
           ),
         ],
       ),
@@ -218,16 +231,17 @@ class _OrganizeScreenState extends State<OrganizeScreen> {
     final bool? ok = await showDialog<bool>(
       context: context,
       builder: (BuildContext context) => AlertDialog(
-        title: Text('Delete "${shelf.name}"?'),
-        content: const Text('The shelf goes away. The fics and your bookmarks '
-            'stay in the library.'),
+        title: Text(tr('screen.org.organize.screen.delete_value1',
+            <String, String>{'value1': shelf.name})),
+        content:
+            Text(tr('screen.org.organize.screen.the_shelf_goes_away_the_fics')),
         actions: <Widget>[
           TextButton(
               onPressed: () => Navigator.pop(context, false),
-              child: const Text('Cancel')),
+              child: Text(tr('common.cancel'))),
           FilledButton(
             onPressed: () => Navigator.pop(context, true),
-            child: const Text('Delete shelf'),
+            child: Text(tr('screen.org.organize.screen.delete_shelf')),
           ),
         ],
       ),
@@ -261,15 +275,15 @@ class _OrganizeScreenState extends State<OrganizeScreen> {
 
   Widget _pickCard() {
     return _section(
-      title: 'Pick my next read',
+      title: tr('screen.org.organize.screen.pick_my_next_read'),
       children: <Widget>[
-        _empty('One random fic from the ones you have not started.'),
+        _empty(tr('screen.org.organize.screen.one_random_fic_from_the_ones')),
         Align(
           alignment: Alignment.centerLeft,
           child: FilledButton.icon(
             onPressed: _pick,
             icon: const Icon(Icons.casino_outlined),
-            label: const Text('Pick for me'),
+            label: Text(tr('screen.org.organize.screen.pick_for_me')),
           ),
         ),
       ],
@@ -290,9 +304,10 @@ class _OrganizeScreenState extends State<OrganizeScreen> {
         builder: (BuildContext context) {
           final Work? work = first;
           return AlertDialog(
-            title: const Text('Your next read'),
+            title: Text(tr('screen.org.organize.screen.your_next_read')),
             content: work == null
-                ? const Text('No unread fic in the library yet.')
+                ? Text(tr(
+                    'screen.org.organize.screen.no_unread_fic_in_the_library'))
                 : Column(
                     mainAxisSize: MainAxisSize.min,
                     crossAxisAlignment: CrossAxisAlignment.start,
@@ -303,13 +318,20 @@ class _OrganizeScreenState extends State<OrganizeScreen> {
                         Padding(
                           padding: const EdgeInsets.only(top: 4),
                           child: Text(
-                            'by ${work.authors.map((a) => a.name).join(', ')}',
+                            tr(
+                                'screen.reader.reader.details.panel.by_value1',
+                                <String, String>{
+                                  'value1':
+                                      work.authors.map((a) => a.name).join(', ')
+                                }),
                           ),
                         ),
                       if (work.wordCount != null)
                         Padding(
                           padding: const EdgeInsets.only(top: 4),
-                          child: Text('${work.wordCount} words'),
+                          child: Text(tr(
+                              'screen.reader.reader.screen.value1_words',
+                              <String, String>{'value1': '${work.wordCount}'})),
                         ),
                       if (work.fandoms.isNotEmpty)
                         Padding(
@@ -321,7 +343,7 @@ class _OrganizeScreenState extends State<OrganizeScreen> {
             actions: <Widget>[
               TextButton(
                   onPressed: () => Navigator.pop(context),
-                  child: const Text('Close')),
+                  child: Text(tr('common.close'))),
               if (work != null)
                 FilledButton(
                   onPressed: () {
@@ -329,7 +351,7 @@ class _OrganizeScreenState extends State<OrganizeScreen> {
                     // A fresh pick replaces the card.
                     _pick();
                   },
-                  child: const Text('Pick again'),
+                  child: Text(tr('screen.org.organize.screen.pick_again')),
                 ),
             ],
           );
@@ -342,21 +364,28 @@ class _OrganizeScreenState extends State<OrganizeScreen> {
 
   Widget _seriesCard() {
     return _section(
-      title: 'Series',
+      title: tr('settings.organize.series'),
       children: <Widget>[
         if (_series.isEmpty)
-          _empty('No series in the library yet.')
+          _empty(tr('screen.org.organize.screen.no_series_in_the_library_yet'))
         else
           for (final SeriesGroup group in _series)
             ExpansionTile(
               tilePadding: EdgeInsets.zero,
               title: Text(group.name),
               subtitle: Text(<String>[
-                '${group.works.length} in the library',
+                tr('screen.org.organize.screen.value1_in_the_library',
+                    <String, String>{'value1': '${group.works.length}'}),
                 if (group.missing.isNotEmpty)
-                  'missing part${group.missing.length == 1 ? '' : 's'} ${group.missing.join(', ')}',
+                  tr(
+                      'screen.org.organize.screen.missing_part_value1_value2',
+                      <String, String>{
+                        'value1': group.missing.length == 1 ? '' : 's',
+                        'value2': group.missing.join(', ')
+                      }),
                 if (group.nextToRead != null)
-                  'next: ${group.nextToRead!.title}',
+                  tr('screen.org.organize.screen.next_value1',
+                      <String, String>{'value1': group.nextToRead!.title}),
               ].join(' · ')),
               children: <Widget>[
                 for (final Work work in group.works)
@@ -377,11 +406,11 @@ class _OrganizeScreenState extends State<OrganizeScreen> {
 
   Widget _copiesCard() {
     return _section(
-      title: 'Copies of the same fic',
+      title: tr('screen.org.organize.screen.copies_of_the_same_fic'),
       children: <Widget>[
         if (_copies.isEmpty)
-          _empty('No copies found. Fic Tracker looks for the same AO3 id, or '
-              'the same title and author.')
+          _empty(tr(
+              'screen.org.organize.screen.no_copies_found_fic_tracker_looks'))
         else
           for (final List<Work> group in _copies) _copyGroup(group),
       ],
@@ -403,18 +432,22 @@ class _OrganizeScreenState extends State<OrganizeScreen> {
               title: Text(<String>[
                 work.title,
                 if (work.authors.isNotEmpty) work.authors.first.name,
-                if (work.wordCount != null) '${work.wordCount} words',
+                if (work.wordCount != null)
+                  tr('screen.reader.reader.screen.value1_words',
+                      <String, String>{'value1': '${work.wordCount}'}),
                 work.readingStatus.label,
               ].join(' · ')),
               subtitle: Text(<String>[
                 if (work.notes != null && work.notes!.trim().isNotEmpty)
-                  'has notes',
+                  tr('screen.duplicates.duplicates.screen.has_notes'),
                 if (work.currentChapter != null)
-                  'at chapter ${work.currentChapter}',
+                  tr('screen.org.organize.screen.at_chapter_value1',
+                      <String, String>{'value1': '${work.currentChapter}'}),
               ].join(' · ')),
               trailing: FilledButton.tonal(
                 onPressed: () => _mergeInto(group, work),
-                child: const Text('Keep this one'),
+                child: Text(
+                    tr('screen.duplicates.duplicates.screen.keep_this_one')),
               ),
             ),
         ],
@@ -426,17 +459,16 @@ class _OrganizeScreenState extends State<OrganizeScreen> {
     final bool? ok = await showDialog<bool>(
       context: context,
       builder: (BuildContext context) => AlertDialog(
-        title: const Text('Join these copies?'),
-        content: const Text('Fic Tracker keeps this one. Notes are joined, the '
-            'further reading place stays, and the other copy goes to the hidden '
-            'list. No bookmark is deleted from AO3.'),
+        title: Text(tr('screen.org.organize.screen.join_these_copies')),
+        content: Text(
+            tr('screen.org.organize.screen.fic_tracker_keeps_this_one_notes')),
         actions: <Widget>[
           TextButton(
               onPressed: () => Navigator.pop(context, false),
-              child: const Text('Cancel')),
+              child: Text(tr('common.cancel'))),
           FilledButton(
             onPressed: () => Navigator.pop(context, true),
-            child: const Text('Join'),
+            child: Text(tr('screen.org.organize.screen.join')),
           ),
         ],
       ),
@@ -456,11 +488,12 @@ class _OrganizeScreenState extends State<OrganizeScreen> {
 
   Widget _cleanUpCard() {
     return _section(
-      title: 'Clean up',
+      title: tr('screen.org.organize.screen.clean_up'),
       children: <Widget>[
         Row(
           children: <Widget>[
-            const Expanded(child: Text('Look back over')),
+            Expanded(
+                child: Text(tr('screen.org.organize.screen.look_back_over'))),
             DropdownButton<int>(
               value: _months,
               items: const <DropdownMenuItem<int>>[
@@ -479,33 +512,41 @@ class _OrganizeScreenState extends State<OrganizeScreen> {
           ],
         ),
         const SizedBox(height: 8),
-        Text('Unread for a long time (${_sitting.length})',
+        Text(
+            tr('screen.org.organize.screen.unread_for_long_time_value1',
+                <String, String>{'value1': '${_sitting.length}'}),
             style: Theme.of(context).textTheme.titleSmall),
-        if (_sitting.isEmpty) _empty('Nothing here.'),
+        if (_sitting.isEmpty)
+          _empty(tr('screen.org.organize.screen.nothing_here')),
         for (final Work work in _sitting.take(20))
           ListTile(
             dense: true,
             contentPadding: EdgeInsets.zero,
             title: Text(work.title),
             subtitle: Text(work.createdAt == null
-                ? 'No date'
-                : 'Added ${_date(work.createdAt!)}'),
+                ? tr('screen.org.organize.screen.no_date')
+                : tr('screen.org.organize.screen.added_value1',
+                    <String, String>{'value1': _date(work.createdAt!)})),
           ),
         const SizedBox(height: 8),
-        Text('In progress, no update for a long time (${_stale.length})',
+        Text(
+            tr('screen.org.organize.screen.in_progress_no_update_for_long',
+                <String, String>{'value1': '${_stale.length}'}),
             style: Theme.of(context).textTheme.titleSmall),
-        if (_stale.isEmpty) _empty('Nothing here.'),
+        if (_stale.isEmpty)
+          _empty(tr('screen.org.organize.screen.nothing_here')),
         for (final Work work in _stale.take(20))
           ListTile(
             dense: true,
             contentPadding: EdgeInsets.zero,
             title: Text(work.title),
             subtitle: Text(work.lastUpdated == null
-                ? 'Unknown last update'
-                : 'Last updated ${_date(work.lastUpdated!)}'),
+                ? tr('screen.org.organize.screen.unknown_last_update')
+                : tr('screen.org.organize.screen.last_updated_value1',
+                    <String, String>{'value1': _date(work.lastUpdated!)})),
           ),
         const SizedBox(height: 4),
-        Text('This list is for review only. Nothing is changed or deleted.',
+        Text(tr('screen.org.organize.screen.this_list_is_for_review_only'),
             style: Theme.of(context).textTheme.bodySmall),
       ],
     );
@@ -518,18 +559,22 @@ class _OrganizeScreenState extends State<OrganizeScreen> {
 
   Widget _blockedCard() {
     return _section(
-      title: 'Blocked authors and tags',
+      title: tr('screen.org.organize.screen.blocked_authors_and_tags'),
       action: TextButton(
         onPressed: _editBlocked,
-        child: const Text('Change'),
+        child: Text(tr('screen.looking.rec.card.screen.change')),
       ),
       children: <Widget>[
         if (_blockedAuthors.isEmpty && _blockedTags.isEmpty)
-          _empty('Nothing blocked. Blocking hides a fic here; it never deletes '
-              'your bookmark and never changes anything on AO3.')
+          _empty(tr(
+              'screen.org.organize.screen.nothing_blocked_blocking_hides_fic_here'))
         else ...<Widget>[
-          for (final String name in _blockedAuthors) Text('Author: $name'),
-          for (final String name in _blockedTags) Text('Tag: $name'),
+          for (final String name in _blockedAuthors)
+            Text(tr('screen.author.author.catalog.screen.author_value1',
+                <String, String>{'value1': name})),
+          for (final String name in _blockedTags)
+            Text(tr('screen.org.organize.screen.tag_value1',
+                <String, String>{'value1': name})),
         ],
       ],
     );
@@ -602,7 +647,7 @@ class _ShelfDialogState extends State<_ShelfDialog> {
   @override
   Widget build(BuildContext context) {
     return AlertDialog(
-      title: const Text('New shelf'),
+      title: Text(tr('screen.org.organize.screen.new_shelf')),
       content: SingleChildScrollView(
         child: Column(
           mainAxisSize: MainAxisSize.min,
@@ -611,23 +656,26 @@ class _ShelfDialogState extends State<_ShelfDialog> {
             TextField(
               controller: _name,
               autofocus: true,
-              decoration: const InputDecoration(labelText: 'Name'),
+              decoration:
+                  InputDecoration(labelText: tr('screen.bulk.bulk.bar.name')),
             ),
             SwitchListTile(
               contentPadding: EdgeInsets.zero,
               value: _smart,
               onChanged: (bool value) => setState(() => _smart = value),
-              title: const Text('Smart shelf'),
-              subtitle: const Text('Fills itself from rules you choose.'),
+              title: Text(tr('screen.org.organize.screen.smart_shelf')),
+              subtitle: Text(tr(
+                  'screen.org.organize.screen.fills_itself_from_rules_you_choose')),
             ),
             if (_smart) ...<Widget>[
               DropdownButtonFormField<ReadingStatus?>(
                 initialValue: _status,
-                decoration: const InputDecoration(labelText: 'Reading status'),
+                decoration: InputDecoration(
+                    labelText: tr('screen.bulk.bulk.bar.reading_status')),
                 items: <DropdownMenuItem<ReadingStatus?>>[
-                  const DropdownMenuItem<ReadingStatus?>(
+                  DropdownMenuItem<ReadingStatus?>(
                     value: null,
-                    child: Text('Any status'),
+                    child: Text(tr('screen.org.organize.screen.any_status')),
                   ),
                   for (final ReadingStatus status in ReadingStatus.values)
                     DropdownMenuItem<ReadingStatus?>(
@@ -640,29 +688,37 @@ class _ShelfDialogState extends State<_ShelfDialog> {
               ),
               TextField(
                 controller: _tag,
-                decoration: const InputDecoration(
-                  labelText: 'A tag or fandom',
-                  helperText: 'Leave empty for no tag rule.',
+                decoration: InputDecoration(
+                  labelText: tr('screen.org.organize.screen.tag_or_fandom'),
+                  helperText: tr(
+                      'screen.org.organize.screen.leave_empty_for_no_tag_rule'),
                 ),
               ),
               if (_groups.isNotEmpty)
                 DropdownButtonFormField<String?>(
                   key: const ValueKey<String>('shelf-group-rule'),
                   initialValue: _group,
-                  decoration: const InputDecoration(
-                    labelText: 'One of my tag groups',
-                    helperText: 'The fic must have at least one tag of it.',
+                  decoration: InputDecoration(
+                    labelText:
+                        tr('screen.org.organize.screen.one_of_my_tag_groups'),
+                    helperText: tr(
+                        'screen.org.organize.screen.the_fic_must_have_at_least'),
                   ),
                   items: <DropdownMenuItem<String?>>[
-                    const DropdownMenuItem<String?>(
+                    DropdownMenuItem<String?>(
                       value: null,
-                      child: Text('No group'),
+                      child: Text(tr('screen.org.organize.screen.no_group')),
                     ),
                     for (final TagGroup group in _groups)
                       DropdownMenuItem<String?>(
                         value: group.name,
                         child: Text(
-                          '${group.name} (${group.tags.length} tags)',
+                          tr(
+                              'screen.org.organize.screen.value1_value2_tags',
+                              <String, String>{
+                                'value1': group.name,
+                                'value2': '${group.tags.length}'
+                              }),
                           overflow: TextOverflow.ellipsis,
                         ),
                       ),
@@ -675,8 +731,9 @@ class _ShelfDialogState extends State<_ShelfDialog> {
                     child: TextField(
                       controller: _min,
                       keyboardType: TextInputType.number,
-                      decoration:
-                          const InputDecoration(labelText: 'Least words'),
+                      decoration: InputDecoration(
+                          labelText:
+                              tr('screen.org.organize.screen.least_words')),
                     ),
                   ),
                   const SizedBox(width: 8),
@@ -684,8 +741,9 @@ class _ShelfDialogState extends State<_ShelfDialog> {
                     child: TextField(
                       controller: _max,
                       keyboardType: TextInputType.number,
-                      decoration:
-                          const InputDecoration(labelText: 'Most words'),
+                      decoration: InputDecoration(
+                          labelText:
+                              tr('screen.org.organize.screen.most_words')),
                     ),
                   ),
                 ],
@@ -697,7 +755,7 @@ class _ShelfDialogState extends State<_ShelfDialog> {
       actions: <Widget>[
         TextButton(
             onPressed: () => Navigator.pop(context),
-            child: const Text('Cancel')),
+            child: Text(tr('common.cancel'))),
         FilledButton(
           onPressed: () {
             final String name = _name.text.trim();
@@ -715,7 +773,7 @@ class _ShelfDialogState extends State<_ShelfDialog> {
                 : null;
             Navigator.pop(context, _ShelfDraft(name, rules));
           },
-          child: const Text('Make shelf'),
+          child: Text(tr('screen.org.organize.screen.make_shelf')),
         ),
       ],
     );
@@ -780,7 +838,7 @@ class _ShelfWorksScreenState extends State<_ShelfWorksScreen>
           : FloatingActionButton.extended(
               onPressed: _addWorks,
               icon: const Icon(Icons.add),
-              label: const Text('Add fics'),
+              label: Text(tr('screen.org.organize.screen.add_fics')),
             ),
       body: dragRegion(ListView(
         children: <Widget>[
@@ -789,18 +847,21 @@ class _ShelfWorksScreenState extends State<_ShelfWorksScreen>
             ListTile(
               leading: const Icon(Icons.auto_awesome_outlined),
               title: Text(widget.shelf.rules!.describe()),
-              subtitle:
-                  const Text('This shelf fills itself. To take a fic out, '
-                      'change the fic or the rules.'),
+              subtitle: Text(tr(
+                  'screen.org.organize.screen.this_shelf_fills_itself_to_take')),
             ),
-          if (_works.isEmpty) const ListTile(title: Text('No fics here yet.')),
+          if (_works.isEmpty)
+            ListTile(
+                title: Text(tr('screen.org.organize.screen.no_fics_here_yet'))),
           for (int i = 0; i < _works.length; i++)
             dragItem(
               _works[i].id ?? -1,
               ListTile(
                 leading: Checkbox(
                   value: selection.contains(_works[i].id ?? -1),
-                  semanticLabel: 'Tick ${_works[i].title}',
+                  semanticLabel: tr(
+                      'screen.author.author.catalog.screen.tick_value1',
+                      <String, String>{'value1': _works[i].title}),
                   onChanged: (bool? value) => toggleBulk(_works[i]),
                 ),
                 selected: selection.contains(_works[i].id ?? -1),
@@ -823,19 +884,20 @@ class _ShelfWorksScreenState extends State<_ShelfWorksScreen>
                         mainAxisSize: MainAxisSize.min,
                         children: <Widget>[
                           IconButton(
-                            tooltip: 'Move up',
+                            tooltip: tr('screen.tbr.tbr.screen.move_up'),
                             onPressed: i == 0 ? null : () => _move(i, -1),
                             icon: const Icon(Icons.arrow_upward),
                           ),
                           IconButton(
-                            tooltip: 'Move down',
+                            tooltip: tr('screen.tbr.tbr.screen.move_down'),
                             onPressed: i == _works.length - 1
                                 ? null
                                 : () => _move(i, 1),
                             icon: const Icon(Icons.arrow_downward),
                           ),
                           IconButton(
-                            tooltip: 'Take out of this shelf',
+                            tooltip: tr(
+                                'screen.org.organize.screen.take_out_of_this_shelf'),
                             onPressed: () => _remove(_works[i]),
                             icon: const Icon(Icons.playlist_remove),
                           ),
@@ -906,7 +968,13 @@ class _ShelfWorksScreenState extends State<_ShelfWorksScreen>
             if (w.id != work.id) w,
         ]);
     ScaffoldMessenger.of(context).showSnackBar(
-      SnackBar(content: Text('${work.title} is out of ${widget.shelf.name}.')),
+      SnackBar(
+          content: Text(tr(
+              'screen.org.organize.screen.value1_is_out_of_value2',
+              <String, String>{
+            'value1': work.title,
+            'value2': widget.shelf.name
+          }))),
     );
   }
 }
@@ -940,7 +1008,7 @@ class _AddWorksDialogState extends State<_AddWorksDialog> {
     ]..sort((Work a, Work b) =>
         a.title.toLowerCase().compareTo(b.title.toLowerCase()));
     return AlertDialog(
-      title: const Text('Add fics to this shelf'),
+      title: Text(tr('screen.org.organize.screen.add_fics_to_this_shelf')),
       content: SizedBox(
         width: 420,
         height: 420,
@@ -949,16 +1017,19 @@ class _AddWorksDialogState extends State<_AddWorksDialog> {
             TextField(
               controller: _search,
               autofocus: true,
-              decoration: const InputDecoration(
-                labelText: 'Search by title or author',
-                prefixIcon: Icon(Icons.search),
+              decoration: InputDecoration(
+                labelText:
+                    tr('screen.looking.work.picker.search_by_title_or_author'),
+                prefixIcon: const Icon(Icons.search),
               ),
               onChanged: (String value) =>
                   setState(() => _text = value.toLowerCase().trim()),
             ),
             Expanded(
               child: shown.isEmpty
-                  ? const Center(child: Text('No fic matches.'))
+                  ? Center(
+                      child:
+                          Text(tr('screen.looking.work.picker.no_fic_matches')))
                   : ListView.builder(
                       itemCount: shown.length,
                       itemBuilder: (BuildContext context, int i) {
@@ -986,7 +1057,7 @@ class _AddWorksDialogState extends State<_AddWorksDialog> {
       actions: <Widget>[
         TextButton(
             onPressed: () => Navigator.pop(context),
-            child: const Text('Cancel')),
+            child: Text(tr('common.cancel'))),
         FilledButton(
           onPressed: _chosen.isEmpty
               ? null
@@ -994,7 +1065,8 @@ class _AddWorksDialogState extends State<_AddWorksDialog> {
                     for (final Work work in widget.works)
                       if (work.id != null && _chosen.contains(work.id)) work,
                   ]),
-          child: Text('Add ${_chosen.length}'),
+          child: Text(tr('screen.org.organize.screen.add_value1',
+              <String, String>{'value1': '${_chosen.length}'})),
         ),
       ],
     );
@@ -1037,10 +1109,10 @@ class _BlockedScreenState extends State<_BlockedScreen> {
         actions: <Widget>[
           TextButton(
               onPressed: () => Navigator.pop(context, false),
-              child: const Text('Cancel')),
+              child: Text(tr('common.cancel'))),
           FilledButton(
             onPressed: () => Navigator.pop(context, true),
-            child: const Text('Block'),
+            child: Text(tr('screen.org.organize.screen.block')),
           ),
         ],
       ),
@@ -1066,25 +1138,26 @@ class _BlockedScreenState extends State<_BlockedScreen> {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      appBar: AppBar(title: const Text('Blocked authors and tags')),
+      appBar: AppBar(
+          title:
+              Text(tr('screen.org.organize.screen.blocked_authors_and_tags'))),
       body: ListView(
         children: <Widget>[
-          const Padding(
-            padding: EdgeInsets.all(16),
-            child:
-                Text('Blocking hides a fic from your library lists. It never '
-                    'deletes your bookmark and never changes anything on AO3.'),
+          Padding(
+            padding: const EdgeInsets.all(16),
+            child: Text(tr(
+                'screen.org.organize.screen.blocking_hides_fic_from_your_library')),
           ),
           ListTile(
             leading: const Icon(Icons.person_off_outlined),
-            title: const Text('Block an author'),
+            title: Text(tr('screen.org.organize.screen.block_an_author')),
             onTap: () => _add('author'),
           ),
           for (final String name in _authors)
             ListTile(
               title: Text(name),
               trailing: IconButton(
-                tooltip: 'Stop blocking',
+                tooltip: tr('screen.org.organize.screen.stop_blocking'),
                 icon: const Icon(Icons.close),
                 onPressed: () async {
                   await _store.unblock('author', name);
@@ -1095,14 +1168,14 @@ class _BlockedScreenState extends State<_BlockedScreen> {
           const Divider(),
           ListTile(
             leading: const Icon(Icons.label_off_outlined),
-            title: const Text('Block a tag'),
+            title: Text(tr('screen.org.organize.screen.block_tag')),
             onTap: () => _add('tag'),
           ),
           for (final String name in _tags)
             ListTile(
               title: Text(name),
               trailing: IconButton(
-                tooltip: 'Stop blocking',
+                tooltip: tr('screen.org.organize.screen.stop_blocking'),
                 icon: const Icon(Icons.close),
                 onPressed: () async {
                   await _store.unblock('tag', name);

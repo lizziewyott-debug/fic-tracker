@@ -41,6 +41,7 @@ import 'saved_searches_sheet.dart';
 import 'tag_filter_bar.dart';
 import 'work_card.dart';
 import 'work_row.dart';
+import '../../core/i18n/strings.dart';
 
 class LibraryScreen extends StatefulWidget {
   const LibraryScreen({super.key, this.initialQuery});
@@ -414,7 +415,8 @@ class _LibraryScreenState extends State<LibraryScreen> {
     _selection.selectMatching(ids);
     await _loadSelection();
     if (mounted) {
-      _say('${ids.length} fics selected.');
+      _say(tr('screen.bulk.bulk.bar.value1_fics_selected',
+          <String, String>{'value1': '${ids.length}'}));
     }
     return ids.length;
   }
@@ -453,7 +455,8 @@ class _LibraryScreenState extends State<LibraryScreen> {
     _selection.selectMatching(ids);
     await _loadSelection();
     if (mounted) {
-      _say('${ids.length} fics selected.');
+      _say(tr('screen.bulk.bulk.bar.value1_fics_selected',
+          <String, String>{'value1': '${ids.length}'}));
     }
   }
 
@@ -462,22 +465,24 @@ class _LibraryScreenState extends State<LibraryScreen> {
     final String? value = await showDialog<String>(
       context: context,
       builder: (BuildContext context) => AlertDialog(
-        title: const Text('Select the fics with this tag'),
+        title: Text(
+            tr('screen.library.library.screen.select_the_fics_with_this_tag')),
         content: TextField(
           key: const ValueKey<String>('select-rule-tag-field'),
           controller: text,
           autofocus: true,
-          decoration: const InputDecoration(labelText: 'Tag name'),
+          decoration: InputDecoration(
+              labelText: tr('screen.library.library.screen.tag_name')),
           onSubmitted: (String v) => Navigator.of(context).pop(v),
         ),
         actions: <Widget>[
           TextButton(
             onPressed: () => Navigator.of(context).pop(),
-            child: const Text('Cancel'),
+            child: Text(tr('common.cancel')),
           ),
           FilledButton(
             onPressed: () => Navigator.of(context).pop(text.text),
-            child: const Text('Select'),
+            child: Text(tr('help.select.topic')),
           ),
         ],
       ),
@@ -525,11 +530,13 @@ class _LibraryScreenState extends State<LibraryScreen> {
     final ScaffoldMessengerState messenger = ScaffoldMessenger.of(context);
     messenger.hideCurrentSnackBar();
     messenger.showSnackBar(SnackBar(
-      content: Text(run.changed ? run.summary : 'Nothing needed to change.'),
+      content: Text(run.changed
+          ? run.summary
+          : tr('screen.bulk.screen.selection.nothing_needed_to_change')),
       action: undo == null
           ? null
           : SnackBarAction(
-              label: 'Undo',
+              label: tr('screen.bulk.bulk.bar.undo'),
               onPressed: () async {
                 await undo.apply();
                 await _controller?.refresh();
@@ -722,11 +729,11 @@ class _LibraryScreenState extends State<LibraryScreen> {
     if (controller.error != null && controller.works.isEmpty) {
       return EmptyState(
         icon: Icons.error_outline,
-        title: 'The library did not open',
+        title: tr('screen.library.library.screen.the_library_did_not_open'),
         message: controller.error!,
         action: FilledButton(
           onPressed: controller.refresh,
-          child: const Text('Try again'),
+          child: Text(tr('common.tryAgain')),
         ),
       );
     }
@@ -734,16 +741,15 @@ class _LibraryScreenState extends State<LibraryScreen> {
       if (controller.query.hasFilters) {
         return EmptyState(
           icon: Icons.search_off,
-          title: 'No fics match',
-          message:
-              'Nothing in your library matches this search and these filters. '
-              'Change them, or clear them to see every fic.',
+          title: tr('screen.library.library.screen.no_fics_match'),
+          message: tr(
+              'screen.library.library.screen.nothing_in_your_library_matches_this'),
           action: FilledButton.tonal(
             onPressed: () {
               _search.clear();
               controller.clearFilters();
             },
-            child: const Text('Clear filters'),
+            child: Text(tr('screen.library.library.screen.clear_filters')),
           ),
         );
       }
@@ -751,9 +757,8 @@ class _LibraryScreenState extends State<LibraryScreen> {
       final AppScope scope = AppScope.of(context);
       return EmptyState(
         icon: Icons.local_library_outlined,
-        title: 'Your library is empty',
-        message: 'Sign in and sync from AO3, add a fic by its link, or try '
-            'the demo library with made-up fics.',
+        title: tr('screen.library.library.screen.your_library_is_empty'),
+        message: tr('screen.library.library.screen.sign_in_and_sync_from_ao3'),
         action: Wrap(
           spacing: 8,
           runSpacing: 8,
@@ -767,20 +772,21 @@ class _LibraryScreenState extends State<LibraryScreen> {
                 ),
               ),
               icon: const Icon(Icons.login, size: 18),
-              label: const Text('Sign in to AO3'),
+              label: Text(tr('screen.auth.sign.in.screen.sign_in_to_ao3')),
             ),
             OutlinedButton.icon(
               key: const ValueKey<String>('empty-add-link'),
               onPressed: () => showQuickAddDialog(context, scope.syncService),
               icon: const Icon(Icons.add_link, size: 18),
-              label: const Text('Add a fic by link'),
+              label: Text(tr('screen.library.library.screen.add_fic_by_link')),
             ),
             if (scope.onEnterDemo != null)
               TextButton.icon(
                 key: const ValueKey<String>('empty-demo'),
                 onPressed: () => scope.onEnterDemo?.call(),
                 icon: const Icon(Icons.science_outlined, size: 18),
-                label: const Text('Try the demo library'),
+                label: Text(
+                    tr('screen.library.library.screen.try_the_demo_library')),
               ),
           ],
         ),
@@ -931,7 +937,7 @@ class _Toolbar extends StatelessWidget {
             children: <Widget>[
               if (wide) ...<Widget>[
                 Text(
-                  'My library',
+                  tr('screen.app.my_library'),
                   style: theme.textTheme.titleLarge?.copyWith(
                     fontWeight: FontWeight.w700,
                     color: palette.text,
@@ -947,12 +953,14 @@ class _Toolbar extends StatelessWidget {
                   textInputAction: TextInputAction.search,
                   decoration: InputDecoration(
                     isDense: true,
-                    hintText: 'Search title, author, notes or tag',
+                    hintText: tr(
+                        'screen.library.library.screen.search_title_author_notes_or_tag'),
                     prefixIcon: const Icon(Icons.search, size: 20),
                     suffixIcon: search.text.isEmpty
                         ? null
                         : IconButton(
-                            tooltip: 'Clear search',
+                            tooltip: tr(
+                                'screen.library.library.screen.clear_search'),
                             icon: const Icon(Icons.close, size: 18),
                             onPressed: onClearSearch,
                           ),
@@ -967,31 +975,35 @@ class _Toolbar extends StatelessWidget {
               const SizedBox(width: 8),
               IconButton(
                 key: const ValueKey<String>('library-search-everything'),
-                tooltip: 'Search everything',
+                tooltip: tr('help.finding.title'),
                 onPressed: onSearchEverything,
                 icon: const Icon(Icons.manage_search, size: 20),
               ),
               PopupMenuButton<String>(
                 key: const ValueKey<String>('library-select-rule'),
-                tooltip: 'Select fics by a rule',
+                tooltip:
+                    tr('screen.library.library.screen.select_fics_by_rule'),
                 onSelected: onSelectRule,
-                itemBuilder: (BuildContext context) =>
-                    const <PopupMenuEntry<String>>[
+                itemBuilder: (BuildContext context) => <PopupMenuEntry<String>>[
                   PopupMenuItem<String>(
                     value: 'all',
-                    child: Text('Select all in this list'),
+                    child: Text(tr(
+                        'screen.library.library.screen.select_all_in_this_list')),
                   ),
                   PopupMenuItem<String>(
                     value: 'unread-small',
-                    child: Text('Select unread fics under 10k words'),
+                    child: Text(tr(
+                        'screen.library.library.screen.select_unread_fics_under_10k_words')),
                   ),
                   PopupMenuItem<String>(
                     value: 'tag',
-                    child: Text('Select fics with a tag…'),
+                    child: Text(tr(
+                        'screen.library.library.screen.select_fics_with_tag')),
                   ),
                   PopupMenuItem<String>(
                     value: 'none',
-                    child: Text('Clear the selection'),
+                    child: Text(tr(
+                        'screen.library.library.screen.clear_the_selection')),
                   ),
                 ],
                 icon: const Icon(Icons.checklist, size: 20),
@@ -1000,8 +1012,14 @@ class _Toolbar extends StatelessWidget {
               _SortControl(controller: controller, compact: compact),
               IconButton(
                 tooltip: query.ascending
-                    ? 'Sorted ${query.sort.label}, A first. Switch to Z first'
-                    : 'Sorted ${query.sort.label}, Z first. Switch to A first',
+                    ? tr(
+                        'screen.library.library.screen.sorted_value1_first_switch_to_first',
+                        <String, String>{
+                            'value1': query.sort.label
+                          })
+                    : tr(
+                        'screen.library.library.screen.sorted_value1_first_switch_to_first_20',
+                        <String, String>{'value1': query.sort.label}),
                 onPressed: () =>
                     controller.setSort(query.sort, ascending: !query.ascending),
                 icon: Icon(
@@ -1012,13 +1030,14 @@ class _Toolbar extends StatelessWidget {
               _MoreFiltersMenu(controller: controller),
               IconButton(
                 key: const ValueKey<String>('library-saved-searches'),
-                tooltip: 'Saved searches',
+                tooltip: tr('screen.library.library.screen.saved_searches'),
                 onPressed: onOpenSaved,
                 icon: const Icon(Icons.bookmark_outline, size: 20),
               ),
               IconButton(
                 key: const ValueKey<String>('library-columns'),
-                tooltip: 'Choose which columns show',
+                tooltip: tr(
+                    'screen.library.library.screen.choose_which_columns_show'),
                 onPressed: onChooseColumns,
                 icon: const Icon(Icons.view_column_outlined, size: 20),
               ),
@@ -1043,7 +1062,11 @@ class _Toolbar extends StatelessWidget {
                 const SizedBox(width: 8),
                 Flexible(
                   child: Text(
-                    'showing ${controller.works.length}',
+                    tr(
+                        'screen.library.library.screen.showing_value1',
+                        <String, String>{
+                          'value1': '${controller.works.length}'
+                        }),
                     maxLines: 1,
                     overflow: TextOverflow.ellipsis,
                     style: theme.textTheme.labelSmall
@@ -1059,7 +1082,8 @@ class _Toolbar extends StatelessWidget {
                     controller.clearFilters();
                   },
                   icon: const Icon(Icons.filter_alt_off, size: 16),
-                  label: const Text('Clear filters'),
+                  label:
+                      Text(tr('screen.library.library.screen.clear_filters')),
                 ),
             ],
           ),
@@ -1080,7 +1104,8 @@ class _SortControl extends StatelessWidget {
     final WorkQuery query = controller.query;
     if (compact) {
       return PopupMenuButton<WorkSort>(
-        tooltip: 'Sort the list (now ${query.sort.label})',
+        tooltip: tr('screen.library.library.screen.sort_the_list_now_value1',
+            <String, String>{'value1': query.sort.label}),
         icon: const Icon(Icons.sort, size: 20),
         initialValue: query.sort,
         onSelected: (WorkSort value) => controller.setSort(value),
@@ -1088,14 +1113,15 @@ class _SortControl extends StatelessWidget {
             .map(
               (WorkSort sort) => PopupMenuItem<WorkSort>(
                 value: sort,
-                child: Text('Sort: ${sort.label}'),
+                child: Text(tr('screen.library.library.screen.sort_value1',
+                    <String, String>{'value1': sort.label})),
               ),
             )
             .toList(),
       );
     }
     return Tooltip(
-      message: 'Sort the list',
+      message: tr('screen.library.library.screen.sort_the_list'),
       child: DropdownButtonHideUnderline(
         child: DropdownButton<WorkSort>(
           value: query.sort,
@@ -1104,7 +1130,8 @@ class _SortControl extends StatelessWidget {
               .map(
                 (WorkSort sort) => DropdownMenuItem<WorkSort>(
                   value: sort,
-                  child: Text('Sort: ${sort.label}'),
+                  child: Text(tr('screen.library.library.screen.sort_value1',
+                      <String, String>{'value1': sort.label})),
                 ),
               )
               .toList(),
@@ -1131,7 +1158,7 @@ class _MoreFiltersMenu extends StatelessWidget {
     return MenuAnchor(
       builder: (BuildContext context, MenuController menu, Widget? child) {
         return IconButton(
-          tooltip: 'More filters',
+          tooltip: tr('screen.library.library.screen.more_filters'),
           onPressed: () => menu.isOpen ? menu.close() : menu.open(),
           icon: Badge(
             isLabelVisible: active > 0,
@@ -1142,9 +1169,10 @@ class _MoreFiltersMenu extends StatelessWidget {
       },
       menuChildren: <Widget>[
         if (controller.fandoms.isEmpty)
-          const MenuItemButton(
+          MenuItemButton(
             onPressed: null,
-            child: Text('No fandoms in the library yet'),
+            child: Text(tr(
+                'screen.library.library.screen.no_fandoms_in_the_library_yet')),
           )
         else
           for (final String fandom in controller.fandoms.take(25))
@@ -1159,7 +1187,8 @@ class _MoreFiltersMenu extends StatelessWidget {
           value: query.showDeleted,
           closeOnActivate: false,
           onChanged: (bool? value) => controller.setShowDeleted(value ?? false),
-          child: const Text('Show removed and hidden fics'),
+          child: Text(
+              tr('screen.library.library.screen.show_removed_and_hidden_fics')),
         ),
       ],
     );
@@ -1194,7 +1223,7 @@ class _StatusFilters extends StatelessWidget {
           Padding(
             padding: const EdgeInsets.only(right: 6),
             child: FilterChip(
-              label: const Text('Favourites'),
+              label: Text(tr('screen.browse.tag.page.screen.favourites')),
               selected: query.favoritesOnly,
               onSelected: controller.setFavoritesOnly,
               visualDensity: VisualDensity.compact,
@@ -1203,7 +1232,7 @@ class _StatusFilters extends StatelessWidget {
           Padding(
             padding: const EdgeInsets.only(right: 6),
             child: FilterChip(
-              label: const Text('Downloaded'),
+              label: Text(tr('screen.library.library.screen.downloaded')),
               selected: query.downloadedOnly,
               onSelected: controller.setDownloadedOnly,
               visualDensity: VisualDensity.compact,

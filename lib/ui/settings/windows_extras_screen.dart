@@ -8,6 +8,7 @@ import 'package:flutter/material.dart';
 
 import '../../app.dart';
 import '../../core/windows/windows_extras.dart';
+import '../../core/i18n/strings.dart';
 
 class WindowsExtrasScreen extends StatefulWidget {
   const WindowsExtrasScreen({super.key});
@@ -91,19 +92,22 @@ class _WindowsExtrasScreenState extends State<WindowsExtrasScreen> {
     final WindowsExtras? extras = _extras;
     if (extras == null || !extras.isLoaded) {
       return Scaffold(
-        appBar: AppBar(title: const Text('Windows extras')),
+        appBar: AppBar(
+            title: Text(
+                tr('screen.settings.windows.extras.screen.windows_extras'))),
         body: const Center(child: CircularProgressIndicator()),
       );
     }
     final WindowsExtraSettings values = extras.values;
     return Scaffold(
-      appBar: AppBar(title: const Text('Windows extras')),
+      appBar: AppBar(
+          title:
+              Text(tr('screen.settings.windows.extras.screen.windows_extras'))),
       body: ListView(
         padding: const EdgeInsets.fromLTRB(16, 16, 16, 32),
         children: <Widget>[
           Text(
-            'These extras work on Windows only. Every one of them is off '
-            'until you turn it on. Nothing here changes your library or AO3.',
+            tr('screen.settings.windows.extras.screen.these_extras_work_on_windows_only'),
             style: theme.textTheme.bodyMedium,
           ),
           if (!extras.isWindows) ...<Widget>[
@@ -116,8 +120,7 @@ class _WindowsExtrasScreenState extends State<WindowsExtrasScreen> {
                 borderRadius: BorderRadius.circular(8),
               ),
               child: Text(
-                'This device is not running Windows. The switches are saved, '
-                'and nothing else happens here.',
+                tr('screen.settings.windows.extras.screen.this_device_is_not_running_windows'),
                 style: theme.textTheme.bodySmall,
               ),
             ),
@@ -130,10 +133,10 @@ class _WindowsExtrasScreenState extends State<WindowsExtrasScreen> {
             onChanged: _busy
                 ? null
                 : (bool on) => _change(() => extras.setTray(on: on)),
-            title: const Text('Minimise to the system tray'),
+            title: Text(tr(
+                'screen.settings.windows.extras.screen.minimise_to_the_system_tray')),
             subtitle: const Text(
-              'The close button hides the window. Fic Tracker stays in the '
-              'notification area. Quit from the tray menu to stop it.',
+              'The close button hides the window. Fic Tracker stays in the notification area. Quit from the tray menu to stop it.',
             ),
           ),
           SwitchListTile(
@@ -144,10 +147,10 @@ class _WindowsExtrasScreenState extends State<WindowsExtrasScreen> {
                 ? null
                 : (bool on) =>
                     _change(() => extras.setStartWithWindows(on: on)),
-            title: const Text('Start with Windows'),
-            subtitle: const Text(
-              'Windows opens Fic Tracker when you sign in. You can turn this '
-              'off at any time.',
+            title: Text(
+                tr('screen.settings.windows.extras.screen.start_with_windows')),
+            subtitle: Text(
+              tr('screen.settings.windows.extras.screen.windows_opens_fic_tracker_when_you'),
             ),
           ),
           SwitchListTile(
@@ -162,11 +165,17 @@ class _WindowsExtrasScreenState extends State<WindowsExtrasScreen> {
                         combination: _hotkey.text,
                       ),
                     ),
-            title: const Text('Quick-add hotkey'),
+            title: Text(
+                tr('screen.settings.windows.extras.screen.quick_add_hotkey')),
             subtitle: Text(
               values.hotkey
-                  ? 'Press ${values.combination} to add a fic by its link.'
-                  : 'A key combination that opens the "add a fic by link" box.',
+                  ? tr(
+                      'screen.settings.windows.extras.screen.press_value1_to_add_fic_by',
+                      <String, String>{
+                          'value1': values.combination
+                        })
+                  : tr(
+                      'screen.settings.windows.extras.screen.key_combination_that_opens_the_add'),
             ),
           ),
           const SizedBox(height: 8),
@@ -175,10 +184,10 @@ class _WindowsExtrasScreenState extends State<WindowsExtrasScreen> {
             controller: _hotkey,
             enabled: !_busy,
             decoration: InputDecoration(
-              labelText: 'Hotkey',
+              labelText: tr('screen.settings.windows.extras.screen.hotkey'),
               hintText: WindowsExtraSettings.defaultCombination,
-              helperText: 'One of Ctrl, Alt or Win, then one key. '
-                  'For example Ctrl+Alt+F.',
+              helperText: tr(
+                  'screen.settings.windows.extras.screen.one_of_ctrl_alt_or_win'),
               errorText: _hotkeyProblem,
               border: const OutlineInputBorder(),
             ),
@@ -190,7 +199,8 @@ class _WindowsExtrasScreenState extends State<WindowsExtrasScreen> {
             child: FilledButton.tonal(
               key: const ValueKey<String>('windows-hotkey-save'),
               onPressed: _busy ? null : _saveHotkey,
-              child: const Text('Use this hotkey'),
+              child: Text(
+                  tr('screen.settings.windows.extras.screen.use_this_hotkey')),
             ),
           ),
           if (extras.problem != null) ...<Widget>[
@@ -226,8 +236,7 @@ class _WindowsExtrasScreenState extends State<WindowsExtrasScreen> {
           ],
           const SizedBox(height: 16),
           Text(
-            'A quick-add hotkey works while Fic Tracker is running. Add a fic '
-            'by its link; nothing is sent to AO3.',
+            tr('screen.settings.windows.extras.screen.quick_add_hotkey_works_while_fic'),
             style: theme.textTheme.bodySmall,
           ),
         ],

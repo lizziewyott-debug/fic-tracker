@@ -19,6 +19,7 @@ import '../../core/models/work.dart';
 import '../../core/share/shelf_list.dart';
 import '../../core/sync/sync_service.dart';
 import '../../theme/palettes.dart';
+import '../../core/i18n/strings.dart';
 
 class ShelfImportScreen extends StatefulWidget {
   const ShelfImportScreen({super.key});
@@ -65,7 +66,8 @@ class _ShelfImportScreenState extends State<ShelfImportScreen> {
     final AppScope scope = AppScope.of(context);
     try {
       final PlatformFile? picked = await FilePicker.pickFile(
-        dialogTitle: 'Choose the recommendation list',
+        dialogTitle: tr(
+            'screen.share.shelf.import.screen.choose_the_recommendation_list'),
         type: FileType.any,
       );
       final String? path = picked?.path;
@@ -75,8 +77,7 @@ class _ShelfImportScreenState extends State<ShelfImportScreen> {
       final File file = File(path);
       if (await file.length() > 5 * 1024 * 1024) {
         setState(() => _error =
-            'The file is larger than 5 MB. Ask your friend for a smaller '
-                'list.');
+            tr('screen.share.shelf.import.screen.the_file_is_larger_than_mb'));
         return;
       }
       setState(() {
@@ -109,7 +110,8 @@ class _ShelfImportScreenState extends State<ShelfImportScreen> {
       }
       setState(() {
         _reading = false;
-        _error = 'The file could not be read: $error';
+        _error = tr('screen.export.import.screen.the_file_could_not_be_read',
+            <String, String>{'value1': '$error'});
       });
     }
   }
@@ -122,23 +124,21 @@ class _ShelfImportScreenState extends State<ShelfImportScreen> {
     final bool? go = await showDialog<bool>(
       context: context,
       builder: (BuildContext dialogContext) => AlertDialog(
-        title: const Text('Add these fics to To Be Read?'),
+        title: Text(
+            tr('screen.share.shelf.import.screen.add_these_fics_to_to_be')),
         content: Text(
-          '${preview.newOnes.length} fics are added and marked To Be Read. '
-          'The app reads each fic on AO3 first, one at a time, at least 5 '
-          'seconds apart, so this takes a while.\n\n'
-          'A backup is made first. Fics you already have are left alone. '
-          'Nothing on AO3 changes, and no notes or ratings are imported.',
+          tr('screen.share.shelf.import.screen.value1_fics_are_added_and_marked',
+              <String, String>{'value1': '${preview.newOnes.length}'}),
         ),
         actions: <Widget>[
           TextButton(
             onPressed: () => Navigator.of(dialogContext).pop(false),
-            child: const Text('Cancel'),
+            child: Text(tr('common.cancel')),
           ),
           FilledButton(
             key: const ValueKey<String>('shelf-add-confirm'),
             onPressed: () => Navigator.of(dialogContext).pop(true),
-            child: const Text('Add them'),
+            child: Text(tr('screen.share.share.screen.add_them')),
           ),
         ],
       ),
@@ -160,16 +160,17 @@ class _ShelfImportScreenState extends State<ShelfImportScreen> {
       _current = '';
     });
     try {
-      final BackupInfo backup = await scope.backupService
-          .createBackup(note: 'Before a shared shelf import');
+      final BackupInfo backup = await scope.backupService.createBackup(
+          note: tr(
+              'screen.share.shelf.import.screen.before_shared_shelf_import'));
       if (!backup.isVerified) {
         if (!mounted) {
           return;
         }
         setState(() {
           _adding = false;
-          _error = 'The backup before the import did not pass its check, so '
-              'nothing was added.';
+          _error = tr(
+              'screen.share.shelf.import.screen.the_backup_before_the_import_did');
         });
         return;
       }
@@ -179,8 +180,9 @@ class _ShelfImportScreenState extends State<ShelfImportScreen> {
       }
       setState(() {
         _adding = false;
-        _error = 'The backup before the import failed, so nothing was added: '
-            '$error';
+        _error = tr(
+            'screen.share.shelf.import.screen.the_backup_before_the_import_failed',
+            <String, String>{'value1': '$error'});
       });
       return;
     }
@@ -188,7 +190,8 @@ class _ShelfImportScreenState extends State<ShelfImportScreen> {
     if (sync == null) {
       setState(() {
         _adding = false;
-        _error = 'Adding from AO3 is not switched on in this build.';
+        _error = tr(
+            'screen.share.shelf.import.screen.adding_from_ao3_is_not_switched');
       });
       return;
     }
@@ -204,27 +207,33 @@ class _ShelfImportScreenState extends State<ShelfImportScreen> {
         }
         if (added == null) {
           _failed++;
-          _failures.add('${entry.title}: AO3 has no fic at this link.');
+          _failures.add(tr(
+              'screen.share.shelf.import.screen.value1_ao3_has_no_fic_at',
+              <String, String>{'value1': entry.title}));
         } else {
           _added++;
         }
       } on Ao3NeedsSignIn {
         _failed++;
-        _failures.add(
-            '${entry.title}: AO3 needs you to sign in again. Import the rest '
-            'another time.');
+        _failures.add(tr(
+            'screen.share.shelf.import.screen.value1_ao3_needs_you_to_sign',
+            <String, String>{'value1': entry.title}));
         _stop = true;
       } on Ao3RateLimited {
         _failed++;
-        _failures.add('${entry.title}: AO3 asked the app to wait. Try the '
-            'rest another time.');
+        _failures.add(tr(
+            'screen.share.shelf.import.screen.value1_ao3_asked_the_app_to',
+            <String, String>{'value1': entry.title}));
         _stop = true;
       } on Ao3NotFound {
         _failed++;
-        _failures.add('${entry.title}: AO3 no longer shows this fic.');
+        _failures.add(tr(
+            'screen.share.shelf.import.screen.value1_ao3_no_longer_shows_this',
+            <String, String>{'value1': entry.title}));
       } on Object catch (error) {
         _failed++;
-        _failures.add('${entry.title}: $error');
+        _failures.add(tr('screen.common.report.widgets.value1_value2',
+            <String, String>{'value1': entry.title, 'value2': '$error'}));
       }
       if (!mounted) {
         return;
@@ -239,9 +248,17 @@ class _ShelfImportScreenState extends State<ShelfImportScreen> {
     setState(() {
       _adding = false;
       _current = '';
-      _report = 'Added $_added ${_added == 1 ? 'fic' : 'fics'} to To Be Read. '
-          'Skipped $skipped you already have. $_failed could not be added.'
-          '${_stop ? ' Import stopped.' : ''}';
+      _report = tr(
+          'screen.share.shelf.import.screen.added_value1_value2_to_to_be',
+          <String, String>{
+            'value1': '$_added',
+            'value2': _added == 1 ? 'fic' : 'fics',
+            'value3': '$skipped',
+            'value4': '$_failed',
+            'value5': _stop
+                ? tr('screen.share.shelf.import.screen.import_stopped')
+                : ''
+          });
     });
   }
 
@@ -252,19 +269,17 @@ class _ShelfImportScreenState extends State<ShelfImportScreen> {
         AppScope.of(context).themes.paletteFor(theme.brightness);
     final ShelfPreview? preview = _preview;
     return Scaffold(
-      appBar: AppBar(title: const Text('Import a shared shelf')),
+      appBar: AppBar(title: Text(tr('settings.find.shelf'))),
       body: ListView(
         padding: const EdgeInsets.fromLTRB(16, 12, 16, 32),
         children: <Widget>[
           Text(
-            'Open the list a friend sent you. The app shows it first. Then it '
-            'adds only the fics you do not have to To Be Read.',
+            tr('screen.share.shelf.import.screen.open_the_list_friend_sent_you'),
             style: theme.textTheme.bodyMedium,
           ),
           const SizedBox(height: 6),
           Text(
-            'Nothing is imported from anyone\'s notes or ratings. Your '
-            'library is never deleted or changed on AO3.',
+            tr('screen.share.shelf.import.screen.nothing_is_imported_from_anyone_notes'),
             style: theme.textTheme.bodySmall?.copyWith(
               color: palette.mutedText,
             ),
@@ -278,13 +293,17 @@ class _ShelfImportScreenState extends State<ShelfImportScreen> {
                 key: const ValueKey<String>('shelf-open'),
                 onPressed: _reading || _adding ? null : _pick,
                 icon: const Icon(Icons.folder_open_outlined, size: 18),
-                label: Text(_reading ? 'Reading the file...' : 'Open a file'),
+                label: Text(_reading
+                    ? tr('screen.share.shelf.import.screen.reading_the_file')
+                    : tr('screen.share.shelf.import.screen.open_file')),
               ),
             ],
           ),
           if (_fileName.isNotEmpty) ...<Widget>[
             const SizedBox(height: 8),
-            Text('File: $_fileName',
+            Text(
+                tr('screen.share.shelf.import.screen.file_value1',
+                    <String, String>{'value1': _fileName}),
                 style: theme.textTheme.bodySmall
                     ?.copyWith(color: palette.mutedText)),
           ],
@@ -314,7 +333,7 @@ class _ShelfImportScreenState extends State<ShelfImportScreen> {
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: <Widget>[
-                    Text('What the file holds',
+                    Text(tr('screen.share.share.screen.what_the_file_holds'),
                         style: theme.textTheme.titleMedium),
                     const SizedBox(height: 8),
                     Semantics(
@@ -323,23 +342,23 @@ class _ShelfImportScreenState extends State<ShelfImportScreen> {
                         crossAxisAlignment: CrossAxisAlignment.start,
                         children: <Widget>[
                           _Line(
-                            'New fics',
+                            tr('screen.share.shelf.import.screen.new_fics'),
                             '${preview.newOnes.length}',
                             valueKey: 'shelf-count-new',
                           ),
                           _Line(
-                            'Already in your library',
+                            tr('screen.share.shelf.import.screen.already_in_your_library'),
                             '${preview.alreadyHave.length}',
                             valueKey: 'shelf-count-have',
                           ),
                           if (preview.gone.isNotEmpty)
                             _Line(
-                              'In your library but gone from AO3',
+                              tr('screen.share.shelf.import.screen.in_your_library_but_gone_from'),
                               '${preview.gone.length}',
                               valueKey: 'shelf-count-gone',
                             ),
                           _Line(
-                            'Links that are not AO3 fics',
+                            tr('screen.share.shelf.import.screen.links_that_are_not_ao3_fics'),
                             '${preview.notAo3}',
                             valueKey: 'shelf-count-bad',
                           ),
@@ -350,8 +369,9 @@ class _ShelfImportScreenState extends State<ShelfImportScreen> {
                       const Divider(height: 24),
                       Text(
                         preview.newOnes.length == 1
-                            ? 'The new fic'
-                            : 'The first new fics',
+                            ? tr('screen.share.shelf.import.screen.the_new_fic')
+                            : tr(
+                                'screen.share.shelf.import.screen.the_first_new_fics'),
                         style: theme.textTheme.titleSmall,
                       ),
                       const SizedBox(height: 4),
@@ -367,7 +387,12 @@ class _ShelfImportScreenState extends State<ShelfImportScreen> {
                                 child: Text(
                                   entry.author.isEmpty
                                       ? entry.title
-                                      : '${entry.title} by ${entry.author}',
+                                      : tr(
+                                          'screen.share.shelf.import.screen.value1_by_value2',
+                                          <String, String>{
+                                              'value1': entry.title,
+                                              'value2': entry.author
+                                            }),
                                   style: theme.textTheme.bodyMedium,
                                 ),
                               ),
@@ -376,7 +401,11 @@ class _ShelfImportScreenState extends State<ShelfImportScreen> {
                         ),
                       if (preview.newOnes.length > 20)
                         Text(
-                          'and ${preview.newOnes.length - 20} more.',
+                          tr(
+                              'screen.share.shelf.import.screen.and_value1_more',
+                              <String, String>{
+                                'value1': '${preview.newOnes.length - 20}'
+                              }),
                           style: theme.textTheme.bodySmall
                               ?.copyWith(color: palette.mutedText),
                         ),
@@ -396,10 +425,15 @@ class _ShelfImportScreenState extends State<ShelfImportScreen> {
                   icon: const Icon(Icons.playlist_add, size: 18),
                   label: Text(
                     preview.newOnes.isEmpty
-                        ? 'No new fics to add'
-                        : 'Add ${preview.newOnes.length} '
-                            '${preview.newOnes.length == 1 ? 'fic' : 'fics'} '
-                            'to To Be Read',
+                        ? tr(
+                            'screen.share.shelf.import.screen.no_new_fics_to_add')
+                        : tr(
+                            'screen.share.shelf.import.screen.add_value1_value2_to_to_be',
+                            <String, String>{
+                                'value1': '${preview.newOnes.length}',
+                                'value2':
+                                    preview.newOnes.length == 1 ? 'fic' : 'fics'
+                              }),
                   ),
                 ),
                 if (_adding)
@@ -407,7 +441,7 @@ class _ShelfImportScreenState extends State<ShelfImportScreen> {
                     key: const ValueKey<String>('shelf-stop'),
                     onPressed: () => setState(() => _stop = true),
                     icon: const Icon(Icons.stop_circle_outlined, size: 18),
-                    label: const Text('Stop'),
+                    label: Text(tr('screen.author.author.catalog.screen.stop')),
                   ),
               ],
             ),
@@ -419,14 +453,22 @@ class _ShelfImportScreenState extends State<ShelfImportScreen> {
             ),
             const SizedBox(height: 6),
             Text(
-              'Adding $_done of $_total${_current.isEmpty ? '' : ': $_current'}',
+              tr(
+                  'screen.share.shelf.import.screen.adding_value1_of_value2_value3',
+                  <String, String>{
+                    'value1': '$_done',
+                    'value2': '$_total',
+                    'value3': _current.isEmpty
+                        ? ''
+                        : tr('screen.share.shelf.import.screen.value1',
+                            <String, String>{'value1': _current})
+                  }),
               key: const ValueKey<String>('shelf-progress'),
               style: theme.textTheme.bodySmall,
             ),
             const SizedBox(height: 4),
             Text(
-              'AO3 asks for at least 5 seconds between reads, so this takes a '
-              'while. Stop keeps every fic already added.',
+              tr('screen.share.shelf.import.screen.ao3_asks_for_at_least_seconds'),
               style:
                   theme.textTheme.bodySmall?.copyWith(color: palette.mutedText),
             ),
@@ -449,7 +491,8 @@ class _ShelfImportScreenState extends State<ShelfImportScreen> {
                     ),
                     if (_failures.isNotEmpty) ...<Widget>[
                       const SizedBox(height: 8),
-                      Text('Could not be added',
+                      Text(
+                          tr('screen.share.shelf.import.screen.could_not_be_added'),
                           style: theme.textTheme.titleSmall),
                       const SizedBox(height: 4),
                       for (final String failure in _failures.take(50))
@@ -461,7 +504,11 @@ class _ShelfImportScreenState extends State<ShelfImportScreen> {
                         ),
                       if (_failures.length > 50)
                         Text(
-                          'and ${_failures.length - 50} more.',
+                          tr(
+                              'screen.share.shelf.import.screen.and_value1_more',
+                              <String, String>{
+                                'value1': '${_failures.length - 50}'
+                              }),
                           style: theme.textTheme.bodySmall,
                         ),
                     ],

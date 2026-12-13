@@ -10,6 +10,7 @@ import '../../app.dart';
 import '../../core/ficsync/sync_file.dart';
 import '../../core/ficsync/sync_service.dart';
 import 'sync_preview_dialog.dart';
+import '../../core/i18n/strings.dart';
 
 class SyncDevicesScreen extends StatefulWidget {
   const SyncDevicesScreen({super.key});
@@ -88,8 +89,15 @@ class _SyncDevicesScreenState extends State<SyncDevicesScreen> {
       return 'never';
     }
     String two(int number) => number.toString().padLeft(2, '0');
-    return '${value.year}-${two(value.month)}-${two(value.day)} '
-        '${two(value.hour)}:${two(value.minute)}';
+    return tr(
+        'screen.sync.sync.devices.screen.value1_value2_value3_value4_value5',
+        <String, String>{
+          'value1': '${value.year}',
+          'value2': two(value.month),
+          'value3': two(value.day),
+          'value4': two(value.hour),
+          'value5': two(value.minute)
+        });
   }
 
   Future<void> _export() async {
@@ -106,7 +114,7 @@ class _SyncDevicesScreenState extends State<SyncDevicesScreen> {
     }
     setState(() {
       _busy = true;
-      _status = 'Writing the file...';
+      _status = tr('screen.sync.sync.devices.screen.writing_the_file');
     });
     try {
       final SyncExportResult result = await service.export(password: password);
@@ -115,13 +123,21 @@ class _SyncDevicesScreenState extends State<SyncDevicesScreen> {
       }
       setState(() {
         _busy = false;
-        _status = 'Written: ${result.file.path} '
-            '(${result.workCount} fics, ${_size(result.sizeBytes)}).';
+        _status = tr(
+            'screen.sync.sync.devices.screen.written_value1_value2_fics_value3',
+            <String, String>{
+              'value1': result.file.path,
+              'value2': '${result.workCount}',
+              'value3': _size(result.sizeBytes)
+            });
       });
       await _load();
       if (mounted) {
         ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(content: Text('Sync file written: ${result.file.path}')),
+          SnackBar(
+              content: Text(tr(
+                  'screen.sync.sync.devices.screen.sync_file_written_value1',
+                  <String, String>{'value1': result.file.path}))),
         );
       }
     } on Object catch (error) {
@@ -130,7 +146,9 @@ class _SyncDevicesScreenState extends State<SyncDevicesScreen> {
       }
       setState(() {
         _busy = false;
-        _status = 'The file was not written: $error';
+        _status = tr(
+            'screen.sync.sync.devices.screen.the_file_was_not_written_value1',
+            <String, String>{'value1': '$error'});
       });
     }
   }
@@ -143,7 +161,8 @@ class _SyncDevicesScreenState extends State<SyncDevicesScreen> {
     try {
       // ignore: deprecated_member_use
       final String? chosen = await FilePicker.getDirectoryPath(
-        dialogTitle: 'Where should sync files go?',
+        dialogTitle:
+            tr('screen.sync.sync.devices.screen.where_should_sync_files_go'),
       );
       if (chosen == null) {
         return;
@@ -152,7 +171,9 @@ class _SyncDevicesScreenState extends State<SyncDevicesScreen> {
       await _load();
     } on Object catch (error) {
       if (mounted) {
-        setState(() => _status = 'The folder was not changed: $error');
+        setState(() => _status = tr(
+            'screen.sync.sync.devices.screen.the_folder_was_not_changed_value1',
+            <String, String>{'value1': '$error'}));
       }
     }
   }
@@ -162,7 +183,8 @@ class _SyncDevicesScreenState extends State<SyncDevicesScreen> {
       return;
     }
     final PlatformFile? picked = await FilePicker.pickFile(
-      dialogTitle: 'Choose a Fic Tracker sync file',
+      dialogTitle:
+          tr('screen.sync.sync.devices.screen.choose_fic_tracker_sync_file'),
       type: FileType.any,
     );
     final String? path = picked?.path;
@@ -179,7 +201,8 @@ class _SyncDevicesScreenState extends State<SyncDevicesScreen> {
     }
     setState(() {
       _busy = true;
-      _status = 'Reading ${file.path}...';
+      _status = tr('screen.sync.sync.devices.screen.reading_value1',
+          <String, String>{'value1': file.path});
     });
     try {
       final SyncPlan plan = await service.preview(file, password: password);
@@ -200,7 +223,8 @@ class _SyncDevicesScreenState extends State<SyncDevicesScreen> {
       }
       setState(() {
         _busy = true;
-        _status = 'Making a backup, then importing...';
+        _status =
+            tr('screen.sync.sync.devices.screen.making_backup_then_importing');
       });
       final int written = await service.apply(plan, keepMine: keepMine);
       if (!mounted) {
@@ -208,7 +232,9 @@ class _SyncDevicesScreenState extends State<SyncDevicesScreen> {
       }
       setState(() {
         _busy = false;
-        _status = 'Imported. $written fics were added or brought up to date.';
+        _status = tr(
+            'screen.sync.sync.devices.screen.imported_value1_fics_were_added_or',
+            <String, String>{'value1': '$written'});
       });
       AppScope.of(context).libraryRevision.value++;
       await _load();
@@ -240,13 +266,13 @@ class _SyncDevicesScreenState extends State<SyncDevicesScreen> {
     final String? typed = await showDialog<String>(
       context: context,
       builder: (BuildContext dialogContext) => AlertDialog(
-        title: const Text('This sync file is locked'),
+        title: Text(
+            tr('screen.sync.sync.devices.screen.this_sync_file_is_locked')),
         content: Column(
           mainAxisSize: MainAxisSize.min,
           children: <Widget>[
-            const Text(
-              'Type the password that was used when it was exported. It is '
-              'not stored on either device.',
+            Text(
+              tr('screen.sync.sync.devices.screen.type_the_password_that_was_used'),
             ),
             const SizedBox(height: 10),
             TextField(
@@ -254,7 +280,8 @@ class _SyncDevicesScreenState extends State<SyncDevicesScreen> {
               controller: field,
               obscureText: true,
               autofocus: true,
-              decoration: const InputDecoration(labelText: 'Password'),
+              decoration: InputDecoration(
+                  labelText: tr('screen.sync.sync.devices.screen.password')),
               onSubmitted: (String value) =>
                   Navigator.of(dialogContext).pop(value),
             ),
@@ -263,11 +290,11 @@ class _SyncDevicesScreenState extends State<SyncDevicesScreen> {
         actions: <Widget>[
           TextButton(
             onPressed: () => Navigator.of(dialogContext).pop(),
-            child: const Text('Cancel'),
+            child: Text(tr('common.cancel')),
           ),
           FilledButton(
             onPressed: () => Navigator.of(dialogContext).pop(field.text),
-            child: const Text('Open'),
+            child: Text(tr('common.open')),
           ),
         ],
       ),
@@ -284,14 +311,14 @@ class _SyncDevicesScreenState extends State<SyncDevicesScreen> {
       context: context,
       builder: (BuildContext dialogContext) => StatefulBuilder(
         builder: (BuildContext context, StateSetter setLocal) => AlertDialog(
-          title: const Text('Lock this sync file?'),
+          title:
+              Text(tr('screen.sync.sync.devices.screen.lock_this_sync_file')),
           content: Column(
             mainAxisSize: MainAxisSize.min,
             crossAxisAlignment: CrossAxisAlignment.start,
             children: <Widget>[
-              const Text(
-                'The other device asks for this password. If you lose it, the '
-                'file cannot be opened, and Fic Tracker does not store it.',
+              Text(
+                tr('screen.sync.sync.devices.screen.the_other_device_asks_for_this'),
               ),
               const SizedBox(height: 10),
               TextField(
@@ -299,14 +326,17 @@ class _SyncDevicesScreenState extends State<SyncDevicesScreen> {
                 controller: first,
                 obscureText: true,
                 autofocus: true,
-                decoration: const InputDecoration(labelText: 'Password'),
+                decoration: InputDecoration(
+                    labelText: tr('screen.sync.sync.devices.screen.password')),
                 onChanged: (String _) => setLocal(() {}),
               ),
               TextField(
                 key: const ValueKey<String>('sync-password-2'),
                 controller: second,
                 obscureText: true,
-                decoration: const InputDecoration(labelText: 'Type it again'),
+                decoration: InputDecoration(
+                    labelText:
+                        tr('screen.sync.sync.devices.screen.type_it_again')),
                 onChanged: (String _) => setLocal(() {}),
               ),
               const SizedBox(height: 6),
@@ -314,10 +344,13 @@ class _SyncDevicesScreenState extends State<SyncDevicesScreen> {
                 problem.isNotEmpty
                     ? problem
                     : first.text.length < 8
-                        ? 'Weak. Use at least 8 characters.'
+                        ? tr(
+                            'screen.sync.sync.devices.screen.weak_use_at_least_characters')
                         : first.text.length >= 12
-                            ? 'A long password is a strong one.'
-                            : 'Fair. A longer password is stronger.',
+                            ? tr(
+                                'screen.sync.sync.devices.screen.long_password_is_strong_one')
+                            : tr(
+                                'screen.sync.sync.devices.screen.fair_longer_password_is_stronger'),
                 style: Theme.of(context).textTheme.bodySmall,
               ),
             ],
@@ -325,20 +358,22 @@ class _SyncDevicesScreenState extends State<SyncDevicesScreen> {
           actions: <Widget>[
             TextButton(
               onPressed: () => Navigator.of(dialogContext).pop(),
-              child: const Text('Cancel'),
+              child: Text(tr('common.cancel')),
             ),
             FilledButton(
               key: const ValueKey<String>('sync-password-ok'),
               onPressed: () {
                 if (first.text.isEmpty || first.text != second.text) {
                   setLocal(() => problem = first.text.isEmpty
-                      ? 'Type a password first.'
-                      : 'The two passwords are not the same.');
+                      ? tr(
+                          'screen.sync.sync.devices.screen.type_password_first')
+                      : tr(
+                          'screen.sync.sync.devices.screen.the_two_passwords_are_not_the'));
                   return;
                 }
                 Navigator.of(dialogContext).pop(first.text);
               },
-              child: const Text('Lock the file'),
+              child: Text(tr('screen.sync.sync.devices.screen.lock_the_file')),
             ),
           ],
         ),
@@ -356,21 +391,21 @@ class _SyncDevicesScreenState extends State<SyncDevicesScreen> {
     return showDialog<bool>(
       context: context,
       builder: (BuildContext context) => AlertDialog(
-        title:
-            Text('Both devices changed ${plan.conflictCount} pieces of text'),
-        content: const Text(
-          'Your words on this device can stay, or you can take the other '
-          'device\'s words. Either way nothing is deleted and you can undo the '
-          'import afterwards.',
+        title: Text(tr(
+            'screen.sync.sync.devices.screen.both_devices_changed_value1_pieces_of',
+            <String, String>{'value1': '${plan.conflictCount}'})),
+        content: Text(
+          tr('screen.sync.sync.devices.screen.your_words_on_this_device_can'),
         ),
         actions: <Widget>[
           TextButton(
             onPressed: () => Navigator.of(context).pop(false),
-            child: const Text('Use the other device\'s words'),
+            child: Text(tr(
+                'screen.sync.sync.devices.screen.use_the_other_device_words')),
           ),
           FilledButton(
             onPressed: () => Navigator.of(context).pop(true),
-            child: const Text('Keep my words'),
+            child: Text(tr('screen.sync.sync.devices.screen.keep_my_words')),
           ),
         ],
       ),
@@ -385,20 +420,18 @@ class _SyncDevicesScreenState extends State<SyncDevicesScreen> {
     final bool? go = await showDialog<bool>(
       context: context,
       builder: (BuildContext context) => AlertDialog(
-        title: const Text('Undo the last import?'),
-        content: const Text(
-          'The library goes back to the copy that was made just before the '
-          'last import. Fics you added since then are not kept. Nothing is '
-          'sent to AO3.',
+        title: Text(tr('screen.sync.sync.devices.screen.undo_the_last_import')),
+        content: Text(
+          tr('screen.sync.sync.devices.screen.the_library_goes_back_to_the'),
         ),
         actions: <Widget>[
           TextButton(
             onPressed: () => Navigator.of(context).pop(false),
-            child: const Text('Cancel'),
+            child: Text(tr('common.cancel')),
           ),
           FilledButton(
             onPressed: () => Navigator.of(context).pop(true),
-            child: const Text('Undo the import'),
+            child: Text(tr('screen.sync.sync.devices.screen.undo_the_import')),
           ),
         ],
       ),
@@ -415,7 +448,8 @@ class _SyncDevicesScreenState extends State<SyncDevicesScreen> {
       AppScope.of(context).libraryRevision.value++;
       setState(() {
         _busy = false;
-        _status = 'The library was put back as it was before the import.';
+        _status =
+            tr('screen.sync.sync.devices.screen.the_library_was_put_back_as');
       });
       await _load();
     } on Object catch (error) {
@@ -424,19 +458,25 @@ class _SyncDevicesScreenState extends State<SyncDevicesScreen> {
       }
       setState(() {
         _busy = false;
-        _status = 'The import was not undone: $error';
+        _status = tr(
+            'screen.sync.sync.devices.screen.the_import_was_not_undone_value1',
+            <String, String>{'value1': '$error'});
       });
     }
   }
 
   String _size(int bytes) {
     if (bytes >= 1024 * 1024) {
-      return '${(bytes / (1024 * 1024)).toStringAsFixed(1)} MB';
+      return tr('screen.export.export.screen.value1_mb', <String, String>{
+        'value1': (bytes / (1024 * 1024)).toStringAsFixed(1)
+      });
     }
     if (bytes >= 1024) {
-      return '${(bytes / 1024).toStringAsFixed(0)} KB';
+      return tr('screen.sync.sync.devices.screen.value1_kb',
+          <String, String>{'value1': (bytes / 1024).toStringAsFixed(0)});
     }
-    return '$bytes bytes';
+    return tr('screen.export.export.screen.value1_bytes',
+        <String, String>{'value1': '$bytes'});
   }
 
   @override
@@ -444,7 +484,7 @@ class _SyncDevicesScreenState extends State<SyncDevicesScreen> {
     final ThemeData theme = Theme.of(context);
     final SyncFileService? service = _service;
     return Scaffold(
-      appBar: AppBar(title: const Text('Between my devices')),
+      appBar: AppBar(title: Text(tr('settings.devices.title'))),
       body: ListView(
         padding: const EdgeInsets.fromLTRB(16, 12, 16, 32),
         children: <Widget>[
@@ -455,24 +495,22 @@ class _SyncDevicesScreenState extends State<SyncDevicesScreen> {
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: <Widget>[
                   Text(
-                    'One file carries your library to your other device. It '
-                    'holds every fic, your notes, your tags and your reading '
-                    'place. It never holds your AO3 password, your AO3 session, '
-                    'a PIN or a folder path.',
+                    tr('screen.sync.sync.devices.screen.one_file_carries_your_library_to'),
                     style: theme.textTheme.bodySmall,
                   ),
                   const SizedBox(height: 12),
-                  Text('Folder: ${_folder ?? '...'}',
+                  Text(
+                      tr('screen.sync.sync.devices.screen.folder_value1',
+                          <String, String>{'value1': _folder ?? '...'}),
                       style: theme.textTheme.bodyMedium),
                   SwitchListTile(
                     key: const ValueKey<String>('sync-lock'),
                     contentPadding: EdgeInsets.zero,
                     value: _lock,
-                    title: const Text('Lock exported files with a password'),
-                    subtitle: const Text(
-                      'The file asks for this password on the other device. '
-                      'A file written when the app closes stays unlocked, '
-                      'because nobody is there to type one.',
+                    title: Text(tr(
+                        'screen.sync.sync.devices.screen.lock_exported_files_with_password')),
+                    subtitle: Text(
+                      tr('screen.sync.sync.devices.screen.the_file_asks_for_this_password'),
                     ),
                     onChanged: (bool value) => setState(() => _lock = value),
                   ),
@@ -485,23 +523,26 @@ class _SyncDevicesScreenState extends State<SyncDevicesScreen> {
                         key: const ValueKey<String>('sync-export'),
                         onPressed: _busy ? null : _export,
                         icon: const Icon(Icons.upload_file, size: 18),
-                        label: const Text('Export Now'),
+                        label: Text(
+                            tr('screen.sync.sync.devices.screen.export_now')),
                       ),
                       OutlinedButton.icon(
                         key: const ValueKey<String>('sync-import'),
                         onPressed: _busy ? null : _pickAndPreview,
                         icon: const Icon(Icons.download, size: 18),
-                        label: const Text('Import a file'),
+                        label: Text(
+                            tr('screen.sync.sync.devices.screen.import_file')),
                       ),
                       OutlinedButton(
                         onPressed: _busy ? null : _chooseFolder,
-                        child: const Text('Choose folder'),
+                        child: Text(tr('settings.backups.folder')),
                       ),
                       if (_hasUndo)
                         OutlinedButton(
                           key: const ValueKey<String>('sync-undo'),
                           onPressed: _busy ? null : _undo,
-                          child: const Text('Undo last import'),
+                          child: Text(tr(
+                              'screen.sync.sync.devices.screen.undo_last_import')),
                         ),
                     ],
                   ),
@@ -515,8 +556,12 @@ class _SyncDevicesScreenState extends State<SyncDevicesScreen> {
                   ],
                   const SizedBox(height: 10),
                   Text(
-                    'Last export: ${_when(_lastExport)}   '
-                    'Last import: ${_when(_lastImport)}',
+                    tr(
+                        'screen.sync.sync.devices.screen.last_export_value1_last_import_value2',
+                        <String, String>{
+                          'value1': _when(_lastExport),
+                          'value2': _when(_lastImport)
+                        }),
                     style: theme.textTheme.bodySmall,
                   ),
                 ],
@@ -529,11 +574,12 @@ class _SyncDevicesScreenState extends State<SyncDevicesScreen> {
               color: theme.colorScheme.secondaryContainer,
               child: ListTile(
                 leading: const Icon(Icons.compare_arrows),
-                title: const Text('A newer file from another device is ready'),
+                title: Text(tr(
+                    'screen.sync.sync.devices.screen.newer_file_from_another_device_is')),
                 subtitle: Text(_newer!.path),
                 trailing: TextButton(
                   onPressed: _busy ? null : () => _preview(_newer!),
-                  child: const Text('Review'),
+                  child: Text(tr('screen.sync.sync.devices.screen.review')),
                 ),
               ),
             ),
@@ -552,10 +598,10 @@ class _SyncDevicesScreenState extends State<SyncDevicesScreen> {
                             setState(() => _auto = value);
                           }
                         },
-                  title: const Text('Write the file when the app closes'),
-                  subtitle: const Text(
-                    'A new file is written after every change too. The newest '
-                    'five files are kept in the folder.',
+                  title: Text(tr(
+                      'screen.sync.sync.devices.screen.write_the_file_when_the_app')),
+                  subtitle: Text(
+                    tr('screen.sync.sync.devices.screen.new_file_is_written_after_every'),
                   ),
                 ),
                 SwitchListTile(
@@ -568,10 +614,10 @@ class _SyncDevicesScreenState extends State<SyncDevicesScreen> {
                             setState(() => _files = value);
                           }
                         },
-                  title: const Text('Include downloaded story files'),
-                  subtitle: const Text(
-                    'Off by default, because the file gets much bigger. The '
-                    'next export says how big it is.',
+                  title: Text(tr(
+                      'screen.sync.sync.devices.screen.include_downloaded_story_files')),
+                  subtitle: Text(
+                    tr('screen.sync.sync.devices.screen.off_by_default_because_the_file'),
                   ),
                 ),
               ],
@@ -579,10 +625,7 @@ class _SyncDevicesScreenState extends State<SyncDevicesScreen> {
           ),
           const SizedBox(height: 12),
           Text(
-            'A cloud folder works too: choose the folder that Google Drive, '
-            'OneDrive or Dropbox keeps on this device. Each device writes its '
-            'own file with its own name, so a file is never overwritten. Open '
-            'the other device\'s file here to bring in its changes.',
+            tr('screen.sync.sync.devices.screen.cloud_folder_works_too_choose_the'),
             style: theme.textTheme.bodySmall,
           ),
         ],

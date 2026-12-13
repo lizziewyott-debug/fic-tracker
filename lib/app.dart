@@ -139,7 +139,8 @@ class AppScope extends InheritedWidget {
   static AppScope of(BuildContext context) {
     final AppScope? scope =
         context.dependOnInheritedWidgetOfExactType<AppScope>();
-    assert(scope != null, 'AppScope is missing above this widget.');
+    assert(
+        scope != null, tr('screen.app.appscope_is_missing_above_this_widget'));
     return scope!;
   }
 
@@ -270,7 +271,7 @@ class FicTrackerApp extends StatelessWidget {
             }
             return MaterialApp(
               navigatorKey: appNavigatorKey,
-              title: 'Fic Tracker',
+              title: tr('screen.app.fic_tracker'),
               debugShowCheckedModeBanner: false,
               // Ctrl+K (or Cmd+K) opens the command palette from any screen.
               // The Focus does not take the keyboard: it only lets the key
@@ -339,15 +340,14 @@ class DemoBanner extends StatelessWidget {
               const SizedBox(width: 8),
               Expanded(
                 child: Text(
-                  'DEMO MODE · This is a made-up library. Your own works are '
-                  'not open.',
+                  tr('screen.app.demo_mode_this_is_made_up'),
                   style: TextStyle(color: colors.onTertiaryContainer),
                 ),
               ),
               TextButton(
                 key: const ValueKey<String>('demo-leave'),
                 onPressed: onLeave == null ? null : () => onLeave!.call(),
-                child: const Text('Leave demo mode'),
+                child: Text(tr('screen.app.leave_demo_mode')),
               ),
             ],
           ),
@@ -378,8 +378,7 @@ class SafeModeBanner extends StatelessWidget {
               const SizedBox(width: 8),
               Expanded(
                 child: Text(
-                  'SAFE MODE · Syncing, background work, automatic downloads '
-                  'and add-ons are off.',
+                  tr('screen.app.safe_mode_syncing_background_work_automatic'),
                   style: TextStyle(color: colors.onSecondaryContainer),
                 ),
               ),
@@ -409,7 +408,10 @@ class _HomeShellState extends State<HomeShell> {
   bool _noticeShown = false;
   late final AppLifecycleListener _lifecycle;
 
-  static const List<String> _titles = <String>['My library', 'Settings'];
+  static final List<String> _titles = <String>[
+    tr('screen.app.my_library'),
+    tr('screen.app.settings')
+  ];
 
   /// The page name, and the profile name when it says something new: with
   /// more than one profile, or when this one has a name of its own.
@@ -420,7 +422,10 @@ class _HomeShellState extends State<HomeShell> {
       return page;
     }
     final bool saysSomething = scope.profiles.length > 1 || name != 'Main';
-    return saysSomething ? '$page · $name' : page;
+    return saysSomething
+        ? tr('screen.app.value1_value2',
+            <String, String>{'value1': page, 'value2': name})
+        : page;
   }
 
   @override
@@ -496,7 +501,10 @@ class _HomeShellState extends State<HomeShell> {
   @override
   Widget build(BuildContext context) {
     final bool wide = MediaQuery.sizeOf(context).width >= 900;
-    const List<Widget> pages = <Widget>[LibraryScreen(), SettingsScreen()];
+    List<Widget> pages = <Widget>[
+      const LibraryScreen(),
+      const SettingsScreen()
+    ];
 
     final Widget body = Stack(
       children: <Widget>[
@@ -525,23 +533,23 @@ class _HomeShellState extends State<HomeShell> {
                     const SizedBox(height: 6),
                     IconButton(
                       key: const ValueKey<String>('open-command-palette-wide'),
-                      tooltip: 'Quick actions (Ctrl+K)',
+                      tooltip: tr('screen.app.quick_actions_ctrl'),
                       onPressed: () => CommandPaletteScreen.open(context),
                       icon: const Icon(Icons.bolt),
                     ),
                   ],
                 ),
               ),
-              destinations: const <NavigationRailDestination>[
+              destinations: <NavigationRailDestination>[
                 NavigationRailDestination(
-                  icon: Icon(Icons.local_library_outlined),
-                  selectedIcon: Icon(Icons.local_library),
-                  label: Text('Library'),
+                  icon: const Icon(Icons.local_library_outlined),
+                  selectedIcon: const Icon(Icons.local_library),
+                  label: Text(tr('screen.app.library')),
                 ),
                 NavigationRailDestination(
-                  icon: Icon(Icons.settings_outlined),
-                  selectedIcon: Icon(Icons.settings),
-                  label: Text('Settings'),
+                  icon: const Icon(Icons.settings_outlined),
+                  selectedIcon: const Icon(Icons.settings),
+                  label: Text(tr('screen.app.settings')),
                 ),
               ],
             ),
@@ -558,7 +566,7 @@ class _HomeShellState extends State<HomeShell> {
         actions: <Widget>[
           IconButton(
             key: const ValueKey<String>('open-command-palette'),
-            tooltip: 'Quick actions',
+            tooltip: tr('screen.app.quick_actions'),
             onPressed: () => CommandPaletteScreen.open(context),
             icon: const Icon(Icons.bolt),
           ),
@@ -568,16 +576,16 @@ class _HomeShellState extends State<HomeShell> {
       bottomNavigationBar: NavigationBar(
         selectedIndex: _index,
         onDestinationSelected: (int value) => setState(() => _index = value),
-        destinations: const <NavigationDestination>[
+        destinations: <NavigationDestination>[
           NavigationDestination(
-            icon: Icon(Icons.local_library_outlined),
-            selectedIcon: Icon(Icons.local_library),
-            label: 'Library',
+            icon: const Icon(Icons.local_library_outlined),
+            selectedIcon: const Icon(Icons.local_library),
+            label: tr('screen.app.library'),
           ),
           NavigationDestination(
-            icon: Icon(Icons.settings_outlined),
-            selectedIcon: Icon(Icons.settings),
-            label: 'Settings',
+            icon: const Icon(Icons.settings_outlined),
+            selectedIcon: const Icon(Icons.settings),
+            label: tr('screen.app.settings'),
           ),
         ],
       ),

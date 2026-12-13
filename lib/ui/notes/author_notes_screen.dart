@@ -8,6 +8,7 @@ import 'package:flutter/material.dart';
 
 import '../../app.dart';
 import '../../core/notes/author_note_store.dart';
+import '../../core/i18n/strings.dart';
 
 class AuthorNotesScreen extends StatefulWidget {
   const AuthorNotesScreen({super.key});
@@ -56,7 +57,7 @@ class _AuthorNotesScreenState extends State<AuthorNotesScreen> {
       return;
     }
     if (authors.isEmpty) {
-      _say('There are no authors in your library yet.');
+      _say(tr('screen.notes.author.notes.screen.there_are_no_authors_in_your'));
       return;
     }
     final AuthorChoice? picked = await showDialog<AuthorChoice>(
@@ -75,25 +76,27 @@ class _AuthorNotesScreenState extends State<AuthorNotesScreen> {
     final bool? save = await showDialog<bool>(
       context: context,
       builder: (BuildContext context) => AlertDialog(
-        title: Text('Note about $name'),
+        title: Text(tr('screen.notes.author.notes.screen.note_about_value1',
+            <String, String>{'value1': name})),
         content: TextField(
           controller: controller,
           autofocus: true,
           maxLines: 6,
           minLines: 3,
-          decoration: const InputDecoration(
-            hintText: 'What I want to remember about this author.',
-            border: OutlineInputBorder(),
+          decoration: InputDecoration(
+            hintText: tr(
+                'screen.notes.author.notes.screen.what_want_to_remember_about_this'),
+            border: const OutlineInputBorder(),
           ),
         ),
         actions: <Widget>[
           TextButton(
             onPressed: () => Navigator.of(context).pop(false),
-            child: const Text('Cancel'),
+            child: Text(tr('common.cancel')),
           ),
           FilledButton(
             onPressed: () => Navigator.of(context).pop(true),
-            child: const Text('Save'),
+            child: Text(tr('common.save')),
           ),
         ],
       ),
@@ -107,7 +110,9 @@ class _AuthorNotesScreenState extends State<AuthorNotesScreen> {
     await AuthorNoteStore.fromAppDatabase(scope.database).save(authorId, text);
     await _load();
     if (mounted) {
-      _say(text.trim().isEmpty ? 'The note is removed.' : 'The note is saved.');
+      _say(text.trim().isEmpty
+          ? tr('screen.notes.author.notes.screen.the_note_is_removed')
+          : tr('screen.notes.author.notes.screen.the_note_is_saved'));
     }
   }
 
@@ -119,11 +124,11 @@ class _AuthorNotesScreenState extends State<AuthorNotesScreen> {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      appBar: AppBar(title: const Text('Author notes')),
+      appBar: AppBar(title: Text(tr('settings.organize.authorNotes'))),
       floatingActionButton: FloatingActionButton.extended(
         onPressed: _addNote,
         icon: const Icon(Icons.person_add_alt),
-        label: const Text('Add a note'),
+        label: Text(tr('screen.notes.author.notes.screen.add_note')),
       ),
       body: _loading
           ? const Center(child: CircularProgressIndicator())
@@ -132,7 +137,7 @@ class _AuthorNotesScreenState extends State<AuthorNotesScreen> {
                   child: Padding(
                     padding: const EdgeInsets.all(32),
                     child: Text(
-                      'No author notes yet. Press "Add a note" to write one.',
+                      tr('screen.notes.author.notes.screen.no_author_notes_yet_press_add'),
                       textAlign: TextAlign.center,
                       style: Theme.of(context).textTheme.bodyLarge,
                     ),
@@ -184,7 +189,7 @@ class _AuthorPickerState extends State<_AuthorPicker> {
             .where((AuthorChoice a) => a.name.toLowerCase().contains(query))
             .toList(growable: false);
     return AlertDialog(
-      title: const Text('Which author?'),
+      title: Text(tr('screen.notes.author.notes.screen.which_author')),
       content: SizedBox(
         width: 420,
         height: 420,
@@ -192,9 +197,9 @@ class _AuthorPickerState extends State<_AuthorPicker> {
           children: <Widget>[
             TextField(
               autofocus: true,
-              decoration: const InputDecoration(
-                prefixIcon: Icon(Icons.search),
-                hintText: 'Search a name',
+              decoration: InputDecoration(
+                prefixIcon: const Icon(Icons.search),
+                hintText: tr('screen.notes.author.notes.screen.search_name'),
               ),
               onChanged: (String value) => setState(() => _query = value),
             ),
@@ -207,7 +212,9 @@ class _AuthorPickerState extends State<_AuthorPicker> {
                   return ListTile(
                     dense: true,
                     title: Text(author.name),
-                    subtitle: Text('${author.workCount} fics'),
+                    subtitle: Text(tr(
+                        'screen.notes.author.notes.screen.value1_fics',
+                        <String, String>{'value1': '${author.workCount}'})),
                     onTap: () => Navigator.of(context).pop(author),
                   );
                 },
@@ -219,7 +226,7 @@ class _AuthorPickerState extends State<_AuthorPicker> {
       actions: <Widget>[
         TextButton(
           onPressed: () => Navigator.of(context).pop(),
-          child: const Text('Cancel'),
+          child: Text(tr('common.cancel')),
         ),
       ],
     );

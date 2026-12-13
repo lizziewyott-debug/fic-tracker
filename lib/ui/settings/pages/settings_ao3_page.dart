@@ -10,6 +10,7 @@ import 'settings_page_context.dart';
 
 import '../../search/search_screen.dart';
 import '../../share/shelf_import_screen.dart';
+import '../../../core/i18n/strings.dart';
 
 /// The AO3 and sync page of Settings.
 List<Widget> settingsAo3Page(SettingsPageContext c) {
@@ -20,11 +21,11 @@ List<Widget> settingsAo3Page(SettingsPageContext c) {
   final SettingsPageActions a = c.actions;
   return <Widget>[
     SettingsCard(
-      title: 'AO3 and sync',
+      title: tr('settings.ao3.title'),
       children: <Widget>[
         if (scope.demoMode) ...<Widget>[
           Text(
-            'Demo mode is on. Your AO3 account is not used here.',
+            tr('screen.settings.pages.settings.ao3.page.demo_mode_is_on_your_ao3'),
             key: const ValueKey<String>('settings-demo-note'),
             style: theme.textTheme.bodyMedium?.copyWith(
               color: palette.mutedText,
@@ -33,8 +34,7 @@ List<Widget> settingsAo3Page(SettingsPageContext c) {
           const SizedBox(height: 6),
         ],
         Text(
-          'Sign in to AO3, import your bookmarks and choose how often '
-          'Fic Tracker checks for new chapters.',
+          tr('screen.settings.pages.settings.ao3.page.sign_in_to_ao3_import_your'),
           style: theme.textTheme.bodyMedium,
         ),
         const SizedBox(height: 10),
@@ -42,19 +42,16 @@ List<Widget> settingsAo3Page(SettingsPageContext c) {
           key: const ValueKey<String>('open-ao3'),
           onPressed: a.openAo3,
           icon: const Icon(Icons.cloud_sync_outlined),
-          label: const Text('Open AO3 and sync'),
+          label: Text(tr('settings.ao3.open')),
         ),
       ],
     ),
     const SizedBox(height: 16),
     SettingsCard(
-      title: 'Find and bring in',
+      title: tr('settings.find.title'),
       children: <Widget>[
-        const Text(
-          'One search box looks in titles, authors, tags, your notes, '
-          'your highlights and quotes, your reviews, and the text of '
-          'the fics saved on this device. You can also open a friend\'s '
-          'recommendation list and add its fics to To Be Read.',
+        Text(
+          tr('screen.settings.pages.settings.ao3.page.one_search_box_looks_in_titles'),
         ),
         const SizedBox(height: 10),
         Wrap(
@@ -65,13 +62,13 @@ List<Widget> settingsAo3Page(SettingsPageContext c) {
               key: const ValueKey<String>('open-search-everything'),
               onPressed: () => SearchScreen.open(context),
               icon: const Icon(Icons.manage_search, size: 18),
-              label: const Text('Search everything'),
+              label: Text(tr('help.finding.title')),
             ),
             OutlinedButton.icon(
               key: const ValueKey<String>('open-shelf-import'),
               onPressed: () => ShelfImportScreen.open(context),
               icon: const Icon(Icons.playlist_add, size: 18),
-              label: const Text('Import a shared shelf'),
+              label: Text(tr('settings.find.shelf')),
             ),
           ],
         ),

@@ -7,6 +7,7 @@ library;
 import 'package:flutter/material.dart';
 
 import '../../core/models/work.dart';
+import '../../core/i18n/strings.dart';
 
 /// Everything the summary needs, in plain words.
 class BulkConfirmRequest {
@@ -37,7 +38,8 @@ class BulkConfirmRequest {
   /// Extra words, such as "Nothing is sent to AO3."
   final String? detail;
 
-  String get title => '$action $total fics?';
+  String get title => tr('screen.bulk.bulk.confirm.value1_value2_fics',
+      <String, String>{'value1': action, 'value2': '$total'});
 }
 
 /// Shows the summary. True means: go ahead.
@@ -65,34 +67,46 @@ Future<bool> showBulkConfirm(
               children: <Widget>[
                 Text(
                   request.willChange == null
-                      ? 'Fic Tracker will change up to ${request.total} fics '
-                          'on this device.'
-                      : 'Fic Tracker will change ${request.willChange} of '
-                          '${request.total} fics on this device.',
+                      ? tr(
+                          'screen.bulk.bulk.confirm.fic_tracker_will_change_up_to',
+                          <String, String>{
+                              'value1': '${request.total}'
+                            })
+                      : tr(
+                          'screen.bulk.bulk.confirm.fic_tracker_will_change_value1_of',
+                          <String, String>{
+                              'value1': '${request.willChange}',
+                              'value2': '${request.total}'
+                            }),
                 ),
                 if (skips.isNotEmpty) ...<Widget>[
                   const SizedBox(height: 12),
                   Text(
-                    '${skips.length} will be skipped:',
+                    tr('screen.bulk.bulk.confirm.value1_will_be_skipped',
+                        <String, String>{'value1': '${skips.length}'}),
                     style: theme.textTheme.titleSmall,
                   ),
                   const SizedBox(height: 4),
                   for (final MapEntry<int, String> skip in skips.take(10))
                     Text(
-                      '• ${byId[skip.key]?.title ?? 'A fic'}: ${skip.value}',
+                      tr('screen.bulk.bulk.bar.value1_value2', <String, String>{
+                        'value1': byId[skip.key]?.title ??
+                            tr('screen.bulk.bulk.bar.fic'),
+                        'value2': skip.value
+                      }),
                       style: theme.textTheme.bodySmall,
                     ),
                   if (skips.length > 10)
                     Text(
-                      '…and ${skips.length - 10} more.',
+                      tr('screen.bulk.bulk.confirm.and_value1_more',
+                          <String, String>{'value1': '${skips.length - 10}'}),
                       style: theme.textTheme.bodySmall,
                     ),
                 ],
                 const SizedBox(height: 12),
                 Text(
                   request.detail ??
-                      'You can press Undo afterwards. No fic, bookmark or note '
-                          'is deleted.',
+                      tr('screen.bulk.bulk.confirm.you_can_press_undo_afterwards_no'),
                   style: theme.textTheme.bodySmall,
                 ),
               ],
@@ -103,12 +117,14 @@ Future<bool> showBulkConfirm(
           TextButton(
             key: const ValueKey<String>('bulk-confirm-cancel'),
             onPressed: () => Navigator.of(dialogContext).pop(false),
-            child: const Text('Cancel'),
+            child: Text(tr('common.cancel')),
           ),
           FilledButton(
             key: const ValueKey<String>('bulk-confirm-go'),
             onPressed: () => Navigator.of(dialogContext).pop(true),
-            child: Text(request.total == 1 ? 'Change it' : 'Change them'),
+            child: Text(request.total == 1
+                ? tr('screen.bulk.bulk.confirm.change_it')
+                : tr('screen.bulk.bulk.confirm.change_them')),
           ),
         ],
       );

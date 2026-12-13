@@ -6,6 +6,7 @@ import 'package:flutter/material.dart';
 import '../../app.dart';
 import '../../theme/palettes.dart';
 import 'saved_search_store.dart';
+import '../../core/i18n/strings.dart';
 
 /// Shows my saved searches. Returns the one I tap, or null.
 Future<SavedSearch?> showSavedSearches(
@@ -50,7 +51,9 @@ class _SavedSearchesSheetState extends State<_SavedSearchesSheet> {
       if (!mounted) {
         return;
       }
-      setState(() => _error = 'Your saved searches could not be read: $error');
+      setState(() => _error = tr(
+          'screen.library.saved.searches.sheet.your_saved_searches_could_not_be',
+          <String, String>{'value1': '$error'}));
     }
   }
 
@@ -58,19 +61,19 @@ class _SavedSearchesSheetState extends State<_SavedSearchesSheet> {
     final bool? yes = await showDialog<bool>(
       context: context,
       builder: (BuildContext context) => AlertDialog(
-        title: Text('Delete “${search.name}”?'),
-        content: const Text(
-          'This removes only the saved search. No fic, bookmark or note is '
-          'changed.',
+        title: Text(tr('screen.library.saved.searches.sheet.delete_value1',
+            <String, String>{'value1': search.name})),
+        content: Text(
+          tr('screen.library.saved.searches.sheet.this_removes_only_the_saved_search'),
         ),
         actions: <Widget>[
           TextButton(
             onPressed: () => Navigator.of(context).pop(false),
-            child: const Text('Keep it'),
+            child: Text(tr('screen.bulk.bulk.history.screen.keep_it')),
           ),
           FilledButton(
             onPressed: () => Navigator.of(context).pop(true),
-            child: const Text('Delete it'),
+            child: Text(tr('screen.library.saved.searches.sheet.delete_it')),
           ),
         ],
       ),
@@ -114,14 +117,14 @@ class _SavedSearchesSheetState extends State<_SavedSearchesSheet> {
                     child: Semantics(
                       header: true,
                       child: Text(
-                        'Saved searches',
+                        tr('screen.library.library.screen.saved_searches'),
                         style: theme.textTheme.titleLarge
                             ?.copyWith(fontWeight: FontWeight.w700),
                       ),
                     ),
                   ),
                   IconButton(
-                    tooltip: 'Close',
+                    tooltip: tr('common.close'),
                     onPressed: () => Navigator.of(context).pop(),
                     icon: const Icon(Icons.close),
                   ),
@@ -143,9 +146,7 @@ class _SavedSearchesSheetState extends State<_SavedSearchesSheet> {
               Padding(
                 padding: const EdgeInsets.fromLTRB(20, 8, 20, 28),
                 child: Text(
-                  'You have no saved searches yet. Choose some tags in the '
-                  'filter bar, then press the bookmark button and pick '
-                  '“Save this search”.',
+                  tr('screen.library.saved.searches.sheet.you_have_no_saved_searches_yet'),
                   style: TextStyle(color: palette.mutedText, height: 1.45),
                 ),
               )
@@ -169,7 +170,8 @@ class _SavedSearchesSheetState extends State<_SavedSearchesSheet> {
                       trailing: IconButton(
                         key: ValueKey<String>(
                             'saved-search-delete-${search.id}'),
-                        tooltip: 'Delete this saved search',
+                        tooltip: tr(
+                            'screen.library.saved.searches.sheet.delete_this_saved_search'),
                         onPressed: () => _delete(search),
                         icon: const Icon(Icons.delete_outline),
                       ),

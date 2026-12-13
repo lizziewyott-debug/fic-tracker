@@ -17,6 +17,7 @@ import '../../app.dart';
 import '../../core/backup/backup_crypto.dart';
 import '../../core/backup/backup_locations.dart';
 import '../../core/backup/backup_service.dart';
+import '../../core/i18n/strings.dart';
 
 class BackupScreen extends StatefulWidget {
   const BackupScreen({super.key});
@@ -86,15 +87,26 @@ class _BackupScreenState extends State<BackupScreen> {
       }
       final List<String> lines = <String>[
         if (run.device.isVerified)
-          'Saved to This device at ${_when.format(run.device.createdAt)}'
+          tr('screen.settings.backup.screen.saved_to_this_device_at_value1',
+              <String, String>{'value1': _when.format(run.device.createdAt)})
         else
-          'The device copy failed: ${run.device.note ?? 'unknown problem'}',
+          tr(
+              'screen.settings.backup.screen.the_device_copy_failed_value1',
+              <String, String>{
+                'value1': run.device.note ??
+                    tr('screen.settings.backup.screen.unknown_problem')
+              }),
         for (final BackupSavedTo place in run.places)
           place.ok
-              ? 'Saved to ${place.locationName} at '
-                  '${_when.format(place.savedAt ?? DateTime.now())}'
-              : 'Not saved to ${place.locationName}. The device copy is kept. '
-                  'The app will try again.',
+              ? tr(
+                  'screen.settings.backup.screen.saved_to_value1_at_value2',
+                  <String, String>{
+                      'value1': place.locationName,
+                      'value2': _when.format(place.savedAt ?? DateTime.now())
+                    })
+              : tr(
+                  'screen.settings.backup.screen.not_saved_to_value1_the_device',
+                  <String, String>{'value1': place.locationName}),
       ];
       setState(() {
         _busy = false;
@@ -102,8 +114,8 @@ class _BackupScreenState extends State<BackupScreen> {
           ..clear()
           ..addAll(lines);
         _status = run.device.isVerified
-            ? 'Backup made and checked.'
-            : 'The backup did not pass its check.';
+            ? tr('screen.settings.backup.screen.backup_made_and_checked')
+            : tr('screen.settings.backup.screen.the_backup_did_not_pass_its');
       });
       await _load();
     } on Object catch (error) {
@@ -112,7 +124,8 @@ class _BackupScreenState extends State<BackupScreen> {
       }
       setState(() {
         _busy = false;
-        _status = 'The backup failed: $error';
+        _status = tr('screen.settings.backup.screen.the_backup_failed_value1',
+            <String, String>{'value1': '$error'});
       });
     }
   }
@@ -140,8 +153,8 @@ class _BackupScreenState extends State<BackupScreen> {
       final BackupInfo info =
           await scope.backupService.createBackup(password: password);
       if (!info.isVerified) {
-        throw BackupException(
-            info.note ?? 'The backup did not pass its check.');
+        throw BackupException(info.note ??
+            tr('screen.settings.backup.screen.the_backup_did_not_pass_its'));
       }
       final List<int> bytes = await File(info.path).readAsBytes();
       final Uri? chosen = await FilePicker.saveFile(
@@ -155,9 +168,8 @@ class _BackupScreenState extends State<BackupScreen> {
       setState(() {
         _busy = false;
         _status = chosen == null
-            ? 'No copy was saved. The backup in the app folder is still '
-                'there.'
-            : 'A copy was saved. The app folder keeps the checked backup.';
+            ? tr('screen.settings.backup.screen.no_copy_was_saved_the_backup')
+            : tr('screen.settings.backup.screen.copy_was_saved_the_app_folder');
       });
       await _load();
     } on Object catch (error) {
@@ -166,7 +178,9 @@ class _BackupScreenState extends State<BackupScreen> {
       }
       setState(() {
         _busy = false;
-        _status = 'The copy could not be saved: $error';
+        _status = tr(
+            'screen.settings.backup.screen.the_copy_could_not_be_saved',
+            <String, String>{'value1': '$error'});
       });
     }
   }
@@ -176,18 +190,15 @@ class _BackupScreenState extends State<BackupScreen> {
       await showDialog<void>(
         context: context,
         builder: (BuildContext dialogContext) => AlertDialog(
-          title: const Text('Saving to a cloud app on a phone'),
-          content: const Text(
-            'On Android, press "Save a copy". The system file picker opens, '
-            'and you can choose Google Drive, OneDrive, Dropbox or another '
-            'storage app there. Fic Tracker needs no sign-in of its own.\n\n'
-            'A backup on a schedule is saved in the app folder on this phone. '
-            'Use "Save a copy" when you want another place as well.',
+          title: Text(
+              tr('screen.settings.backup.screen.saving_to_cloud_app_on_phone')),
+          content: Text(
+            tr('screen.settings.backup.screen.on_android_press_save_copy_the'),
           ),
           actions: <Widget>[
             TextButton(
               onPressed: () => Navigator.of(dialogContext).pop(),
-              child: const Text('Close'),
+              child: Text(tr('common.close')),
             ),
           ],
         ),
@@ -198,7 +209,8 @@ class _BackupScreenState extends State<BackupScreen> {
     try {
       // ignore: deprecated_member_use
       final String? chosen = await FilePicker.getDirectoryPath(
-        dialogTitle: 'Where should backup copies go?',
+        dialogTitle:
+            tr('screen.settings.backup.screen.where_should_backup_copies_go'),
       );
       if (chosen == null || !mounted) {
         return;
@@ -216,19 +228,15 @@ class _BackupScreenState extends State<BackupScreen> {
       final bool? go = await showDialog<bool>(
         context: context,
         builder: (BuildContext dialogContext) => AlertDialog(
-          title: const Text('Save backups in this folder?'),
-          content: const Text(
-            'This folder is outside the app. Every backup saved there holds '
-            'your fics, your notes, your tags and your reading history.\n\n'
-            'If the folder is kept in step with a cloud service, that service '
-            'will hold a copy too. Nothing is merged, and the app reads the '
-            'folder only when you choose a file to restore.\n\n'
-            'You can turn on "Lock new backups with a password" first.',
+          title: Text(
+              tr('screen.settings.backup.screen.save_backups_in_this_folder')),
+          content: Text(
+            tr('screen.settings.backup.screen.this_folder_is_outside_the_app'),
           ),
           actions: <Widget>[
             TextButton(
               onPressed: () => Navigator.of(dialogContext).pop(false),
-              child: const Text('Cancel'),
+              child: Text(tr('common.cancel')),
             ),
             TextButton(
               key: const ValueKey<String>('backup-first-save-lock'),
@@ -236,12 +244,13 @@ class _BackupScreenState extends State<BackupScreen> {
                 setState(() => _lockNew = true);
                 Navigator.of(dialogContext).pop(true);
               },
-              child: const Text('Lock with a password'),
+              child:
+                  Text(tr('screen.settings.backup.screen.lock_with_password')),
             ),
             FilledButton(
               key: const ValueKey<String>('backup-first-save-ok'),
               onPressed: () => Navigator.of(dialogContext).pop(true),
-              child: const Text('Save here'),
+              child: Text(tr('screen.settings.backup.screen.save_here')),
             ),
           ],
         ),
@@ -260,7 +269,10 @@ class _BackupScreenState extends State<BackupScreen> {
         return;
       }
       ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(content: Text('The folder cannot be used: $error')),
+        SnackBar(
+            content: Text(tr(
+                'screen.settings.backup.screen.the_folder_cannot_be_used_value1',
+                <String, String>{'value1': '$error'}))),
       );
     }
   }
@@ -268,7 +280,7 @@ class _BackupScreenState extends State<BackupScreen> {
   Future<void> _chooseFile() async {
     try {
       final PlatformFile? picked = await FilePicker.pickFile(
-        dialogTitle: 'Choose a backup file',
+        dialogTitle: tr('screen.settings.backup.screen.choose_backup_file'),
         type: FileType.any,
       );
       final String? path = picked?.path;
@@ -277,15 +289,17 @@ class _BackupScreenState extends State<BackupScreen> {
       }
       if (!path.endsWith(BackupService.fileSuffix)) {
         await _showMessage(
-          'That file is not a Fic Tracker backup. Choose a file that ends in '
-          '${BackupService.fileSuffix}. Nothing was changed.',
+          tr('screen.settings.backup.screen.that_file_is_not_fic_tracker',
+              <String, String>{'value1': BackupService.fileSuffix}),
         );
         return;
       }
       await _previewThenRestore(path);
     } on Object catch (error) {
       if (mounted) {
-        await _showMessage('The file could not be read: $error');
+        await _showMessage(tr(
+            'screen.export.import.screen.the_file_could_not_be_read',
+            <String, String>{'value1': '$error'}));
       }
     }
   }
@@ -301,8 +315,9 @@ class _BackupScreenState extends State<BackupScreen> {
     if (preview.isEncrypted && !preview.canRestore) {
       setState(() => _busy = false);
       password = await _askPassword(
-        title: 'This backup is locked',
-        message: 'Type the password that was used when it was saved.',
+        title: tr('screen.settings.backup.screen.this_backup_is_locked'),
+        message:
+            tr('screen.settings.backup.screen.type_the_password_that_was_used'),
       );
       if (password == null || !mounted) {
         setState(() => _busy = false);
@@ -319,45 +334,53 @@ class _BackupScreenState extends State<BackupScreen> {
     final bool? go = await showDialog<bool>(
       context: context,
       builder: (BuildContext dialogContext) => AlertDialog(
-        title: const Text('Restore this backup?'),
+        title: Text(tr('screen.settings.backup.screen.restore_this_backup')),
         content: Column(
           mainAxisSize: MainAxisSize.min,
           crossAxisAlignment: CrossAxisAlignment.start,
           children: <Widget>[
-            _PreviewRow('File', preview.fileName),
             _PreviewRow(
-              'Date',
+                tr('screen.work.work.detail.screen.file'), preview.fileName),
+            _PreviewRow(
+              tr('screen.settings.backup.screen.date'),
               preview.createdAt == null
-                  ? 'Unknown'
+                  ? tr('screen.work.work.detail.screen.unknown')
                   : _when.format(preview.createdAt!.toLocal()),
             ),
             _PreviewRow(
-              'App version',
-              preview.appVersion.isEmpty ? 'Not recorded' : preview.appVersion,
+              tr('screen.settings.backup.screen.app_version'),
+              preview.appVersion.isEmpty
+                  ? tr('screen.reading.currently.reading.screen.not_recorded')
+                  : preview.appVersion,
             ),
             _PreviewRow(
-              'Library version',
+              tr('screen.settings.backup.screen.library_version'),
               preview.schemaVersion == 0
-                  ? 'Unknown'
+                  ? tr('screen.work.work.detail.screen.unknown')
                   : '${preview.schemaVersion}',
             ),
-            _PreviewRow('Fics', '${preview.workCount}'),
-            _PreviewRow('Password', preview.isEncrypted ? 'Yes' : 'No'),
+            _PreviewRow(tr('screen.browse.tag.page.screen.fics'),
+                '${preview.workCount}'),
+            _PreviewRow(
+                tr('screen.sync.sync.devices.screen.password'),
+                preview.isEncrypted
+                    ? tr('screen.work.work.review.card.yes')
+                    : tr('screen.work.work.review.card.no')),
             if (!preview.canRestore) ...<Widget>[
               const SizedBox(height: 10),
               Text(
-                preview.problem ?? 'This file cannot be restored.',
+                preview.problem ??
+                    tr('screen.settings.backup.screen.this_file_cannot_be_restored'),
                 key: const ValueKey<String>('backup-preview-problem'),
                 style: TextStyle(
                   color: Theme.of(dialogContext).colorScheme.error,
                 ),
               ),
             ] else
-              const Padding(
-                padding: EdgeInsets.only(top: 10),
+              Padding(
+                padding: const EdgeInsets.only(top: 10),
                 child: Text(
-                  'Your current library is saved as a new backup first, so '
-                  'nothing is lost. Nothing is sent to AO3.',
+                  tr('screen.settings.backup.screen.your_current_library_is_saved_as'),
                 ),
               ),
           ],
@@ -365,14 +388,14 @@ class _BackupScreenState extends State<BackupScreen> {
         actions: <Widget>[
           TextButton(
             onPressed: () => Navigator.of(dialogContext).pop(false),
-            child: const Text('Cancel'),
+            child: Text(tr('common.cancel')),
           ),
           FilledButton(
             key: const ValueKey<String>('backup-preview-restore'),
             onPressed: preview.canRestore
                 ? () => Navigator.of(dialogContext).pop(true)
                 : null,
-            child: const Text('Restore'),
+            child: Text(tr('screen.settings.backup.screen.restore')),
           ),
         ],
       ),
@@ -383,7 +406,7 @@ class _BackupScreenState extends State<BackupScreen> {
 
     setState(() {
       _busy = true;
-      _status = 'Restoring...';
+      _status = tr('screen.settings.backup.screen.restoring');
     });
     try {
       await scope.backupService.restore(path, password: password);
@@ -393,7 +416,9 @@ class _BackupScreenState extends State<BackupScreen> {
       }
       setState(() {
         _busy = false;
-        _status = 'Library restored from ${p.basename(path)}.';
+        _status = tr(
+            'screen.settings.backup.screen.library_restored_from_value1',
+            <String, String>{'value1': p.basename(path)});
       });
       await _load();
     } on BackupException catch (error) {
@@ -407,7 +432,9 @@ class _BackupScreenState extends State<BackupScreen> {
         return;
       }
       setState(() => _busy = false);
-      await _showMessage('The backup could not be restored: $error');
+      await _showMessage(tr(
+          'screen.settings.backup.screen.the_backup_could_not_be_restored',
+          <String, String>{'value1': '$error'}));
     }
   }
 
@@ -420,8 +447,9 @@ class _BackupScreenState extends State<BackupScreen> {
         return;
       }
       password = await _askPassword(
-        title: 'This backup is locked',
-        message: 'Type the password that was used when it was saved.',
+        title: tr('screen.settings.backup.screen.this_backup_is_locked'),
+        message:
+            tr('screen.settings.backup.screen.type_the_password_that_was_used'),
       );
       if (password == null) {
         setState(() => _busy = false);
@@ -450,23 +478,25 @@ class _BackupScreenState extends State<BackupScreen> {
           String strengthText() {
             switch (passwordStrength(first.text)) {
               case PasswordStrength.weak:
-                return 'Weak. Use at least 8 characters.';
+                return tr(
+                    'screen.sync.sync.devices.screen.weak_use_at_least_characters');
               case PasswordStrength.fair:
-                return 'Fair. A longer password is stronger.';
+                return tr(
+                    'screen.sync.sync.devices.screen.fair_longer_password_is_stronger');
               case PasswordStrength.strong:
-                return 'Strong.';
+                return tr('screen.settings.backup.screen.strong');
             }
           }
 
           return AlertDialog(
-            title: const Text('Lock this backup with a password?'),
+            title: Text(tr(
+                'screen.settings.backup.screen.lock_this_backup_with_password')),
             content: Column(
               mainAxisSize: MainAxisSize.min,
               crossAxisAlignment: CrossAxisAlignment.start,
               children: <Widget>[
-                const Text(
-                  'If you lose this password, nobody can open the backup. '
-                  'Fic Tracker does not store it anywhere.',
+                Text(
+                  tr('screen.settings.backup.screen.if_you_lose_this_password_nobody'),
                 ),
                 const SizedBox(height: 10),
                 TextField(
@@ -474,14 +504,18 @@ class _BackupScreenState extends State<BackupScreen> {
                   controller: first,
                   obscureText: true,
                   autofocus: true,
-                  decoration: const InputDecoration(labelText: 'Password'),
+                  decoration: InputDecoration(
+                      labelText:
+                          tr('screen.sync.sync.devices.screen.password')),
                   onChanged: (String _) => setLocal(() {}),
                 ),
                 TextField(
                   key: const ValueKey<String>('backup-password-2'),
                   controller: second,
                   obscureText: true,
-                  decoration: const InputDecoration(labelText: 'Type it again'),
+                  decoration: InputDecoration(
+                      labelText:
+                          tr('screen.sync.sync.devices.screen.type_it_again')),
                   onChanged: (String _) => setLocal(() {}),
                 ),
                 const SizedBox(height: 6),
@@ -494,20 +528,23 @@ class _BackupScreenState extends State<BackupScreen> {
             actions: <Widget>[
               TextButton(
                 onPressed: () => Navigator.of(dialogContext).pop(),
-                child: const Text('Cancel'),
+                child: Text(tr('common.cancel')),
               ),
               FilledButton(
                 key: const ValueKey<String>('backup-password-ok'),
                 onPressed: () {
                   if (first.text.isEmpty || first.text != second.text) {
                     setLocal(() => hint = first.text.isEmpty
-                        ? 'Type a password first.'
-                        : 'The two passwords are not the same.');
+                        ? tr(
+                            'screen.sync.sync.devices.screen.type_password_first')
+                        : tr(
+                            'screen.sync.sync.devices.screen.the_two_passwords_are_not_the'));
                     return;
                   }
                   Navigator.of(dialogContext).pop(first.text);
                 },
-                child: const Text('Lock the backup'),
+                child:
+                    Text(tr('screen.settings.backup.screen.lock_the_backup')),
               ),
             ],
           );
@@ -538,7 +575,8 @@ class _BackupScreenState extends State<BackupScreen> {
               controller: field,
               obscureText: true,
               autofocus: true,
-              decoration: const InputDecoration(labelText: 'Password'),
+              decoration: InputDecoration(
+                  labelText: tr('screen.sync.sync.devices.screen.password')),
               onSubmitted: (String value) =>
                   Navigator.of(dialogContext).pop(value),
             ),
@@ -547,11 +585,11 @@ class _BackupScreenState extends State<BackupScreen> {
         actions: <Widget>[
           TextButton(
             onPressed: () => Navigator.of(dialogContext).pop(),
-            child: const Text('Cancel'),
+            child: Text(tr('common.cancel')),
           ),
           FilledButton(
             onPressed: () => Navigator.of(dialogContext).pop(field.text),
-            child: const Text('Open'),
+            child: Text(tr('common.open')),
           ),
         ],
       ),
@@ -564,12 +602,12 @@ class _BackupScreenState extends State<BackupScreen> {
     return showDialog<void>(
       context: context,
       builder: (BuildContext dialogContext) => AlertDialog(
-        title: const Text('Restore'),
+        title: Text(tr('screen.settings.backup.screen.restore')),
         content: Text(message),
         actions: <Widget>[
           TextButton(
             onPressed: () => Navigator.of(dialogContext).pop(),
-            child: const Text('Close'),
+            child: Text(tr('common.close')),
           ),
         ],
       ),
@@ -597,19 +635,19 @@ class _BackupScreenState extends State<BackupScreen> {
     final bool? go = await showDialog<bool>(
       context: context,
       builder: (BuildContext dialogContext) => AlertDialog(
-        title: Text('Remove "${place.name}"?'),
-        content: const Text(
-          'This only removes the place from the list. No backup file is '
-          'deleted, and the app folder copy keeps working.',
+        title: Text(tr('screen.settings.backup.screen.remove_value1',
+            <String, String>{'value1': place.name})),
+        content: Text(
+          tr('screen.settings.backup.screen.this_only_removes_the_place_from'),
         ),
         actions: <Widget>[
           TextButton(
             onPressed: () => Navigator.of(dialogContext).pop(false),
-            child: const Text('Keep it'),
+            child: Text(tr('screen.bulk.bulk.history.screen.keep_it')),
           ),
           FilledButton(
             onPressed: () => Navigator.of(dialogContext).pop(true),
-            child: const Text('Remove the place'),
+            child: Text(tr('screen.settings.backup.screen.remove_the_place')),
           ),
         ],
       ),
@@ -623,12 +661,15 @@ class _BackupScreenState extends State<BackupScreen> {
 
   static String _size(int bytes) {
     if (bytes < 1024) {
-      return '$bytes B';
+      return tr('screen.settings.backup.screen.value1',
+          <String, String>{'value1': '$bytes'});
     }
     if (bytes < 1024 * 1024) {
-      return '${(bytes / 1024).toStringAsFixed(1)} KB';
+      return tr('screen.sync.sync.devices.screen.value1_kb',
+          <String, String>{'value1': (bytes / 1024).toStringAsFixed(1)});
     }
-    return '${(bytes / (1024 * 1024)).toStringAsFixed(1)} MB';
+    return tr('screen.export.export.screen.value1_mb',
+        <String, String>{'value1': (bytes / (1024 * 1024)).toStringAsFixed(1)});
   }
 
   @override
@@ -636,12 +677,13 @@ class _BackupScreenState extends State<BackupScreen> {
     final ThemeData theme = Theme.of(context);
     return Scaffold(
       appBar: AppBar(
-        title: const Text('Backups'),
+        title: Text(tr('help.backups.topic')),
         actions: <Widget>[
           IconButton(
             onPressed: _busy ? null : _load,
             icon: const Icon(Icons.refresh),
-            tooltip: 'Read the backup list again',
+            tooltip:
+                tr('screen.settings.backup.screen.read_the_backup_list_again'),
           ),
         ],
       ),
@@ -649,9 +691,7 @@ class _BackupScreenState extends State<BackupScreen> {
         padding: const EdgeInsets.fromLTRB(16, 16, 16, 32),
         children: <Widget>[
           Text(
-            'A backup holds your whole fics library and your settings. It '
-            'restores one device. A .ficsync file is different: it merges two '
-            'devices. Fic Tracker checks each backup by opening it again.',
+            tr('screen.settings.backup.screen.backup_holds_your_whole_fics_library'),
             style: theme.textTheme.bodyMedium,
           ),
           const SizedBox(height: 12),
@@ -663,19 +703,20 @@ class _BackupScreenState extends State<BackupScreen> {
                 key: const ValueKey<String>('backup-now-list'),
                 onPressed: _busy ? null : _backUpNow,
                 icon: const Icon(Icons.save_alt),
-                label: const Text('Back up now'),
+                label: Text(tr('settings.backups.now')),
               ),
               OutlinedButton.icon(
                 key: const ValueKey<String>('backup-save-copy'),
                 onPressed: _busy ? null : _saveCopy,
                 icon: const Icon(Icons.ios_share),
-                label: const Text('Save a copy'),
+                label: Text(tr('screen.settings.backup.screen.save_copy')),
               ),
               OutlinedButton.icon(
                 key: const ValueKey<String>('backup-restore-file'),
                 onPressed: _busy ? null : _chooseFile,
                 icon: const Icon(Icons.restore),
-                label: const Text('Restore from a file'),
+                label:
+                    Text(tr('screen.settings.backup.screen.restore_from_file')),
               ),
             ],
           ),
@@ -688,11 +729,12 @@ class _BackupScreenState extends State<BackupScreen> {
             Row(
               children: <Widget>[
                 Icon(
-                  line.startsWith('Saved')
+                  line.startsWith(tr('screen.work.work.detail.screen.saved'))
                       ? Icons.check_circle_outline
                       : Icons.error_outline,
                   size: 18,
-                  color: line.startsWith('Saved')
+                  color: line.startsWith(
+                          tr('screen.work.work.detail.screen.saved'))
                       ? theme.colorScheme.onSurface
                       : theme.colorScheme.error,
                 ),
@@ -712,24 +754,19 @@ class _BackupScreenState extends State<BackupScreen> {
             key: const ValueKey<String>('backup-lock-new'),
             contentPadding: EdgeInsets.zero,
             value: _lockNew,
-            title: const Text('Lock new backups with a password'),
-            subtitle: const Text(
-              'Applies to "Back up now" and "Save a copy". A backup on a '
-              'schedule is saved without a password, because nobody is there '
-              'to type one. If you lose the password, the backup cannot be '
-              'opened.',
+            title: Text(tr(
+                'screen.settings.backup.screen.lock_new_backups_with_password')),
+            subtitle: Text(
+              tr('screen.settings.backup.screen.applies_to_back_up_now_and'),
             ),
             onChanged: (bool value) => setState(() => _lockNew = value),
           ),
           const Divider(height: 28),
-          Text('Where backups are saved', style: theme.textTheme.titleMedium),
+          Text(tr('screen.settings.backup.screen.where_backups_are_saved'),
+              style: theme.textTheme.titleMedium),
           const SizedBox(height: 4),
           Text(
-            'The app folder always gets a copy. A cloud folder is only '
-            'storage: nothing is merged, and the app reads a place only when '
-            'you choose a file to restore. Before the first save to a place, '
-            'remember that the file holds your fics, notes and reading '
-            'history.',
+            tr('screen.settings.backup.screen.the_app_folder_always_gets_copy'),
             style: theme.textTheme.bodySmall,
           ),
           const SizedBox(height: 8),
@@ -743,12 +780,13 @@ class _BackupScreenState extends State<BackupScreen> {
                 key: const ValueKey<String>('backup-add-place'),
                 onPressed: _busy ? null : _addFolder,
                 icon: const Icon(Icons.create_new_folder_outlined),
-                label: const Text('Add a folder'),
+                label: Text(tr('screen.settings.backup.screen.add_folder')),
               ),
             ],
           ),
           const Divider(height: 28),
-          Text('Backup files in the app folder',
+          Text(
+              tr('screen.settings.backup.screen.backup_files_in_the_app_folder'),
               style: theme.textTheme.titleMedium),
           const SizedBox(height: 6),
           if (_loading)
@@ -760,7 +798,7 @@ class _BackupScreenState extends State<BackupScreen> {
             )
           else if (_backups.isEmpty)
             Text(
-              'No backups yet. Press "Back up now" to make the first one.',
+              tr('screen.settings.backup.screen.no_backups_yet_press_back_up'),
               style: theme.textTheme.bodyMedium,
             )
           else
@@ -772,8 +810,9 @@ class _BackupScreenState extends State<BackupScreen> {
 
   Widget _placeCard(BackupLocation place, ThemeData theme) {
     final String last = place.lastSuccessAt == null
-        ? 'No backup has reached this place yet.'
-        : 'Last saved: ${_when.format(place.lastSuccessAt!)}';
+        ? tr('screen.settings.backup.screen.no_backup_has_reached_this_place')
+        : tr('screen.settings.backup.screen.last_saved_value1',
+            <String, String>{'value1': _when.format(place.lastSuccessAt!)});
     return Card(
       key: ValueKey<String>('backup-place-${place.id}'),
       margin: const EdgeInsets.only(bottom: 8),
@@ -815,33 +854,38 @@ class _BackupScreenState extends State<BackupScreen> {
             Text(last, style: theme.textTheme.bodySmall),
             if (place.lastError != null && place.failures > 0)
               Text(
-                'Last problem: ${place.lastError}',
+                tr('screen.settings.backup.screen.last_problem_value1',
+                    <String, String>{'value1': '${place.lastError}'}),
                 style: theme.textTheme.bodySmall
                     ?.copyWith(color: theme.colorScheme.error),
               ),
             Row(
               children: <Widget>[
-                Text('Keep: ${place.keepCount}',
+                Text(
+                    tr('screen.settings.backup.screen.keep_value1',
+                        <String, String>{'value1': '${place.keepCount}'}),
                     style: theme.textTheme.bodySmall),
                 IconButton(
                   key: ValueKey<String>('backup-place-less-${place.id}'),
                   onPressed:
                       place.keepCount > 1 ? () => _setKeep(place, -1) : null,
                   icon: const Icon(Icons.remove_circle_outline, size: 18),
-                  tooltip: 'Keep fewer backups here',
+                  tooltip: tr(
+                      'screen.settings.backup.screen.keep_fewer_backups_here'),
                 ),
                 IconButton(
                   key: ValueKey<String>('backup-place-more-${place.id}'),
                   onPressed:
                       place.keepCount < 50 ? () => _setKeep(place, 1) : null,
                   icon: const Icon(Icons.add_circle_outline, size: 18),
-                  tooltip: 'Keep more backups here',
+                  tooltip: tr(
+                      'screen.settings.backup.screen.keep_more_backups_here'),
                 ),
                 if (!place.isDevice)
                   TextButton(
                     key: ValueKey<String>('backup-place-remove-${place.id}'),
                     onPressed: () => _removePlace(place),
-                    child: const Text('Remove'),
+                    child: Text(tr('screen.reader.quotes.screen.remove')),
                   ),
               ],
             ),
@@ -885,8 +929,12 @@ class _BackupScreenState extends State<BackupScreen> {
             ),
             const SizedBox(height: 4),
             Text(
-              '${_when.format(info.createdAt)}  •  '
-              '${_size(info.sizeBytes)}',
+              tr(
+                  'screen.settings.activity.log.screen.value1_value2',
+                  <String, String>{
+                    'value1': _when.format(info.createdAt),
+                    'value2': _size(info.sizeBytes)
+                  }),
               style: theme.textTheme.bodySmall?.copyWith(
                 color: theme.colorScheme.onSurfaceVariant,
               ),
@@ -895,8 +943,23 @@ class _BackupScreenState extends State<BackupScreen> {
               const SizedBox(height: 6),
               Text(
                 checked.isVerified
-                    ? 'Checked: OK${checked.workCount > 0 ? ' (${checked.workCount} fics)' : ''}'
-                    : 'Check failed: ${checked.note ?? 'unknown reason'}',
+                    ? tr(
+                        'screen.settings.backup.screen.checked_ok_value1',
+                        <String, String>{
+                            'value1': checked.workCount > 0
+                                ? tr(
+                                    'screen.settings.backup.screen.value1_fics',
+                                    <String, String>{
+                                        'value1': '${checked.workCount}'
+                                      })
+                                : ''
+                          })
+                    : tr(
+                        'screen.settings.backup.screen.check_failed_value1',
+                        <String, String>{
+                            'value1': checked.note ??
+                                tr('screen.settings.backup.screen.unknown_reason')
+                          }),
                 style: theme.textTheme.bodySmall?.copyWith(
                   color: checked.isVerified ? null : theme.colorScheme.error,
                 ),
@@ -909,13 +972,13 @@ class _BackupScreenState extends State<BackupScreen> {
                 TextButton.icon(
                   onPressed: _busy ? null : () => _check(info),
                   icon: const Icon(Icons.fact_check_outlined, size: 18),
-                  label: const Text('Check'),
+                  label: Text(tr('screen.settings.backup.screen.check')),
                 ),
                 TextButton.icon(
                   onPressed:
                       _busy ? null : () => _previewThenRestore(info.path),
                   icon: const Icon(Icons.restore, size: 18),
-                  label: const Text('Restore'),
+                  label: Text(tr('screen.settings.backup.screen.restore')),
                 ),
               ],
             ),

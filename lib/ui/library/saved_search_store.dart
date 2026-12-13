@@ -9,6 +9,7 @@ import 'dart:convert';
 import 'package:sqflite/sqflite.dart';
 
 import '../../core/models/work_query.dart';
+import '../../core/i18n/strings.dart';
 
 /// One saved search, ready to put on the library.
 class SavedSearch {
@@ -54,10 +55,17 @@ class SavedSearch {
   /// A short plain line, such as "All of these: A, B · Not: C".
   String get summary {
     final List<String> parts = <String>[
-      if (allTags.isNotEmpty) 'All of these: ${_join(allTags)}',
-      if (anyTags.isNotEmpty) 'Any of these: ${_join(anyTags)}',
-      if (excludedTags.isNotEmpty) 'Not: ${_join(excludedTags)}',
-      'Sort: ${sort.label}',
+      if (allTags.isNotEmpty)
+        tr('screen.library.saved.search.store.all_of_these_value1',
+            <String, String>{'value1': _join(allTags)}),
+      if (anyTags.isNotEmpty)
+        tr('screen.library.saved.search.store.any_of_these_value1',
+            <String, String>{'value1': _join(anyTags)}),
+      if (excludedTags.isNotEmpty)
+        tr('screen.library.saved.search.store.not_value1',
+            <String, String>{'value1': _join(excludedTags)}),
+      tr('screen.library.library.screen.sort_value1',
+          <String, String>{'value1': sort.label}),
     ];
     return parts.join(' · ');
   }
@@ -139,7 +147,7 @@ class SavedSearchStore {
   Future<List<SavedSearch>> all() async {
     final List<Map<String, Object?>> rows = await _db.query(
       'saved_searches',
-      orderBy: 'created_at DESC, id DESC',
+      orderBy: tr('screen.library.saved.search.store.created_at_desc_id_desc'),
     );
     return <SavedSearch>[
       for (final Map<String, Object?> row in rows)
@@ -166,7 +174,7 @@ class SavedSearchStore {
   /// Removes one saved search. It removes no work.
   Future<void> delete(int id) => _db.delete(
         'saved_searches',
-        where: 'id = ?',
+        where: tr('screen.library.saved.search.store.id'),
         whereArgs: <Object?>[id],
       );
 }

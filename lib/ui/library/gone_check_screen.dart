@@ -15,6 +15,7 @@ import '../../core/ao3/gone/gone_check_service.dart';
 import '../../core/models/work.dart';
 import '../../theme/palettes.dart';
 import '../work/work_format.dart';
+import '../../core/i18n/strings.dart';
 
 class GoneCheckScreen extends StatefulWidget {
   const GoneCheckScreen({super.key});
@@ -102,7 +103,8 @@ class _GoneCheckScreenState extends State<GoneCheckScreen> {
         check = GoneCheck(
           status: GoneStatus.couldNotCheck,
           checkedAt: DateTime.now(),
-          reason: 'Something went wrong while checking. Nothing was changed.',
+          reason: tr(
+              'screen.library.gone.check.screen.something_went_wrong_while_checking_nothing'),
         );
       }
       if (!mounted) {
@@ -146,24 +148,22 @@ class _GoneCheckScreenState extends State<GoneCheckScreen> {
     final int left = total - _done;
 
     return Scaffold(
-      appBar: AppBar(title: const Text('Check fics that may be gone')),
+      appBar: AppBar(
+          title: Text(tr(
+              'screen.library.gone.check.screen.check_fics_that_may_be_gone'))),
       body: _loading || plan == null
           ? const Center(child: CircularProgressIndicator())
           : ListView(
               padding: const EdgeInsets.all(16),
               children: <Widget>[
                 Text(
-                  'Fic Tracker reads each fic\'s AO3 page once, oldest check '
-                  'first. It waits at least 5 seconds between AO3 requests and '
-                  'obeys AO3 when it asks the app to wait. Nothing is posted. '
-                  'A fic that is gone is only flagged: your bookmark, notes '
-                  'and tags stay in your library.',
+                  tr('screen.library.gone.check.screen.fic_tracker_reads_each_fic_ao3'),
                   style: theme.textTheme.bodyMedium,
                 ),
                 const SizedBox(height: 12),
                 if (_service == null)
                   Text(
-                    'Sign in to AO3 first. Open Settings, then AO3.',
+                    tr('screen.work.work.gone.card.sign_in_to_ao3_first_open'),
                     style: theme.textTheme.bodyMedium,
                   )
                 else ...<Widget>[
@@ -171,14 +171,25 @@ class _GoneCheckScreenState extends State<GoneCheckScreen> {
                     liveRegion: true,
                     child: Text(
                       _running
-                          ? '$_done of $total checked. $left left.'
-                          : 'Ready to check $total fics.',
+                          ? tr(
+                              'screen.library.gone.check.screen.value1_of_value2_checked_value3_left',
+                              <String, String>{
+                                  'value1': '$_done',
+                                  'value2': '$total',
+                                  'value3': '$left'
+                                })
+                          : tr(
+                              'screen.library.gone.check.screen.ready_to_check_value1_fics',
+                              <String, String>{'value1': '$total'}),
                       style: theme.textTheme.titleSmall,
                     ),
                   ),
                   if (_running && _current.isNotEmpty) ...<Widget>[
                     const SizedBox(height: 4),
-                    Text('Reading: $_current', style: hint),
+                    Text(
+                        tr('screen.library.gone.check.screen.reading_value1',
+                            <String, String>{'value1': _current}),
+                        style: hint),
                   ],
                   const SizedBox(height: 10),
                   Align(
@@ -192,21 +203,26 @@ class _GoneCheckScreenState extends State<GoneCheckScreen> {
                               _running || total == 0 ? null : () => _run(),
                           icon: const Icon(Icons.play_arrow, size: 18),
                           label: Text(_done > 0 && !_running
-                              ? 'Continue checking'
-                              : 'Start checking'),
+                              ? tr(
+                                  'screen.library.gone.check.screen.continue_checking')
+                              : tr(
+                                  'screen.library.gone.check.screen.start_checking')),
                         ),
                         OutlinedButton.icon(
                           key: const ValueKey<String>('stop-gone-check'),
                           onPressed: _running ? _askStop : null,
                           icon: const Icon(Icons.stop, size: 18),
-                          label: const Text('Stop'),
+                          label: Text(
+                              tr('screen.author.author.catalog.screen.stop')),
                         ),
                       ],
                     ),
                   ),
                   const SizedBox(height: 16),
                   if (_results.isEmpty)
-                    Text('No fic has been checked yet.', style: hint)
+                    Text(
+                        tr('screen.library.gone.check.screen.no_fic_has_been_checked_yet'),
+                        style: hint)
                   else
                     for (final Work work in plan.works)
                       if (_results[work.id] != null)
@@ -237,7 +253,12 @@ class _ResultRow extends StatelessWidget {
     };
     final String extra = check.status == GoneStatus.couldNotCheck
         ? (check.reason ?? '')
-        : '${check.status.label} on ${formatDate(check.checkedAt)}';
+        : tr(
+            'screen.library.gone.check.screen.value1_on_value2',
+            <String, String>{
+                'value1': check.status.label,
+                'value2': formatDate(check.checkedAt)
+              });
     return ListTile(
       dense: true,
       contentPadding: EdgeInsets.zero,

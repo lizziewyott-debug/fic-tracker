@@ -9,6 +9,7 @@ import '../settings_widgets.dart';
 import 'settings_page_context.dart';
 
 import '../theme_share_screen.dart';
+import '../../../core/i18n/strings.dart';
 
 /// The Look and feel page of Settings.
 List<Widget> settingsLookPage(SettingsPageContext c) {
@@ -18,11 +19,10 @@ List<Widget> settingsLookPage(SettingsPageContext c) {
   final SettingsPageActions a = c.actions;
   return <Widget>[
     SettingsCard(
-      title: 'Appearance',
+      title: tr('settings.appearance.title'),
       children: <Widget>[
         Text(
-          'Pick how Fic Tracker looks. Each colour theme has a matching '
-          'light and dark set.',
+          tr('screen.settings.pages.settings.look.page.pick_how_fic_tracker_looks_each'),
           style: theme.textTheme.bodyMedium,
         ),
         const SizedBox(height: 12),
@@ -32,18 +32,18 @@ List<Widget> settingsLookPage(SettingsPageContext c) {
           children: <Widget>[
             SegmentedButton<ThemeBrightnessMode>(
               key: const ValueKey<String>('theme-mode'),
-              segments: const <ButtonSegment<ThemeBrightnessMode>>[
+              segments: <ButtonSegment<ThemeBrightnessMode>>[
                 ButtonSegment<ThemeBrightnessMode>(
                   value: ThemeBrightnessMode.light,
-                  label: Text('Light'),
+                  label: Text(tr('settings.appearance.light')),
                 ),
                 ButtonSegment<ThemeBrightnessMode>(
                   value: ThemeBrightnessMode.dark,
-                  label: Text('Dark'),
+                  label: Text(tr('settings.appearance.dark')),
                 ),
                 ButtonSegment<ThemeBrightnessMode>(
                   value: ThemeBrightnessMode.system,
-                  label: Text('Follow system'),
+                  label: Text(tr('settings.appearance.system')),
                 ),
               ],
               selected: <ThemeBrightnessMode>{a.mode},
@@ -78,11 +78,13 @@ List<Widget> settingsLookPage(SettingsPageContext c) {
                       crossAxisAlignment: CrossAxisAlignment.start,
                       children: <Widget>[
                         Text(
-                          'Light theme: ${a.lightPalette.name}',
+                          tr('screen.settings.pages.settings.look.page.light_theme_value1',
+                              <String, String>{'value1': a.lightPalette.name}),
                           style: theme.textTheme.bodyMedium,
                         ),
                         Text(
-                          'Dark theme: ${a.darkPalette.name}',
+                          tr('screen.settings.pages.settings.look.page.dark_theme_value1',
+                              <String, String>{'value1': a.darkPalette.name}),
                           style: theme.textTheme.bodySmall?.copyWith(
                             color: palette.mutedText,
                           ),
@@ -103,13 +105,13 @@ List<Widget> settingsLookPage(SettingsPageContext c) {
             TextButton.icon(
               onPressed: a.openThemePicker,
               icon: const Icon(Icons.palette_outlined),
-              label: const Text('Choose a theme'),
+              label: Text(tr('settings.appearance.choose')),
             ),
             OutlinedButton.icon(
               key: const ValueKey<String>('open-theme-files'),
               onPressed: () => ThemeShareScreen.open(context),
               icon: const Icon(Icons.import_export, size: 18),
-              label: const Text('Theme files'),
+              label: Text(tr('screen.settings.theme.share.screen.theme_files')),
             ),
           ],
         ),

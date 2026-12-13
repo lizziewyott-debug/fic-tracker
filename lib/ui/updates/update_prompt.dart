@@ -8,6 +8,7 @@ import 'package:flutter/material.dart';
 
 import '../../core/updates/update_controller.dart';
 import '../../core/updates/update_service.dart';
+import '../../core/i18n/strings.dart';
 
 /// Watches the controller and opens the question when a newer version appears.
 class UpdatePrompt extends StatefulWidget {
@@ -119,7 +120,8 @@ class _UpdateDialogState extends State<_UpdateDialog> {
       builder: (BuildContext context, Widget? child) {
         final bool downloading = widget.updates.downloading;
         return AlertDialog(
-          title: Text('Version ${release.version} is ready'),
+          title: Text(tr('screen.updates.update.prompt.version_value1_is_ready',
+              <String, String>{'value1': release.version})),
           content: ConstrainedBox(
             constraints: const BoxConstraints(maxWidth: 460),
             child: SingleChildScrollView(
@@ -128,7 +130,8 @@ class _UpdateDialogState extends State<_UpdateDialog> {
                 mainAxisSize: MainAxisSize.min,
                 children: <Widget>[
                   Text(
-                    'You have version ${widget.updates.version}.',
+                    tr('screen.updates.update.prompt.you_have_version_value1',
+                        <String, String>{'value1': widget.updates.version}),
                     style: Theme.of(context).textTheme.bodyMedium,
                   ),
                   if (release.notes.isNotEmpty) ...<Widget>[
@@ -139,7 +142,8 @@ class _UpdateDialogState extends State<_UpdateDialog> {
                     const SizedBox(height: 14),
                     LinearProgressIndicator(value: widget.updates.progress),
                     const SizedBox(height: 6),
-                    Text(widget.updates.message ?? 'Downloading...'),
+                    Text(widget.updates.message ??
+                        tr('screen.updates.update.prompt.downloading')),
                   ],
                   if (_problem != null) ...<Widget>[
                     const SizedBox(height: 12),
@@ -150,9 +154,8 @@ class _UpdateDialogState extends State<_UpdateDialog> {
                       ),
                     ),
                     const SizedBox(height: 6),
-                    const Text(
-                      'The version you have still works, and your library was '
-                      'not changed.',
+                    Text(
+                      tr('screen.updates.update.prompt.the_version_you_have_still_works'),
                     ),
                   ],
                   if (_finished && _problem == null) ...<Widget>[
@@ -161,8 +164,7 @@ class _UpdateDialogState extends State<_UpdateDialog> {
                   ],
                   const SizedBox(height: 12),
                   Text(
-                    'Updates are checked on GitHub. Your library, notes and '
-                    'settings stay on this device.',
+                    tr('screen.updates.update.prompt.updates_are_checked_on_github_your'),
                     style: Theme.of(context).textTheme.bodySmall,
                   ),
                 ],
@@ -177,17 +179,17 @@ class _UpdateDialogState extends State<_UpdateDialog> {
                     : () {
                         Navigator.of(context).pop();
                       },
-                child: const Text('Later'),
+                child: Text(tr('screen.updates.update.prompt.later')),
               ),
             if (!downloading && !_finished)
               FilledButton(
                 onPressed: _busy ? null : _install,
-                child: const Text('Update now'),
+                child: Text(tr('screen.updates.update.prompt.update_now')),
               ),
             if (downloading)
-              const Padding(
-                padding: EdgeInsets.symmetric(horizontal: 16),
-                child: Text('Please wait...'),
+              Padding(
+                padding: const EdgeInsets.symmetric(horizontal: 16),
+                child: Text(tr('screen.updates.update.prompt.please_wait')),
               ),
           ],
         );

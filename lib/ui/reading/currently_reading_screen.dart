@@ -10,6 +10,7 @@ import '../../core/models/work.dart';
 import '../common/report_widgets.dart';
 import 'content_note_line.dart';
 import '../work/work_detail_screen.dart';
+import '../../core/i18n/strings.dart';
 
 class CurrentlyReadingScreen extends StatefulWidget {
   const CurrentlyReadingScreen({super.key});
@@ -75,19 +76,20 @@ class _CurrentlyReadingScreenState extends State<CurrentlyReadingScreen> {
   @override
   Widget build(BuildContext context) {
     if (_loading) {
-      return const ReportScaffold(
-        title: 'Currently Reading',
-        child: Center(child: CircularProgressIndicator()),
+      return ReportScaffold(
+        title: tr('main.currentlyReading.title'),
+        child: const Center(child: CircularProgressIndicator()),
       );
     }
     if (_works.isEmpty) {
-      return const ReportScaffold(
-        title: 'Currently Reading',
-        child: EmptyLine('Nothing is in the middle right now.'),
+      return ReportScaffold(
+        title: tr('main.currentlyReading.title'),
+        child: EmptyLine(tr(
+            'screen.reading.currently.reading.screen.nothing_is_in_the_middle_right')),
       );
     }
     return ReportScaffold(
-      title: 'Currently Reading',
+      title: tr('main.currentlyReading.title'),
       child: Column(
         children: <Widget>[
           for (final Work work in _works)
@@ -132,12 +134,17 @@ class _ReadingCard extends StatelessWidget {
       note: work.authorLine,
       trailing: TextButton(
         onPressed: onOpen,
-        child: const Text('Open'),
+        child: Text(tr('common.open')),
       ),
       children: <Widget>[
         ContentNoteLine(work: work),
         Semantics(
-          label: 'Chapter $at of ${posted == 0 ? 'unknown' : posted}',
+          label: tr(
+              'screen.reader.reader.screen.chapter_value1_of_value2',
+              <String, String>{
+                'value1': '$at',
+                'value2': '${posted == 0 ? 'unknown' : posted}'
+              }),
           child: ExcludeSemantics(
             child: ClipRRect(
               borderRadius: BorderRadius.circular(6),
@@ -147,14 +154,17 @@ class _ReadingCard extends StatelessWidget {
         ),
         const SizedBox(height: 6),
         FigureRow(
-          label: 'Chapter',
-          value: posted == 0 ? '$at' : '$at of $posted',
+          label: tr('screen.reading.currently.reading.screen.chapter'),
+          value: posted == 0
+              ? '$at'
+              : tr('screen.reading.currently.reading.screen.value1_of_value2',
+                  <String, String>{'value1': '$at', 'value2': '$posted'}),
         ),
         if (work.dateFinished == null)
           FigureRow(
-            label: 'Last read',
+            label: tr('screen.reading.currently.reading.screen.last_read'),
             value: work.updatedAt == null
-                ? 'Not recorded'
+                ? tr('screen.reading.currently.reading.screen.not_recorded')
                 : shortDate(work.updatedAt!),
           ),
         Align(
@@ -162,7 +172,8 @@ class _ReadingCard extends StatelessWidget {
           child: TextButton.icon(
             onPressed: onNext,
             icon: const Icon(Icons.arrow_forward),
-            label: const Text('Next chapter'),
+            label: Text(
+                tr('screen.reading.currently.reading.screen.next_chapter')),
           ),
         ),
       ],

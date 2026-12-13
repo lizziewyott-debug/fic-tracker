@@ -6,16 +6,19 @@
 # The tool looks for string literals that read as prose: a space inside, or a
 # capital letter at the start. It skips keys, ids, paths, SQL, patterns and
 # other code words. Each new word gets a key from the file it is in, such as
-# `screen.library.work_list.12`, so a key stays put when its English changes.
+# `screen.library.work_list.saved_for_later`, so a key stays put when its
+# English changes.
 #
 # A word with a value inside, such as "3 fics", keeps its shape with a
-# placeholder: it is stored as "{n} fics", and the code calls
-# tr('key', {'n': '3'}). Two text pieces beside each other join first, so one
-# sentence stays one key.
+# placeholder: it is stored as "{value1} fics", and the code calls
+# tr('key', {'value1': '$n'}). A reader that follows ${...} finds the true end
+# of the word (see tool/dart_strings.py), so a quote inside a value is safe.
 import json
 import os
 import re
 import sys
+
+from dart_strings import merge, read_string, split_word
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 UI = os.path.join(ROOT, 'lib', 'ui')
@@ -24,10 +27,10 @@ EXTRA_FILES = [os.path.join(ROOT, 'lib', 'app.dart')]
 
 # Lines that hold code words, not words a reader sees.
 SKIP_LINE = re.compile(
-    r"import |ValueKey|Key\(|package:|assets/|http|Uri\.|RegExp|rawQuery|"
-    r"execute\(|SELECT |INSERT |UPDATE |DELETE |CREATE |case |== |!= |"
-    r"\.dart|\.png|\.json|\.md|\.txt|\.sqlite|\.ficsync|utf-8|"
-    r"'''|@override|'\d|'#|'\*|'/'|'\.'|' '"
+    r"^\s*import |ValueKey|Key\(|package:|assets/|https?://|Uri\.|RegExp|"
+    r"rawQuery|execute\(|^\s*SELECT |^\s*INSERT |^\s*UPDATE |^\s*DELETE |"
+    r"^\s*CREATE |^\s*case |^\s*'''|"
+    r"@override|'\d|'#|'\*|'/'|'\.'|' '"
 )
 
 # A literal that is a key or an id, not prose.
@@ -36,19 +39,16 @@ CODE_WORD = re.compile(r'^[a-z0-9_.\-/:]+$')
 # A word that only lives in a map key position (`'title':`).
 MAP_KEY = re.compile(r"^'[a-z_]+':")
 
-# Quotes at the start and end of the literal.
-LITERAL = re.compile(r"'((?:[^'\\\n]|\\.)*)'")
-
-# Two text pieces beside each other: one sentence, one key.
+# Two plain text pieces beside each other: one sentence, one key.
 ADJACENT = re.compile(
-    r"'((?:[^'\\\n]|\\.)*)'[ \t]*\n[ \t]*'((?:[^'\\\n]|\\.)*)'")
+    r"'((?:[^'\\\n]|\\.)*)'([ \t]*\n[ \t]*|[ \t]+)'((?:[^'\\\n]|\\.)*)'")
 
-
-def joined(text, extra):
-    """One piece of text with the pieces that follow it."""
-    while True:
-        out = text + extra
-        return out
+# A word that is code the app runs, not words a reader sees.
+CODE_WORDS = re.compile(
+    r'function\s*\(|document\.|querySelector|textContent|return |=>|'
+    r'<html|<div|</|\{\}|://|@media|!important|window\.|localStorage|'
+    r'addEventListener|\.then\(|JSON\.|\bSELECT\b|\bFROM\b|\bJOIN\b|'
+    r'\bWHERE\b|COLLATE|\bORDER BY\b|\bCOUNT\(')
 
 
 def is_prose(text):
@@ -58,10 +58,11 @@ def is_prose(text):
         return False
     if CODE_WORD.match(text) and ' ' not in text:
         return False
-    if ':' in text and text.split(':')[0].isidentifier():
+    if text.startswith('Icons.') or CODE_WORDS.search(text):
         return False
-    if text.startswith('Icons.'):
-        return False
+    if re.fullmatch(r'(\{value\d+\})+', text):
+        # A word that is only a value, such as "${name}".
+        return True
     return ' ' in text or text[0].isupper()
 
 
@@ -78,37 +79,76 @@ def slug(text):
     return '_'.join(words) or 'text'
 
 
-def import_line(path, used):
-    depth = os.path.relpath(os.path.join(ROOT, 'lib', 'core', 'i18n',
-                                         'strings.dart'), os.path.dirname(path))
+def import_line(path):
+    depth = os.path.relpath(
+        os.path.join(ROOT, 'lib', 'core', 'i18n', 'strings.dart'),
+        os.path.dirname(path))
     return "import '%s';" % depth.replace(os.sep, '/')
 
 
 def key_base(path):
-    if path.startswith(UI):
-        rel = os.path.relpath(path, UI)
-    else:
-        rel = os.path.basename(path)
+    rel = os.path.relpath(path, UI) if path.startswith(UI) else os.path.basename(path)
     rel = rel[:-5] if rel.endswith('.dart') else rel
     rel = rel.replace(os.sep, '.').replace('/', '.')
     rel = re.sub(r'[^A-Za-z0-9.]+', '.', rel).strip('.').lower()
     return 'screen.' + rel
 
 
-def placeholders(text):
-    """The text with {name} in place of $name, and the names used."""
-    args = []
-    simple = True
-
-    def whole(match):
-        args.append(match.group(1))
-        return '{%s}' % match.group(1)
-
-    text = re.sub(r'\$\{([A-Za-z_][A-Za-z0-9_]*)\}', whole, text)
-    text = re.sub(r'\$([A-Za-z_][A-Za-z0-9_]*)', whole, text)
-    if '$' in text:
-        simple = False
-    return text, args, simple
+def move_line(line, path, words, by_value, counter, stats):
+    out = []
+    i = 0
+    last_end = None
+    while i < len(line):
+        at = line.find("'", i)
+        if at < 0:
+            out.append(line[i:])
+            break
+        before = line[:at]
+        if before.rstrip().endswith(
+                ('==', '!=', 'case ', '- ', 'ValueKey', 'Key(', 'import ')):
+            out.append(line[i:])
+            break
+        body, end = read_string(line, at)
+        if body is None:
+            out.append(line[i:])
+            break
+        after = line[end:]
+        value_in_map = before.rstrip().endswith(':')
+        shown, args = split_word(body)
+        if (shown is None or value_in_map or after.startswith(':')
+                or before.rstrip().endswith(('==', '!=', 'case ', '- '))):
+            out.append(line[i:end])
+            i = end
+            continue
+        shown = unescape(shown)
+        beside = last_end is not None and line[last_end:at].strip() == ''
+        if not is_prose(shown) and not beside:
+            out.append(line[i:end])
+            i = end
+            continue
+        if shown in by_value:
+            key = by_value[shown]
+        else:
+            key = '%s.%s' % (key_base(path), slug(shown))
+            counter[0] += 1
+            while key in words:
+                counter[0] += 1
+                key = '%s.%s_%d' % (key_base(path), slug(shown), counter[0])
+            words[key] = shown
+            by_value[shown] = key
+        if args:
+            pairs = []
+            for number, expr in enumerate(args, start=1):
+                pairs.append("'value%d': '${%s}'" % (number, expr))
+            call = "tr('%s', <String, String>{%s})" % (key, ', '.join(pairs))
+        else:
+            call = "tr('%s')" % key
+        stats[0] += 1
+        out.append(line[i:at])
+        out.append(call)
+        i = end
+        last_end = end
+    return ''.join(out)
 
 
 def main():
@@ -123,79 +163,42 @@ def main():
                 files.append(os.path.join(folder, name))
 
     total = [0]
-    skipped_dynamic = [0]
     sample = []
     changed = {}
     for path in files:
         with open(path, encoding='utf-8') as handle:
             text = handle.read()
-        text = ADJACENT.sub(lambda m: "'%s%s'" % (m.group(1), m.group(2)), text)
-        lines = text.split('\n')
-        out = []
+        while ADJACENT.search(text):
+            text = ADJACENT.sub(
+                lambda m: "'%s'" % merge(m.group(1), m.group(3)), text)
         counter = [0]
-        for line in lines:
+        out = []
+        for line in text.split('\n'):
             if SKIP_LINE.search(line) or MAP_KEY.search(line.strip()):
                 out.append(line)
                 continue
-
-            def swap(match):
-                raw = match.group(1)
-                before = line[:match.start()]
-                after = line[match.end():]
-                if after.startswith(':'):
-                    return match.group(0)
-                if before.rstrip().endswith(('==', '!=', 'case ', '- ')):
-                    return match.group(0)
-                shown = unescape(raw)
-                if not is_prose(shown):
-                    return match.group(0)
-                stored, args, simple = placeholders(shown)
-                if not simple:
-                    skipped_dynamic[0] += 1
-                    return match.group(0)
-                if stored in by_value:
-                    key = by_value[stored]
-                else:
-                    key = '%s.%s' % (key_base(path), slug(stored))
-                    counter[0] += 1
-                    while key in words:
-                        counter[0] += 1
-                        key = '%s.%s_%d' % (
-                            key_base(path), slug(stored), counter[0])
-                    words[key] = stored
-                    by_value[stored] = key
-                if args:
-                    pairs = ', '.join(
-                        "'%s': '${%s}'" % (a, a) for a in args)
-                    call = "tr('%s', <String, String>{%s})" % (key, pairs)
-                else:
-                    call = "tr('%s')" % key
-                total[0] += 1
-                if len(sample) < 40:
-                    sample.append((os.path.relpath(path, ROOT), shown, key))
-                return call
-
-            out.append(LITERAL.sub(swap, line))
+            out.append(move_line(line, path, words, by_value, counter, total))
         text = '\n'.join(out)
-        if 'tr(' in text and "i18n/strings.dart" not in text:
-            wanted = import_line(path, None)
+        # Two calls beside each other keep the same words, joined.
+        text = join_calls(text)
+        if 'tr(' in text and 'i18n/strings.dart' not in text:
+            wanted = import_line(path)
             lines = text.split('\n')
-            spots = [i for i, line in enumerate(lines)
-                     if line.startswith('import ')]
+            spots = [n for n, line in enumerate(lines) if line.startswith('import ')]
             if spots:
                 at = spots[-1] + 1
             else:
-                at = [i for i, line in enumerate(lines)
-                      if line.startswith('library;')]
+                at = [n for n, line in enumerate(lines) if line.startswith('library;')]
                 at = at[0] + 2 if at else 0
             lines.insert(at, wanted)
             text = '\n'.join(lines)
         changed[path] = text
+        if total[0] and len(sample) < 12:
+            sample.append(os.path.relpath(path, ROOT))
 
     print('words moved: %d' % total[0])
-    print('left alone (code inside): %d' % skipped_dynamic[0])
-    for path, shown, key in sample:
-        print('  %-46s %-44s %s' % (path, shown[:44].replace('\n', ' '), key))
+    print('files touched: %d' % len([p for p in changed if changed[p] != open(p).read()]))
+    print('sample: %s' % ', '.join(sample))
     if dry:
         return
     for path, text in changed.items():
@@ -206,6 +209,45 @@ def main():
         handle.write('\n')
     print('en.json now holds %d words' % len(words))
 
+
+
+def join_calls(text):
+    """Put a + between two tr calls that sit beside each other."""
+    out = []
+    i = 0
+    while True:
+        at = text.find('tr(', i)
+        if at < 0:
+            out.append(text[i:])
+            break
+        out.append(text[i:at])
+        # Walk to the matching close bracket.
+        depth = 0
+        j = at + 2
+        while j < len(text):
+            ch = text[j]
+            if ch == "'":
+                _, end = read_string(text, j)
+                if end is None:
+                    break
+                j = end
+                continue
+            if ch == '(':
+                depth += 1
+            elif ch == ')':
+                depth -= 1
+                if depth == 0:
+                    j += 1
+                    break
+            j += 1
+        out.append(text[at:j])
+        i = j
+        # A second call right after this one joins with +.
+        while i < len(text) and text[i] in ' \t\n':
+            i += 1
+        if text.startswith('tr(', i) and out:
+            out.append(' + ')
+    return ''.join(out)
 
 if __name__ == '__main__':
     main()

@@ -16,6 +16,7 @@ import '../../core/models/work.dart';
 import '../../theme/palettes.dart';
 import '../common/status_chip.dart';
 import 'work_format.dart';
+import '../../core/i18n/strings.dart';
 
 class WorkEditScreen extends StatefulWidget {
   const WorkEditScreen({super.key, required this.work});
@@ -36,7 +37,7 @@ class WorkEditScreen extends StatefulWidget {
 }
 
 class _WorkEditScreenState extends State<WorkEditScreen> {
-  static const String _notSet = '(Not set)';
+  static final String _notSet = tr('screen.work.work.edit.screen.not_set');
 
   final GlobalKey<FormState> _formKey = GlobalKey<FormState>();
 
@@ -308,7 +309,9 @@ class _WorkEditScreenState extends State<WorkEditScreen> {
       await scope.workDao.update(_compose());
       _dirty = false;
       messenger.showSnackBar(
-        const SnackBar(content: Text('Saved in your library on this device.')),
+        SnackBar(
+            content: Text(tr(
+                'screen.work.work.edit.screen.saved_in_your_library_on_this'))),
       );
       if (mounted) {
         navigator.pop(true);
@@ -319,7 +322,10 @@ class _WorkEditScreenState extends State<WorkEditScreen> {
       }
       setState(() => _saving = false);
       messenger.showSnackBar(
-        SnackBar(content: Text('The changes were not saved: $error')),
+        SnackBar(
+            content: Text(tr(
+                'screen.work.work.edit.screen.the_changes_were_not_saved_value1',
+                <String, String>{'value1': '$error'}))),
       );
     }
   }
@@ -328,18 +334,18 @@ class _WorkEditScreenState extends State<WorkEditScreen> {
     final bool? answer = await showDialog<bool>(
       context: context,
       builder: (BuildContext context) => AlertDialog(
-        title: const Text('Discard your changes?'),
-        content: const Text(
-          'The fields you changed on this screen will go back to what they were.',
+        title: Text(tr('screen.work.work.edit.screen.discard_your_changes')),
+        content: Text(
+          tr('screen.work.work.edit.screen.the_fields_you_changed_on_this'),
         ),
         actions: <Widget>[
           TextButton(
             onPressed: () => Navigator.of(context).pop(false),
-            child: const Text('Keep editing'),
+            child: Text(tr('screen.work.work.edit.screen.keep_editing')),
           ),
           FilledButton(
             onPressed: () => Navigator.of(context).pop(true),
-            child: const Text('Discard changes'),
+            child: Text(tr('screen.work.work.edit.screen.discard_changes')),
           ),
         ],
       ),
@@ -379,11 +385,11 @@ class _WorkEditScreenState extends State<WorkEditScreen> {
       },
       child: Scaffold(
         appBar: AppBar(
-          title: const Text('Edit fic'),
+          title: Text(tr('screen.work.work.edit.screen.edit_fic')),
           actions: <Widget>[
             TextButton(
               onPressed: _dirty && !_saving ? _discard : null,
-              child: const Text('Discard'),
+              child: Text(tr('screen.work.work.edit.screen.discard')),
             ),
             Padding(
               padding: const EdgeInsets.symmetric(horizontal: 8),
@@ -395,7 +401,7 @@ class _WorkEditScreenState extends State<WorkEditScreen> {
                         height: 16,
                         child: CircularProgressIndicator(strokeWidth: 2),
                       )
-                    : const Text('Save'),
+                    : Text(tr('common.save')),
               ),
             ),
           ],
@@ -406,27 +412,28 @@ class _WorkEditScreenState extends State<WorkEditScreen> {
             padding: const EdgeInsets.fromLTRB(16, 12, 16, 32),
             children: <Widget>[
               _EditSection(
-                title: 'The fic',
-                subtitle: 'What AO3 says about this fic. You can correct it '
-                    'here, and a sync keeps your correction.',
+                title: tr('screen.work.work.detail.screen.the_fic'),
+                subtitle: tr(
+                    'screen.work.work.edit.screen.what_ao3_says_about_this_fic'),
                 children: <Widget>[
                   _textField(
                     controller: _title,
-                    label: 'Title',
+                    label: tr('screen.work.work.edit.screen.title'),
                     validator: (String? value) {
                       if (value == null || value.trim().isEmpty) {
-                        return 'A title is needed.';
+                        return tr(
+                            'screen.work.work.edit.screen.title_is_needed');
                       }
                       return null;
                     },
                   ),
                   _textField(
                     controller: _summary,
-                    label: 'Summary',
+                    label: tr('screen.work.work.edit.screen.summary'),
                     maxLines: 4,
                   ),
                   _dropdown<String>(
-                    label: 'AO3 rating',
+                    label: tr('screen.work.work.edit.screen.ao3_rating'),
                     value: _rating,
                     items: <String>[_notSet, ...kAo3Ratings],
                     labelFor: (String value) => value,
@@ -440,8 +447,9 @@ class _WorkEditScreenState extends State<WorkEditScreen> {
                   ),
                   _textField(
                     controller: _language,
-                    label: 'Language',
-                    helper: 'For example: English',
+                    label: tr('language.title'),
+                    helper:
+                        tr('screen.work.work.edit.screen.for_example_english'),
                   ),
                   Row(
                     crossAxisAlignment: CrossAxisAlignment.start,
@@ -449,7 +457,7 @@ class _WorkEditScreenState extends State<WorkEditScreen> {
                       Expanded(
                         child: _textField(
                           controller: _words,
-                          label: 'Words',
+                          label: tr('screen.browse.tag.page.screen.words'),
                           digits: true,
                         ),
                       ),
@@ -457,7 +465,8 @@ class _WorkEditScreenState extends State<WorkEditScreen> {
                       Expanded(
                         child: _textField(
                           controller: _chaptersPosted,
-                          label: 'Chapters posted',
+                          label: tr(
+                              'screen.work.work.edit.screen.chapters_posted'),
                           digits: true,
                         ),
                       ),
@@ -465,7 +474,8 @@ class _WorkEditScreenState extends State<WorkEditScreen> {
                       Expanded(
                         child: _textField(
                           controller: _chaptersTotal,
-                          label: 'Chapters total',
+                          label:
+                              tr('screen.work.work.edit.screen.chapters_total'),
                           digits: true,
                           helper: '0 when unknown',
                           validator: _validateTotalChapters,
@@ -474,7 +484,7 @@ class _WorkEditScreenState extends State<WorkEditScreen> {
                     ],
                   ),
                   _dropdown<WorkStatus>(
-                    label: 'Fic status',
+                    label: tr('screen.work.work.detail.screen.fic_status'),
                     value: _workStatus,
                     items: WorkStatus.values,
                     labelFor: (WorkStatus value) => value.label,
@@ -493,14 +503,14 @@ class _WorkEditScreenState extends State<WorkEditScreen> {
                         flex: 3,
                         child: _textField(
                           controller: _seriesName,
-                          label: 'Series',
+                          label: tr('settings.organize.series'),
                         ),
                       ),
                       const SizedBox(width: 12),
                       Expanded(
                         child: _textField(
                           controller: _seriesPosition,
-                          label: 'Part',
+                          label: tr('screen.work.work.edit.screen.part'),
                           digits: true,
                         ),
                       ),
@@ -512,17 +522,19 @@ class _WorkEditScreenState extends State<WorkEditScreen> {
                       child: TextButton.icon(
                         onPressed: _saving ? null : _useAo3Values,
                         icon: const Icon(Icons.restart_alt, size: 18),
-                        label: const Text('Use AO3\'s values again'),
+                        label: Text(tr(
+                            'screen.work.work.edit.screen.use_ao3_values_again')),
                       ),
                     ),
                 ],
               ),
               _EditSection(
-                title: 'My reading',
-                subtitle: 'Only you see this. It stays on this device.',
+                title: tr('screen.work.work.detail.screen.my_reading'),
+                subtitle: tr(
+                    'screen.work.work.edit.screen.only_you_see_this_it_stays'),
                 children: <Widget>[
                   _dropdown<ReadingStatus>(
-                    label: 'Reading status',
+                    label: tr('screen.bulk.bulk.bar.reading_status'),
                     value: _readingStatus,
                     items: ReadingStatus.values,
                     labelFor: (ReadingStatus value) => value.label,
@@ -541,7 +553,8 @@ class _WorkEditScreenState extends State<WorkEditScreen> {
                       Expanded(
                         child: _textField(
                           controller: _currentChapter,
-                          label: 'Current chapter',
+                          label: tr(
+                              'screen.work.work.edit.screen.current_chapter'),
                           digits: true,
                           validator: _validateCurrentChapter,
                         ),
@@ -550,7 +563,8 @@ class _WorkEditScreenState extends State<WorkEditScreen> {
                       Expanded(
                         child: _textField(
                           controller: _timesRead,
-                          label: 'Times read',
+                          label:
+                              tr('screen.work.work.detail.screen.times_read'),
                           digits: true,
                         ),
                       ),
@@ -559,14 +573,14 @@ class _WorkEditScreenState extends State<WorkEditScreen> {
                   SwitchListTile(
                     contentPadding: EdgeInsets.zero,
                     value: _favorite,
-                    title: const Text('Favourite'),
+                    title: Text(tr('screen.bulk.bulk.bar.favourite')),
                     onChanged: (bool value) {
                       setState(() => _favorite = value);
                       _touch();
                     },
                   ),
                   const SizedBox(height: 4),
-                  Text('My rating',
+                  Text(tr('screen.bulk.bulk.bar.my_rating'),
                       style: Theme.of(context).textTheme.bodySmall),
                   _StarRating(
                     value: _personalRating,
@@ -580,7 +594,7 @@ class _WorkEditScreenState extends State<WorkEditScreen> {
                     children: <Widget>[
                       Expanded(
                         child: _DateField(
-                          label: 'Date started',
+                          label: tr('screen.bulk.bulk.bar.date_started'),
                           value: _dateStarted,
                           onChanged: (DateTime? value) {
                             setState(() => _dateStarted = value);
@@ -591,7 +605,7 @@ class _WorkEditScreenState extends State<WorkEditScreen> {
                       const SizedBox(width: 12),
                       Expanded(
                         child: _DateField(
-                          label: 'Date finished',
+                          label: tr('screen.bulk.bulk.bar.date_finished'),
                           value: _dateFinished,
                           onChanged: (DateTime? value) {
                             setState(() => _dateFinished = value);
@@ -603,7 +617,7 @@ class _WorkEditScreenState extends State<WorkEditScreen> {
                   ),
                   const SizedBox(height: 12),
                   _dropdown<Priority>(
-                    label: 'TBR priority',
+                    label: tr('screen.bulk.bulk.bar.tbr_priority'),
                     value: _priority,
                     items: Priority.values,
                     labelFor: (Priority value) => value.label,
@@ -617,30 +631,31 @@ class _WorkEditScreenState extends State<WorkEditScreen> {
                   ),
                   _textField(
                     controller: _recommendedBy,
-                    label: 'Recommended by',
+                    label: tr('screen.work.work.detail.screen.recommended_by'),
                   ),
                   if (_readingStatus == ReadingStatus.dropped) ...<Widget>[
                     const SizedBox(height: 8),
                     _textField(
                       controller: _dropReason,
-                      label: 'Why I stopped',
+                      label: tr('screen.work.work.detail.screen.why_stopped'),
                       maxLines: 2,
                     ),
                     _textField(
                       controller: _droppedAt,
-                      label: 'Where I stopped',
-                      helper: 'For example: chapter 12',
+                      label: tr('screen.work.work.detail.screen.where_stopped'),
+                      helper: tr(
+                          'screen.work.work.detail.screen.for_example_chapter_12'),
                     ),
                   ],
                 ],
               ),
               _EditSection(
-                title: 'My tags',
-                subtitle: 'Only my bookmark tags and labels change. AO3\'s own '
-                    'tags keep their spelling and order.',
+                title: tr('screen.work.work.edit.screen.my_tags'),
+                subtitle: tr(
+                    'screen.work.work.edit.screen.only_my_bookmark_tags_and_labels'),
                 children: <Widget>[
                   if (_ao3Tags.isNotEmpty) ...<Widget>[
-                    Text('AO3 tags (read only)',
+                    Text(tr('screen.work.work.edit.screen.ao3_tags_read_only'),
                         style: Theme.of(context).textTheme.bodySmall),
                     const SizedBox(height: 6),
                     Wrap(
@@ -653,8 +668,10 @@ class _WorkEditScreenState extends State<WorkEditScreen> {
                     const SizedBox(height: 14),
                   ],
                   TagEditor(
-                    title: 'Bookmark tags',
-                    hint: 'Add a bookmark tag',
+                    title:
+                        tr('screen.reader.reader.details.panel.bookmark_tags'),
+                    hint: tr(
+                        'screen.tags.bookmark.tag.edit.screen.add_bookmark_tag'),
                     values: _bookmarkTags,
                     suggestions: _bookmarkSuggestions,
                     onAdd: (String value) => _addTag(value, isBookmark: true),
@@ -665,8 +682,8 @@ class _WorkEditScreenState extends State<WorkEditScreen> {
                   ),
                   const SizedBox(height: 14),
                   TagEditor(
-                    title: 'My labels',
-                    hint: 'Add a label',
+                    title: tr('screen.reader.reader.details.panel.my_labels'),
+                    hint: tr('screen.work.work.edit.screen.add_label'),
                     values: _labels,
                     suggestions: _labelSuggestions,
                     onAdd: (String value) => _addTag(value, isBookmark: false),
@@ -678,18 +695,17 @@ class _WorkEditScreenState extends State<WorkEditScreen> {
                 ],
               ),
               _EditSection(
-                title: 'Notes',
+                title: tr('help.notes.topic'),
                 children: <Widget>[
                   _textField(
                     controller: _notes,
-                    label: 'My notes',
+                    label: tr('screen.work.work.edit.screen.my_notes'),
                     maxLines: 6,
                   ),
                 ],
               ),
               Text(
-                'Nothing on this screen is sent to AO3. Saving writes to your '
-                'local library only.',
+                tr('screen.work.work.edit.screen.nothing_on_this_screen_is_sent'),
                 style: Theme.of(context)
                     .textTheme
                     .bodySmall
@@ -707,9 +723,9 @@ class _WorkEditScreenState extends State<WorkEditScreen> {
     setState(() => _overrides.clear());
     _touch();
     ScaffoldMessenger.of(context).showSnackBar(
-      const SnackBar(
+      SnackBar(
         content: Text(
-          'The next sync will use AO3\'s values for the fields you corrected.',
+          tr('screen.work.work.edit.screen.the_next_sync_will_use_ao3'),
         ),
       ),
     );
@@ -725,7 +741,10 @@ class _WorkEditScreenState extends State<WorkEditScreen> {
         target.any((String name) => name.toLowerCase() == value.toLowerCase());
     if (exists) {
       ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(content: Text('"$value" is already on this fic.')),
+        SnackBar(
+            content: Text(tr(
+                'screen.work.work.edit.screen.value1_is_already_on_this_fic',
+                <String, String>{'value1': value}))),
       );
       return;
     }
@@ -740,11 +759,13 @@ class _WorkEditScreenState extends State<WorkEditScreen> {
     }
     final int? chapter = int.tryParse(text);
     if (chapter == null) {
-      return 'Use digits only.';
+      return tr('screen.work.work.edit.screen.use_digits_only');
     }
     final int? posted = int.tryParse(_chaptersPosted.text.trim());
     if (posted != null && chapter > posted) {
-      return 'Not more than chapters posted ($posted).';
+      return tr(
+          'screen.work.work.edit.screen.not_more_than_chapters_posted_value1',
+          <String, String>{'value1': '$posted'});
     }
     return null;
   }
@@ -756,11 +777,13 @@ class _WorkEditScreenState extends State<WorkEditScreen> {
     }
     final int? total = int.tryParse(text);
     if (total == null) {
-      return 'Use digits only.';
+      return tr('screen.work.work.edit.screen.use_digits_only');
     }
     final int? posted = int.tryParse(_chaptersPosted.text.trim());
     if (posted != null && total > 0 && posted > total) {
-      return 'Fewer than chapters posted ($posted).';
+      return tr(
+          'screen.work.work.edit.screen.fewer_than_chapters_posted_value1',
+          <String, String>{'value1': '$posted'});
     }
     return null;
   }
@@ -900,8 +923,13 @@ class _StarRating extends StatelessWidget {
         for (int star = 1; star <= 5; star++)
           IconButton(
             tooltip: value == star
-                ? 'Clear rating'
-                : '$star star${star == 1 ? '' : 's'}',
+                ? tr('screen.work.work.edit.screen.clear_rating')
+                : tr(
+                    'screen.work.work.edit.screen.value1_star_value2',
+                    <String, String>{
+                        'value1': '$star',
+                        'value2': star == 1 ? '' : 's'
+                      }),
             icon: Icon(
               star <= (value ?? 0) ? Icons.star : Icons.star_border,
             ),
@@ -909,7 +937,8 @@ class _StarRating extends StatelessWidget {
           ),
         if (value != null)
           Text(
-            '$value of 5',
+            tr('screen.looking.rereads.screen.value1_of',
+                <String, String>{'value1': '$value'}),
             style: Theme.of(context).textTheme.bodySmall,
           ),
       ],
@@ -955,18 +984,22 @@ class _DateField extends StatelessWidget {
           children: <Widget>[
             Expanded(
               child: Text(
-                value == null ? 'Not set' : formatDate(value),
+                value == null
+                    ? tr('screen.bulk.bulk.bar.not_set')
+                    : formatDate(value),
                 overflow: TextOverflow.ellipsis,
               ),
             ),
             IconButton(
-              tooltip: 'Choose $label',
+              tooltip: tr('screen.work.work.edit.screen.choose_value1',
+                  <String, String>{'value1': label}),
               icon: const Icon(Icons.calendar_today_outlined, size: 18),
               onPressed: () => _pick(context),
             ),
             if (value != null)
               IconButton(
-                tooltip: 'Clear $label',
+                tooltip: tr('screen.work.work.edit.screen.clear_value1',
+                    <String, String>{'value1': label}),
                 icon: const Icon(Icons.clear, size: 18),
                 onPressed: () => onChanged(null),
               ),
@@ -1050,7 +1083,9 @@ class _TagEditorState extends State<TagEditor> {
                   (String value) => InputChip(
                     label: Text(value),
                     onDeleted: () => widget.onRemove(value),
-                    deleteButtonTooltipMessage: 'Remove $value',
+                    deleteButtonTooltipMessage: tr(
+                        'screen.work.work.edit.screen.remove_value1',
+                        <String, String>{'value1': value}),
                   ),
                 )
                 .toList(),
@@ -1062,7 +1097,7 @@ class _TagEditorState extends State<TagEditor> {
             labelText: widget.hint,
             border: const OutlineInputBorder(),
             suffixIcon: IconButton(
-              tooltip: 'Add this tag',
+              tooltip: tr('screen.tags.tag.groups.screen.add_this_tag'),
               icon: const Icon(Icons.add),
               onPressed: () => _submit(_input.text),
             ),
@@ -1080,7 +1115,8 @@ class _TagEditorState extends State<TagEditor> {
                 .map(
                   (String name) => ActionChip(
                     label: Text(name),
-                    tooltip: 'Add $name',
+                    tooltip: tr('screen.org.organize.screen.add_value1',
+                        <String, String>{'value1': name}),
                     onPressed: () => _submit(name),
                   ),
                 )

@@ -16,6 +16,7 @@ import '../../theme/palettes.dart';
 import '../../theme/theme_controller.dart';
 import '../../theme/theme_share.dart';
 import '../downloads/folder_picker.dart';
+import '../../core/i18n/strings.dart';
 
 class ThemeShareScreen extends StatelessWidget {
   const ThemeShareScreen({super.key});
@@ -31,7 +32,8 @@ class ThemeShareScreen extends StatelessWidget {
     final ThemeData theme = Theme.of(context);
     final ThemeController themes = AppScope.of(context).themes;
     return Scaffold(
-      appBar: AppBar(title: const Text('Theme files')),
+      appBar: AppBar(
+          title: Text(tr('screen.settings.theme.share.screen.theme_files'))),
       body: AnimatedBuilder(
         animation: themes,
         builder: (BuildContext context, Widget? child) {
@@ -40,20 +42,21 @@ class ThemeShareScreen extends StatelessWidget {
             padding: const EdgeInsets.fromLTRB(16, 16, 16, 32),
             children: <Widget>[
               Text(
-                'A theme file holds colours and a name. It holds nothing else, '
-                'and Fic Tracker never runs anything from a file. You can send '
-                'the file to a friend, or open one they send you.',
+                tr('screen.settings.theme.share.screen.theme_file_holds_colours_and_name'),
                 style: theme.textTheme.bodyMedium,
               ),
               const SizedBox(height: 20),
-              Text('Send one of my themes', style: theme.textTheme.titleMedium),
+              Text(
+                  tr('screen.settings.theme.share.screen.send_one_of_my_themes'),
+                  style: theme.textTheme.titleMedium),
               const SizedBox(height: 6),
               Text(
                 mine == 0
-                    ? 'You have no themes of your own yet. Make one in Themes '
-                        'first, then come back here.'
-                    : 'Choose one of your $mine theme(s), then choose the folder '
-                        'for the file.',
+                    ? tr(
+                        'screen.settings.theme.share.screen.you_have_no_themes_of_your')
+                    : tr(
+                        'screen.settings.theme.share.screen.choose_one_of_your_value1_theme',
+                        <String, String>{'value1': '$mine'}),
                 style: theme.textTheme.bodySmall,
               ),
               const SizedBox(height: 8),
@@ -61,14 +64,16 @@ class ThemeShareScreen extends StatelessWidget {
                 key: const ValueKey<String>('theme-share-export'),
                 onPressed: mine == 0 ? null : () => _export(context, themes),
                 icon: const Icon(Icons.upload_file),
-                label: const Text('Export one of my themes'),
+                label: Text(tr(
+                    'screen.settings.theme.share.screen.export_one_of_my_themes')),
               ),
               const SizedBox(height: 24),
-              Text('Open a theme file', style: theme.textTheme.titleMedium),
+              Text(tr('screen.settings.theme.share.screen.open_theme_file'),
+                  style: theme.textTheme.titleMedium),
               const SizedBox(height: 6),
               Text(
-                'The file ends in .$kThemeFileExtension. You see the theme '
-                'before it is added, and a warning if the text is hard to read.',
+                tr('screen.settings.theme.share.screen.the_file_ends_in_value1_you',
+                    <String, String>{'value1': kThemeFileExtension}),
                 style: theme.textTheme.bodySmall,
               ),
               const SizedBox(height: 8),
@@ -76,7 +81,8 @@ class ThemeShareScreen extends StatelessWidget {
                 key: const ValueKey<String>('theme-share-import'),
                 onPressed: () => _import(context),
                 icon: const Icon(Icons.folder_open),
-                label: const Text('Open a theme file'),
+                label: Text(
+                    tr('screen.settings.theme.share.screen.open_theme_file')),
               ),
             ],
           );
@@ -89,7 +95,7 @@ class ThemeShareScreen extends StatelessWidget {
     final AppPalette? chosen = await showDialog<AppPalette>(
       context: context,
       builder: (BuildContext context) => SimpleDialog(
-        title: const Text('Which theme?'),
+        title: Text(tr('screen.settings.theme.share.screen.which_theme')),
         children: <Widget>[
           for (final AppPalette palette in themes.customPalettes)
             SimpleDialogOption(
@@ -105,8 +111,10 @@ class ThemeShareScreen extends StatelessWidget {
     }
     final String? folder = await pickWritableFolder(
       context,
-      title: 'Where should the theme file go?',
-      refusal: 'Fic Tracker cannot write in that folder. Try another folder.',
+      title: tr(
+          'screen.settings.theme.share.screen.where_should_the_theme_file_go'),
+      refusal: tr(
+          'screen.settings.theme.share.screen.fic_tracker_cannot_write_in_that'),
     );
     if (folder == null || !context.mounted) {
       return;
@@ -117,14 +125,18 @@ class ThemeShareScreen extends StatelessWidget {
         return;
       }
       ScaffoldMessenger.of(context).showSnackBar(SnackBar(
-        content: Text('Theme file written: ${p.basename(path)}.'),
+        content: Text(tr(
+            'screen.settings.theme.share.screen.theme_file_written_value1',
+            <String, String>{'value1': p.basename(path)})),
       ));
     } on Object catch (error) {
       if (!context.mounted) {
         return;
       }
       ScaffoldMessenger.of(context).showSnackBar(SnackBar(
-        content: Text('The theme file could not be written: $error'),
+        content: Text(tr(
+            'screen.settings.theme.share.screen.the_theme_file_could_not_be',
+            <String, String>{'value1': '$error'})),
       ));
     }
   }
@@ -133,7 +145,7 @@ class ThemeShareScreen extends StatelessWidget {
     String? text;
     try {
       final PlatformFile? picked = await FilePicker.pickFile(
-        dialogTitle: 'Choose a theme file',
+        dialogTitle: tr('screen.settings.theme.share.screen.choose_theme_file'),
         type: FileType.custom,
         allowedExtensions: <String>[kThemeFileExtension, 'json'],
       );
@@ -161,15 +173,16 @@ class ThemeShareScreen extends StatelessWidget {
     return showDialog<void>(
       context: context,
       builder: (BuildContext context) => AlertDialog(
-        title: const Text('This file cannot be used'),
-        content: const Text(
-          'The file could not be read. Choose a theme file that ends in '
-          '.$kThemeFileExtension.',
+        title: Text(
+            tr('screen.settings.theme.share.screen.this_file_cannot_be_used')),
+        content: Text(
+          tr('screen.settings.theme.share.screen.the_file_could_not_be_read',
+              <String, String>{'value1': kThemeFileExtension}),
         ),
         actions: <Widget>[
           TextButton(
             onPressed: () => Navigator.of(context).pop(),
-            child: const Text('Close'),
+            child: Text(tr('common.close')),
           ),
         ],
       ),
@@ -189,12 +202,14 @@ Future<AppPalette?> addThemeFromText(BuildContext context, String text) async {
       context: context,
       builder: (BuildContext context) => AlertDialog(
         key: const ValueKey<String>('theme-share-problem'),
-        title: const Text('This file cannot be used'),
-        content: Text(result.error ?? 'This file is not a Fic Tracker theme.'),
+        title: Text(
+            tr('screen.settings.theme.share.screen.this_file_cannot_be_used')),
+        content: Text(result.error ??
+            tr('screen.settings.theme.share.screen.this_file_is_not_fic_tracker')),
         actions: <Widget>[
           TextButton(
             onPressed: () => Navigator.of(context).pop(),
-            child: const Text('Close'),
+            child: Text(tr('common.close')),
           ),
         ],
       ),
@@ -215,7 +230,9 @@ Future<AppPalette?> addThemeFromText(BuildContext context, String text) async {
     return saved;
   }
   ScaffoldMessenger.of(context).showSnackBar(SnackBar(
-    content: Text('The theme "${saved.name}" was added. Choose it in Themes.'),
+    content: Text(tr(
+        'screen.settings.theme.share.screen.the_theme_value1_was_added_choose',
+        <String, String>{'value1': saved.name})),
   ));
   return saved;
 }
@@ -228,7 +245,8 @@ AppPalette _withFreeName(AppPalette palette, ThemeController themes) {
   };
   String name = palette.name;
   for (int n = 2; names.contains(name.toLowerCase()); n++) {
-    name = '${palette.name} ($n)';
+    name = tr('screen.export.notes.export.screen.value1_value2',
+        <String, String>{'value1': palette.name, 'value2': '$n'});
   }
   return palette.copyWith(
     id: 'custom_${DateTime.now().millisecondsSinceEpoch}_file',
@@ -247,7 +265,8 @@ class _ThemePreviewDialog extends StatelessWidget {
   Widget build(BuildContext context) {
     final ThemeData theme = Theme.of(context);
     return AlertDialog(
-      title: Text('Add "${palette.name}"?'),
+      title: Text(tr('screen.settings.theme.share.screen.add_value1',
+          <String, String>{'value1': palette.name})),
       content: SizedBox(
         width: 420,
         child: SingleChildScrollView(
@@ -285,7 +304,7 @@ class _ThemePreviewDialog extends StatelessWidget {
                         crossAxisAlignment: CrossAxisAlignment.start,
                         children: <Widget>[
                           Text(
-                            'A fic title in this theme',
+                            tr('screen.settings.theme.share.screen.fic_title_in_this_theme'),
                             style: TextStyle(
                               color: palette.text,
                               fontSize: 13,
@@ -294,8 +313,7 @@ class _ThemePreviewDialog extends StatelessWidget {
                           ),
                           const SizedBox(height: 4),
                           Text(
-                            'Body text looks like this, with the smaller line '
-                            'below it.',
+                            tr('screen.settings.theme.share.screen.body_text_looks_like_this_with'),
                             style: TextStyle(
                               color: palette.text,
                               fontSize: 12,
@@ -303,7 +321,7 @@ class _ThemePreviewDialog extends StatelessWidget {
                           ),
                           const SizedBox(height: 3),
                           Text(
-                            'By an author, 12,000 words',
+                            tr('screen.settings.theme.share.screen.by_an_author_12_000_words'),
                             style: TextStyle(
                               color: palette.mutedText,
                               fontSize: 11,
@@ -348,10 +366,12 @@ class _ThemePreviewDialog extends StatelessWidget {
                       const SizedBox(width: 8),
                       Expanded(
                         child: Text(
-                          'Readability warning: the text is hard to read on '
-                          'this background '
-                          '(${palette.bodyContrast.toStringAsFixed(1)}:1; '
-                          '4.5:1 is the usual minimum). You can still add it.',
+                          tr(
+                              'screen.settings.theme.share.screen.readability_warning_the_text_is_hard',
+                              <String, String>{
+                                'value1':
+                                    palette.bodyContrast.toStringAsFixed(1)
+                              }),
                           style: TextStyle(
                             color: theme.colorScheme.onErrorContainer,
                             fontSize: 12,
@@ -369,12 +389,12 @@ class _ThemePreviewDialog extends StatelessWidget {
       actions: <Widget>[
         TextButton(
           onPressed: () => Navigator.of(context).pop(false),
-          child: const Text('Cancel'),
+          child: Text(tr('common.cancel')),
         ),
         FilledButton(
           key: const ValueKey<String>('theme-share-add'),
           onPressed: () => Navigator.of(context).pop(true),
-          child: const Text('Add this theme'),
+          child: Text(tr('screen.settings.theme.share.screen.add_this_theme')),
         ),
       ],
     );

@@ -28,25 +28,27 @@ import '../looking/rec_card_screen.dart';
 import '../share/share_screen.dart';
 import '../tags/bookmark_tag_edit_screen.dart';
 import 'bulk_confirm.dart';
+import '../../core/i18n/strings.dart';
 
 /// A short line for a value that the ticked fics share, or "Mixed".
 String describeValue(
   List<Work> works,
   String Function(Work work) read, {
-  String whenEmpty = 'Not set',
+  String? whenEmpty,
 }) {
+  final String empty = whenEmpty ?? tr('screen.bulk.bulk.bar.not_set');
   if (works.isEmpty) {
-    return whenEmpty;
+    return empty;
   }
   final Set<String> values = <String>{};
   for (final Work work in works) {
     final String value = read(work).trim();
-    values.add(value.isEmpty ? whenEmpty : value);
+    values.add(value.isEmpty ? empty : value);
   }
   if (values.length == 1) {
     return values.first;
   }
-  return 'Mixed';
+  return tr('screen.bulk.bulk.bar.mixed');
 }
 
 class BulkBar extends StatefulWidget {
@@ -109,7 +111,8 @@ class _BulkBarState extends State<BulkBar> {
           child: Semantics(
             container: true,
             liveRegion: true,
-            label: '$count fics selected.',
+            label: tr('screen.bulk.bulk.bar.value1_fics_selected',
+                <String, String>{'value1': '$count'}),
             child: Padding(
               padding: const EdgeInsets.fromLTRB(12, 8, 12, 8),
               child: Wrap(
@@ -118,7 +121,12 @@ class _BulkBarState extends State<BulkBar> {
                 crossAxisAlignment: WrapCrossAlignment.center,
                 children: <Widget>[
                   Text(
-                    '$count ${count == 1 ? 'fic' : 'fics'} selected',
+                    tr(
+                        'screen.bulk.bulk.bar.value1_value2_selected',
+                        <String, String>{
+                          'value1': '$count',
+                          'value2': count == 1 ? 'fic' : 'fics'
+                        }),
                     key: const ValueKey<String>('bulk2-count'),
                     style: theme.textTheme.titleSmall
                         ?.copyWith(fontWeight: FontWeight.w700),
@@ -129,20 +137,22 @@ class _BulkBarState extends State<BulkBar> {
                       key: const ValueKey<String>('bulk2-select-all'),
                       onPressed: _busy ? null : _selectAll,
                       child: Text(
-                        'Select all in this list (${widget.selectAllCount})',
+                        tr('screen.bulk.bulk.bar.select_all_in_this_list_value1',
+                            <String,
+                                String>{'value1': '${widget.selectAllCount}'}),
                       ),
                     ),
                   FilledButton.tonalIcon(
                     key: const ValueKey<String>('bulk2-actions'),
                     onPressed: _busy ? null : _openActions,
                     icon: const Icon(Icons.playlist_add_check, size: 18),
-                    label: const Text('Actions'),
+                    label: Text(tr('screen.bulk.bulk.bar.actions')),
                   ),
                   TextButton.icon(
                     key: const ValueKey<String>('bulk2-clear'),
                     onPressed: _busy ? null : widget.onClear,
                     icon: const Icon(Icons.close, size: 18),
-                    label: const Text('Clear'),
+                    label: Text(tr('screen.bulk.bulk.bar.clear')),
                   ),
                 ],
               ),
@@ -255,7 +265,8 @@ class _BulkBarState extends State<BulkBar> {
         children: <Widget>[
           Padding(
             padding: const EdgeInsets.fromLTRB(24, 0, 24, 8),
-            child: Text('Now: $now'),
+            child: Text(tr('screen.bulk.bulk.bar.now_value1',
+                <String, String>{'value1': now})),
           ),
           for (final MapEntry<String, T> choice in choices.entries)
             SimpleDialogOption(
@@ -269,11 +280,11 @@ class _BulkBarState extends State<BulkBar> {
 
   Future<void> _pickReadingStatus() async {
     final ReadingStatus? value = await _pickOne<ReadingStatus>(
-      title: 'Set the reading status',
+      title: tr('screen.bulk.bulk.bar.set_the_reading_status'),
       now: describeValue(
         _works,
         (Work work) => work.readingStatus.label,
-        whenEmpty: 'Unread',
+        whenEmpty: tr('screen.bulk.bulk.bar.unread'),
       ),
       choices: <String, ReadingStatus>{
         for (final ReadingStatus status in ReadingStatus.values)
@@ -284,11 +295,13 @@ class _BulkBarState extends State<BulkBar> {
       return;
     }
     await _run(
-      label: 'set the reading status to ${value.label} for',
+      label: tr('screen.bulk.bulk.bar.set_the_reading_status_to_value1',
+          <String, String>{'value1': value.label}),
       predicted: <int, String>{
         for (final Work work in _works)
           if (work.id != null && work.readingStatus == value)
-            work.id!: 'already ${value.label}',
+            work.id!: tr('screen.bulk.bulk.bar.already_value1',
+                <String, String>{'value1': value.label}),
       },
       run: (List<Work> works) => _actions().setReadingStatus(works, value),
     );
@@ -296,10 +309,12 @@ class _BulkBarState extends State<BulkBar> {
 
   Future<void> _pickFavourite() async {
     final bool? value = await _pickOne<bool>(
-      title: 'Favourite',
+      title: tr('screen.bulk.bulk.bar.favourite'),
       now: describeValue(
         _works,
-        (Work work) => work.isFavorite ? 'Favourite' : 'Not favourite',
+        (Work work) => work.isFavorite
+            ? tr('screen.bulk.bulk.bar.favourite')
+            : tr('screen.bulk.bulk.bar.not_favourite'),
       ),
       choices: <String, bool>{
         'Mark as favourite': true,
@@ -310,11 +325,15 @@ class _BulkBarState extends State<BulkBar> {
       return;
     }
     await _run(
-      label: value ? 'mark as favourite' : 'remove the favourite mark from',
+      label: value
+          ? tr('screen.bulk.bulk.bar.mark_as_favourite')
+          : tr('screen.bulk.bulk.bar.remove_the_favourite_mark_from'),
       predicted: <int, String>{
         for (final Work work in _works)
           if (work.id != null && work.isFavorite == value)
-            work.id!: value ? 'already a favourite' : 'not a favourite',
+            work.id!: value
+                ? tr('screen.bulk.bulk.bar.already_favourite')
+                : tr('screen.bulk.bulk.bar.not_favourite_18'),
       },
       run: (List<Work> works) => _actions().setFavourite(works, value),
     );
@@ -322,11 +341,11 @@ class _BulkBarState extends State<BulkBar> {
 
   Future<void> _pickRating() async {
     final int? value = await _pickOne<int>(
-      title: 'Set my rating',
+      title: tr('screen.bulk.bulk.bar.set_my_rating'),
       now: describeValue(
         _works,
         (Work work) => work.personalRating?.toString() ?? '',
-        whenEmpty: 'No rating',
+        whenEmpty: tr('screen.bulk.bulk.bar.no_rating'),
       ),
       choices: <String, int>{
         for (int stars = 5; stars >= 1; stars--) '$stars stars': stars,
@@ -338,11 +357,14 @@ class _BulkBarState extends State<BulkBar> {
     }
     final int? rating = value == 0 ? null : value;
     await _run(
-      label: rating == null ? 'clear my rating for' : 'set $rating stars for',
+      label: rating == null
+          ? tr('screen.bulk.bulk.bar.clear_my_rating_for')
+          : tr('screen.bulk.bulk.bar.set_value1_stars_for',
+              <String, String>{'value1': '$rating'}),
       predicted: <int, String>{
         for (final Work work in _works)
           if (work.id != null && work.personalRating == rating)
-            work.id!: 'already has this rating',
+            work.id!: tr('screen.bulk.bulk.bar.already_has_this_rating'),
       },
       run: (List<Work> works) => _actions().setRating(works, rating),
     );
@@ -355,21 +377,26 @@ class _BulkBarState extends State<BulkBar> {
         final DateTime? date = started ? work.dateStarted : work.dateFinished;
         return date == null ? '' : date.toIso8601String().split('T').first;
       },
-      whenEmpty: 'Not set',
+      whenEmpty: tr('screen.bulk.bulk.bar.not_set'),
     );
     final DateTime? picked = await showDatePicker(
       context: context,
       initialDate: DateTime.now(),
       firstDate: DateTime(1990),
       lastDate: DateTime(2100),
-      helpText: started ? 'Date started' : 'Date finished',
+      helpText: started
+          ? tr('screen.bulk.bulk.bar.date_started')
+          : tr('screen.bulk.bulk.bar.date_finished'),
     );
     if (picked == null || !mounted) {
       return;
     }
     await _run(
-      label: started ? 'set the date started for' : 'set the date finished for',
-      detail: 'Now: $now.',
+      label: started
+          ? tr('screen.bulk.bulk.bar.set_the_date_started_for')
+          : tr('screen.bulk.bulk.bar.set_the_date_finished_for'),
+      detail: tr(
+          'screen.bulk.bulk.bar.now_value1_3', <String, String>{'value1': now}),
       run: (List<Work> works) => _actions().setDates(
         works,
         started: started ? picked : null,
@@ -380,7 +407,7 @@ class _BulkBarState extends State<BulkBar> {
 
   Future<void> _pickPriority() async {
     final Priority? value = await _pickOne<Priority>(
-      title: 'Set the To Be Read priority',
+      title: tr('screen.bulk.bulk.bar.set_the_to_be_read_priority'),
       now: describeValue(_works, (Work work) => work.priority.label),
       choices: <String, Priority>{
         for (final Priority priority in Priority.values)
@@ -391,11 +418,13 @@ class _BulkBarState extends State<BulkBar> {
       return;
     }
     await _run(
-      label: 'set the TBR priority to ${value.label} for',
+      label: tr('screen.bulk.bulk.bar.set_the_tbr_priority_to_value1',
+          <String, String>{'value1': value.label}),
       predicted: <int, String>{
         for (final Work work in _works)
           if (work.id != null && work.priority == value)
-            work.id!: 'already ${value.label}',
+            work.id!: tr('screen.bulk.bulk.bar.already_value1',
+                <String, String>{'value1': value.label}),
       },
       run: (List<Work> works) => _actions().setPriority(works, value),
     );
@@ -406,25 +435,25 @@ class _BulkBarState extends State<BulkBar> {
     final String? value = await showDialog<String>(
       context: context,
       builder: (BuildContext context) => AlertDialog(
-        title: const Text('Who recommended it?'),
+        title: Text(tr('screen.bulk.bulk.bar.who_recommended_it')),
         content: TextField(
           key: const ValueKey<String>('bulk2-recommended-field'),
           controller: text,
           autofocus: true,
-          decoration: const InputDecoration(
-            labelText: 'Name',
-            hintText: 'Leave empty to clear it',
+          decoration: InputDecoration(
+            labelText: tr('screen.bulk.bulk.bar.name'),
+            hintText: tr('screen.bulk.bulk.bar.leave_empty_to_clear_it'),
           ),
           onSubmitted: (String v) => Navigator.of(context).pop(v),
         ),
         actions: <Widget>[
           TextButton(
             onPressed: () => Navigator.of(context).pop(),
-            child: const Text('Cancel'),
+            child: Text(tr('common.cancel')),
           ),
           FilledButton(
             onPressed: () => Navigator.of(context).pop(text.text),
-            child: const Text('Save'),
+            child: Text(tr('common.save')),
           ),
         ],
       ),
@@ -434,7 +463,7 @@ class _BulkBarState extends State<BulkBar> {
       return;
     }
     await _run(
-      label: 'set who recommended it for',
+      label: tr('screen.bulk.bulk.bar.set_who_recommended_it_for'),
       run: (List<Work> works) => _actions().setRecommendedBy(works, value),
     );
   }
@@ -446,39 +475,41 @@ class _BulkBarState extends State<BulkBar> {
       _ => TagKind.customLabel,
     };
     final String what = switch (action) {
-      'mood' => 'mood tag',
-      'trope' => 'trope tag',
+      'mood' => tr('screen.bulk.bulk.bar.mood_tag'),
+      'trope' => tr('screen.bulk.bulk.bar.trope_tag'),
       _ => 'label',
     };
     final TextEditingController text = TextEditingController();
     final String? answer = await showDialog<String>(
       context: context,
       builder: (BuildContext context) => AlertDialog(
-        title: Text('My $what'),
+        title: Text(tr('screen.bulk.bulk.bar.my_value1',
+            <String, String>{'value1': what})),
         content: TextField(
           key: const ValueKey<String>('bulk2-tag-field'),
           controller: text,
           autofocus: true,
           decoration: InputDecoration(
-            labelText: 'The $what to add or remove',
+            labelText: tr('screen.bulk.bulk.bar.the_value1_to_add_or_remove',
+                <String, String>{'value1': what}),
             hintText: action == 'mood'
-                ? 'For example: cosy'
-                : 'For example: slow burn',
+                ? tr('screen.bulk.bulk.bar.for_example_cosy')
+                : tr('screen.bulk.bulk.bar.for_example_slow_burn'),
           ),
           onSubmitted: (String value) => Navigator.of(context).pop(value),
         ),
         actions: <Widget>[
           TextButton(
             onPressed: () => Navigator.of(context).pop(),
-            child: const Text('Cancel'),
+            child: Text(tr('common.cancel')),
           ),
           TextButton(
             onPressed: () => Navigator.of(context).pop('remove:${text.text}'),
-            child: const Text('Remove it'),
+            child: Text(tr('screen.bulk.bulk.bar.remove_it')),
           ),
           FilledButton(
             onPressed: () => Navigator.of(context).pop('add:${text.text}'),
-            child: const Text('Add it'),
+            child: Text(tr('screen.bulk.bulk.bar.add_it')),
           ),
         ],
       ),
@@ -493,8 +524,14 @@ class _BulkBarState extends State<BulkBar> {
       return;
     }
     await _run(
-      label: '${remove ? 'remove' : 'add'} the $what "$name" '
-          '${remove ? 'from' : 'to'}',
+      label: tr(
+          'screen.bulk.bulk.bar.value1_the_value2_value3_value4',
+          <String, String>{
+            'value1': remove ? 'remove' : 'add',
+            'value2': what,
+            'value3': name,
+            'value4': remove ? 'from' : 'to'
+          }),
       run: (List<Work> works) => remove
           ? _actions().removeTag(works, kind, name)
           : _actions().addTag(works, kind, name),
@@ -509,14 +546,17 @@ class _BulkBarState extends State<BulkBar> {
       return;
     }
     if (shelves.isEmpty) {
-      ScaffoldMessenger.of(context).showSnackBar(const SnackBar(
-        content: Text('You have no shelves yet. Make one here.'),
+      ScaffoldMessenger.of(context).showSnackBar(SnackBar(
+        content: Text(tr('screen.bulk.bulk.bar.you_have_no_shelves_yet_make')),
       ));
       return;
     }
     final Shelf? shelf = await _pickOne<Shelf>(
-      title: add ? 'Add to a shelf' : 'Remove from a shelf',
-      now: '${shelves.length} shelves',
+      title: add
+          ? tr('screen.bulk.bulk.bar.add_to_shelf')
+          : tr('screen.bulk.bulk.bar.remove_from_shelf'),
+      now: tr('screen.bulk.bulk.bar.value1_shelves',
+          <String, String>{'value1': '${shelves.length}'}),
       choices: <String, Shelf>{
         for (final Shelf shelf in shelves)
           '${shelf.name} (${shelf.count})': shelf,
@@ -526,7 +566,13 @@ class _BulkBarState extends State<BulkBar> {
       return;
     }
     await _run(
-      label: '${add ? 'add to' : 'remove from'} the shelf "${shelf.name}"',
+      label:
+          tr('screen.bulk.bulk.bar.value1_the_shelf_value2', <String, String>{
+        'value1': add
+            ? tr('screen.bulk.bulk.bar.add_to')
+            : tr('screen.bulk.bulk.bar.remove_from'),
+        'value2': shelf.name
+      }),
       run: (List<Work> works) => add
           ? _actions().addToShelf(works, shelf.id, shelf.name)
           : _actions().removeFromShelf(works, shelf.id, shelf.name),
@@ -538,25 +584,25 @@ class _BulkBarState extends State<BulkBar> {
     final String? name = await showDialog<String>(
       context: context,
       builder: (BuildContext context) => AlertDialog(
-        title: const Text('Make a shelf'),
+        title: Text(tr('screen.bulk.bulk.bar.make_shelf')),
         content: TextField(
           key: const ValueKey<String>('bulk2-shelf-name'),
           controller: text,
           autofocus: true,
-          decoration: const InputDecoration(
-            labelText: 'Shelf name',
-            hintText: 'For example: Winter reads',
+          decoration: InputDecoration(
+            labelText: tr('screen.bulk.bulk.bar.shelf_name'),
+            hintText: tr('screen.bulk.bulk.bar.for_example_winter_reads'),
           ),
           onSubmitted: (String value) => Navigator.of(context).pop(value),
         ),
         actions: <Widget>[
           TextButton(
             onPressed: () => Navigator.of(context).pop(),
-            child: const Text('Cancel'),
+            child: Text(tr('common.cancel')),
           ),
           FilledButton(
             onPressed: () => Navigator.of(context).pop(text.text),
-            child: const Text('Make it'),
+            child: Text(tr('screen.bulk.bulk.bar.make_it')),
           ),
         ],
       ),
@@ -566,7 +612,8 @@ class _BulkBarState extends State<BulkBar> {
       return;
     }
     await _run(
-      label: 'make the shelf "${name.trim()}" and add',
+      label: tr('screen.bulk.bulk.bar.make_the_shelf_value1_and_add',
+          <String, String>{'value1': name.trim()}),
       run: (List<Work> works) => _actions().createShelfWith(works, name.trim()),
     );
   }
@@ -576,8 +623,9 @@ class _BulkBarState extends State<BulkBar> {
       return;
     }
     final String? column = await _pickOne<String>(
-      title: 'Which column?',
-      now: '${widget.columnNames.length} of my columns',
+      title: tr('screen.bulk.bulk.bar.which_column'),
+      now: tr('screen.bulk.bulk.bar.value1_of_my_columns',
+          <String, String>{'value1': '${widget.columnNames.length}'}),
       choices: <String, String>{
         for (final String name in widget.columnNames) name: name,
       },
@@ -589,21 +637,23 @@ class _BulkBarState extends State<BulkBar> {
     final String? value = await showDialog<String>(
       context: context,
       builder: (BuildContext context) => AlertDialog(
-        title: Text('$column for these fics'),
+        title: Text(tr('screen.bulk.bulk.bar.value1_for_these_fics',
+            <String, String>{'value1': column})),
         content: TextField(
           controller: text,
           autofocus: true,
-          decoration: const InputDecoration(labelText: 'Value'),
+          decoration:
+              InputDecoration(labelText: tr('screen.bulk.bulk.bar.value')),
           onSubmitted: (String v) => Navigator.of(context).pop(v),
         ),
         actions: <Widget>[
           TextButton(
             onPressed: () => Navigator.of(context).pop(),
-            child: const Text('Cancel'),
+            child: Text(tr('common.cancel')),
           ),
           FilledButton(
             onPressed: () => Navigator.of(context).pop(text.text),
-            child: const Text('Save'),
+            child: Text(tr('common.save')),
           ),
         ],
       ),
@@ -613,7 +663,8 @@ class _BulkBarState extends State<BulkBar> {
       return;
     }
     await _run(
-      label: 'set "$column" for',
+      label: tr('screen.bulk.bulk.bar.set_value1_for',
+          <String, String>{'value1': column}),
       run: (List<Work> works) => _actions().setColumn(works, column, value),
     );
   }
@@ -691,18 +742,18 @@ class _BulkBarState extends State<BulkBar> {
       barrierDismissible: false,
       builder: (BuildContext context) {
         dialogContext = context;
-        return const PopScope(
+        return PopScope(
           canPop: false,
           child: AlertDialog(
             content: Row(
               children: <Widget>[
-                SizedBox(
+                const SizedBox(
                   width: 22,
                   height: 22,
                   child: CircularProgressIndicator(strokeWidth: 2),
                 ),
-                SizedBox(width: 16),
-                Expanded(child: Text('Working…')),
+                const SizedBox(width: 16),
+                Expanded(child: Text(tr('screen.bulk.bulk.bar.working'))),
               ],
             ),
           ),
@@ -731,7 +782,9 @@ class _BulkBarState extends State<BulkBar> {
       builder: (BuildContext context) {
         final ThemeData theme = Theme.of(context);
         return AlertDialog(
-          title: Text(run.changed ? 'Done' : 'Nothing changed'),
+          title: Text(run.changed
+              ? tr('screen.bulk.bulk.bar.done')
+              : tr('screen.bulk.bulk.bar.nothing_changed')),
           content: SizedBox(
             width: 440,
             child: SingleChildScrollView(
@@ -743,23 +796,35 @@ class _BulkBarState extends State<BulkBar> {
                       key: const ValueKey<String>('bulk2-result-summary')),
                   if (run.failed.isNotEmpty) ...<Widget>[
                     const SizedBox(height: 10),
-                    Text('Could not change:',
+                    Text(tr('screen.bulk.bulk.bar.could_not_change'),
                         style: theme.textTheme.titleSmall),
                     for (final MapEntry<int, String> failure
                         in run.failed.entries.take(10))
                       Text(
-                        '• ${byId[failure.key]?.title ?? 'A fic'}: '
-                        '${failure.value}',
+                        tr(
+                            'screen.bulk.bulk.bar.value1_value2',
+                            <String, String>{
+                              'value1': byId[failure.key]?.title ??
+                                  tr('screen.bulk.bulk.bar.fic'),
+                              'value2': failure.value
+                            }),
                         style: theme.textTheme.bodySmall,
                       ),
                   ],
                   if (run.skipped.isNotEmpty) ...<Widget>[
                     const SizedBox(height: 10),
-                    Text('Skipped:', style: theme.textTheme.titleSmall),
+                    Text(tr('screen.bulk.bulk.bar.skipped'),
+                        style: theme.textTheme.titleSmall),
                     for (final MapEntry<int, String> skip
                         in run.skipped.entries.take(10))
                       Text(
-                        '• ${byId[skip.key]?.title ?? 'A fic'}: ${skip.value}',
+                        tr(
+                            'screen.bulk.bulk.bar.value1_value2',
+                            <String, String>{
+                              'value1': byId[skip.key]?.title ??
+                                  tr('screen.bulk.bulk.bar.fic'),
+                              'value2': skip.value
+                            }),
                         style: theme.textTheme.bodySmall,
                       ),
                   ],
@@ -778,17 +843,17 @@ class _BulkBarState extends State<BulkBar> {
                     widget.onRun(run);
                   }
                 },
-                child: const Text('Undo'),
+                child: Text(tr('screen.bulk.bulk.bar.undo')),
               ),
             if (run.failed.isNotEmpty)
               FilledButton(
                 key: const ValueKey<String>('bulk2-retry-failed'),
                 onPressed: () => Navigator.of(context).pop(true),
-                child: const Text('Retry failed'),
+                child: Text(tr('screen.bulk.bulk.bar.retry_failed')),
               ),
             TextButton(
               onPressed: () => Navigator.of(context).pop(false),
-              child: const Text('Close'),
+              child: Text(tr('common.close')),
             ),
           ],
         );
@@ -810,8 +875,10 @@ class _BulkBarState extends State<BulkBar> {
 
   Future<void> _block({required bool authors}) async {
     await _run(
-      label: authors ? 'block the authors of' : 'block the tags on',
-      detail: 'Blocking only hides. It changes nothing on AO3.',
+      label: authors
+          ? tr('screen.bulk.bulk.bar.block_the_authors_of')
+          : tr('screen.bulk.bulk.bar.block_the_tags_on'),
+      detail: tr('screen.bulk.bulk.bar.blocking_only_hides_it_changes_nothing'),
       run: (List<Work> works) => authors
           ? _actions().blockAuthors(works)
           : _actions().blockTags(works),
@@ -820,9 +887,8 @@ class _BulkBarState extends State<BulkBar> {
 
   Future<void> _toTrash() async {
     await _run(
-      label: 'move to the trash',
-      detail: 'The fics leave every list and can come back from Settings. '
-          'Nothing is deleted, and a bookmark stays on AO3.',
+      label: tr('screen.bulk.bulk.bar.move_to_the_trash'),
+      detail: tr('screen.bulk.bulk.bar.the_fics_leave_every_list_and'),
       run: (List<Work> works) => _actions().moveToTrash(works),
     );
   }
@@ -845,9 +911,9 @@ class _BulkBarState extends State<BulkBar> {
   }
 
   Future<void> _export() async {
-    ScaffoldMessenger.of(context).showSnackBar(const SnackBar(
-      content: Text('The export screen writes your whole library, with a '
-          'preview first.'),
+    ScaffoldMessenger.of(context).showSnackBar(SnackBar(
+      content:
+          Text(tr('screen.bulk.bulk.bar.the_export_screen_writes_your_whole')),
     ));
     await ExportScreen.open(context);
   }
@@ -855,7 +921,8 @@ class _BulkBarState extends State<BulkBar> {
   Future<void> _ao3Tags() async {
     final bool? saved = await BookmarkTagEditScreen.open(context, _works);
     if (saved == true && mounted) {
-      widget.onRun(BulkRun(label: 'edited my AO3 bookmark tags'));
+      widget.onRun(BulkRun(
+          label: tr('screen.bulk.bulk.bar.edited_my_ao3_bookmark_tags')));
     }
   }
 
@@ -876,7 +943,7 @@ class _BulkBarState extends State<BulkBar> {
         int chosen = copies.first.id!;
         return StatefulBuilder(
           builder: (BuildContext context, StateSetter setState) => AlertDialog(
-            title: const Text('Merge copies of the same fic'),
+            title: Text(tr('help.copies.title')),
             content: SizedBox(
               width: 420,
               child: SingleChildScrollView(
@@ -884,10 +951,8 @@ class _BulkBarState extends State<BulkBar> {
                   mainAxisSize: MainAxisSize.min,
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: <Widget>[
-                    const Text(
-                      'Choose the fic to keep. The notes, reading place and '
-                      'details of the other copies join it, and their rows go. '
-                      'Undo puts them back. AO3 is not changed.',
+                    Text(
+                      tr('screen.bulk.bulk.bar.choose_the_fic_to_keep_the'),
                     ),
                     const SizedBox(height: 8),
                     for (final Work work in copies)
@@ -913,12 +978,12 @@ class _BulkBarState extends State<BulkBar> {
             actions: <Widget>[
               TextButton(
                 onPressed: () => Navigator.of(context).pop(),
-                child: const Text('Cancel'),
+                child: Text(tr('common.cancel')),
               ),
               FilledButton(
                 key: const ValueKey<String>('bulk2-merge-go'),
                 onPressed: () => Navigator.of(context).pop(chosen),
-                child: const Text('Merge'),
+                child: Text(tr('screen.bulk.bulk.bar.merge')),
               ),
             ],
           ),
@@ -929,16 +994,16 @@ class _BulkBarState extends State<BulkBar> {
       return;
     }
     await _run(
-      label: 'merge the ticked copies into one fic',
-      detail: 'The other copies leave the library. Undo puts them back.',
+      label: tr('screen.bulk.bulk.bar.merge_the_ticked_copies_into_one'),
+      detail: tr('screen.bulk.bulk.bar.the_other_copies_leave_the_library'),
       run: (List<Work> works) => _actions().mergeCopies(works, keepId: keepId),
     );
   }
 
   Future<void> _hideFromPicks() async {
     final String? choice = await _pickOne<String>(
-      title: 'Random pick',
-      now: 'A random pick uses the unread fics in your library.',
+      title: tr('screen.bulk.bulk.bar.random_pick'),
+      now: tr('screen.bulk.bulk.bar.random_pick_uses_the_unread_fics'),
       choices: <String, String>{
         'Hide from the random pick': 'hide',
         'Show in the random pick again': 'show',
@@ -949,9 +1014,10 @@ class _BulkBarState extends State<BulkBar> {
     }
     final bool hidden = choice == 'hide';
     await _run(
-      label: hidden ? 'hide from the random pick' : 'show in the random pick',
-      detail: 'The fics stay in every list. Only the random pick leaves '
-          'them out.',
+      label: hidden
+          ? tr('screen.bulk.bulk.bar.hide_from_the_random_pick')
+          : tr('screen.bulk.bulk.bar.show_in_the_random_pick'),
+      detail: tr('screen.bulk.bulk.bar.the_fics_stay_in_every_list'),
       run: (List<Work> works) =>
           _actions().setHiddenFromPicks(works, hidden: hidden),
     );
@@ -959,9 +1025,8 @@ class _BulkBarState extends State<BulkBar> {
 
   Future<void> _clearGone() async {
     await _run(
-      label: 'clear the "gone from AO3" mark on',
-      detail: 'Only the mark goes. The fic stays in your library, and the '
-          'next check reads AO3 again.',
+      label: tr('screen.bulk.bulk.bar.clear_the_gone_from_ao3_mark'),
+      detail: tr('screen.bulk.bulk.bar.only_the_mark_goes_the_fic'),
       run: (List<Work> works) => _actions().clearGoneCheck(works),
     );
   }
@@ -977,7 +1042,7 @@ class _BulkBarState extends State<BulkBar> {
       context: context,
       builder: (BuildContext context) => StatefulBuilder(
         builder: (BuildContext context, StateSetter setState) => AlertDialog(
-          title: const Text('Download these fics'),
+          title: Text(tr('screen.bulk.bulk.bar.download_these_fics')),
           content: SizedBox(
             width: 380,
             child: SingleChildScrollView(
@@ -985,9 +1050,8 @@ class _BulkBarState extends State<BulkBar> {
                 mainAxisSize: MainAxisSize.min,
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: <Widget>[
-                  const Text(
-                    'Choose the file types. The queue keeps going after you '
-                    'close this screen, and Downloads shows the progress.',
+                  Text(
+                    tr('screen.bulk.bulk.bar.choose_the_file_types_the_queue'),
                   ),
                   const SizedBox(height: 8),
                   for (final DownloadFormat format in DownloadFormat.values)
@@ -1011,14 +1075,14 @@ class _BulkBarState extends State<BulkBar> {
           actions: <Widget>[
             TextButton(
               onPressed: () => Navigator.of(context).pop(),
-              child: const Text('Cancel'),
+              child: Text(tr('common.cancel')),
             ),
             FilledButton(
               key: const ValueKey<String>('bulk2-download-go'),
               onPressed: chosen.isEmpty
                   ? null
                   : () => Navigator.of(context).pop(chosen),
-              child: const Text('Start the download'),
+              child: Text(tr('screen.bulk.bulk.bar.start_the_download')),
             ),
           ],
         ),
@@ -1028,7 +1092,7 @@ class _BulkBarState extends State<BulkBar> {
       return;
     }
     await _run(
-      label: 'start the download of',
+      label: tr('screen.bulk.bulk.bar.start_the_download_of'),
       run: (List<Work> works) => _actions()
           .queueDownloads(works, queue: scope.downloadQueue, formats: picked),
     );
@@ -1036,12 +1100,11 @@ class _BulkBarState extends State<BulkBar> {
 
   Future<void> _sendToEreader() async {
     final EreaderTarget? target = await _pickOne<EreaderTarget>(
-      title: 'Send to e-reader',
-      now: 'The best saved file of each fic is copied to a folder.',
+      title: tr('screen.bulk.bulk.bar.send_to_reader'),
+      now: tr('screen.bulk.bulk.bar.the_best_saved_file_of_each'),
       choices: <String, EreaderTarget>{
         for (final EreaderTarget device in kEreaderTargets)
-          '${device.name} '
-                  '(${device.formats.map((DownloadFormat f) => f.label).join(', ')})':
+          '${device.name} (${device.formats.map((DownloadFormat f) => f.label).join(', ')})':
               device,
       },
     );
@@ -1050,18 +1113,17 @@ class _BulkBarState extends State<BulkBar> {
     }
     final String? folder = await pickWritableFolder(
       context,
-      title: 'Which folder belongs to your e-reader?',
-      refusal: 'Fic Tracker cannot write in that folder. Try another folder, '
-          'such as the e-reader\'s documents folder.',
+      title: tr('screen.bulk.bulk.bar.which_folder_belongs_to_your_reader'),
+      refusal: tr('screen.bulk.bulk.bar.fic_tracker_cannot_write_in_that'),
     );
     if (folder == null || !mounted) {
       return;
     }
     final AppScope scope = AppScope.of(context);
     await _run(
-      label: 'copy to my ${target.name}',
-      detail: 'The copies stay in that folder. A fic with no saved file is '
-          'skipped, with the reason.',
+      label: tr('screen.bulk.bulk.bar.copy_to_my_value1',
+          <String, String>{'value1': target.name}),
+      detail: tr('screen.bulk.bulk.bar.the_copies_stay_in_that_folder'),
       run: (List<Work> works) => _actions().sendToEreader(
         works,
         downloads: scope.downloads,
@@ -1101,50 +1163,71 @@ class _ActionSheet extends StatelessWidget {
           children: <Widget>[
             Padding(
               padding: const EdgeInsets.fromLTRB(20, 0, 20, 0),
-              child: Text('Actions for $count fics',
+              child: Text(
+                  tr('screen.bulk.bulk.bar.actions_for_value1_fics',
+                      <String, String>{'value1': '$count'}),
                   style: theme.textTheme.titleMedium),
             ),
-            header('Reading'),
-            item('reading-status', Icons.menu_book_outlined, 'Reading status'),
-            item('favourite', Icons.favorite_outline, 'Mark as favourite'),
-            item('rating', Icons.star_outline, 'My rating'),
-            item('started', Icons.event_available_outlined, 'Date started'),
-            item('finished', Icons.event_busy_outlined, 'Date finished'),
-            header('Lists'),
+            header(tr('help.reading.topic')),
+            item('reading-status', Icons.menu_book_outlined,
+                tr('screen.bulk.bulk.bar.reading_status')),
+            item('favourite', Icons.favorite_outline,
+                tr('screen.bulk.bulk.bar.mark_as_favourite_97')),
+            item('rating', Icons.star_outline,
+                tr('screen.bulk.bulk.bar.my_rating')),
+            item('started', Icons.event_available_outlined,
+                tr('screen.bulk.bulk.bar.date_started')),
+            item('finished', Icons.event_busy_outlined,
+                tr('screen.bulk.bulk.bar.date_finished')),
+            header(tr('screen.bulk.bulk.bar.lists')),
             item('shelf-add', Icons.collections_bookmark_outlined,
-                'Add to a shelf'),
-            item('shelf-remove', Icons.playlist_remove, 'Remove from a shelf'),
-            item('shelf-new', Icons.add, 'Make a new shelf'),
-            item('priority', Icons.low_priority, 'TBR priority'),
-            item('recommended', Icons.person_outline, 'Who recommended it'),
-            header('My own tags'),
-            item('label', Icons.sell_outlined, 'Add or remove a label'),
-            item('mood', Icons.mood_outlined, 'Add or remove a mood'),
-            item('trope', Icons.auto_awesome_outlined, 'Add or remove a trope'),
+                tr('screen.bulk.bulk.bar.add_to_shelf')),
+            item('shelf-remove', Icons.playlist_remove,
+                tr('screen.bulk.bulk.bar.remove_from_shelf')),
+            item('shelf-new', Icons.add,
+                tr('screen.bulk.bulk.bar.make_new_shelf')),
+            item('priority', Icons.low_priority,
+                tr('screen.bulk.bulk.bar.tbr_priority')),
+            item('recommended', Icons.person_outline,
+                tr('screen.bulk.bulk.bar.who_recommended_it_103')),
+            header(tr('screen.bulk.bulk.bar.my_own_tags')),
+            item('label', Icons.sell_outlined,
+                tr('screen.bulk.bulk.bar.add_or_remove_label')),
+            item('mood', Icons.mood_outlined,
+                tr('screen.bulk.bulk.bar.add_or_remove_mood')),
+            item('trope', Icons.auto_awesome_outlined,
+                tr('screen.bulk.bulk.bar.add_or_remove_trope')),
             if (hasColumns)
               item('column', Icons.view_column_outlined,
-                  'Set one of my columns'),
-            header('Copies and safety'),
+                  tr('screen.bulk.bulk.bar.set_one_of_my_columns')),
+            header(tr('screen.bulk.bulk.bar.copies_and_safety')),
             if (count > 1)
-              item('merge', Icons.merge_type, 'Merge copies of the same fic'),
-            item('picks', Icons.casino_outlined, 'Hide from the random pick'),
+              item('merge', Icons.merge_type, tr('help.copies.title')),
+            item('picks', Icons.casino_outlined,
+                tr('screen.bulk.bulk.bar.hide_from_the_random_pick_111')),
             item('gone', Icons.cloud_off_outlined,
-                'Clear the "gone from AO3" mark'),
+                tr('screen.bulk.bulk.bar.clear_the_gone_from_ao3_mark_113')),
             item('block-authors', Icons.person_off_outlined,
-                'Block the authors'),
-            item('block-tags', Icons.label_off_outlined, 'Block the tags'),
-            item('trash', Icons.delete_outline, 'Move to the trash'),
-            header('Share and files'),
-            item('share', Icons.ios_share, 'Share as a recommendation list'),
+                tr('screen.bulk.bulk.bar.block_the_authors')),
+            item('block-tags', Icons.label_off_outlined,
+                tr('screen.bulk.bulk.bar.block_the_tags')),
+            item('trash', Icons.delete_outline,
+                tr('screen.bulk.bulk.bar.move_to_the_trash_117')),
+            header(tr('screen.bulk.bulk.bar.share_and_files')),
+            item('share', Icons.ios_share,
+                tr('screen.bulk.bulk.bar.share_as_recommendation_list')),
             if (count == 1)
-              item('rec-card', Icons.card_giftcard_outlined, 'Make a rec card'),
-            item(
-                'export', Icons.table_chart_outlined, 'Export as CSV or Excel'),
-            item('download', Icons.download_outlined, 'Download these fics'),
-            item('ereader', Icons.tablet_android_outlined, 'Send to e-reader'),
+              item('rec-card', Icons.card_giftcard_outlined,
+                  tr('screen.bulk.bulk.bar.make_rec_card')),
+            item('export', Icons.table_chart_outlined,
+                tr('screen.bulk.bulk.bar.export_as_csv_or_excel')),
+            item('download', Icons.download_outlined,
+                tr('screen.bulk.bulk.bar.download_these_fics')),
+            item('ereader', Icons.tablet_android_outlined,
+                tr('screen.bulk.bulk.bar.send_to_reader')),
             if (count > 0)
               item('ao3-tags', Icons.cloud_upload_outlined,
-                  'Edit my AO3 bookmark tags'),
+                  tr('screen.bulk.bulk.bar.edit_my_ao3_bookmark_tags')),
             const SizedBox(height: 12),
           ],
         ),

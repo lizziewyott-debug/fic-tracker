@@ -6,6 +6,7 @@ import 'package:flutter/material.dart';
 import '../../app.dart';
 import '../../core/safety/health_check.dart';
 import '../../theme/palettes.dart';
+import '../../core/i18n/strings.dart';
 
 class HealthCheckScreen extends StatefulWidget {
   const HealthCheckScreen({super.key});
@@ -42,7 +43,7 @@ class _HealthCheckScreenState extends State<HealthCheckScreen> {
         actions: <Widget>[
           TextButton(
             onPressed: () => Navigator.of(dialogContext).pop(false),
-            child: const Text('Cancel'),
+            child: Text(tr('common.cancel')),
           ),
           FilledButton(
             key: const ValueKey<String>('health-fix-yes'),
@@ -72,8 +73,10 @@ class _HealthCheckScreenState extends State<HealthCheckScreen> {
       }
     } on Object catch (error) {
       if (mounted) {
-        ScaffoldMessenger.of(context).showSnackBar(
-            SnackBar(content: Text('The fix did not finish: $error')));
+        ScaffoldMessenger.of(context).showSnackBar(SnackBar(
+            content: Text(tr(
+                'screen.settings.health.check.screen.the_fix_did_not_finish_value1',
+                <String, String>{'value1': '$error'}))));
       }
     }
     if (mounted) {
@@ -103,7 +106,9 @@ class _HealthCheckScreenState extends State<HealthCheckScreen> {
         return;
       }
       setState(() {
-        _error = 'The checks could not run: $error';
+        _error = tr(
+            'screen.settings.health.check.screen.the_checks_could_not_run_value1',
+            <String, String>{'value1': '$error'});
         _running = false;
       });
     }
@@ -116,13 +121,12 @@ class _HealthCheckScreenState extends State<HealthCheckScreen> {
         AppScope.of(context).themes.paletteFor(theme.brightness);
     final HealthReport? report = _report;
     return Scaffold(
-      appBar: AppBar(title: const Text('Health check')),
+      appBar: AppBar(title: Text(tr('settings.help.health'))),
       body: ListView(
         padding: const EdgeInsets.all(16),
         children: <Widget>[
-          const Text(
-            'This reads only. It checks the library, the backups, the '
-            'downloads and the AO3 request spacing.',
+          Text(
+            tr('screen.settings.health.check.screen.this_reads_only_it_checks_the'),
           ),
           const SizedBox(height: 10),
           Row(
@@ -136,7 +140,9 @@ class _HealthCheckScreenState extends State<HealthCheckScreen> {
                         height: 16,
                         child: CircularProgressIndicator(strokeWidth: 2))
                     : const Icon(Icons.play_arrow, size: 18),
-                label: Text(_running ? 'Checking…' : 'Run again'),
+                label: Text(_running
+                    ? tr('screen.work.work.gone.card.checking')
+                    : tr('screen.settings.health.check.screen.run_again')),
               ),
             ],
           ),
@@ -148,9 +154,13 @@ class _HealthCheckScreenState extends State<HealthCheckScreen> {
             const SizedBox(height: 12),
             Text(
               report.allGood
-                  ? 'All checks passed.'
-                  : '${report.failures} check(s) failed, '
-                      '${report.warnings} need a look.',
+                  ? tr('screen.settings.health.check.screen.all_checks_passed')
+                  : tr(
+                      'screen.settings.health.check.screen.value1_check_failed_value2_need_look',
+                      <String, String>{
+                          'value1': '${report.failures}',
+                          'value2': '${report.warnings}'
+                        }),
               key: const ValueKey<String>('health-summary'),
               style: theme.textTheme.titleSmall?.copyWith(
                 fontWeight: FontWeight.w700,
@@ -188,7 +198,12 @@ class _HealthCheckScreenState extends State<HealthCheckScreen> {
                       style: const TextStyle(fontWeight: FontWeight.w600)),
                   subtitle: Text(line.advice.isEmpty
                       ? line.detail
-                      : '${line.detail}\nWhat to do: ${line.advice}'),
+                      : tr(
+                          'screen.settings.health.check.screen.value1_what_to_do_value2',
+                          <String, String>{
+                              'value1': line.detail,
+                              'value2': line.advice
+                            })),
                   isThreeLine: line.advice.isNotEmpty,
                 ),
               ),

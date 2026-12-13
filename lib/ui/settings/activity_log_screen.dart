@@ -14,6 +14,7 @@ import 'package:intl/intl.dart';
 
 import '../../app.dart';
 import '../../core/safety/activity_log.dart';
+import '../../core/i18n/strings.dart';
 
 class ActivityLogScreen extends StatefulWidget {
   const ActivityLogScreen({super.key});
@@ -70,14 +71,16 @@ class _ActivityLogScreenState extends State<ActivityLogScreen> {
       return;
     }
     if (!ok) {
-      await _say('That change cannot be put back automatically.');
+      await _say(tr(
+          'screen.settings.activity.log.screen.that_change_cannot_be_put_back'));
       return;
     }
     await ActivityLog(rootFolder: scope.rootFolder).markUndone(entry.id);
     scope.libraryRevision.value++;
     await _load();
     if (mounted) {
-      await _say('The old values are back. Nothing was sent to AO3.');
+      await _say(tr(
+          'screen.settings.activity.log.screen.the_old_values_are_back_nothing'));
     }
   }
 
@@ -96,11 +99,14 @@ class _ActivityLogScreenState extends State<ActivityLogScreen> {
         return;
       }
       await _say(chosen == null
-          ? 'No file was saved.'
-          : 'The log was saved. It holds no fic titles and no notes.');
+          ? tr('screen.export.notes.export.screen.no_file_was_saved')
+          : tr(
+              'screen.settings.activity.log.screen.the_log_was_saved_it_holds'));
     } on Object catch (error) {
       if (mounted) {
-        await _say('The log could not be saved: $error');
+        await _say(tr(
+            'screen.settings.activity.log.screen.the_log_could_not_be_saved',
+            <String, String>{'value1': '$error'}));
       }
     }
   }
@@ -110,19 +116,19 @@ class _ActivityLogScreenState extends State<ActivityLogScreen> {
     final bool? go = await showDialog<bool>(
       context: context,
       builder: (BuildContext dialogContext) => AlertDialog(
-        title: const Text('Clear the activity log?'),
-        content: const Text(
-          'This removes the list of changes on this device. Your fics, notes '
-          'and backups do not change.',
+        title: Text(
+            tr('screen.settings.activity.log.screen.clear_the_activity_log')),
+        content: Text(
+          tr('screen.settings.activity.log.screen.this_removes_the_list_of_changes'),
         ),
         actions: <Widget>[
           TextButton(
             onPressed: () => Navigator.of(dialogContext).pop(false),
-            child: const Text('Keep the log'),
+            child: Text(tr('screen.settings.activity.log.screen.keep_the_log')),
           ),
           FilledButton(
             onPressed: () => Navigator.of(dialogContext).pop(true),
-            child: const Text('Clear'),
+            child: Text(tr('screen.bulk.bulk.bar.clear')),
           ),
         ],
       ),
@@ -142,7 +148,7 @@ class _ActivityLogScreenState extends State<ActivityLogScreen> {
         actions: <Widget>[
           TextButton(
             onPressed: () => Navigator.of(dialogContext).pop(),
-            child: const Text('Close'),
+            child: Text(tr('common.close')),
           ),
         ],
       ),
@@ -154,29 +160,28 @@ class _ActivityLogScreenState extends State<ActivityLogScreen> {
     final ThemeData theme = Theme.of(context);
     return Scaffold(
       appBar: AppBar(
-        title: const Text('Activity log'),
+        title: Text(tr('screen.settings.activity.log.screen.activity_log')),
         actions: <Widget>[
           IconButton(
             key: const ValueKey<String>('activity-export'),
             onPressed: _entries.isEmpty ? null : _export,
             icon: const Icon(Icons.file_download_outlined),
-            tooltip: 'Save the log for a bug report',
+            tooltip: tr(
+                'screen.settings.activity.log.screen.save_the_log_for_bug_report'),
           ),
           IconButton(
             key: const ValueKey<String>('activity-clear'),
             onPressed: _entries.isEmpty ? null : _clear,
             icon: const Icon(Icons.delete_sweep_outlined),
-            tooltip: 'Clear the log',
+            tooltip: tr('screen.settings.activity.log.screen.clear_the_log'),
           ),
         ],
       ),
       body: ListView(
         padding: const EdgeInsets.all(16),
         children: <Widget>[
-          const Text(
-            'Every sync, import, bulk change, bookmark tag edit and flag is '
-            'listed here, with the time. The log stays on this device. It '
-            'never goes into a backup or a sync file.',
+          Text(
+            tr('screen.settings.activity.log.screen.every_sync_import_bulk_change_bookmark'),
           ),
           const SizedBox(height: 10),
           Row(
@@ -185,9 +190,10 @@ class _ActivityLogScreenState extends State<ActivityLogScreen> {
                 child: TextField(
                   key: const ValueKey<String>('activity-search'),
                   controller: _search,
-                  decoration: const InputDecoration(
-                    labelText: 'Search the log',
-                    prefixIcon: Icon(Icons.search),
+                  decoration: InputDecoration(
+                    labelText: tr(
+                        'screen.settings.activity.log.screen.search_the_log'),
+                    prefixIcon: const Icon(Icons.search),
                     isDense: true,
                   ),
                   onChanged: (String _) => _load(),
@@ -197,11 +203,11 @@ class _ActivityLogScreenState extends State<ActivityLogScreen> {
               DropdownButton<ActivityKind?>(
                 key: const ValueKey<String>('activity-kind'),
                 value: _kind,
-                hint: const Text('All'),
+                hint: Text(tr('screen.downloads.storage.screen.all')),
                 items: <DropdownMenuItem<ActivityKind?>>[
-                  const DropdownMenuItem<ActivityKind?>(
+                  DropdownMenuItem<ActivityKind?>(
                     value: null,
-                    child: Text('All'),
+                    child: Text(tr('screen.downloads.storage.screen.all')),
                   ),
                   for (final ActivityKind kind in ActivityKind.values)
                     DropdownMenuItem<ActivityKind?>(
@@ -227,8 +233,10 @@ class _ActivityLogScreenState extends State<ActivityLogScreen> {
           else if (_entries.isEmpty)
             Text(
               _search.text.isEmpty && _kind == null
-                  ? 'Nothing has been logged yet.'
-                  : 'No entry matches that search.',
+                  ? tr(
+                      'screen.settings.activity.log.screen.nothing_has_been_logged_yet')
+                  : tr(
+                      'screen.settings.activity.log.screen.no_entry_matches_that_search'),
               style: theme.textTheme.bodyMedium,
             )
           else
@@ -260,10 +268,12 @@ class _ActivityLogScreenState extends State<ActivityLogScreen> {
                 ),
                 Text(
                   entry.undone
-                      ? 'Undone'
+                      ? tr('screen.settings.activity.log.screen.undone')
                       : canUndo
-                          ? 'Can be undone'
-                          : 'Cannot be undone',
+                          ? tr(
+                              'screen.settings.activity.log.screen.can_be_undone')
+                          : tr(
+                              'screen.settings.activity.log.screen.cannot_be_undone'),
                   style: theme.textTheme.bodySmall?.copyWith(
                     color: entry.undone || canUndo
                         ? theme.colorScheme.onSurfaceVariant
@@ -280,7 +290,12 @@ class _ActivityLogScreenState extends State<ActivityLogScreen> {
             Row(
               children: <Widget>[
                 Text(
-                  '${_when.format(entry.at)}  •  ${entry.kind.label}',
+                  tr(
+                      'screen.settings.activity.log.screen.value1_value2',
+                      <String, String>{
+                        'value1': _when.format(entry.at),
+                        'value2': entry.kind.label
+                      }),
                   style: theme.textTheme.bodySmall?.copyWith(
                     color: theme.colorScheme.onSurfaceVariant,
                   ),
@@ -291,7 +306,7 @@ class _ActivityLogScreenState extends State<ActivityLogScreen> {
                     key: ValueKey<String>('activity-undo-${entry.id}'),
                     onPressed: () => _undo(entry),
                     icon: const Icon(Icons.undo, size: 18),
-                    label: const Text('Undo'),
+                    label: Text(tr('screen.bulk.bulk.bar.undo')),
                   ),
               ],
             ),

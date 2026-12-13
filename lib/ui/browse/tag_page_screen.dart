@@ -19,6 +19,7 @@ import '../../core/tags/tag_rules.dart';
 import '../../theme/palettes.dart';
 import '../author/author_catalog_screen.dart';
 import '../work/work_detail_screen.dart';
+import '../../core/i18n/strings.dart';
 
 class TagPageScreen extends StatefulWidget {
   const TagPageScreen({
@@ -94,7 +95,9 @@ class _TagPageScreenState extends State<TagPageScreen> {
       if (mounted) {
         setState(() {
           _loading = false;
-          _problem = 'This page could not be read: $error';
+          _problem = tr(
+              'screen.browse.tag.page.screen.this_page_could_not_be_read',
+              <String, String>{'value1': '$error'});
         });
       }
     }
@@ -119,7 +122,9 @@ class _TagPageScreenState extends State<TagPageScreen> {
       return;
     }
     ScaffoldMessenger.of(context).showSnackBar(
-      const SnackBar(content: Text('The AO3 link is copied to the clipboard.')),
+      SnackBar(
+          content: Text(
+              tr('screen.browse.tag.page.screen.the_ao3_link_is_copied_to'))),
     );
   }
 
@@ -129,13 +134,17 @@ class _TagPageScreenState extends State<TagPageScreen> {
     return Scaffold(
       appBar: AppBar(
         title: Text(
-          widget.isShip ? 'Ship: ${widget.name}' : 'Fandom: ${widget.name}',
+          widget.isShip
+              ? tr('screen.browse.tag.page.screen.ship_value1',
+                  <String, String>{'value1': widget.name})
+              : tr('screen.browse.tag.page.screen.fandom_value1',
+                  <String, String>{'value1': widget.name}),
           overflow: TextOverflow.ellipsis,
         ),
         actions: <Widget>[
           IconButton(
             key: const ValueKey<String>('tag-page-copy-link'),
-            tooltip: 'Copy the AO3 tag link',
+            tooltip: tr('screen.browse.tag.page.screen.copy_the_ao3_tag_link'),
             onPressed: _copyLink,
             icon: const Icon(Icons.link),
           ),
@@ -169,7 +178,7 @@ class _TagPageScreenState extends State<TagPageScreen> {
               Icon(Icons.sell_outlined, size: 40, color: palette.mutedText),
               const SizedBox(height: 10),
               Text(
-                'No fic in your library has this tag yet.',
+                tr('screen.browse.tag.page.screen.no_fic_in_your_library_has'),
                 textAlign: TextAlign.center,
                 style: theme.textTheme.bodyLarge,
               ),
@@ -190,30 +199,46 @@ class _TagPageScreenState extends State<TagPageScreen> {
       padding: const EdgeInsets.fromLTRB(16, 12, 16, 32),
       children: <Widget>[
         _Card(
-          title: widget.isShip ? 'This ship' : 'This fandom',
+          title: widget.isShip
+              ? tr('screen.browse.tag.page.screen.this_ship')
+              : tr('screen.browse.tag.page.screen.this_fandom'),
           children: <Widget>[
             Wrap(
               spacing: 8,
               runSpacing: 6,
               children: <Widget>[
-                _Fact(label: 'Fics', value: number.format(data.total)),
-                _Fact(label: 'Words', value: number.format(data.words)),
                 _Fact(
-                    label: 'Favourites', value: number.format(data.favourites)),
-                _Fact(label: 'Read', value: number.format(data.read)),
-                _Fact(label: 'Reading', value: number.format(data.reading)),
-                _Fact(label: 'Unread', value: number.format(data.unread)),
+                    label: tr('screen.browse.tag.page.screen.fics'),
+                    value: number.format(data.total)),
+                _Fact(
+                    label: tr('screen.browse.tag.page.screen.words'),
+                    value: number.format(data.words)),
+                _Fact(
+                    label: tr('screen.browse.tag.page.screen.favourites'),
+                    value: number.format(data.favourites)),
+                _Fact(
+                    label: tr('screen.author.author.catalog.screen.read'),
+                    value: number.format(data.read)),
+                _Fact(
+                    label: tr('help.reading.topic'),
+                    value: number.format(data.reading)),
+                _Fact(
+                    label: tr('screen.bulk.bulk.bar.unread'),
+                    value: number.format(data.unread)),
               ],
             ),
             const SizedBox(height: 12),
             Semantics(
-              label: 'Reading progress',
+              label: tr('screen.browse.tag.page.screen.reading_progress'),
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: <Widget>[
                   Text(
-                    'You have finished ${(data.readShare * 100).round()}% of '
-                    'these fics.',
+                    tr(
+                        'screen.browse.tag.page.screen.you_have_finished_value1_of_these',
+                        <String, String>{
+                          'value1': '${(data.readShare * 100).round()}'
+                        }),
                     style: theme.textTheme.bodyMedium,
                   ),
                   const SizedBox(height: 6),
@@ -231,8 +256,9 @@ class _TagPageScreenState extends State<TagPageScreen> {
         ),
         if (data.authors.isNotEmpty)
           _Card(
-            title: 'Authors here',
-            note: 'Favourites first, then the most fics.',
+            title: tr('screen.browse.tag.page.screen.authors_here'),
+            note: tr(
+                'screen.browse.tag.page.screen.favourites_first_then_the_most_fics'),
             children: <Widget>[
               for (final AuthorShare author in data.authors)
                 ListTile(
@@ -242,8 +268,14 @@ class _TagPageScreenState extends State<TagPageScreen> {
                   title: Text(author.name),
                   subtitle: Text(
                     author.favourites > 0
-                        ? '${author.fics} fics · ${author.favourites} favourite'
-                        : '${author.fics} fics',
+                        ? tr(
+                            'screen.browse.tag.page.screen.value1_fics_value2_favourite',
+                            <String, String>{
+                                'value1': '${author.fics}',
+                                'value2': '${author.favourites}'
+                              })
+                        : tr('screen.notes.author.notes.screen.value1_fics',
+                            <String, String>{'value1': '${author.fics}'}),
                   ),
                   trailing: const Icon(Icons.chevron_right, size: 18),
                   onTap: () => AuthorCatalogScreen.open(
@@ -255,7 +287,7 @@ class _TagPageScreenState extends State<TagPageScreen> {
           ),
         if (data.topTags.isNotEmpty)
           _Card(
-            title: 'Tags these fics share',
+            title: tr('screen.browse.tag.page.screen.tags_these_fics_share'),
             children: <Widget>[
               Wrap(
                 spacing: 6,
@@ -263,7 +295,11 @@ class _TagPageScreenState extends State<TagPageScreen> {
                 children: <Widget>[
                   for (final TagCount tag in data.topTags)
                     Chip(
-                      label: Text('${tag.name} · ${tag.count}'),
+                      label: Text(tr(
+                          'screen.app.value1_value2', <String, String>{
+                        'value1': tag.name,
+                        'value2': '${tag.count}'
+                      })),
                       visualDensity: VisualDensity.compact,
                     ),
                 ],
@@ -272,8 +308,9 @@ class _TagPageScreenState extends State<TagPageScreen> {
           ),
         if (data.notes.isNotEmpty)
           _Card(
-            title: 'My notes here',
-            note: 'Private, on this device only.',
+            title: tr('screen.browse.tag.page.screen.my_notes_here'),
+            note:
+                tr('screen.browse.tag.page.screen.private_on_this_device_only'),
             children: <Widget>[
               for (final TagPageNote note in data.notes.take(12))
                 ListTile(
@@ -287,7 +324,14 @@ class _TagPageScreenState extends State<TagPageScreen> {
                   ),
                   title: Text(note.title),
                   subtitle: Text(
-                    '${note.isReview ? 'My review · ' : ''}${note.text}',
+                    tr(
+                        'screen.export.import.screen.value1_value2',
+                        <String, String>{
+                          'value1': note.isReview
+                              ? tr('screen.browse.tag.page.screen.my_review')
+                              : '',
+                          'value2': note.text
+                        }),
                     maxLines: 3,
                     overflow: TextOverflow.ellipsis,
                   ),
@@ -296,8 +340,8 @@ class _TagPageScreenState extends State<TagPageScreen> {
             ],
           ),
         _Card(
-          title: 'My fics',
-          note: 'Reading first, then the rest.',
+          title: tr('screen.browse.tag.page.screen.my_fics'),
+          note: tr('screen.browse.tag.page.screen.reading_first_then_the_rest'),
           children: <Widget>[
             for (final Work work in data.works)
               ListTile(
@@ -312,7 +356,11 @@ class _TagPageScreenState extends State<TagPageScreen> {
                     if (work.authorLine.isNotEmpty) work.authorLine,
                     work.readingStatus.label,
                     if ((work.wordCount ?? 0) > 0)
-                      '${number.format(work.wordCount)} words',
+                      tr(
+                          'screen.reader.reader.screen.value1_words',
+                          <String, String>{
+                            'value1': number.format(work.wordCount)
+                          }),
                   ].join(' · '),
                   maxLines: 1,
                   overflow: TextOverflow.ellipsis,
@@ -325,7 +373,7 @@ class _TagPageScreenState extends State<TagPageScreen> {
           ],
         ),
         _Card(
-          title: 'On AO3',
+          title: tr('screen.browse.tag.page.screen.on_ao3'),
           children: <Widget>[
             SelectableText(
               data.ao3Url,
@@ -335,7 +383,8 @@ class _TagPageScreenState extends State<TagPageScreen> {
             OutlinedButton.icon(
               onPressed: _copyLink,
               icon: const Icon(Icons.copy, size: 18),
-              label: const Text('Copy the AO3 tag link'),
+              label: Text(
+                  tr('screen.browse.tag.page.screen.copy_the_ao3_tag_link')),
             ),
           ],
         ),
@@ -419,7 +468,10 @@ class _Fact extends StatelessWidget {
         color: theme.colorScheme.surfaceContainerHighest,
         borderRadius: BorderRadius.circular(8),
       ),
-      child: Text('$label · $value', style: theme.textTheme.labelMedium),
+      child: Text(
+          tr('screen.app.value1_value2',
+              <String, String>{'value1': label, 'value2': value}),
+          style: theme.textTheme.labelMedium),
     );
   }
 }

@@ -7,6 +7,7 @@ import 'package:flutter/material.dart';
 import '../../app.dart';
 import '../../core/org/org_store.dart';
 import '../../theme/palettes.dart';
+import '../../core/i18n/strings.dart';
 
 class SafetyScreen extends StatefulWidget {
   const SafetyScreen({super.key});
@@ -77,23 +78,21 @@ class _SafetyScreenState extends State<SafetyScreen> {
     final AppPalette palette =
         AppScope.of(context).themes.paletteFor(theme.brightness);
     return Scaffold(
-      appBar: AppBar(title: const Text('Hiding and spoilers')),
+      appBar: AppBar(title: Text(tr('settings.help.safety'))),
       body: ListView(
         padding: const EdgeInsets.all(16),
         children: <Widget>[
-          const Text(
-            'A blocked author or tag keeps a fic out of the library list. It '
-            'does not delete the fic, and nothing changes on AO3.',
+          Text(
+            tr('screen.settings.safety.screen.blocked_author_or_tag_keeps_fic'),
           ),
           const SizedBox(height: 8),
           SwitchListTile(
             key: const ValueKey<String>('safety-show-blocked'),
             contentPadding: EdgeInsets.zero,
             value: _showBlocked,
-            title: const Text('Show the fics I hid'),
-            subtitle:
-                const Text('They come back in the list until you hide them '
-                    'again. The names stay on this page.'),
+            title: Text(tr('screen.settings.safety.screen.show_the_fics_hid')),
+            subtitle: Text(
+                tr('screen.settings.safety.screen.they_come_back_in_the_list')),
             onChanged: (bool value) async {
               await _store!.setShowBlocked(value);
               await _load();
@@ -103,16 +102,16 @@ class _SafetyScreenState extends State<SafetyScreen> {
             key: const ValueKey<String>('safety-spoilers'),
             contentPadding: EdgeInsets.zero,
             value: _spoilers,
-            title: const Text('Spoiler control'),
-            subtitle: const Text('Hide the tags and the summary of fics you '
-                'have not started. You can show them on the fic page.'),
+            title: Text(tr('screen.settings.safety.screen.spoiler_control')),
+            subtitle: Text(tr(
+                'screen.settings.safety.screen.hide_the_tags_and_the_summary')),
             onChanged: (bool value) async {
               await _store!.setSpoilers(value);
               await _load();
             },
           ),
           const Divider(height: 32),
-          Text('Blocked authors',
+          Text(tr('screen.settings.safety.screen.blocked_authors'),
               style: theme.textTheme.titleSmall
                   ?.copyWith(fontWeight: FontWeight.w700)),
           const SizedBox(height: 6),
@@ -122,8 +121,9 @@ class _SafetyScreenState extends State<SafetyScreen> {
                 child: TextField(
                   key: const ValueKey<String>('block-author-field'),
                   controller: _author,
-                  decoration: const InputDecoration(
-                      labelText: 'Author name, as on AO3'),
+                  decoration: InputDecoration(
+                      labelText: tr(
+                          'screen.settings.safety.screen.author_name_as_on_ao3')),
                   onSubmitted: (String _) => _add('author'),
                 ),
               ),
@@ -131,7 +131,7 @@ class _SafetyScreenState extends State<SafetyScreen> {
               OutlinedButton(
                 key: const ValueKey<String>('block-author-add'),
                 onPressed: () => _add('author'),
-                child: const Text('Block'),
+                child: Text(tr('screen.org.organize.screen.block')),
               ),
             ],
           ),
@@ -141,14 +141,14 @@ class _SafetyScreenState extends State<SafetyScreen> {
               title: Text(name),
               trailing: TextButton(
                 onPressed: () => _remove('author', name),
-                child: const Text('Unblock'),
+                child: Text(tr('screen.settings.safety.screen.unblock')),
               ),
             ),
           if (_authors.isEmpty)
-            Text('No authors blocked.',
+            Text(tr('screen.settings.safety.screen.no_authors_blocked'),
                 style: TextStyle(color: palette.mutedText)),
           const Divider(height: 32),
-          Text('Blocked tags',
+          Text(tr('screen.settings.safety.screen.blocked_tags'),
               style: theme.textTheme.titleSmall
                   ?.copyWith(fontWeight: FontWeight.w700)),
           const SizedBox(height: 6),
@@ -158,8 +158,9 @@ class _SafetyScreenState extends State<SafetyScreen> {
                 child: TextField(
                   key: const ValueKey<String>('block-tag-field'),
                   controller: _tag,
-                  decoration:
-                      const InputDecoration(labelText: 'A tag, as on AO3'),
+                  decoration: InputDecoration(
+                      labelText:
+                          tr('screen.settings.safety.screen.tag_as_on_ao3')),
                   onSubmitted: (String _) => _add('tag'),
                 ),
               ),
@@ -167,7 +168,7 @@ class _SafetyScreenState extends State<SafetyScreen> {
               OutlinedButton(
                 key: const ValueKey<String>('block-tag-add'),
                 onPressed: () => _add('tag'),
-                child: const Text('Block'),
+                child: Text(tr('screen.org.organize.screen.block')),
               ),
             ],
           ),
@@ -177,11 +178,11 @@ class _SafetyScreenState extends State<SafetyScreen> {
               title: Text(name),
               trailing: TextButton(
                 onPressed: () => _remove('tag', name),
-                child: const Text('Unblock'),
+                child: Text(tr('screen.settings.safety.screen.unblock')),
               ),
             ),
           if (_tags.isEmpty)
-            Text('No tags blocked.',
+            Text(tr('screen.settings.safety.screen.no_tags_blocked'),
                 style: TextStyle(color: palette.mutedText)),
         ],
       ),

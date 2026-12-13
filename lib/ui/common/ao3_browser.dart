@@ -18,6 +18,7 @@ import 'package:flutter/widgets.dart';
 import 'package:webview_windows/webview_windows.dart';
 
 import '../../core/ao3/fetch/webview_page_source.dart';
+import '../../core/i18n/strings.dart';
 
 class Ao3Browser implements Ao3BrowserChannel {
   Ao3Browser._();
@@ -61,7 +62,7 @@ class Ao3Browser implements Ao3BrowserChannel {
   /// Starts the engine and leaves it on AO3, ready to read pages.
   Future<bool> ensureStarted() async {
     if (!supported) {
-      _reason ??= 'The built-in browser is used on Windows only.';
+      _reason ??= tr('screen.common.ao3.browser.the_built_in_browser_is_used');
       return false;
     }
     await _attach();
@@ -93,10 +94,7 @@ class Ao3Browser implements Ao3BrowserChannel {
       return false;
     }
     final String? name = await runScript(
-      '(function () {'
-      ' var a = document.querySelector("#greeting a");'
-      ' return a ? a.textContent.trim() : "";'
-      '})();',
+      '(function () { var a = document.querySelector("#greeting a"); return a ? a.textContent.trim() : "";})();',
     );
     return name != null && name.trim().isNotEmpty;
   }
@@ -108,10 +106,7 @@ class Ao3Browser implements Ao3BrowserChannel {
       return null;
     }
     final String? name = await runScript(
-      '(function () {'
-      ' var a = document.querySelector("#greeting a");'
-      ' return a ? a.textContent.trim() : "";'
-      '})();',
+      '(function () { var a = document.querySelector("#greeting a"); return a ? a.textContent.trim() : "";})();',
     );
     if (name == null) {
       return null;
@@ -186,8 +181,8 @@ class Ao3Browser implements Ao3BrowserChannel {
       });
     } on Object catch (error) {
       _initialized = false;
-      _reason = 'The built-in browser is not ready on this PC. Fic Tracker '
-          'needs the free Microsoft WebView2 runtime.\n\n$error';
+      _reason = tr('screen.common.ao3.browser.the_built_in_browser_is_not',
+          <String, String>{'value1': '$error'});
     }
   }
 
@@ -201,7 +196,8 @@ class Ao3Browser implements Ao3BrowserChannel {
       _loading = true;
       await controller.loadUrl(url);
     } on Object catch (error) {
-      _reason = 'The AO3 page did not open: $error';
+      _reason = tr('screen.common.ao3.browser.the_ao3_page_did_not_open',
+          <String, String>{'value1': '$error'});
       return false;
     }
     // Wait for the page load, but never forever.

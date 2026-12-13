@@ -7,6 +7,7 @@ import '../../app.dart';
 import '../../core/models/enums.dart';
 import '../../theme/palettes.dart';
 import '../../theme/status_colors.dart';
+import '../../core/i18n/strings.dart';
 
 /// A colour-coded status label. There is always a text label, so the colour is
 /// never the only signal.
@@ -43,7 +44,8 @@ class StatusChip extends StatelessWidget {
         );
     final StatusColors colors = statusColorsFor(palette);
     return StatusChip(
-      label: rating == null ? 'No rating' : '$rating/5',
+      label:
+          rating == null ? tr('screen.bulk.bulk.bar.no_rating') : '$rating/5',
       color: colors.forRating(rating),
       icon: Icons.star_rounded,
     );

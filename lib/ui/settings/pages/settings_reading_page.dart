@@ -7,6 +7,7 @@ import '../settings_widgets.dart';
 import 'settings_page_context.dart';
 
 import '../../reading/reading_plan_screen.dart';
+import '../../../core/i18n/strings.dart';
 
 /// The Reading and downloads page of Settings.
 List<Widget> settingsReadingPage(SettingsPageContext c) {
@@ -15,11 +16,10 @@ List<Widget> settingsReadingPage(SettingsPageContext c) {
   final SettingsPageActions a = c.actions;
   return <Widget>[
     SettingsCard(
-      title: 'Downloads and reading',
+      title: tr('settings.downloads.open'),
       children: <Widget>[
         Text(
-          'Save AO3\'s own story files, read them offline, and keep your '
-          'place, bookmarks and quotes.',
+          tr('screen.settings.pages.settings.reading.page.save_ao3_own_story_files_read'),
           style: theme.textTheme.bodyMedium,
         ),
         const SizedBox(height: 10),
@@ -31,19 +31,19 @@ List<Widget> settingsReadingPage(SettingsPageContext c) {
               key: const ValueKey<String>('open-downloads'),
               onPressed: a.openDownloads,
               icon: const Icon(Icons.download_for_offline_outlined),
-              label: const Text('Downloads and reading'),
+              label: Text(tr('settings.downloads.open')),
             ),
             OutlinedButton.icon(
               key: const ValueKey<String>('open-quotes'),
               onPressed: a.openQuotes,
               icon: const Icon(Icons.format_quote),
-              label: const Text('My quotes'),
+              label: Text(tr('settings.downloads.quotes')),
             ),
             OutlinedButton.icon(
               key: const ValueKey<String>('open-reading-plans'),
               onPressed: () => ReadingPlanScreen.open(context),
               icon: const Icon(Icons.event_available_outlined, size: 18),
-              label: const Text('Reading plans'),
+              label: Text(tr('settings.downloads.plans')),
             ),
           ],
         ),

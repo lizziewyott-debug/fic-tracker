@@ -13,6 +13,7 @@ import '../../core/ao3/gone/gone_check_service.dart';
 import '../../core/models/work.dart';
 import '../../theme/palettes.dart';
 import 'work_format.dart';
+import '../../core/i18n/strings.dart';
 
 class WorkGoneCard extends StatefulWidget {
   const WorkGoneCard({super.key, required this.work, this.onChecked});
@@ -68,29 +69,26 @@ class _WorkGoneCardState extends State<WorkGoneCard> {
         (widget.work.ao3Id ?? '').trim().isNotEmpty;
     if (!ready) {
       _say(widget.work.ao3Id == null || widget.work.ao3Id!.trim().isEmpty
-          ? 'This fic has no AO3 link, so there is nothing to check.'
-          : 'Sign in to AO3 first. Open Settings, then AO3.');
+          ? tr('screen.work.work.gone.card.this_fic_has_no_ao3_link')
+          : tr('screen.work.work.gone.card.sign_in_to_ao3_first_open'));
       return;
     }
 
     final bool? go = await showDialog<bool>(
       context: context,
       builder: (BuildContext context) => AlertDialog(
-        title: const Text('Check this fic on AO3?'),
-        content: const Text(
-          'Fic Tracker reads this fic\'s page once and says whether AO3 '
-          'still shows it. It waits at least 5 seconds between AO3 requests. '
-          'Nothing is posted. If the fic is gone, your bookmark, notes and '
-          'tags stay in your library.',
+        title: Text(tr('screen.work.work.gone.card.check_this_fic_on_ao3')),
+        content: Text(
+          tr('screen.work.work.gone.card.fic_tracker_reads_this_fic_page'),
         ),
         actions: <Widget>[
           TextButton(
             onPressed: () => Navigator.of(context).pop(false),
-            child: const Text('Cancel'),
+            child: Text(tr('common.cancel')),
           ),
           FilledButton(
             onPressed: () => Navigator.of(context).pop(true),
-            child: const Text('Check now'),
+            child: Text(tr('screen.work.work.gone.card.check_now')),
           ),
         ],
       ),
@@ -116,16 +114,20 @@ class _WorkGoneCardState extends State<WorkGoneCard> {
       scope.libraryRevision.value++;
       widget.onChecked?.call();
       _say(switch (check.status) {
-        GoneStatus.stillThere => 'AO3 still shows this fic.',
-        GoneStatus.gone => 'AO3 no longer shows this fic. Nothing was deleted.',
-        GoneStatus.couldNotCheck => check.reason ?? 'The fic was not checked.',
+        GoneStatus.stillThere =>
+          tr('screen.work.work.gone.card.ao3_still_shows_this_fic'),
+        GoneStatus.gone =>
+          tr('screen.work.work.gone.card.ao3_no_longer_shows_this_fic'),
+        GoneStatus.couldNotCheck => check.reason ??
+            tr('screen.work.work.gone.card.the_fic_was_not_checked'),
       });
     } on Object catch (error) {
       if (!mounted) {
         return;
       }
       setState(() => _checking = false);
-      _say('The fic was not checked: $error');
+      _say(tr('screen.work.work.gone.card.the_fic_was_not_checked_value1',
+          <String, String>{'value1': '$error'}));
     }
   }
 
@@ -154,15 +156,16 @@ class _WorkGoneCardState extends State<WorkGoneCard> {
           children: <Widget>[
             Semantics(
               header: true,
-              child: Text('Is it still there?',
+              child: Text(tr('screen.work.work.gone.card.is_it_still_there'),
                   style: theme.textTheme.titleMedium),
             ),
             const SizedBox(height: 8),
             if (_loading)
-              Text('Reading the last check…', style: hint)
+              Text(tr('screen.work.work.gone.card.reading_the_last_check'),
+                  style: hint)
             else if (check == null)
               Text(
-                'This fic has not been checked on AO3 yet.',
+                tr('screen.work.work.gone.card.this_fic_has_not_been_checked'),
                 style: theme.textTheme.bodyMedium,
               )
             else ...<Widget>[
@@ -190,14 +193,17 @@ class _WorkGoneCardState extends State<WorkGoneCard> {
               ),
               const SizedBox(height: 4),
               Text(
-                'Last checked ${formatDateTime(check.checkedAt)}.',
+                tr(
+                    'screen.work.work.gone.card.last_checked_value1',
+                    <String, String>{
+                      'value1': formatDateTime(check.checkedAt)
+                    }),
                 style: hint,
               ),
               if (gone) ...<Widget>[
                 const SizedBox(height: 8),
                 Text(
-                  'AO3 no longer shows this fic. Your bookmark, notes and tags '
-                  'are kept. Nothing was deleted.',
+                  tr('screen.work.work.gone.card.ao3_no_longer_shows_this_fic_15'),
                   style: theme.textTheme.bodyMedium,
                 ),
               ],
@@ -219,7 +225,9 @@ class _WorkGoneCardState extends State<WorkGoneCard> {
                         child: CircularProgressIndicator(strokeWidth: 2),
                       )
                     : const Icon(Icons.refresh, size: 18),
-                label: Text(_checking ? 'Checking…' : 'Check now'),
+                label: Text(_checking
+                    ? tr('screen.work.work.gone.card.checking')
+                    : tr('screen.work.work.gone.card.check_now')),
               ),
             ),
           ],

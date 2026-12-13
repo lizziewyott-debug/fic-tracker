@@ -16,6 +16,7 @@ import '../safety_screen.dart';
 import '../updates_section.dart';
 import '../../export/notes_export_screen.dart';
 import '../../help/help_screen.dart';
+import '../../../core/i18n/strings.dart';
 
 /// The Help and safety page of Settings.
 List<Widget> settingsHelpPage(SettingsPageContext c) {
@@ -23,11 +24,10 @@ List<Widget> settingsHelpPage(SettingsPageContext c) {
   final AppScope scope = c.scope;
   return <Widget>[
     SettingsCard(
-      title: 'Help and safety',
+      title: tr('settings.help.title'),
       children: <Widget>[
-        const Text(
-          'Short answers inside the app, what is kept on this device, a '
-          'self-test, hiding fics, and what this app never does.',
+        Text(
+          tr('screen.settings.pages.settings.help.page.short_answers_inside_the_app_what'),
         ),
         const SizedBox(height: 10),
         Wrap(
@@ -38,49 +38,51 @@ List<Widget> settingsHelpPage(SettingsPageContext c) {
               key: const ValueKey<String>('open-help'),
               onPressed: () => HelpScreen.open(context),
               icon: const Icon(Icons.help_outline, size: 18),
-              label: const Text('Help'),
+              label: Text(tr('help.title')),
             ),
             OutlinedButton.icon(
               key: const ValueKey<String>('open-privacy'),
               onPressed: () => PrivacyScreen.open(context),
               icon: const Icon(Icons.shield_outlined, size: 18),
-              label: const Text('Privacy'),
+              label: Text(tr('help.privacy.topic')),
             ),
             OutlinedButton.icon(
               key: const ValueKey<String>('open-health-check'),
               onPressed: () => HealthCheckScreen.open(context),
               icon: const Icon(Icons.health_and_safety_outlined, size: 18),
-              label: const Text('Health check'),
+              label: Text(tr('settings.help.health')),
             ),
             OutlinedButton.icon(
               key: const ValueKey<String>('open-safety'),
               onPressed: () => SafetyScreen.open(context),
               icon: const Icon(Icons.visibility_off_outlined, size: 18),
-              label: const Text('Hiding and spoilers'),
+              label: Text(tr('settings.help.safety')),
             ),
             OutlinedButton.icon(
               key: const ValueKey<String>('open-notes-export'),
               onPressed: () => NotesExportScreen.open(context),
               icon: const Icon(Icons.ios_share, size: 18),
-              label: const Text('Export notes and highlights'),
+              label: Text(tr(
+                  'screen.export.notes.export.screen.export_notes_and_highlights')),
             ),
             OutlinedButton.icon(
               key: const ValueKey<String>('open-activity-log'),
               onPressed: () => ActivityLogScreen.open(context),
               icon: const Icon(Icons.history, size: 18),
-              label: const Text('Activity log'),
+              label:
+                  Text(tr('screen.settings.activity.log.screen.activity_log')),
             ),
             OutlinedButton.icon(
               key: const ValueKey<String>('open-safe-mode'),
               onPressed: () => SafeModeScreen.open(context),
               icon: const Icon(Icons.health_and_safety_outlined, size: 18),
-              label: const Text('Safe mode'),
+              label: Text(tr('screen.settings.safe.mode.screen.safe_mode')),
             ),
             OutlinedButton.icon(
               key: const ValueKey<String>('open-about'),
               onPressed: () => AboutScreen.open(context),
               icon: const Icon(Icons.info_outline, size: 18),
-              label: const Text('About Fic Tracker'),
+              label: Text(tr('settings.help.about')),
             ),
           ],
         ),
@@ -89,28 +91,29 @@ List<Widget> settingsHelpPage(SettingsPageContext c) {
     const SizedBox(height: 16),
     if (scope.updates != null)
       SettingsCard(
-        title: 'Updates',
+        title: tr('settings.updates.title'),
         children: <Widget>[
           UpdatesSection(updates: scope.updates!),
         ],
       ),
     if (scope.updates != null) const SizedBox(height: 16),
     SettingsCard(
-      title: 'About',
+      title: tr('settings.about.title'),
       children: <Widget>[
         InfoRow(
-            icon: Icons.info_outline, label: 'Fic Tracker ${scope.appVersion}'),
-        const InfoRow(
+            icon: Icons.info_outline,
+            label: tr(
+                'screen.settings.pages.settings.help.page.fic_tracker_value1',
+                <String, String>{'value1': scope.appVersion})),
+        InfoRow(
           icon: Icons.lock_outline,
-          label: 'Your library and settings stay on this device. Fic '
-              'Tracker reads AO3 only when you import or sync, one '
-              'request at a time, at least 5 seconds apart, and never '
-              'changes anything on AO3.',
+          label: tr(
+              'screen.settings.pages.settings.help.page.your_library_and_settings_stay_on'),
         ),
-        const InfoRow(
+        InfoRow(
           icon: Icons.favorite_border,
-          label: 'Fic Tracker is unofficial and is not affiliated with AO3 '
-              'or the Organization for Transformative Works.',
+          label: tr(
+              'screen.settings.pages.settings.help.page.fic_tracker_is_unofficial_and_is'),
         ),
       ],
     ),

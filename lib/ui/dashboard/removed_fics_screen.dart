@@ -15,6 +15,7 @@ import '../../core/models/work.dart';
 import '../../core/reader/reader_store.dart';
 import '../export/notes_export_screen.dart';
 import '../work/work_detail_screen.dart';
+import '../../core/i18n/strings.dart';
 
 class RemovedFicsScreen extends StatefulWidget {
   const RemovedFicsScreen({super.key});
@@ -65,7 +66,9 @@ class _RemovedFicsScreenState extends State<RemovedFicsScreen> {
       if (mounted) {
         setState(() {
           _loading = false;
-          _problem = 'The list could not be read: $error';
+          _problem = tr(
+              'screen.dashboard.removed.fics.screen.the_list_could_not_be_read',
+              <String, String>{'value1': '$error'});
         });
       }
     }
@@ -81,8 +84,9 @@ class _RemovedFicsScreenState extends State<RemovedFicsScreen> {
       return;
     }
     ScaffoldMessenger.of(context).showSnackBar(
-      const SnackBar(
-          content: Text('The link is copied. AO3 may no longer show it.')),
+      SnackBar(
+          content: Text(tr(
+              'screen.dashboard.removed.fics.screen.the_link_is_copied_ao3_may'))),
     );
   }
 
@@ -90,16 +94,16 @@ class _RemovedFicsScreenState extends State<RemovedFicsScreen> {
   Widget build(BuildContext context) {
     final ThemeData theme = Theme.of(context);
     return Scaffold(
-      appBar: AppBar(title: const Text('Fics AO3 removed')),
+      appBar: AppBar(
+          title: Text(
+              tr('screen.dashboard.removed.fics.screen.fics_ao3_removed'))),
       body: _loading
           ? const Center(child: CircularProgressIndicator())
           : ListView(
               padding: const EdgeInsets.fromLTRB(16, 12, 16, 32),
               children: <Widget>[
                 Text(
-                  'Fic Tracker keeps a fic when AO3 stops showing it. Your '
-                  'notes, highlights, reading place and saved file stay. No '
-                  'bookmark is deleted, here or on AO3.',
+                  tr('screen.dashboard.removed.fics.screen.fic_tracker_keeps_fic_when_ao3'),
                   style: theme.textTheme.bodyMedium,
                 ),
                 const SizedBox(height: 8),
@@ -114,7 +118,7 @@ class _RemovedFicsScreenState extends State<RemovedFicsScreen> {
                         const Icon(Icons.check_circle_outline, size: 40),
                         const SizedBox(height: 10),
                         Text(
-                          'No fic you saved is gone from AO3.',
+                          tr('screen.dashboard.dashboard.screen.no_fic_you_saved_is_gone'),
                           key: const ValueKey<String>('removed-empty'),
                           textAlign: TextAlign.center,
                           style: theme.textTheme.bodyLarge,
@@ -146,8 +150,7 @@ class _RemovedFicsScreenState extends State<RemovedFicsScreen> {
                     ),
                 const SizedBox(height: 16),
                 Text(
-                  'A fic can come back on AO3. The next sync then clears the '
-                  'flag by itself.',
+                  tr('screen.dashboard.removed.fics.screen.fic_can_come_back_on_ao3'),
                   style: theme.textTheme.bodySmall,
                 ),
               ],
@@ -200,14 +203,25 @@ class _RemovedCard extends StatelessWidget {
               children: <Widget>[
                 StatusChipSmall(
                   text: fic.removedAt == null
-                      ? 'Gone from AO3'
-                      : 'Gone from AO3 since ${date.format(fic.removedAt!)}',
+                      ? tr('screen.author.author.catalog.screen.gone_from_ao3')
+                      : tr(
+                          'screen.dashboard.removed.fics.screen.gone_from_ao3_since_value1',
+                          <String, String>{
+                              'value1': date.format(fic.removedAt!)
+                            }),
                 ),
                 if (fic.highlights > 0)
-                  StatusChipSmall(text: '${fic.highlights} highlights'),
-                if (fic.hasNote) const StatusChipSmall(text: 'My note'),
+                  StatusChipSmall(
+                      text: tr(
+                          'screen.dashboard.removed.fics.screen.value1_highlights',
+                          <String, String>{'value1': '${fic.highlights}'})),
+                if (fic.hasNote)
+                  StatusChipSmall(
+                      text: tr('screen.dashboard.removed.fics.screen.my_note')),
                 if (work.isDownloaded)
-                  const StatusChipSmall(text: 'File saved'),
+                  StatusChipSmall(
+                      text: tr(
+                          'screen.dashboard.removed.fics.screen.file_saved')),
                 if (fic.place.isNotEmpty) StatusChipSmall(text: fic.place),
               ],
             ),
@@ -220,18 +234,21 @@ class _RemovedCard extends StatelessWidget {
                   key: ValueKey<String>('removed-open-${work.id}'),
                   onPressed: onOpen,
                   icon: const Icon(Icons.menu_book_outlined, size: 18),
-                  label: const Text('Open the fic'),
+                  label: Text(
+                      tr('screen.reading.reading.plan.screen.open_the_fic')),
                 ),
                 TextButton.icon(
                   key: ValueKey<String>('removed-export-${work.id}'),
                   onPressed: onExport,
                   icon: const Icon(Icons.ios_share, size: 18),
-                  label: const Text('Export its highlights'),
+                  label: Text(tr(
+                      'screen.dashboard.removed.fics.screen.export_its_highlights')),
                 ),
                 TextButton.icon(
                   onPressed: onCopy,
                   icon: const Icon(Icons.link, size: 18),
-                  label: const Text('Copy the link'),
+                  label: Text(
+                      tr('screen.dashboard.removed.fics.screen.copy_the_link')),
                 ),
               ],
             ),

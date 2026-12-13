@@ -24,6 +24,7 @@ import '../search/search_screen.dart';
 import '../settings/settings_screen.dart';
 import '../tags/tag_groups_screen.dart';
 import '../work/work_detail_screen.dart';
+import '../../core/i18n/strings.dart';
 
 class CommandPaletteScreen extends StatefulWidget {
   const CommandPaletteScreen({super.key});
@@ -88,7 +89,9 @@ class _CommandPaletteScreenState extends State<CommandPaletteScreen> {
       if (mounted) {
         setState(() {
           _loading = false;
-          _problem = 'The palette could not be read: $error';
+          _problem = tr(
+              'screen.command.command.palette.screen.the_palette_could_not_be_read',
+              <String, String>{'value1': '$error'});
         });
       }
     }
@@ -237,7 +240,8 @@ class _CommandPaletteScreenState extends State<CommandPaletteScreen> {
       if (works.length == 1 && works.first.id != null) {
         await _openWork(works.first.id!);
       } else {
-        _say('Pick one fic to open it.');
+        _say(tr(
+            'screen.command.command.palette.screen.pick_one_fic_to_open_it'));
       }
       return;
     }
@@ -252,7 +256,9 @@ class _CommandPaletteScreenState extends State<CommandPaletteScreen> {
       await CommandRecents(scope.database).remember(action.id);
       _say(added == 1
           ? '1 fic is at the end of Up next.'
-          : '$added fics are at the end of Up next.');
+          : tr(
+              'screen.command.command.palette.screen.value1_fics_are_at_the_end',
+              <String, String>{'value1': '$added'}));
       if (mounted) {
         await _reloadIdle();
       }
@@ -275,11 +281,13 @@ class _CommandPaletteScreenState extends State<CommandPaletteScreen> {
     final ScaffoldMessengerState messenger = ScaffoldMessenger.of(context);
     messenger.hideCurrentSnackBar();
     messenger.showSnackBar(SnackBar(
-      content: Text(run.changed ? run.summary : 'Nothing needed to change.'),
+      content: Text(run.changed
+          ? run.summary
+          : tr('screen.bulk.screen.selection.nothing_needed_to_change')),
       action: run.undo == null
           ? null
           : SnackBarAction(
-              label: 'Undo',
+              label: tr('screen.bulk.bulk.bar.undo'),
               onPressed: () async {
                 await run.undo!.apply();
               },
@@ -312,12 +320,14 @@ class _CommandPaletteScreenState extends State<CommandPaletteScreen> {
     return Scaffold(
       appBar: AppBar(
         leading: IconButton(
-          tooltip:
-              pending == null ? 'Close the palette' : 'Back to the actions',
+          tooltip: pending == null
+              ? tr('screen.command.command.palette.screen.close_the_palette')
+              : tr('screen.command.command.palette.screen.back_to_the_actions'),
           onPressed: _back,
           icon: Icon(pending == null ? Icons.close : Icons.arrow_back),
         ),
-        title: Text(pending == null ? 'Quick actions' : pending.label),
+        title: Text(
+            pending == null ? tr('screen.app.quick_actions') : pending.label),
         actions: <Widget>[
           if (pending != null)
             Padding(
@@ -326,7 +336,11 @@ class _CommandPaletteScreenState extends State<CommandPaletteScreen> {
                 key: const ValueKey<String>('command-apply'),
                 onPressed: _picked.isEmpty ? null : _apply,
                 child: Text(
-                  _picked.isEmpty ? 'Apply' : 'Apply to ${_picked.length}',
+                  _picked.isEmpty
+                      ? tr('screen.command.command.palette.screen.apply')
+                      : tr(
+                          'screen.command.command.palette.screen.apply_to_value1',
+                          <String, String>{'value1': '${_picked.length}'}),
                 ),
               ),
             ),
@@ -359,8 +373,10 @@ class _CommandPaletteScreenState extends State<CommandPaletteScreen> {
                   onChanged: _onChanged,
                   decoration: InputDecoration(
                     hintText: pending == null
-                        ? 'Type an action, a fic, a shelf or a tag'
-                        : 'Find the fics, then tick them',
+                        ? tr(
+                            'screen.command.command.palette.screen.type_an_action_fic_shelf_or')
+                        : tr(
+                            'screen.command.command.palette.screen.find_the_fics_then_tick_them'),
                     prefixIcon: const Icon(Icons.bolt, size: 20),
                     border: OutlineInputBorder(
                       borderRadius: BorderRadius.circular(10),
@@ -380,10 +396,10 @@ class _CommandPaletteScreenState extends State<CommandPaletteScreen> {
                   alignment: Alignment.centerLeft,
                   child: Text(
                     pending == null
-                        ? '↑ ↓ to choose, Enter to run, Esc to close. '
-                            'Changes to fics ask first and offer Undo.'
-                        : 'Tick the fics, then press Apply. Every change offers '
-                            'Undo.',
+                        ? tr(
+                            'screen.command.command.palette.screen.to_choose_enter_to_run_esc')
+                        : tr(
+                            'screen.command.command.palette.screen.tick_the_fics_then_press_apply'),
                     style: theme.textTheme.bodySmall,
                   ),
                 ),
@@ -393,12 +409,12 @@ class _CommandPaletteScreenState extends State<CommandPaletteScreen> {
                 child: _loading
                     ? const Center(child: CircularProgressIndicator())
                     : _items.isEmpty
-                        ? const Center(
+                        ? Center(
                             child: Padding(
-                              padding: EdgeInsets.all(24),
+                              padding: const EdgeInsets.all(24),
                               child: Text(
-                                'Nothing matches those letters.',
-                                key: ValueKey<String>('command-empty'),
+                                tr('screen.command.command.palette.screen.nothing_matches_those_letters'),
+                                key: const ValueKey<String>('command-empty'),
                                 textAlign: TextAlign.center,
                               ),
                             ),

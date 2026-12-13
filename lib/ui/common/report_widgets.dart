@@ -7,6 +7,7 @@ import 'package:intl/intl.dart';
 
 import '../../app.dart';
 import '../../theme/palettes.dart';
+import '../../core/i18n/strings.dart';
 
 class SectionCard extends StatelessWidget {
   const SectionCard({
@@ -96,7 +97,8 @@ class FigureRow extends StatelessWidget {
           ),
           const SizedBox(width: 8),
           Semantics(
-            label: '$label: $value',
+            label: tr('screen.common.report.widgets.value1_value2',
+                <String, String>{'value1': label, 'value2': value}),
             child: ExcludeSemantics(
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.end,
@@ -147,7 +149,8 @@ class MiniBar extends StatelessWidget {
     return Padding(
       padding: const EdgeInsets.symmetric(vertical: 3),
       child: Semantics(
-        label: '$label: $value',
+        label: tr('screen.common.report.widgets.value1_value2',
+            <String, String>{'value1': label, 'value2': '$value'}),
         child: ExcludeSemantics(
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,

@@ -11,6 +11,7 @@ import '../../app.dart';
 import '../../core/import/spreadsheet_import.dart';
 import '../../core/models/work.dart';
 import '../../theme/palettes.dart';
+import '../../core/i18n/strings.dart';
 
 class ImportScreen extends StatefulWidget {
   const ImportScreen({super.key});
@@ -39,7 +40,7 @@ class _ImportScreenState extends State<ImportScreen> {
     });
     try {
       final PlatformFile? picked = await FilePicker.pickFile(
-        dialogTitle: 'Choose your spreadsheet',
+        dialogTitle: tr('screen.export.import.screen.choose_your_spreadsheet'),
         type: FileType.custom,
         allowedExtensions: <String>['xlsx'],
       );
@@ -66,7 +67,7 @@ class _ImportScreenState extends State<ImportScreen> {
         };
         if (preview.rows.isEmpty) {
           _error =
-              'No table was found. The first row must have a Title column.';
+              tr('screen.export.import.screen.no_table_was_found_the_first');
         }
       });
     } on Object catch (error) {
@@ -75,7 +76,8 @@ class _ImportScreenState extends State<ImportScreen> {
       }
       setState(() {
         _busy = false;
-        _error = 'The file could not be read: $error';
+        _error = tr('screen.export.import.screen.the_file_could_not_be_read',
+            <String, String>{'value1': '$error'});
       });
     }
   }
@@ -89,19 +91,19 @@ class _ImportScreenState extends State<ImportScreen> {
     final bool? go = await showDialog<bool>(
       context: context,
       builder: (BuildContext context) => AlertDialog(
-        title: const Text('Import these rows?'),
+        title: Text(tr('screen.export.import.screen.import_these_rows')),
         content: Text(
-          'A backup is made first. Then ${_chosen.length} rows are written. '
-          'My notes are added to, never replaced. Nothing is sent to AO3.',
+          tr('screen.export.import.screen.backup_is_made_first_then_value1',
+              <String, String>{'value1': '${_chosen.length}'}),
         ),
         actions: <Widget>[
           TextButton(
             onPressed: () => Navigator.of(context).pop(false),
-            child: const Text('Cancel'),
+            child: Text(tr('common.cancel')),
           ),
           FilledButton(
             onPressed: () => Navigator.of(context).pop(true),
-            child: const Text('Import'),
+            child: Text(tr('help.import.topic')),
           ),
         ],
       ),
@@ -114,8 +116,8 @@ class _ImportScreenState extends State<ImportScreen> {
       _error = null;
     });
     try {
-      await scope.backupService
-          .createBackup(note: 'Before a spreadsheet import');
+      await scope.backupService.createBackup(
+          note: tr('screen.export.import.screen.before_spreadsheet_import'));
       final List<Work> existing = await scope.workDao.all();
       final ImportOutcome outcome = await SpreadsheetImporter(
         dao: scope.workDao,
@@ -134,7 +136,9 @@ class _ImportScreenState extends State<ImportScreen> {
       }
       setState(() {
         _busy = false;
-        _error = 'The import stopped: $error. The backup is there.';
+        _error = tr(
+            'screen.export.import.screen.the_import_stopped_value1_the_backup',
+            <String, String>{'value1': '$error'});
       });
     }
   }
@@ -146,13 +150,13 @@ class _ImportScreenState extends State<ImportScreen> {
         AppScope.of(context).themes.paletteFor(theme.brightness);
     final ImportPreview? preview = _preview;
     return Scaffold(
-      appBar: AppBar(title: const Text('Import a spreadsheet')),
+      appBar: AppBar(
+          title: Text(tr('screen.export.data.file.screen.import_spreadsheet'))),
       body: ListView(
         padding: const EdgeInsets.all(16),
         children: <Widget>[
           Text(
-            'Choose an .xlsx file from your old tracker. You see every row '
-            'before anything is written.',
+            tr('screen.export.import.screen.choose_an_xlsx_file_from_your'),
             style:
                 theme.textTheme.bodyMedium?.copyWith(color: palette.mutedText),
           ),
@@ -160,8 +164,9 @@ class _ImportScreenState extends State<ImportScreen> {
           FilledButton.icon(
             onPressed: _busy ? null : _pick,
             icon: const Icon(Icons.folder_open),
-            label:
-                Text(_file == null ? 'Choose a file' : 'Choose another file'),
+            label: Text(_file == null
+                ? tr('screen.export.import.screen.choose_file')
+                : tr('screen.export.import.screen.choose_another_file')),
           ),
           if (_file != null) ...<Widget>[
             const SizedBox(height: 8),
@@ -169,7 +174,8 @@ class _ImportScreenState extends State<ImportScreen> {
           ],
           if (_busy) ...<Widget>[
             const SizedBox(height: 12),
-            const LinearProgressIndicator(semanticsLabel: 'Working'),
+            LinearProgressIndicator(
+                semanticsLabel: tr('screen.export.import.screen.working')),
           ],
           if (_error != null) ...<Widget>[
             const SizedBox(height: 12),
@@ -184,8 +190,13 @@ class _ImportScreenState extends State<ImportScreen> {
               child: Padding(
                 padding: const EdgeInsets.all(12),
                 child: Text(
-                  '${_outcome!.created} new fics, ${_outcome!.updated} fics '
-                  'updated, ${_outcome!.problems.length} problems.',
+                  tr(
+                      'screen.export.import.screen.value1_new_fics_value2_fics_updated',
+                      <String, String>{
+                        'value1': '${_outcome!.created}',
+                        'value2': '${_outcome!.updated}',
+                        'value3': '${_outcome!.problems.length}'
+                      }),
                 ),
               ),
             ),
@@ -193,13 +204,19 @@ class _ImportScreenState extends State<ImportScreen> {
           if (preview != null && preview.rows.isNotEmpty) ...<Widget>[
             const SizedBox(height: 16),
             Text(
-              '${preview.createCount} new, ${preview.updateCount} to update, '
-              '${preview.skipCount} skipped',
+              tr(
+                  'screen.export.import.screen.value1_new_value2_to_update_value3',
+                  <String, String>{
+                    'value1': '${preview.createCount}',
+                    'value2': '${preview.updateCount}',
+                    'value3': '${preview.skipCount}'
+                  }),
               style: theme.textTheme.titleSmall,
             ),
             const SizedBox(height: 4),
             Text(
-              'Columns found: ${preview.headers.keys.join(', ')}',
+              tr('screen.export.import.screen.columns_found_value1',
+                  <String, String>{'value1': preview.headers.keys.join(', ')}),
               style:
                   theme.textTheme.bodySmall?.copyWith(color: palette.mutedText),
             ),
@@ -223,15 +240,24 @@ class _ImportScreenState extends State<ImportScreen> {
                     maxLines: 1, overflow: TextOverflow.ellipsis),
                 subtitle: Text(
                   row.problem ??
-                      '${row.action == ImportAction.create ? 'New fic' : 'Update'}'
-                          '${row.author == null ? '' : ' · ${row.author}'}',
+                      tr(
+                          'screen.export.import.screen.value1_value2',
+                          <String, String>{
+                            'value1': row.action == ImportAction.create
+                                ? tr('screen.export.import.screen.new_fic')
+                                : tr('screen.export.import.screen.update'),
+                            'value2': row.author == null
+                                ? ''
+                                : tr('screen.export.import.screen.value1',
+                                    <String, String>{'value1': '${row.author}'})
+                          }),
                 ),
                 secondary: Tooltip(
                   message: row.action == ImportAction.skip
-                      ? 'Skipped'
+                      ? tr('screen.export.import.screen.skipped')
                       : row.action == ImportAction.create
-                          ? 'New'
-                          : 'Update',
+                          ? tr('screen.export.import.screen.new')
+                          : tr('screen.export.import.screen.update'),
                   child: Icon(
                     row.action == ImportAction.skip
                         ? Icons.remove_circle_outline
@@ -245,7 +271,8 @@ class _ImportScreenState extends State<ImportScreen> {
             FilledButton(
               onPressed:
                   _busy || _chosen.isEmpty || _outcome != null ? null : _import,
-              child: Text('Import ${_chosen.length} rows'),
+              child: Text(tr('screen.export.import.screen.import_value1_rows',
+                  <String, String>{'value1': '${_chosen.length}'})),
             ),
           ],
         ],

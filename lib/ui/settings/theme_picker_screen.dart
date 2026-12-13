@@ -6,6 +6,7 @@ import 'package:flutter/material.dart';
 import '../../app.dart';
 import '../../theme/palettes.dart';
 import '../../theme/theme_controller.dart';
+import '../../core/i18n/strings.dart';
 
 class ThemePickerScreen extends StatelessWidget {
   const ThemePickerScreen({super.key});
@@ -16,7 +17,8 @@ class ThemePickerScreen extends StatelessWidget {
     final ThemeController themes = scope.themes;
 
     return Scaffold(
-      appBar: AppBar(title: const Text('Themes')),
+      appBar:
+          AppBar(title: Text(tr('screen.settings.theme.picker.screen.themes'))),
       body: AnimatedBuilder(
         animation: themes,
         builder: (BuildContext context, Widget? child) {
@@ -24,19 +26,19 @@ class ThemePickerScreen extends StatelessWidget {
             padding: const EdgeInsets.fromLTRB(16, 16, 16, 32),
             children: <Widget>[
               Text(
-                'Tap a theme to use it. Each theme is shown with its own colours.',
+                tr('screen.settings.theme.picker.screen.tap_theme_to_use_it_each'),
                 style: Theme.of(context).textTheme.bodyMedium,
               ),
               const SizedBox(height: 16),
               _PaletteGroup(
-                title: 'Light themes',
+                title: tr('screen.settings.theme.picker.screen.light_themes'),
                 palettes: themes.availableFor(dark: false),
                 selectedId: themes.lightPalette.id,
                 onSelect: themes.selectPalette,
               ),
               const SizedBox(height: 20),
               _PaletteGroup(
-                title: 'Dark themes',
+                title: tr('screen.settings.theme.picker.screen.dark_themes'),
                 palettes: themes.availableFor(dark: true),
                 selectedId: themes.darkPalette.id,
                 onSelect: themes.selectPalette,
@@ -48,9 +50,7 @@ class ThemePickerScreen extends StatelessWidget {
               ),
               const SizedBox(height: 20),
               Text(
-                'To make the app follow your device, choose "Follow system" in '
-                'Settings. Fic Tracker then uses the light theme or the dark theme '
-                'to match the screen.',
+                tr('screen.settings.theme.picker.screen.to_make_the_app_follow_your'),
                 style: Theme.of(context).textTheme.bodySmall,
               ),
             ],
@@ -115,7 +115,8 @@ class _PalettePreview extends StatelessWidget {
     return Semantics(
       button: true,
       selected: selected,
-      label: '${palette.name} theme',
+      label: tr('screen.settings.theme.picker.screen.value1_theme',
+          <String, String>{'value1': palette.name}),
       excludeSemantics: true,
       child: InkWell(
         onTap: onTap,
@@ -144,7 +145,7 @@ class _PalettePreview extends StatelessWidget {
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: <Widget>[
                     Text(
-                      'Aa',
+                      tr('screen.settings.theme.picker.screen.aa'),
                       style: TextStyle(
                         color: palette.text,
                         fontSize: 18,
@@ -212,16 +213,18 @@ class _CustomThemes extends StatelessWidget {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: <Widget>[
-        Text('Your themes', style: theme.textTheme.titleMedium),
+        Text(tr('screen.settings.theme.picker.screen.your_themes'),
+            style: theme.textTheme.titleMedium),
         const SizedBox(height: 4),
         Text(
-          'Make a theme of your own. Fic Tracker warns you if the text is hard '
-          'to read, but you can still save it.',
+          tr('screen.settings.theme.picker.screen.make_theme_of_your_own_fic'),
           style: theme.textTheme.bodySmall,
         ),
         const SizedBox(height: 8),
         if (custom.isEmpty)
-          Text('No themes of your own yet.', style: theme.textTheme.bodyMedium)
+          Text(
+              tr('screen.settings.theme.picker.screen.no_themes_of_your_own_yet'),
+              style: theme.textTheme.bodyMedium)
         else
           ...custom.map(
             (AppPalette palette) => ListTile(
@@ -230,8 +233,13 @@ class _CustomThemes extends StatelessWidget {
               title: Text(palette.name),
               subtitle: Text(
                 palette.isReadable
-                    ? 'Text is easy to read'
-                    : 'Text may be hard to read (${palette.bodyContrast.toStringAsFixed(1)}:1)',
+                    ? tr(
+                        'screen.settings.theme.picker.screen.text_is_easy_to_read')
+                    : tr(
+                        'screen.settings.theme.picker.screen.text_may_be_hard_to_read',
+                        <String, String>{
+                            'value1': palette.bodyContrast.toStringAsFixed(1)
+                          }),
                 style: TextStyle(
                   color: palette.isReadable ? null : theme.colorScheme.error,
                 ),
@@ -241,11 +249,13 @@ class _CustomThemes extends StatelessWidget {
                 children: <Widget>[
                   TextButton(
                     onPressed: () => _rename(context, palette),
-                    child: const Text('Rename'),
+                    child:
+                        Text(tr('screen.tags.bookmark.tag.edit.screen.rename')),
                   ),
                   TextButton(
                     onPressed: () => _delete(context, palette),
-                    child: const Text('Delete'),
+                    child:
+                        Text(tr('screen.settings.theme.picker.screen.delete')),
                   ),
                 ],
               ),
@@ -257,7 +267,8 @@ class _CustomThemes extends StatelessWidget {
           key: const ValueKey<String>('new-custom-theme'),
           onPressed: () => _create(context),
           icon: const Icon(Icons.add),
-          label: const Text('New custom theme'),
+          label:
+              Text(tr('screen.settings.theme.picker.screen.new_custom_theme')),
         ),
       ],
     );
@@ -265,7 +276,8 @@ class _CustomThemes extends StatelessWidget {
 
   Future<void> _create(BuildContext context) async {
     final Brightness brightness = Theme.of(context).brightness;
-    final String? name = await _askName(context, title: 'Name your theme');
+    final String? name = await _askName(context,
+        title: tr('screen.settings.theme.picker.screen.name_your_theme'));
     if (name == null || name.trim().isEmpty || !context.mounted) {
       return;
     }
@@ -288,7 +300,7 @@ class _CustomThemes extends StatelessWidget {
   Future<void> _rename(BuildContext context, AppPalette palette) async {
     final String? name = await _askName(
       context,
-      title: 'Rename theme',
+      title: tr('screen.settings.theme.picker.screen.rename_theme'),
       initial: palette.name,
     );
     if (name == null || name.trim().isEmpty) {
@@ -301,19 +313,20 @@ class _CustomThemes extends StatelessWidget {
     final bool? go = await showDialog<bool>(
       context: context,
       builder: (BuildContext dialogContext) => AlertDialog(
-        title: const Text('Delete this theme?'),
+        title:
+            Text(tr('screen.settings.theme.picker.screen.delete_this_theme')),
         content: Text(
-          '"${palette.name}" will be removed. The app goes back to the first '
-          'theme on that side. Your library is not touched.',
+          tr('screen.settings.theme.picker.screen.value1_will_be_removed_the_app',
+              <String, String>{'value1': palette.name}),
         ),
         actions: <Widget>[
           TextButton(
             onPressed: () => Navigator.of(dialogContext).pop(false),
-            child: const Text('Keep it'),
+            child: Text(tr('screen.bulk.bulk.history.screen.keep_it')),
           ),
           FilledButton(
             onPressed: () => Navigator.of(dialogContext).pop(true),
-            child: const Text('Delete theme'),
+            child: Text(tr('screen.settings.theme.picker.screen.delete_theme')),
           ),
         ],
       ),
@@ -337,20 +350,20 @@ class _CustomThemes extends StatelessWidget {
         content: TextField(
           controller: controller,
           autofocus: true,
-          decoration: const InputDecoration(
-            labelText: 'Theme name',
-            border: OutlineInputBorder(),
+          decoration: InputDecoration(
+            labelText: tr('screen.settings.theme.picker.screen.theme_name'),
+            border: const OutlineInputBorder(),
           ),
           onSubmitted: (String value) => Navigator.of(dialogContext).pop(value),
         ),
         actions: <Widget>[
           TextButton(
             onPressed: () => Navigator.of(dialogContext).pop(),
-            child: const Text('Cancel'),
+            child: Text(tr('common.cancel')),
           ),
           FilledButton(
             onPressed: () => Navigator.of(dialogContext).pop(controller.text),
-            child: const Text('Continue'),
+            child: Text(tr('screen.settings.privacy.screen.continue')),
           ),
         ],
       ),
@@ -459,7 +472,8 @@ class _CustomThemeDialogState extends State<_CustomThemeDialog> {
   Widget build(BuildContext context) {
     final ThemeData theme = Theme.of(context);
     return AlertDialog(
-      title: Text('Edit "${_palette.name}"'),
+      title: Text(tr('screen.settings.theme.picker.screen.edit_value1',
+          <String, String>{'value1': _palette.name})),
       content: SizedBox(
         width: 420,
         child: SingleChildScrollView(
@@ -468,9 +482,10 @@ class _CustomThemeDialogState extends State<_CustomThemeDialog> {
             mainAxisSize: MainAxisSize.min,
             children: <Widget>[
               TextField(
-                decoration: const InputDecoration(
-                  labelText: 'Theme name',
-                  border: OutlineInputBorder(),
+                decoration: InputDecoration(
+                  labelText:
+                      tr('screen.settings.theme.picker.screen.theme_name'),
+                  border: const OutlineInputBorder(),
                   isDense: true,
                 ),
                 controller: _nameController,
@@ -481,7 +496,7 @@ class _CustomThemeDialogState extends State<_CustomThemeDialog> {
               _preview(),
               const SizedBox(height: 14),
               _swatchPicker(
-                label: 'Background',
+                label: tr('screen.settings.theme.picker.screen.background'),
                 choices: _backgroundChoices,
                 current: _palette.background,
                 onPick: (Color c) => setState(
@@ -494,7 +509,7 @@ class _CustomThemeDialogState extends State<_CustomThemeDialog> {
                 ),
               ),
               _swatchPicker(
-                label: 'Cards',
+                label: tr('screen.settings.theme.picker.screen.cards'),
                 choices: _surfaceChoices,
                 current: _palette.surface,
                 onPick: (Color c) => setState(
@@ -502,7 +517,7 @@ class _CustomThemeDialogState extends State<_CustomThemeDialog> {
                 ),
               ),
               _swatchPicker(
-                label: 'Text',
+                label: tr('screen.settings.theme.picker.screen.text'),
                 choices: _textChoices,
                 current: _palette.text,
                 onPick: (Color c) => setState(
@@ -513,7 +528,7 @@ class _CustomThemeDialogState extends State<_CustomThemeDialog> {
                 ),
               ),
               _swatchPicker(
-                label: 'Accent',
+                label: tr('screen.settings.theme.picker.screen.accent'),
                 choices: _textChoices,
                 current: _palette.primary,
                 onPick: (Color c) => setState(
@@ -539,9 +554,12 @@ class _CustomThemeDialogState extends State<_CustomThemeDialog> {
                       const SizedBox(width: 8),
                       Expanded(
                         child: Text(
-                          'Readability warning: the text is hard to read on this '
-                          'background (${_palette.bodyContrast.toStringAsFixed(1)}:1; '
-                          '4.5:1 is the usual minimum). You can still save it.',
+                          tr(
+                              'screen.settings.theme.picker.screen.readability_warning_the_text_is_hard',
+                              <String, String>{
+                                'value1':
+                                    _palette.bodyContrast.toStringAsFixed(1)
+                              }),
                           style: TextStyle(
                             color: theme.colorScheme.onErrorContainer,
                             fontSize: 12,
@@ -559,14 +577,14 @@ class _CustomThemeDialogState extends State<_CustomThemeDialog> {
       actions: <Widget>[
         TextButton(
           onPressed: () => Navigator.of(context).pop(),
-          child: const Text('Cancel'),
+          child: Text(tr('common.cancel')),
         ),
         FilledButton(
           key: const ValueKey<String>('save-custom-theme'),
           onPressed: _palette.name.trim().isEmpty
               ? null
               : () => Navigator.of(context).pop(_palette),
-          child: const Text('Save theme'),
+          child: Text(tr('screen.settings.theme.picker.screen.save_theme')),
         ),
       ],
     );
@@ -584,7 +602,9 @@ class _CustomThemeDialogState extends State<_CustomThemeDialog> {
         crossAxisAlignment: CrossAxisAlignment.start,
         children: <Widget>[
           Text(
-            _palette.name.trim().isEmpty ? 'Your theme' : _palette.name,
+            _palette.name.trim().isEmpty
+                ? tr('screen.settings.theme.picker.screen.your_theme')
+                : _palette.name,
             style: TextStyle(
               color: _palette.text,
               fontSize: 15,
@@ -601,7 +621,7 @@ class _CustomThemeDialogState extends State<_CustomThemeDialog> {
             child: Row(
               children: <Widget>[
                 Text(
-                  'Sample story title',
+                  tr('screen.settings.theme.picker.screen.sample_story_title'),
                   style: TextStyle(color: _palette.text, fontSize: 12),
                 ),
                 const Spacer(),
@@ -613,7 +633,7 @@ class _CustomThemeDialogState extends State<_CustomThemeDialog> {
                     borderRadius: BorderRadius.circular(5),
                   ),
                   child: Text(
-                    'Reading',
+                    tr('help.reading.topic'),
                     style: TextStyle(
                       color: _palette.onPrimary,
                       fontSize: 10,

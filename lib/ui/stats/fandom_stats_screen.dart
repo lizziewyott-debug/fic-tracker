@@ -9,6 +9,7 @@ import '../../core/models/tag.dart';
 import '../../core/models/work.dart';
 import '../../core/tags/tag_group_store.dart';
 import '../common/report_widgets.dart';
+import '../../core/i18n/strings.dart';
 
 class FandomStatsScreen extends StatefulWidget {
   const FandomStatsScreen({super.key});
@@ -71,15 +72,16 @@ class _FandomStatsScreenState extends State<FandomStatsScreen> {
   @override
   Widget build(BuildContext context) {
     if (_loading) {
-      return const ReportScaffold(
-        title: 'Fandom and Tag Stats',
-        child: Center(child: CircularProgressIndicator()),
+      return ReportScaffold(
+        title: tr('main.stats.title'),
+        child: const Center(child: CircularProgressIndicator()),
       );
     }
     if (_stats.isEmpty) {
-      return const ReportScaffold(
-        title: 'Fandom and Tag Stats',
-        child: EmptyLine('No fandom tags in the library yet.'),
+      return ReportScaffold(
+        title: tr('main.stats.title'),
+        child: EmptyLine(tr(
+            'screen.stats.fandom.stats.screen.no_fandom_tags_in_the_library')),
       );
     }
     final List<FandomStat> shown = _picked == null
@@ -89,26 +91,34 @@ class _FandomStatsScreenState extends State<FandomStatsScreen> {
               if (stat.fandom == _picked) stat,
           ];
     return ReportScaffold(
-      title: 'Fandom and Tag Stats',
+      title: tr('main.stats.title'),
       child: Column(
         children: <Widget>[
           SectionCard(
-            title: 'Pick a fandom',
-            note: 'A crossover counts under each of its fandoms.',
+            title: tr('screen.stats.fandom.stats.screen.pick_fandom'),
+            note: tr(
+                'screen.stats.fandom.stats.screen.crossover_counts_under_each_of_its'),
             children: <Widget>[
               DropdownButtonFormField<String?>(
                 initialValue: _picked,
-                decoration: const InputDecoration(labelText: 'Fandom'),
+                decoration: InputDecoration(
+                    labelText: tr('screen.stats.fandom.stats.screen.fandom')),
                 items: <DropdownMenuItem<String?>>[
-                  const DropdownMenuItem<String?>(
+                  DropdownMenuItem<String?>(
                     value: null,
-                    child: Text('All fandoms'),
+                    child: Text(
+                        tr('screen.stats.fandom.stats.screen.all_fandoms')),
                   ),
                   for (final FandomStat stat in _stats)
                     DropdownMenuItem<String?>(
                       value: stat.fandom,
                       child: Text(
-                        '${stat.fandom} (${stat.works})',
+                        tr(
+                            'screen.export.notes.export.screen.value1_value2',
+                            <String, String>{
+                              'value1': stat.fandom,
+                              'value2': '${stat.works}'
+                            }),
                         overflow: TextOverflow.ellipsis,
                       ),
                     ),
@@ -119,9 +129,9 @@ class _FandomStatsScreenState extends State<FandomStatsScreen> {
           ),
           if (_groups.isNotEmpty)
             SectionCard(
-              title: 'My tag groups',
-              note: 'Each group covers every tag you put in it, and no tag on '
-                  'a fic changes.',
+              title: tr('screen.stats.fandom.stats.screen.my_tag_groups'),
+              note: tr(
+                  'screen.stats.fandom.stats.screen.each_group_covers_every_tag_you'),
               children: <Widget>[
                 for (final TagGroup group in _groups)
                   Builder(builder: (BuildContext context) {
@@ -129,8 +139,12 @@ class _FandomStatsScreenState extends State<FandomStatsScreen> {
                     return FigureRow(
                       label: group.name,
                       value: count(fics),
-                      note: '${count(words)} words · ${group.tags.length} '
-                          'tags',
+                      note: tr(
+                          'screen.stats.fandom.stats.screen.value1_words_value2_tags',
+                          <String, String>{
+                            'value1': count(words),
+                            'value2': '${group.tags.length}'
+                          }),
                     );
                   }),
               ],
@@ -138,17 +152,25 @@ class _FandomStatsScreenState extends State<FandomStatsScreen> {
           for (final FandomStat stat in shown)
             SectionCard(
               title: stat.fandom,
-              note: '${stat.works} fics, top tags below',
+              note: tr(
+                  'screen.stats.fandom.stats.screen.value1_fics_top_tags_below',
+                  <String, String>{'value1': '${stat.works}'}),
               children: <Widget>[
                 if (stat.tags.isEmpty)
-                  const EmptyLine('Not enough fics for a tag list yet.')
+                  EmptyLine(tr(
+                      'screen.stats.fandom.stats.screen.not_enough_fics_for_tag_list'))
                 else
                   for (final TagCount tag in stat.tags)
                     MiniBar(
                       label: tag.name,
                       value: tag.works,
                       max: stat.tags.first.works,
-                      note: 'in ${tag.works} of ${stat.works} fics',
+                      note: tr(
+                          'screen.stats.fandom.stats.screen.in_value1_of_value2_fics',
+                          <String, String>{
+                            'value1': '${tag.works}',
+                            'value2': '${stat.works}'
+                          }),
                     ),
               ],
             ),

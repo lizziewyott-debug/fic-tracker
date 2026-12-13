@@ -29,6 +29,7 @@ import 'pages/settings_page_context.dart';
 import 'pages/settings_reading_page.dart';
 import 'pages/settings_start_here.dart';
 import 'theme_picker_screen.dart';
+import '../../core/i18n/strings.dart';
 
 class SettingsScreen extends StatefulWidget {
   const SettingsScreen({super.key});
@@ -119,35 +120,57 @@ class _SettingsScreenState extends State<SettingsScreen>
       _lastResult = null;
     });
     try {
-      final BackupRun run = await scope.backupService
-          .backUpEverywhere(note: 'Backup from Settings');
+      final BackupRun run = await scope.backupService.backUpEverywhere(
+          note: tr('screen.settings.settings.screen.backup_from_settings'));
       final BackupInfo info = run.device;
       if (!mounted) {
         return;
       }
       final String places = run.places.isEmpty
           ? ''
-          : ' ${run.places.where((BackupSavedTo p) => p.ok).length} of '
-              '${run.places.length} other places got a copy.';
+          : tr(
+              'screen.settings.settings.screen.value1_of_value2_other_places_got',
+              <String, String>{
+                  'value1':
+                      '${run.places.where((BackupSavedTo p) => p.ok).length}',
+                  'value2': '${run.places.length}'
+                });
       setState(() {
         _backupRunning = false;
         _lastBackupAt = info.createdAt;
         _lastCheckOk = info.isVerified;
         _lastResultOk = info.isVerified && run.failed.isEmpty;
         _lastResult = info.isVerified
-            ? 'Checked: OK. Saved to this device at '
-                '${DateFormat.Hm().format(info.createdAt)}.$places'
-            : 'Check failed: ${info.note ?? 'the backup did not open.'}';
+            ? tr(
+                'screen.settings.settings.screen.checked_ok_saved_to_this_device',
+                <String, String>{
+                    'value1': DateFormat.Hm().format(info.createdAt),
+                    'value2': places
+                  })
+            : tr(
+                'screen.settings.backup.screen.check_failed_value1',
+                <String, String>{
+                    'value1': info.note ??
+                        tr('screen.settings.settings.screen.the_backup_did_not_open')
+                  });
       });
       if (mounted) {
         ScaffoldMessenger.of(context).showSnackBar(
           SnackBar(
             content: Text(
               info.isVerified
-                  ? 'Backup made and checked. Saved to this device at '
-                      '${DateFormat.Hm().format(info.createdAt)}.$places'
-                  : 'Backup made, but the check failed: '
-                      '${info.note ?? 'the backup did not open.'}',
+                  ? tr(
+                      'screen.settings.settings.screen.backup_made_and_checked_saved_to',
+                      <String, String>{
+                          'value1': DateFormat.Hm().format(info.createdAt),
+                          'value2': places
+                        })
+                  : tr(
+                      'screen.settings.settings.screen.backup_made_but_the_check_failed',
+                      <String, String>{
+                          'value1': info.note ??
+                              tr('screen.settings.settings.screen.the_backup_did_not_open')
+                        }),
             ),
           ),
         );
@@ -159,7 +182,8 @@ class _SettingsScreenState extends State<SettingsScreen>
       setState(() {
         _backupRunning = false;
         _lastResultOk = false;
-        _lastResult = 'Backup failed: ${error.message}';
+        _lastResult = tr('screen.settings.settings.screen.backup_failed_value1',
+            <String, String>{'value1': error.message});
       });
     } on Object catch (error) {
       if (!mounted) {
@@ -168,7 +192,8 @@ class _SettingsScreenState extends State<SettingsScreen>
       setState(() {
         _backupRunning = false;
         _lastResultOk = false;
-        _lastResult = 'Backup failed: $error';
+        _lastResult = tr('screen.settings.settings.screen.backup_failed_value1',
+            <String, String>{'value1': '$error'});
       });
     }
   }
@@ -183,7 +208,8 @@ class _SettingsScreenState extends State<SettingsScreen>
       // stage 7 looks at Android storage properly.
       // ignore: deprecated_member_use
       final String? chosen = await FilePicker.getDirectoryPath(
-        dialogTitle: 'Where should backups be saved?',
+        dialogTitle:
+            tr('screen.settings.settings.screen.where_should_backups_be_saved'),
       );
       if (chosen == null || !mounted) {
         return;
@@ -201,7 +227,10 @@ class _SettingsScreenState extends State<SettingsScreen>
         return;
       }
       ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(content: Text('The folder could not be chosen: $error')),
+        SnackBar(
+            content: Text(tr(
+                'screen.downloads.folder.picker.the_folder_could_not_be_chosen',
+                <String, String>{'value1': '$error'}))),
       );
     }
   }
@@ -317,19 +346,19 @@ class _SettingsScreenState extends State<SettingsScreen>
       final bool? go = await showDialog<bool>(
         context: context,
         builder: (BuildContext dialogContext) => AlertDialog(
-          title: const Text('Add 10,000 made-up fics?'),
-          content: const Text(
-            'This is a speed test. It adds 10,000 invented fics to the library. '
-            'It takes a few seconds and makes a backup first.',
+          title: Text(
+              tr('screen.settings.settings.screen.add_10_000_made_up_fics')),
+          content: Text(
+            tr('screen.settings.settings.screen.this_is_speed_test_it_adds'),
           ),
           actions: <Widget>[
             TextButton(
               onPressed: () => Navigator.of(dialogContext).pop(false),
-              child: const Text('Cancel'),
+              child: Text(tr('common.cancel')),
             ),
             FilledButton(
               onPressed: () => Navigator.of(dialogContext).pop(true),
-              child: const Text('Add 10,000'),
+              child: Text(tr('screen.settings.settings.screen.add_10_000')),
             ),
           ],
         ),
@@ -356,8 +385,9 @@ class _SettingsScreenState extends State<SettingsScreen>
     setState(() => _libraryTotal = total);
     ScaffoldMessenger.of(context).showSnackBar(
       SnackBar(
-        content:
-            Text('Added $added made-up fics. The library now has $total fics.'),
+        content: Text(tr(
+            'screen.settings.settings.screen.added_value1_made_up_fics_the',
+            <String, String>{'value1': '$added', 'value2': '$total'})),
       ),
     );
   }
@@ -377,11 +407,11 @@ class _SettingsScreenState extends State<SettingsScreen>
               ? <Widget>[
                   ..._startHere(),
                   const SizedBox(height: 8),
-                  Text('All settings', style: theme.textTheme.titleMedium),
+                  Text(tr('screen.settings.settings.screen.all_settings'),
+                      style: theme.textTheme.titleMedium),
                   const SizedBox(height: 4),
                   Text(
-                    'A few short pages. Every entry that was here before is '
-                    'still here.',
+                    tr('screen.settings.settings.screen.few_short_pages_every_entry_that'),
                     style: theme.textTheme.bodySmall,
                   ),
                   const SizedBox(height: 8),
@@ -490,56 +520,58 @@ class _SettingsScreenState extends State<SettingsScreen>
 /// The short pages Settings is split into. One page holds the entries about
 /// one part of the app, so nothing is hidden in a long list.
 enum _SettingsPage {
-  ao3(
-    'ao3',
-    'AO3 and sync',
-    'Sign in, sync, and bring in your bookmarks, history and shelves.',
-    Icons.cloud_sync_outlined,
-  ),
-  reading(
-    'reading',
-    'Reading and downloads',
-    'Downloads, the storage view and your reading plans.',
-    Icons.menu_book_outlined,
-  ),
-  look(
-    'look',
-    'Look and feel',
-    'Light and dark themes, the colours, and theme files.',
-    Icons.palette_outlined,
-  ),
-  files(
-    'files',
-    'Files and backups',
-    'Backups, data files, spreadsheets, and sync between your devices.',
-    Icons.folder_copy_outlined,
-  ),
-  help(
-    'help',
-    'Help and safety',
-    'Help, privacy, the health check, hiding fics, updates and about.',
-    Icons.help_outline,
-  ),
-  mine(
-    'mine',
-    'Just for me',
-    'Language, profiles, the demo library and the Windows extras.',
-    Icons.person_outline,
-  ),
-  organize(
-    'organize',
-    'Organize and look back',
-    'Shelves, series, clean-up lists, stats, badges and the yearly review.',
-    Icons.dashboard_customize_outlined,
-  );
+  ao3('ao3'),
+  reading('reading'),
+  look('look'),
+  files('files'),
+  help('help'),
+  mine('mine'),
+  organize('organize');
 
-  const _SettingsPage(this.id, this.title, this.summary, this.icon);
+  const _SettingsPage(this.id);
 
   /// The key part, so a test can find the page.
   final String id;
-  final String title;
-  final String summary;
-  final IconData icon;
+
+  String get title => switch (this) {
+        _SettingsPage.ao3 => tr('settings.ao3.title'),
+        _SettingsPage.reading =>
+          tr('screen.settings.settings.screen.reading_and_downloads'),
+        _SettingsPage.look =>
+          tr('screen.settings.settings.screen.look_and_feel'),
+        _SettingsPage.files =>
+          tr('screen.settings.settings.screen.files_and_backups'),
+        _SettingsPage.help => tr('settings.help.title'),
+        _SettingsPage.mine => tr('screen.settings.settings.screen.just_for_me'),
+        _SettingsPage.organize => tr('settings.organize.title'),
+      };
+
+  String get summary => switch (this) {
+        _SettingsPage.ao3 =>
+          tr('screen.settings.settings.screen.sign_in_sync_and_bring_in'),
+        _SettingsPage.reading => tr(
+            'screen.settings.settings.screen.downloads_the_storage_view_and_your'),
+        _SettingsPage.look => tr(
+            'screen.settings.settings.screen.light_and_dark_themes_the_colours'),
+        _SettingsPage.files => tr(
+            'screen.settings.settings.screen.backups_data_files_spreadsheets_and_sync'),
+        _SettingsPage.help => tr(
+            'screen.settings.settings.screen.help_privacy_the_health_check_hiding'),
+        _SettingsPage.mine => tr(
+            'screen.settings.settings.screen.language_profiles_the_demo_library_and'),
+        _SettingsPage.organize => tr(
+            'screen.settings.settings.screen.shelves_series_clean_up_lists_stats'),
+      };
+
+  IconData get icon => switch (this) {
+        _SettingsPage.ao3 => Icons.cloud_sync_outlined,
+        _SettingsPage.reading => Icons.menu_book_outlined,
+        _SettingsPage.look => Icons.palette_outlined,
+        _SettingsPage.files => Icons.folder_copy_outlined,
+        _SettingsPage.help => Icons.help_outline,
+        _SettingsPage.mine => Icons.person_outline,
+        _SettingsPage.organize => Icons.dashboard_customize_outlined,
+      };
 }
 
 /// One page of Settings, as a card on the first screen.
@@ -582,7 +614,7 @@ class _PageHeader extends StatelessWidget {
           IconButton(
             key: const ValueKey<String>('settings-back'),
             onPressed: onBack,
-            tooltip: 'Back to all settings',
+            tooltip: tr('screen.settings.settings.screen.back_to_all_settings'),
             icon: const Icon(Icons.arrow_back),
           ),
           const SizedBox(width: 4),
@@ -620,12 +652,11 @@ class _SampleDataDialogState extends State<_SampleDataDialog> {
     try {
       // The rule for the whole app: a backup comes before any change to the
       // library, and this dialog tells the user it makes one.
-      final BackupInfo backup = await widget.scope.backupService
-          .createBackup(note: 'Before sample data');
+      final BackupInfo backup = await widget.scope.backupService.createBackup(
+          note: tr('screen.settings.settings.screen.before_sample_data'));
       if (!backup.isVerified) {
-        setState(() => _error =
-            'The backup before the sample data did not pass its check, so '
-                'nothing was added.');
+        setState(() => _error = tr(
+            'screen.settings.settings.screen.the_backup_before_the_sample_data'));
         return;
       }
       if (!mounted) {
@@ -658,7 +689,9 @@ class _SampleDataDialogState extends State<_SampleDataDialog> {
       if (!mounted) {
         return;
       }
-      setState(() => _error = 'The sample data could not be added: $error');
+      setState(() => _error = tr(
+          'screen.settings.settings.screen.the_sample_data_could_not_be',
+          <String, String>{'value1': '$error'}));
     }
   }
 
@@ -667,12 +700,17 @@ class _SampleDataDialogState extends State<_SampleDataDialog> {
     final double progress =
         widget.count == 0 ? 0 : (_added / widget.count).clamp(0.0, 1.0);
     return AlertDialog(
-      title: const Text('Adding made-up fics'),
+      title: Text(tr('screen.settings.settings.screen.adding_made_up_fics')),
       content: Column(
         mainAxisSize: MainAxisSize.min,
         crossAxisAlignment: CrossAxisAlignment.start,
         children: <Widget>[
-          Text('$_added of ${widget.count}'),
+          Text(tr(
+              'screen.reading.currently.reading.screen.value1_of_value2',
+              <String, String>{
+                'value1': '$_added',
+                'value2': '${widget.count}'
+              })),
           const SizedBox(height: 12),
           LinearProgressIndicator(value: progress),
           if (_error != null) ...<Widget>[
@@ -684,7 +722,7 @@ class _SampleDataDialogState extends State<_SampleDataDialog> {
             const SizedBox(height: 8),
             TextButton(
               onPressed: () => Navigator.of(context).pop(),
-              child: const Text('Close'),
+              child: Text(tr('common.close')),
             ),
           ],
         ],

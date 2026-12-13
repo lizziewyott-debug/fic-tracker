@@ -40,7 +40,7 @@ Every requirement from [MASTER_PROMPT.md](MASTER_PROMPT.md), as a tick list.
 - [x] Safe mode offered after two starts in a row that did not finish
 - [x] Help text explains a backup restores one device and a sync file merges two
 - [ ] Android system picker tried on a real phone (needs the user's device)
-- [ ] New screens added to the translation string list (Stage 5)
+- [x] New screens added to the translation string list (Stage 5)
 
 ## 1.2.0 — Stage 2: reading extras
 - [x] Highlights, quotes, notes and reviews as Markdown or CSV, for everything, one shelf or one fic
@@ -55,7 +55,7 @@ Every requirement from [MASTER_PROMPT.md](MASTER_PROMPT.md), as a tick list.
 - [x] Offline dictionary: 11,647 common words from Open English WordNet 2025 (CC BY 4.0), credit shown
 - [x] A lookup never uses the network; a missing word gets a plain answer, not a guess
 - [ ] Android audio playback and the system place picker tried on a real phone (needs the user's device)
-- [ ] New screens added to the translation string list (Stage 5)
+- [x] New screens added to the translation string list (Stage 5)
 
 ## 1.2.0 — Stage 3: browsing
 - [x] Fandom pages: my fics, favourite authors, numbers, reading progress, my notes, AO3 tag link
@@ -69,7 +69,7 @@ Every requirement from [MASTER_PROMPT.md](MASTER_PROMPT.md), as a tick list.
 - [x] Forgiving match and my recent actions first
 - [x] Actions on fics ask for the fics, follow the bulk rules and offer Undo
 - [ ] Ctrl+K and the palette looked at on a real Windows keyboard and a real phone (needs the user's device)
-- [ ] New screens added to the translation string list (Stage 5)
+- [x] New screens added to the translation string list (Stage 5)
 
 ## 1.2.0 — Stage 4: the fics AO3 removed
 - [x] A list of the fics AO3 no longer shows, newest news first
@@ -82,7 +82,18 @@ Every requirement from [MASTER_PROMPT.md](MASTER_PROMPT.md), as a tick list.
 - [x] Reading now: the fics in progress with a progress bar, the one touched last first
 - [x] This week's due chapters listed with their expected day; overdue ones marked
 - [x] The quick-action box finds "Fics AO3 removed"
+- [x] New screens added to the translation string list (Stage 5)
 - [ ] Looked at on a real Windows window and a real phone (needs the user's device)
+
+## 1.2.0 — Stage 5: every screen in the language file
+- [x] Every screen reads its words from `assets/i18n/en.json` (58 of 58)
+- [x] Buttons, titles, notes, tooltips, messages and words beside a value included
+- [x] A value inside a word keeps a place, so another language can move it
+- [x] English is built in; a missing word falls back to English; a bad file is refused whole
+- [x] `tool/extract_strings.py` moves new English words into the file
+- [x] A test shows a screen with a made-up language and a filled place
+- [ ] Looked at on a real Windows window and a real phone (needs the user's device)
+- [ ] A second language file: waits for a translator
 
 ## My data rules (always apply)
 - [x] S1 All data stays on the device unless I export or share it
@@ -456,13 +467,12 @@ Waiting for you:
 - [x] Theme files: export a custom theme as a `.fictheme` text file, and import
   one. The file is read as data only, never as code; a preview and a
   readability warning come first. A file from a newer Fic Tracker is refused.
-- [x] Languages: 3 of the 58 screens read from one list of strings, with a
-  language setting and a language file per language. The other 55 screens
-  still hold English words in the program, about 800 texts. That is the next
-  step, and the README and the changelog say the same.
+- [x] Languages: all 58 screens read from one list of strings, about 2,100
+  words, with a language setting and a language file per language. English is
+  built in. A missing word shows in English, so a half-finished file is safe.
   `docs/translations.md` explains how to add one on GitHub, and
-  `tool/generate_strings.py` fills a new file from English.
-  - Complete today: English (132 keys).
+  `tool/extract_strings.py` moves new English words into the file.
+  - Complete today: English (2,168 keys).
   - Other languages: none yet, and the app says so.
   - Left to move: 55 screens. The three that read from the list are
     `lib/ui/help/help_screen.dart`, `lib/ui/main_screens_screen.dart` and

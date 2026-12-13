@@ -10,6 +10,7 @@ import '../../app.dart';
 import '../../core/models/work.dart';
 import '../../core/reading/content_notes.dart';
 import '../../theme/palettes.dart';
+import '../../core/i18n/strings.dart';
 
 class ContentNoteLine extends StatefulWidget {
   const ContentNoteLine({super.key, required this.work});
@@ -57,7 +58,8 @@ class _ContentNoteLineState extends State<ContentNoteLine> {
     final AppPalette palette =
         AppScope.of(context).themes.paletteFor(theme.brightness);
     return Semantics(
-      label: 'My content notes: $_line',
+      label: tr('screen.reading.content.note.line.my_content_notes_value1',
+          <String, String>{'value1': _line}),
       child: Text(
         _line,
         key: const ValueKey<String>('content-note-line'),

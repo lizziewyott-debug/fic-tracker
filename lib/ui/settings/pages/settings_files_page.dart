@@ -12,6 +12,7 @@ import 'settings_page_context.dart';
 import '../../export/data_file_screen.dart';
 import '../../main_screens_screen.dart';
 import '../../sync/sync_devices_screen.dart';
+import '../../../core/i18n/strings.dart';
 
 /// The Files and backups page of Settings.
 List<Widget> settingsFilesPage(SettingsPageContext c) {
@@ -22,19 +23,24 @@ List<Widget> settingsFilesPage(SettingsPageContext c) {
   final SettingsPageActions a = c.actions;
   return <Widget>[
     SettingsCard(
-      title: 'Backups',
+      title: tr('help.backups.topic'),
       children: <Widget>[
         Text(
-          'A backup is one file that holds your whole library and your '
-          'settings. Fic Tracker checks every backup by opening it again.',
+          tr('screen.settings.pages.settings.files.page.backup_is_one_file_that_holds'),
           style: theme.textTheme.bodyMedium,
         ),
         const SizedBox(height: 10),
         InfoRow(
           icon: Icons.schedule,
           label: a.lastBackupAt == null
-              ? 'Last backup: never'
-              : 'Last backup: ${DateFormat.yMMMd().add_Hm().format(a.lastBackupAt!)}',
+              ? tr(
+                  'screen.settings.pages.settings.files.page.last_backup_never')
+              : tr(
+                  'screen.settings.pages.settings.files.page.last_backup_value1',
+                  <String, String>{
+                      'value1':
+                          DateFormat.yMMMd().add_Hm().format(a.lastBackupAt!)
+                    }),
         ),
         if (a.lastCheckOk != null)
           InfoRow(
@@ -42,8 +48,10 @@ List<Widget> settingsFilesPage(SettingsPageContext c) {
                 ? Icons.check_circle_outline
                 : Icons.error_outline,
             label: a.lastCheckOk!
-                ? 'Last backup check: passed'
-                : 'Last backup check: failed',
+                ? tr(
+                    'screen.settings.pages.settings.files.page.last_backup_check_passed')
+                : tr(
+                    'screen.settings.pages.settings.files.page.last_backup_check_failed'),
             color: a.lastCheckOk! ? null : theme.colorScheme.error,
           ),
         if (a.lastResult != null)
@@ -68,28 +76,31 @@ List<Widget> settingsFilesPage(SettingsPageContext c) {
                       child: CircularProgressIndicator(strokeWidth: 2),
                     )
                   : const Icon(Icons.save_alt),
-              label: Text(a.backupRunning ? 'Backing up...' : 'Back up now'),
+              label: Text(a.backupRunning
+                  ? tr('screen.settings.pages.settings.files.page.backing_up')
+                  : tr('settings.backups.now')),
             ),
             OutlinedButton.icon(
               key: const ValueKey<String>('open-backups'),
               onPressed: a.openBackups,
               icon: const Icon(Icons.restore),
-              label: const Text('Restore a backup'),
+              label: Text(tr('settings.backups.restore')),
             ),
           ],
         ),
         const Divider(height: 28),
         Text(
-          'Scheduled backups',
+          tr('screen.settings.pages.settings.files.page.scheduled_backups'),
           style: theme.textTheme.titleSmall,
         ),
         const SizedBox(height: 8),
         DropdownButtonFormField<BackupFrequency>(
           key: const ValueKey<String>('backup-frequency'),
           initialValue: a.frequency,
-          decoration: const InputDecoration(
-            labelText: 'How often',
-            border: OutlineInputBorder(),
+          decoration: InputDecoration(
+            labelText:
+                tr('screen.settings.pages.settings.files.page.how_often'),
+            border: const OutlineInputBorder(),
             isDense: true,
           ),
           items: BackupFrequency.values
@@ -107,7 +118,8 @@ List<Widget> settingsFilesPage(SettingsPageContext c) {
           children: <Widget>[
             Expanded(
               child: Text(
-                'Backups to keep: ${a.keepCount}',
+                tr('screen.settings.pages.settings.files.page.backups_to_keep_value1',
+                    <String, String>{'value1': '${a.keepCount}'}),
                 style: theme.textTheme.bodyMedium,
               ),
             ),
@@ -115,25 +127,30 @@ List<Widget> settingsFilesPage(SettingsPageContext c) {
               key: const ValueKey<String>('keep-minus'),
               onPressed: a.keepCount > 1 ? () => a.changeKeepCount(-1) : null,
               icon: const Icon(Icons.remove_circle_outline),
-              tooltip: 'Keep fewer backups',
+              tooltip: tr(
+                  'screen.settings.pages.settings.files.page.keep_fewer_backups'),
             ),
             IconButton(
               key: const ValueKey<String>('keep-plus'),
               onPressed: a.keepCount < 50 ? () => a.changeKeepCount(1) : null,
               icon: const Icon(Icons.add_circle_outline),
-              tooltip: 'Keep more backups',
+              tooltip: tr(
+                  'screen.settings.pages.settings.files.page.keep_more_backups'),
             ),
           ],
         ),
         const SizedBox(height: 4),
         Text(
           a.usingDefaultFolder
-              ? 'Folder: the app folder'
-              : 'Folder: your chosen folder',
+              ? tr(
+                  'screen.settings.pages.settings.files.page.folder_the_app_folder')
+              : tr(
+                  'screen.settings.pages.settings.files.page.folder_your_chosen_folder'),
           style: theme.textTheme.bodySmall?.copyWith(color: palette.mutedText),
         ),
         Text(
-          a.folderPath ?? 'Looking for the backup folder...',
+          a.folderPath ??
+              tr('screen.settings.pages.settings.files.page.looking_for_the_backup_folder'),
           style: theme.textTheme.bodySmall?.copyWith(color: palette.mutedText),
           maxLines: 2,
           overflow: TextOverflow.ellipsis,
@@ -147,12 +164,13 @@ List<Widget> settingsFilesPage(SettingsPageContext c) {
               key: const ValueKey<String>('choose-folder'),
               onPressed: a.chooseFolder,
               icon: const Icon(Icons.folder_open),
-              label: const Text('Choose folder'),
+              label: Text(tr('settings.backups.folder')),
             ),
             TextButton(
               key: const ValueKey<String>('default-folder'),
               onPressed: a.usingDefaultFolder ? null : a.useDefaultFolder,
-              child: const Text('Use the app folder'),
+              child: Text(tr(
+                  'screen.settings.pages.settings.files.page.use_the_app_folder')),
             ),
           ],
         ),
@@ -160,19 +178,20 @@ List<Widget> settingsFilesPage(SettingsPageContext c) {
     ),
     const SizedBox(height: 16),
     SettingsCard(
-      title: 'Data',
+      title: tr('settings.data.title'),
       children: <Widget>[
         Text(
-          'Sample data is invented test data: made-up fandoms, authors and '
-          'fics. It is not your real AO3 bookmarks and it never goes near AO3.',
+          tr('screen.settings.pages.settings.files.page.sample_data_is_invented_test_data'),
           style: theme.textTheme.bodyMedium,
         ),
         const SizedBox(height: 8),
         InfoRow(
           icon: Icons.local_library_outlined,
           label: a.loaded
-              ? 'Fics in this library: ${number.format(a.libraryTotal)}'
-              : 'Counting fics...',
+              ? tr(
+                  'screen.settings.pages.settings.files.page.fics_in_this_library_value1',
+                  <String, String>{'value1': number.format(a.libraryTotal)})
+              : tr('screen.settings.pages.settings.files.page.counting_fics'),
         ),
         const SizedBox(height: 8),
         Wrap(
@@ -182,17 +201,20 @@ List<Widget> settingsFilesPage(SettingsPageContext c) {
             OutlinedButton(
               key: const ValueKey<String>('add-sample-10'),
               onPressed: () => a.addSampleData(10),
-              child: const Text('Add 10 fics'),
+              child: Text(
+                  tr('screen.settings.pages.settings.files.page.add_10_fics')),
             ),
             OutlinedButton(
               key: const ValueKey<String>('add-sample-100'),
               onPressed: () => a.addSampleData(100),
-              child: const Text('Add 100 fics'),
+              child: Text(
+                  tr('screen.settings.pages.settings.files.page.add_100_fics')),
             ),
             OutlinedButton(
               key: const ValueKey<String>('add-sample-10000'),
               onPressed: () => a.addSampleData(10000),
-              child: const Text('Add 10,000 fics (speed test)'),
+              child: Text(tr(
+                  'screen.settings.pages.settings.files.page.add_10_000_fics_speed_test')),
             ),
           ],
         ),
@@ -200,12 +222,10 @@ List<Widget> settingsFilesPage(SettingsPageContext c) {
     ),
     const SizedBox(height: 16),
     SettingsCard(
-      title: 'Between my devices',
+      title: tr('settings.devices.title'),
       children: <Widget>[
-        const Text(
-          'One .ficsync file carries your library to your other device. '
-          'It merges, never replaces. It never holds your AO3 password, '
-          'your AO3 session, a PIN or a folder path.',
+        Text(
+          tr('screen.settings.pages.settings.files.page.one_ficsync_file_carries_your_library'),
         ),
         const SizedBox(height: 10),
         Row(
@@ -214,7 +234,7 @@ List<Widget> settingsFilesPage(SettingsPageContext c) {
               key: const ValueKey<String>('open-sync-devices'),
               onPressed: () => SyncDevicesScreen.open(context),
               icon: const Icon(Icons.compare_arrows, size: 18),
-              label: const Text('Export or import a sync file'),
+              label: Text(tr('settings.devices.open')),
             ),
           ],
         ),
@@ -222,13 +242,10 @@ List<Widget> settingsFilesPage(SettingsPageContext c) {
     ),
     const SizedBox(height: 16),
     SettingsCard(
-      title: 'Screens and data files',
+      title: tr('settings.screens.title'),
       children: <Widget>[
-        const Text(
-          'The Dashboard, Currently Reading, WIP Tracker, TBR List, '
-          'Reading Goals, Fandom and Tag Stats and Reading Bingo. '
-          'Export your library to CSV or Excel, export a workbook for '
-          'Google Sheets, or bring in a spreadsheet you already keep.',
+        Text(
+          tr('screen.settings.pages.settings.files.page.the_dashboard_currently_reading_wip_tracker'),
         ),
         const SizedBox(height: 10),
         Wrap(
@@ -239,13 +256,13 @@ List<Widget> settingsFilesPage(SettingsPageContext c) {
               key: const ValueKey<String>('open-main-screens'),
               onPressed: () => MainScreensScreen.open(context),
               icon: const Icon(Icons.dashboard_outlined, size: 18),
-              label: const Text('Screens'),
+              label: Text(tr('settings.screens.open')),
             ),
             OutlinedButton.icon(
               key: const ValueKey<String>('open-data-files'),
               onPressed: () => DataFileScreen.open(context),
               icon: const Icon(Icons.table_chart_outlined, size: 18),
-              label: const Text('Export or import a spreadsheet'),
+              label: Text(tr('settings.screens.spreadsheet')),
             ),
           ],
         ),

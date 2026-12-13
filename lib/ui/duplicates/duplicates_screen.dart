@@ -16,6 +16,7 @@ import '../../app.dart';
 import '../../core/backup/backup_service.dart';
 import '../../core/maintenance/duplicate_finder.dart';
 import '../../core/models/work.dart';
+import '../../core/i18n/strings.dart';
 
 class DuplicatesScreen extends StatefulWidget {
   const DuplicatesScreen({super.key});
@@ -62,21 +63,25 @@ class _DuplicatesScreenState extends State<DuplicatesScreen> {
     final bool? go = await showDialog<bool>(
       context: context,
       builder: (BuildContext context) => AlertDialog(
-        title: const Text('Merge these copies?'),
+        title:
+            Text(tr('screen.duplicates.duplicates.screen.merge_these_copies')),
         content: Text(
-          'Fic Tracker keeps "${keep.title}" and puts the notes of the other '
-          '${others.length} cop${others.length == 1 ? 'y' : 'ies'} into it.\n\n'
-          'The extra rows leave your library. No bookmark is deleted on AO3. '
-          'A backup is made first, so this can be undone from Backups.',
+          tr(
+              'screen.duplicates.duplicates.screen.fic_tracker_keeps_value1_and_puts',
+              <String, String>{
+                'value1': keep.title,
+                'value2': '${others.length}',
+                'value3': others.length == 1 ? 'y' : 'ies'
+              }),
         ),
         actions: <Widget>[
           TextButton(
             onPressed: () => Navigator.of(context).pop(false),
-            child: const Text('Cancel'),
+            child: Text(tr('common.cancel')),
           ),
           FilledButton(
             onPressed: () => Navigator.of(context).pop(true),
-            child: const Text('Merge'),
+            child: Text(tr('screen.bulk.bulk.bar.merge')),
           ),
         ],
       ),
@@ -87,17 +92,23 @@ class _DuplicatesScreenState extends State<DuplicatesScreen> {
     setState(() => _busy = true);
     final AppScope scope = AppScope.of(context);
     try {
-      await scope.backupService.createBackup(note: 'Before merging duplicates');
+      await scope.backupService.createBackup(
+          note: tr(
+              'screen.duplicates.duplicates.screen.before_merging_duplicates'));
       await DuplicateMerger.fromAppDatabase(scope.database).merge(keep, others);
       scope.libraryRevision.value++;
       await _load();
       if (mounted) {
-        _say('The copies are merged. A backup was made first.');
+        _say(tr(
+            'screen.duplicates.duplicates.screen.the_copies_are_merged_backup_was'));
       }
     } on BackupException catch (error) {
-      _say('No merge was made: the backup failed. ${error.message}');
+      _say(tr(
+          'screen.duplicates.duplicates.screen.no_merge_was_made_the_backup',
+          <String, String>{'value1': error.message}));
     } on Object catch (error) {
-      _say('The merge did not finish, so nothing changed. $error');
+      _say(tr('screen.duplicates.duplicates.screen.the_merge_did_not_finish_so',
+          <String, String>{'value1': '$error'}));
     } finally {
       if (mounted) {
         setState(() => _busy = false);
@@ -113,7 +124,9 @@ class _DuplicatesScreenState extends State<DuplicatesScreen> {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      appBar: AppBar(title: const Text('Duplicate fics')),
+      appBar: AppBar(
+          title:
+              Text(tr('screen.duplicates.duplicates.screen.duplicate_fics'))),
       body: _loading
           ? const Center(child: CircularProgressIndicator())
           : _busy
@@ -184,7 +197,8 @@ class _GroupCardState extends State<_GroupCard> {
               alignment: Alignment.centerRight,
               child: FilledButton(
                 onPressed: () => widget.onMerge(widget.group, works[_keep]),
-                child: const Text('Keep this one'),
+                child: Text(
+                    tr('screen.duplicates.duplicates.screen.keep_this_one')),
               ),
             ),
           ),
@@ -195,12 +209,15 @@ class _GroupCardState extends State<_GroupCard> {
 
   static String _copyLine(Work work) {
     final String author = work.authorLine;
-    final String notes =
-        (work.notes ?? '').trim().isEmpty ? 'no notes' : 'has notes';
+    final String notes = (work.notes ?? '').trim().isEmpty
+        ? tr('screen.duplicates.duplicates.screen.no_notes')
+        : tr('screen.duplicates.duplicates.screen.has_notes');
     final String place = (work.currentChapter ?? 0) > 0
-        ? 'chapter ${work.currentChapter}'
-        : 'not started';
-    return '$author · $place · $notes';
+        ? tr('screen.reader.quotes.screen.chapter_value1',
+            <String, String>{'value1': '${work.currentChapter}'})
+        : tr('screen.duplicates.duplicates.screen.not_started');
+    return tr('screen.duplicates.duplicates.screen.value1_value2_value3',
+        <String, String>{'value1': author, 'value2': place, 'value3': notes});
   }
 }
 
@@ -222,13 +239,12 @@ class _Empty extends StatelessWidget {
             ),
             const SizedBox(height: 12),
             Text(
-              'No copies found.',
+              tr('screen.duplicates.duplicates.screen.no_copies_found'),
               style: Theme.of(context).textTheme.titleMedium,
             ),
             const SizedBox(height: 8),
-            const Text(
-              'Fic Tracker looks for the same AO3 id, the same AO3 link, or '
-              'the same title with an author in common.',
+            Text(
+              tr('screen.duplicates.duplicates.screen.fic_tracker_looks_for_the_same'),
               textAlign: TextAlign.center,
             ),
           ],

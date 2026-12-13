@@ -9,6 +9,7 @@ import '../../app.dart';
 import '../../core/looking/reread_store.dart';
 import '../../core/models/work.dart';
 import 'work_picker.dart';
+import '../../core/i18n/strings.dart';
 
 class RereadsScreen extends StatefulWidget {
   const RereadsScreen({super.key});
@@ -49,8 +50,9 @@ class _RereadsScreenState extends State<RereadsScreen> {
   }
 
   Future<void> _add() async {
-    final Work? work =
-        await pickWork(context, title: 'Which fic did you read again?');
+    final Work? work = await pickWork(context,
+        title:
+            tr('screen.looking.rereads.screen.which_fic_did_you_read_again'));
     if (work == null || work.id == null || !mounted) {
       return;
     }
@@ -90,19 +92,20 @@ class _RereadsScreenState extends State<RereadsScreen> {
     final bool? go = await showDialog<bool>(
       context: context,
       builder: (BuildContext context) => AlertDialog(
-        title: const Text('Remove this reread note?'),
+        title:
+            Text(tr('screen.looking.rereads.screen.remove_this_reread_note')),
         content: Text(
-          'This removes only your note about reading "${reread.workTitle}" '
-          'again. The fic and its bookmark stay in the library.',
+          tr('screen.looking.rereads.screen.this_removes_only_your_note_about',
+              <String, String>{'value1': reread.workTitle}),
         ),
         actions: <Widget>[
           TextButton(
             onPressed: () => Navigator.of(context).pop(false),
-            child: const Text('Keep it'),
+            child: Text(tr('screen.bulk.bulk.history.screen.keep_it')),
           ),
           FilledButton(
             onPressed: () => Navigator.of(context).pop(true),
-            child: const Text('Remove the note'),
+            child: Text(tr('screen.looking.rereads.screen.remove_the_note')),
           ),
         ],
       ),
@@ -119,12 +122,13 @@ class _RereadsScreenState extends State<RereadsScreen> {
     final ThemeData theme = Theme.of(context);
     final NumberFormat number = NumberFormat.decimalPattern();
     return Scaffold(
-      appBar: AppBar(title: const Text('My rereads')),
+      appBar:
+          AppBar(title: Text(tr('screen.looking.rereads.screen.my_rereads'))),
       floatingActionButton: FloatingActionButton.extended(
         key: const ValueKey<String>('add-reread'),
         onPressed: _add,
         icon: const Icon(Icons.add),
-        label: const Text('Add a reread'),
+        label: Text(tr('screen.looking.rereads.screen.add_reread')),
       ),
       body: _loading
           ? const Center(child: CircularProgressIndicator())
@@ -133,8 +137,7 @@ class _RereadsScreenState extends State<RereadsScreen> {
                   child: Padding(
                     padding: const EdgeInsets.all(24),
                     child: Text(
-                      'No rereads yet. Read a story again and note it here. '
-                      'It helps you find the ones you love most.',
+                      tr('screen.looking.rereads.screen.no_rereads_yet_read_story_again'),
                       textAlign: TextAlign.center,
                       style: theme.textTheme.bodyMedium,
                     ),
@@ -160,7 +163,11 @@ class _RereadsScreenState extends State<RereadsScreen> {
                                 Text(_dates(reread)),
                                 if (reread.rating != null)
                                   Text(
-                                    'My rating: ${reread.rating} of 5',
+                                    tr(
+                                        'screen.looking.rereads.screen.my_rating_value1_of',
+                                        <String, String>{
+                                          'value1': '${reread.rating}'
+                                        }),
                                   ),
                                 if ((reread.thoughts ?? '').trim().isNotEmpty)
                                   Padding(
@@ -179,14 +186,16 @@ class _RereadsScreenState extends State<RereadsScreen> {
                                 }
                               },
                               itemBuilder: (BuildContext context) =>
-                                  const <PopupMenuEntry<String>>[
+                                  <PopupMenuEntry<String>>[
                                 PopupMenuItem<String>(
                                   value: 'edit',
-                                  child: Text('Edit'),
+                                  child: Text(
+                                      tr('screen.looking.rereads.screen.edit')),
                                 ),
                                 PopupMenuItem<String>(
                                   value: 'remove',
-                                  child: Text('Remove the note'),
+                                  child: Text(tr(
+                                      'screen.looking.rereads.screen.remove_the_note')),
                                 ),
                               ],
                             ),
@@ -203,7 +212,9 @@ class _RereadsScreenState extends State<RereadsScreen> {
                 padding:
                     const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
                 child: Text(
-                  '${number.format(_rereads.length)} rereads kept on this device.',
+                  tr('screen.looking.rereads.screen.value1_rereads_kept_on_this_device',
+                      <String,
+                          String>{'value1': number.format(_rereads.length)}),
                   style: theme.textTheme.bodySmall,
                 ),
               ),
@@ -218,15 +229,18 @@ class _RereadsScreenState extends State<RereadsScreen> {
     final String end =
         reread.finishedAt == null ? '' : format.format(reread.finishedAt!);
     if (start.isEmpty && end.isEmpty) {
-      return 'No dates';
+      return tr('screen.looking.looking.back.screen.no_dates');
     }
     if (end.isEmpty) {
-      return 'Started $start';
+      return tr('screen.looking.rereads.screen.started_value1',
+          <String, String>{'value1': start});
     }
     if (start.isEmpty) {
-      return 'Finished $end';
+      return tr('screen.looking.rereads.screen.finished_value1',
+          <String, String>{'value1': end});
     }
-    return '$start to $end';
+    return tr('screen.looking.rereads.screen.value1_to_value2',
+        <String, String>{'value1': start, 'value2': end});
   }
 }
 
@@ -303,27 +317,37 @@ class _RereadDialogState extends State<_RereadDialog> {
                   onPressed: () => _pickDate(start: true),
                   child: Text(
                     _started == null
-                        ? 'Started: not set'
-                        : 'Started ${format.format(_started!)}',
+                        ? tr('screen.looking.rereads.screen.started_not_set')
+                        : tr(
+                            'screen.looking.rereads.screen.started_value1',
+                            <String, String>{
+                                'value1': format.format(_started!)
+                              }),
                   ),
                 ),
                 OutlinedButton(
                   onPressed: () => _pickDate(start: false),
                   child: Text(
                     _finished == null
-                        ? 'Finished: not set'
-                        : 'Finished ${format.format(_finished!)}',
+                        ? tr('screen.looking.rereads.screen.finished_not_set')
+                        : tr(
+                            'screen.looking.rereads.screen.finished_value1',
+                            <String, String>{
+                                'value1': format.format(_finished!)
+                              }),
                   ),
                 ),
               ],
             ),
             const SizedBox(height: 12),
-            Text('My rating', style: Theme.of(context).textTheme.titleSmall),
+            Text(tr('screen.bulk.bulk.bar.my_rating'),
+                style: Theme.of(context).textTheme.titleSmall),
             Row(
               children: <Widget>[
                 for (int star = 1; star <= 5; star++)
                   IconButton(
-                    tooltip: '$star of 5',
+                    tooltip: tr('screen.looking.rereads.screen.value1_of',
+                        <String, String>{'value1': '$star'}),
                     onPressed: () => setState(
                       () => _rating = _rating == star ? null : star,
                     ),
@@ -338,9 +362,9 @@ class _RereadDialogState extends State<_RereadDialog> {
               controller: _thoughts,
               minLines: 3,
               maxLines: 6,
-              decoration: const InputDecoration(
-                labelText: 'What I thought',
-                border: OutlineInputBorder(),
+              decoration: InputDecoration(
+                labelText: tr('screen.looking.rereads.screen.what_thought'),
+                border: const OutlineInputBorder(),
               ),
             ),
           ],
@@ -349,7 +373,7 @@ class _RereadDialogState extends State<_RereadDialog> {
       actions: <Widget>[
         TextButton(
           onPressed: () => Navigator.of(context).pop(),
-          child: const Text('Cancel'),
+          child: Text(tr('common.cancel')),
         ),
         FilledButton(
           key: const ValueKey<String>('save-reread'),
@@ -368,7 +392,7 @@ class _RereadDialogState extends State<_RereadDialog> {
               ),
             );
           },
-          child: const Text('Save'),
+          child: Text(tr('common.save')),
         ),
       ],
     );

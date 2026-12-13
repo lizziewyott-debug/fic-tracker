@@ -12,6 +12,7 @@ import '../bulk/screen_selection.dart';
 import '../common/report_widgets.dart';
 import '../reading/content_note_line.dart';
 import '../work/work_detail_screen.dart';
+import '../../core/i18n/strings.dart';
 
 class TbrScreen extends StatefulWidget {
   const TbrScreen({super.key});
@@ -130,19 +131,19 @@ class _TbrScreenState extends State<TbrScreen>
         if (work.id != null) work.id!,
     ]);
     if (_loading) {
-      return const ReportScaffold(
-        title: 'TBR List',
-        child: Center(child: CircularProgressIndicator()),
+      return ReportScaffold(
+        title: tr('main.tbr.title'),
+        child: const Center(child: CircularProgressIndicator()),
       );
     }
     if (_works.isEmpty) {
-      return const ReportScaffold(
-        title: 'TBR List',
-        child: EmptyLine('Nothing on the list yet.'),
+      return ReportScaffold(
+        title: tr('main.tbr.title'),
+        child: EmptyLine(tr('screen.tbr.tbr.screen.nothing_on_the_list_yet')),
       );
     }
     return ReportScaffold(
-      title: 'TBR List',
+      title: tr('main.tbr.title'),
       child: dragRegion(Column(
         children: <Widget>[
           bulkBar(),
@@ -154,9 +155,14 @@ class _TbrScreenState extends State<TbrScreen>
           ])
             if (_works.any((Work w) => w.priority == priority))
               SectionCard(
-                title: '${priority.label} priority',
-                note:
-                    '${_works.where((Work w) => w.priority == priority).length} fics',
+                title: tr('screen.tbr.tbr.screen.value1_priority',
+                    <String, String>{'value1': priority.label}),
+                note: tr(
+                    'screen.notes.author.notes.screen.value1_fics',
+                    <String, String>{
+                      'value1':
+                          '${_works.where((Work w) => w.priority == priority).length}'
+                    }),
                 children: <Widget>[
                   for (final Work work
                       in _works.where((Work w) => w.priority == priority))
@@ -217,7 +223,8 @@ class _TbrRow extends StatelessWidget {
         children: <Widget>[
           Checkbox(
             value: selected,
-            semanticLabel: 'Tick ${work.title}',
+            semanticLabel: tr('screen.author.author.catalog.screen.tick_value1',
+                <String, String>{'value1': work.title}),
             onChanged: (bool? value) => onToggle(),
           ),
           Expanded(
@@ -240,7 +247,11 @@ class _TbrRow extends StatelessWidget {
                     if (work.recommendedBy != null &&
                         work.recommendedBy!.trim().isNotEmpty)
                       Text(
-                        'Recced by ${work.recommendedBy}',
+                        tr(
+                            'screen.tbr.tbr.screen.recced_by_value1',
+                            <String, String>{
+                              'value1': '${work.recommendedBy}'
+                            }),
                         style: theme.textTheme.bodySmall,
                       ),
                   ],
@@ -249,12 +260,12 @@ class _TbrRow extends StatelessWidget {
             ),
           ),
           IconButton(
-            tooltip: 'Move up',
+            tooltip: tr('screen.tbr.tbr.screen.move_up'),
             onPressed: group.indexOf(work) <= 0 ? null : () => onMove(-1),
             icon: const Icon(Icons.arrow_upward),
           ),
           IconButton(
-            tooltip: 'Move down',
+            tooltip: tr('screen.tbr.tbr.screen.move_down'),
             onPressed: group.indexOf(work) >= group.length - 1
                 ? null
                 : () => onMove(1),

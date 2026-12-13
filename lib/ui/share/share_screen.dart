@@ -19,6 +19,7 @@ import '../../core/share/share_file.dart';
 import '../../core/share/share_import.dart';
 import '../../theme/palettes.dart';
 import '../downloads/folder_picker.dart';
+import '../../core/i18n/strings.dart';
 
 class ShareScreen extends StatefulWidget {
   const ShareScreen({super.key, this.preselected = const <int>{}});
@@ -100,8 +101,9 @@ class _ShareScreenState extends State<ShareScreen> {
     }
     final String? folder = await pickWritableFolder(
       context,
-      title: 'Where should the share file go?',
-      refusal: 'That folder cannot be written to. Choose another.',
+      title: tr('screen.share.share.screen.where_should_the_share_file_go'),
+      refusal:
+          tr('screen.export.export.screen.that_folder_cannot_be_written_to'),
     );
     if (folder == null || !mounted) {
       return;
@@ -114,12 +116,17 @@ class _ShareScreenState extends State<ShareScreen> {
     });
     try {
       final String name = _fileName(DateTime.now());
-      final String path = '$folder${Platform.pathSeparator}$name';
+      final String path = tr(
+          'screen.export.export.screen.value1_value2_value3', <String, String>{
+        'value1': folder,
+        'value2': Platform.pathSeparator,
+        'value3': name
+      });
       final String text = shareFileJson(
         works: _chosenWorks,
         fields: _fields,
         reviews: _reviews,
-        deviceName: 'A friend',
+        deviceName: tr('screen.share.share.screen.friend'),
       );
       await File(path).writeAsString(text, flush: true);
       if (!mounted) {
@@ -127,8 +134,9 @@ class _ShareScreenState extends State<ShareScreen> {
       }
       setState(() {
         _busy = false;
-        _sentMessage = 'Saved $name with ${chosen.length} fics. Send it to '
-            'your friend yourself. Nothing was uploaded.';
+        _sentMessage = tr(
+            'screen.share.share.screen.saved_value1_with_value2_fics_send',
+            <String, String>{'value1': name, 'value2': '${chosen.length}'});
         _sentPath = path;
       });
     } on Object catch (error) {
@@ -137,7 +145,8 @@ class _ShareScreenState extends State<ShareScreen> {
       }
       setState(() {
         _busy = false;
-        _error = 'The file could not be written: $error';
+        _error = tr('screen.export.export.screen.the_file_could_not_be_written',
+            <String, String>{'value1': '$error'});
       });
     }
   }
@@ -152,7 +161,7 @@ class _ShareScreenState extends State<ShareScreen> {
     final AppScope scope = AppScope.of(context);
     try {
       final PlatformFile? picked = await FilePicker.pickFile(
-        dialogTitle: 'Choose the share file',
+        dialogTitle: tr('screen.share.share.screen.choose_the_share_file'),
         type: FileType.custom,
         allowedExtensions: <String>['json'],
       );
@@ -191,7 +200,8 @@ class _ShareScreenState extends State<ShareScreen> {
       }
       setState(() {
         _busy = false;
-        _error = 'The file could not be read: $error';
+        _error = tr('screen.export.import.screen.the_file_could_not_be_read',
+            <String, String>{'value1': '$error'});
       });
     }
   }
@@ -213,20 +223,23 @@ class _ShareScreenState extends State<ShareScreen> {
     final bool? go = await showDialog<bool>(
       context: context,
       builder: (BuildContext context) => AlertDialog(
-        title: const Text('Add these fics?'),
+        title: Text(tr('screen.share.share.screen.add_these_fics')),
         content: Text(
-          'A backup is made first. ${plan.addCount} fics are added and '
-          '${plan.fillCount} are filled in. A value you already have is never '
-          'replaced, and nothing is deleted. Nothing is sent to AO3.',
+          tr(
+              'screen.share.share.screen.backup_is_made_first_value1_fics',
+              <String, String>{
+                'value1': '${plan.addCount}',
+                'value2': '${plan.fillCount}'
+              }),
         ),
         actions: <Widget>[
           TextButton(
             onPressed: () => Navigator.of(context).pop(false),
-            child: const Text('Cancel'),
+            child: Text(tr('common.cancel')),
           ),
           FilledButton(
             onPressed: () => Navigator.of(context).pop(true),
-            child: const Text('Add them'),
+            child: Text(tr('screen.share.share.screen.add_them')),
           ),
         ],
       ),
@@ -243,8 +256,8 @@ class _ShareScreenState extends State<ShareScreen> {
       _error = null;
     });
     try {
-      await scope.backupService
-          .createBackup(note: 'Before adding a share file');
+      await scope.backupService.createBackup(
+          note: tr('screen.share.share.screen.before_adding_share_file'));
       final ShareReport report = await importer.apply(
         plan,
         await scope.workDao.all(),
@@ -267,7 +280,8 @@ class _ShareScreenState extends State<ShareScreen> {
       }
       setState(() {
         _busy = false;
-        _error = 'The fics could not be added: $error. The backup is there.';
+        _error = tr('screen.share.share.screen.the_fics_could_not_be_added',
+            <String, String>{'value1': '$error'});
       });
     }
   }
@@ -291,7 +305,7 @@ class _ShareScreenState extends State<ShareScreen> {
     final ShareFile? incoming = _incoming;
 
     return Scaffold(
-      appBar: AppBar(title: const Text('Share a list')),
+      appBar: AppBar(title: Text(tr('screen.share.share.screen.share_list'))),
       body: CallbackShortcuts(
         bindings: <ShortcutActivator, VoidCallback>{
           const SingleActivator(LogicalKeyboardKey.escape): () =>
@@ -303,34 +317,32 @@ class _ShareScreenState extends State<ShareScreen> {
             padding: const EdgeInsets.all(16),
             children: <Widget>[
               Text(
-                'A share file is a small text file of fics you choose. It leaves '
-                'this device only when you send it yourself. It holds no password, '
-                'no session and no database.',
+                tr('screen.share.share.screen.share_file_is_small_text_file'),
                 style: theme.textTheme.bodyMedium
                     ?.copyWith(color: palette.mutedText),
               ),
               const SizedBox(height: 16),
               _card(
                 palette,
-                title: 'Send fics to a friend',
+                title: tr('screen.share.share.screen.send_fics_to_friend'),
                 children: <Widget>[
                   Text(_chosen.isEmpty
-                      ? 'No fics chosen yet.'
-                      : '${_chosen.length} fics chosen.'),
+                      ? tr('screen.share.share.screen.no_fics_chosen_yet')
+                      : tr('screen.share.share.screen.value1_fics_chosen',
+                          <String, String>{'value1': '${_chosen.length}'})),
                   const SizedBox(height: 8),
                   FilledButton.icon(
                     key: const ValueKey<String>('share-choose-works'),
                     onPressed: _busy ? null : _pickWorks,
                     icon: const Icon(Icons.checklist),
-                    label: const Text('Choose fics'),
+                    label: Text(tr('screen.share.share.screen.choose_fics')),
                   ),
                   const SizedBox(height: 12),
-                  Text('What the file holds',
+                  Text(tr('screen.share.share.screen.what_the_file_holds'),
                       style: theme.textTheme.titleSmall),
                   const SizedBox(height: 4),
                   Text(
-                    'Your notes are not a field of their own. A review is off '
-                    'unless you tick it. Your friend can read everything you tick.',
+                    tr('screen.share.share.screen.your_notes_are_not_field_of'),
                     style: theme.textTheme.bodySmall
                         ?.copyWith(color: palette.mutedText),
                   ),
@@ -355,7 +367,8 @@ class _ShareScreenState extends State<ShareScreen> {
                         ? null
                         : _share,
                     icon: const Icon(Icons.save_alt),
-                    label: const Text('Save the share file'),
+                    label: Text(
+                        tr('screen.share.share.screen.save_the_share_file')),
                   ),
                   if (_sentMessage != null) ...<Widget>[
                     const SizedBox(height: 8),
@@ -370,11 +383,10 @@ class _ShareScreenState extends State<ShareScreen> {
               const SizedBox(height: 16),
               _card(
                 palette,
-                title: 'Open a share file',
+                title: tr('screen.share.share.screen.open_share_file'),
                 children: <Widget>[
                   Text(
-                    'Choose the .json file a friend sent. You see every fic before '
-                    'anything is written.',
+                    tr('screen.share.share.screen.choose_the_json_file_friend_sent'),
                     style: theme.textTheme.bodySmall
                         ?.copyWith(color: palette.mutedText),
                   ),
@@ -383,7 +395,8 @@ class _ShareScreenState extends State<ShareScreen> {
                     key: const ValueKey<String>('share-open-file'),
                     onPressed: _busy ? null : _pickIncoming,
                     icon: const Icon(Icons.folder_open),
-                    label: const Text('Choose a share file'),
+                    label:
+                        Text(tr('screen.share.share.screen.choose_share_file')),
                   ),
                   if (_incomingName != null) ...<Widget>[
                     const SizedBox(height: 8),
@@ -392,11 +405,28 @@ class _ShareScreenState extends State<ShareScreen> {
                   if (incoming != null) ...<Widget>[
                     const SizedBox(height: 12),
                     Semantics(
-                      label: '${incoming.count} fics in the file, and '
-                          '${incoming.fields.isEmpty ? 'no fields named' : incoming.fields.map((ShareField f) => f.label).join(', ')}',
+                      label: tr(
+                          'screen.share.share.screen.value1_fics_in_the_file_and',
+                          <String, String>{
+                            'value1': '${incoming.count}',
+                            'value2': incoming.fields.isEmpty
+                                ? tr(
+                                    'screen.share.share.screen.no_fields_named')
+                                : incoming.fields
+                                    .map((ShareField f) => f.label)
+                                    .join(', ')
+                          }),
                       child: Text(
-                        '${incoming.count} fics in the file. Fields the sender '
-                        'shared: ${incoming.fields.isEmpty ? 'not named' : incoming.fields.map((ShareField f) => f.label).join(', ')}.',
+                        tr(
+                            'screen.share.share.screen.value1_fics_in_the_file_fields',
+                            <String, String>{
+                              'value1': '${incoming.count}',
+                              'value2': incoming.fields.isEmpty
+                                  ? tr('screen.share.share.screen.not_named')
+                                  : incoming.fields
+                                      .map((ShareField f) => f.label)
+                                      .join(', ')
+                            }),
                         style: theme.textTheme.bodyMedium,
                       ),
                     ),
@@ -404,8 +434,11 @@ class _ShareScreenState extends State<ShareScreen> {
                       Padding(
                         padding: const EdgeInsets.only(top: 4),
                         child: Text(
-                          '${incoming.skippedBadEntries} fics in this file are '
-                          'damaged and were left out.',
+                          tr(
+                              'screen.share.share.screen.value1_fics_in_this_file_are',
+                              <String, String>{
+                                'value1': '${incoming.skippedBadEntries}'
+                              }),
                           style: theme.textTheme.bodySmall
                               ?.copyWith(color: theme.colorScheme.error),
                         ),
@@ -427,8 +460,13 @@ class _ShareScreenState extends State<ShareScreen> {
                       ),
                     if (plan != null)
                       Text(
-                        '${plan.addCount} new, ${plan.fillCount} to fill, '
-                        '${plan.skipCount} I already have.',
+                        tr(
+                            'screen.share.share.screen.value1_new_value2_to_fill_value3',
+                            <String, String>{
+                              'value1': '${plan.addCount}',
+                              'value2': '${plan.fillCount}',
+                              'value3': '${plan.skipCount}'
+                            }),
                         style: theme.textTheme.titleSmall,
                       ),
                     const SizedBox(height: 4),
@@ -436,8 +474,12 @@ class _ShareScreenState extends State<ShareScreen> {
                         in (plan?.candidates ?? const <ShareCandidate>[])
                             .take(50))
                       Semantics(
-                        label:
-                            '${candidate.entry.label}. ${_lineFor(candidate)}',
+                        label: tr(
+                            'screen.reader.dictionary.sheet.value1_value2',
+                            <String, String>{
+                              'value1': candidate.entry.label,
+                              'value2': _lineFor(candidate)
+                            }),
                         child: ListTile(
                           dense: true,
                           contentPadding: EdgeInsets.zero,
@@ -455,14 +497,16 @@ class _ShareScreenState extends State<ShareScreen> {
                           ? null
                           : _apply,
                       icon: const Icon(Icons.library_add_outlined),
-                      label: const Text('Add these fics'),
+                      label: Text(
+                          tr('screen.share.share.screen.add_these_fics_27')),
                     ),
                   ],
                 ],
               ),
               if (_busy) ...<Widget>[
                 const SizedBox(height: 12),
-                const LinearProgressIndicator(semanticsLabel: 'Working'),
+                LinearProgressIndicator(
+                    semanticsLabel: tr('screen.export.import.screen.working')),
               ],
               if (_error != null) ...<Widget>[
                 const SizedBox(height: 12),
@@ -477,8 +521,14 @@ class _ShareScreenState extends State<ShareScreen> {
                   child: Padding(
                     padding: const EdgeInsets.all(12),
                     child: Text(
-                      'Done. ${_report!.summary}'
-                      '${_report!.problems.isEmpty ? '' : '\n${_report!.problems.join('\n')}'}',
+                      tr(
+                          'screen.share.share.screen.done_value1_value2',
+                          <String, String>{
+                            'value1': _report!.summary,
+                            'value2': _report!.problems.isEmpty
+                                ? ''
+                                : '\n${_report!.problems.join('\n')}'
+                          }),
                     ),
                   ),
                 ),
@@ -504,17 +554,19 @@ class _ShareScreenState extends State<ShareScreen> {
   String _lineFor(ShareCandidate candidate) {
     switch (candidate.action) {
       case ShareAction.add:
-        return 'New to your library';
+        return tr('screen.share.share.screen.new_to_your_library');
       case ShareAction.fill:
         final List<String> parts = <String>[
           ...candidate.fills,
-          if (candidate.addsReview) 'Review',
+          if (candidate.addsReview)
+            tr('screen.sync.sync.devices.screen.review'),
         ];
         return parts.isEmpty
-            ? 'Nothing to fill'
-            : 'Fills only what is empty: ${parts.join(', ')}';
+            ? tr('screen.share.share.screen.nothing_to_fill')
+            : tr('screen.share.share.screen.fills_only_what_is_empty_value1',
+                <String, String>{'value1': parts.join(', ')});
       case ShareAction.skip:
-        return 'You already have this one';
+        return tr('screen.share.share.screen.you_already_have_this_one');
     }
   }
 
@@ -579,12 +631,13 @@ class _ChooseWorksScreenState extends State<_ChooseWorksScreen> {
     ];
     return Scaffold(
       appBar: AppBar(
-        title: Text('${_chosen.length} chosen'),
+        title: Text(tr('screen.share.share.screen.value1_chosen',
+            <String, String>{'value1': '${_chosen.length}'})),
         actions: <Widget>[
           TextButton(
             key: const ValueKey<String>('share-choose-done'),
             onPressed: () => Navigator.of(context).pop(_chosen),
-            child: const Text('Done'),
+            child: Text(tr('screen.bulk.bulk.bar.done')),
           ),
         ],
       ),
@@ -593,9 +646,9 @@ class _ChooseWorksScreenState extends State<_ChooseWorksScreen> {
           Padding(
             padding: const EdgeInsets.all(12),
             child: TextField(
-              decoration: const InputDecoration(
-                labelText: 'Search your library',
-                prefixIcon: Icon(Icons.search),
+              decoration: InputDecoration(
+                labelText: tr('screen.share.share.screen.search_your_library'),
+                prefixIcon: const Icon(Icons.search),
               ),
               onChanged: (String value) => setState(() => _search = value),
             ),

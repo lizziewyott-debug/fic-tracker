@@ -10,6 +10,7 @@ import '../../theme/palettes.dart';
 import '../../theme/status_colors.dart';
 import '../common/status_chip.dart';
 import 'work_card.dart';
+import '../../core/i18n/strings.dart';
 
 /// Column layout shared by the header and the rows.
 class LibraryColumns {
@@ -48,15 +49,26 @@ class LibraryTableHeader extends StatelessWidget {
       ),
       child: Row(
         children: <Widget>[
-          Expanded(flex: LibraryColumns.title, child: head('Title')),
-          Expanded(flex: LibraryColumns.author, child: head('Author')),
+          Expanded(
+              flex: LibraryColumns.title,
+              child: head(tr('screen.work.work.edit.screen.title'))),
+          Expanded(
+              flex: LibraryColumns.author,
+              child: head(tr('screen.work.work.detail.screen.author'))),
           Expanded(
             flex: LibraryColumns.words,
-            child: head('Words', align: TextAlign.right),
+            child: head(tr('screen.browse.tag.page.screen.words'),
+                align: TextAlign.right),
           ),
-          Expanded(flex: LibraryColumns.status, child: head('Status')),
-          Expanded(flex: LibraryColumns.rating, child: head('My rating')),
-          Expanded(flex: LibraryColumns.updated, child: head('Updated')),
+          Expanded(
+              flex: LibraryColumns.status,
+              child: head(tr('screen.library.work.row.status'))),
+          Expanded(
+              flex: LibraryColumns.rating,
+              child: head(tr('screen.bulk.bulk.bar.my_rating'))),
+          Expanded(
+              flex: LibraryColumns.updated,
+              child: head(tr('screen.library.work.row.updated'))),
         ],
       ),
     );
@@ -221,7 +233,7 @@ class WorkRow extends StatelessWidget {
                           Icon(Icons.link_off, size: 13, color: colors.dropped),
                           const SizedBox(width: 4),
                           Text(
-                            'Gone from AO3',
+                            tr('screen.author.author.catalog.screen.gone_from_ao3'),
                             style: theme.textTheme.bodySmall
                                 ?.copyWith(color: colors.dropped),
                           ),
@@ -237,7 +249,12 @@ class WorkRow extends StatelessWidget {
                         children: <Widget>[
                           for (final (String, String) pair in extra)
                             Text(
-                              '${pair.$1}: ${pair.$2}',
+                              tr(
+                                  'screen.common.report.widgets.value1_value2',
+                                  <String, String>{
+                                    'value1': pair.$1,
+                                    'value2': pair.$2
+                                  }),
                               style: theme.textTheme.bodySmall
                                   ?.copyWith(color: palette.mutedText),
                             ),

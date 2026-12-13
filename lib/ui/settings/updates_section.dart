@@ -6,6 +6,7 @@ import 'package:flutter/material.dart';
 import '../../core/updates/update_controller.dart';
 import '../../core/updates/update_service.dart';
 import '../updates/update_prompt.dart';
+import '../../core/i18n/strings.dart';
 
 class UpdatesSection extends StatelessWidget {
   const UpdatesSection({super.key, required this.updates});
@@ -23,8 +24,7 @@ class UpdatesSection extends StatelessWidget {
           crossAxisAlignment: CrossAxisAlignment.start,
           children: <Widget>[
             Text(
-              'Updates come from GitHub. Your library, notes and settings stay '
-              'on this device.',
+              tr('screen.settings.updates.section.updates_come_from_github_your_library'),
               style: theme.textTheme.bodySmall,
             ),
             const SizedBox(height: 4),
@@ -32,8 +32,10 @@ class UpdatesSection extends StatelessWidget {
               contentPadding: EdgeInsets.zero,
               value: updates.autoCheck,
               onChanged: (bool value) => updates.setAutoCheck(value),
-              title: const Text('Check for updates on its own'),
-              subtitle: const Text('When the app opens, and once a day.'),
+              title: Text(tr(
+                  'screen.settings.updates.section.check_for_updates_on_its_own')),
+              subtitle: Text(tr(
+                  'screen.settings.updates.section.when_the_app_opens_and_once')),
             ),
             Wrap(
               spacing: 8,
@@ -52,13 +54,16 @@ class UpdatesSection extends StatelessWidget {
                           await showUpdateDialog(context, updates);
                         },
                   icon: const Icon(Icons.system_update_alt, size: 18),
-                  label: const Text('Check for Updates'),
+                  label: Text(
+                      tr('screen.settings.updates.section.check_for_updates')),
                 ),
                 if (release != null)
                   FilledButton(
                     key: const ValueKey<String>('update-now'),
                     onPressed: () => showUpdateDialog(context, updates),
-                    child: Text('Update to ${release.version}'),
+                    child: Text(tr(
+                        'screen.settings.updates.section.update_to_value1',
+                        <String, String>{'value1': release.version})),
                   ),
               ],
             ),

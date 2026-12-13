@@ -24,6 +24,7 @@ import '../../core/models/tag.dart';
 import '../../core/models/work.dart';
 import '../../core/tags/tag_edit_store.dart';
 import '../work/work_edit_screen.dart' show TagEditor;
+import '../../core/i18n/strings.dart';
 
 class BookmarkTagEditScreen extends StatefulWidget {
   const BookmarkTagEditScreen({super.key, required this.works});
@@ -144,18 +145,18 @@ class _BookmarkTagEditScreenState extends State<BookmarkTagEditScreen> {
       return;
     }
     if (_works.isEmpty) {
-      _say('There is no AO3 bookmark to change here.');
+      _say(tr(
+          'screen.tags.bookmark.tag.edit.screen.there_is_no_ao3_bookmark_to'));
       return;
     }
     if (!_hasChange) {
-      _say('The tags are the same as now, so there is nothing to send.');
+      _say(tr('screen.tags.bookmark.tag.edit.screen.the_tags_are_the_same_as'));
       return;
     }
     final Ao3PageSource? source = Ao3WriteSource.shared;
     if (source == null) {
       _say(
-        'Fic Tracker cannot reach AO3 right now. Sign in to AO3, then open '
-        'this screen again.',
+        tr('screen.tags.bookmark.tag.edit.screen.fic_tracker_cannot_reach_ao3_right'),
       );
       return;
     }
@@ -193,8 +194,7 @@ class _BookmarkTagEditScreenState extends State<BookmarkTagEditScreen> {
       }
       if (!ok) {
         _say(
-          'The test bookmark was not saved, so the other bookmarks were left '
-          'alone. Read the reason above, then try again.',
+          tr('screen.tags.bookmark.tag.edit.screen.the_test_bookmark_was_not_saved'),
         );
         await _reload();
         return;
@@ -203,21 +203,30 @@ class _BookmarkTagEditScreenState extends State<BookmarkTagEditScreen> {
       final bool? carryOn = await showDialog<bool>(
         context: context,
         builder: (BuildContext context) => AlertDialog(
-          title: const Text('The test worked'),
+          title:
+              Text(tr('screen.tags.bookmark.tag.edit.screen.the_test_worked')),
           content: Text(
-            'AO3 saved the tags on "${test.title}".\n\n'
-            '${queue.length} more bookmark${queue.length == 1 ? '' : 's'} can '
-            'be saved the same way. Save ${queue.length == 1 ? 'it' : 'them'} '
-            'now?',
+            tr(
+                'screen.tags.bookmark.tag.edit.screen.ao3_saved_the_tags_on_value1',
+                <String, String>{
+                  'value1': test.title,
+                  'value2': '${queue.length}',
+                  'value3': queue.length == 1 ? '' : 's',
+                  'value4': queue.length == 1 ? 'it' : 'them'
+                }),
           ),
           actions: <Widget>[
             TextButton(
               onPressed: () => Navigator.of(context).pop(false),
-              child: const Text('Stop here'),
+              child: Text(tr('screen.tags.bookmark.tag.edit.screen.stop_here')),
             ),
             FilledButton(
               onPressed: () => Navigator.of(context).pop(true),
-              child: Text('Save ${queue.length == 1 ? 'it' : 'them'}'),
+              child: Text(tr(
+                  'screen.tags.bookmark.tag.edit.screen.save_value1',
+                  <String, String>{
+                    'value1': queue.length == 1 ? 'it' : 'them'
+                  })),
             ),
           ],
         ),
@@ -233,14 +242,16 @@ class _BookmarkTagEditScreenState extends State<BookmarkTagEditScreen> {
       _stop = false;
       _savedCount = 0;
       _result = null;
-      _progress = 'Starting';
+      _progress = tr('screen.tags.bookmark.tag.edit.screen.starting');
     });
 
     for (final Work work in queue) {
       if (_stop || !mounted) {
         break;
       }
-      setState(() => _progress = 'Saving "${work.title}"');
+      setState(() => _progress = tr(
+          'screen.tags.bookmark.tag.edit.screen.saving_value1',
+          <String, String>{'value1': work.title}));
       await _sendOne(writer, work, wanted[work.id]!, askOnConflict: true);
     }
 
@@ -252,11 +263,22 @@ class _BookmarkTagEditScreenState extends State<BookmarkTagEditScreen> {
       _busy = false;
       _progress = '';
       _result = stopped
-          ? 'Stopped. $_savedCount bookmark'
-              '${_savedCount == 1 ? ' was' : 's were'} saved. The others wait '
-              'as Pending below.'
-          : 'Finished. $_savedCount bookmark'
-              '${_savedCount == 1 ? ' was' : 's were'} saved to AO3.';
+          ? tr(
+              'screen.tags.bookmark.tag.edit.screen.stopped_value1_bookmark_value2_saved_the',
+              <String, String>{
+                  'value1': '$_savedCount',
+                  'value2': _savedCount == 1
+                      ? tr('screen.tags.bookmark.tag.edit.screen.was')
+                      : tr('screen.tags.bookmark.tag.edit.screen.were')
+                })
+          : tr(
+              'screen.tags.bookmark.tag.edit.screen.finished_value1_bookmark_value2_saved_to',
+              <String, String>{
+                  'value1': '$_savedCount',
+                  'value2': _savedCount == 1
+                      ? tr('screen.tags.bookmark.tag.edit.screen.was')
+                      : tr('screen.tags.bookmark.tag.edit.screen.were')
+                });
     });
     await _reload();
     if (_savedAnything && mounted) {
@@ -298,7 +320,7 @@ class _BookmarkTagEditScreenState extends State<BookmarkTagEditScreen> {
         if (!mounted || choice == null) {
           await store.markFailed(
             plannedId,
-            'I stopped before saving, because AO3 had different tags.',
+            tr('screen.tags.bookmark.tag.edit.screen.stopped_before_saving_because_ao3_had'),
           );
           return false;
         }
@@ -333,8 +355,11 @@ class _BookmarkTagEditScreenState extends State<BookmarkTagEditScreen> {
       try {
         await ActivityLog(rootFolder: scope.rootFolder).add(
           kind: ActivityKind.tagEdit,
-          action: 'changed bookmark tags on AO3',
-          summary: '${work.title} · AO3 accepted the change',
+          action: tr(
+              'screen.tags.bookmark.tag.edit.screen.changed_bookmark_tags_on_ao3'),
+          summary: tr(
+              'screen.tags.bookmark.tag.edit.screen.value1_ao3_accepted_the_change',
+              <String, String>{'value1': work.title}),
         );
       } on Object {
         // The AO3 change is the important part.
@@ -347,16 +372,23 @@ class _BookmarkTagEditScreenState extends State<BookmarkTagEditScreen> {
       }
       return true;
     } on Ao3NeedsSignIn catch (error) {
-      await _fail(store, plannedId,
-          error.message ?? 'AO3 asked for a sign-in. Please sign in again.');
+      await _fail(
+          store,
+          plannedId,
+          error.message ??
+              tr('screen.tags.bookmark.tag.edit.screen.ao3_asked_for_sign_in_please'));
       return false;
     } on Ao3RateLimited catch (error) {
       final int minutes = ((error.retryAfter?.inSeconds ?? 60) / 60).ceil();
       await _fail(
         store,
         plannedId,
-        'AO3 asked the app to slow down. Try again in about $minutes '
-        'minute${minutes == 1 ? '' : 's'}.',
+        tr(
+            'screen.tags.bookmark.tag.edit.screen.ao3_asked_the_app_to_slow',
+            <String, String>{
+              'value1': '$minutes',
+              'value2': minutes == 1 ? '' : 's'
+            }),
       );
       return false;
     } on Ao3NetworkError catch (error) {
@@ -366,14 +398,18 @@ class _BookmarkTagEditScreenState extends State<BookmarkTagEditScreen> {
       await _fail(
         store,
         plannedId,
-        'AO3 no longer shows this bookmark. Nothing was changed.',
+        tr('screen.tags.bookmark.tag.edit.screen.ao3_no_longer_shows_this_bookmark'),
       );
       return false;
     } on Ao3ParseException catch (error) {
       await _fail(store, plannedId, error.message);
       return false;
     } on Object catch (error) {
-      await _fail(store, plannedId, 'The change did not finish: $error');
+      await _fail(
+          store,
+          plannedId,
+          tr('screen.tags.bookmark.tag.edit.screen.the_change_did_not_finish_value1',
+              <String, String>{'value1': '$error'}));
       return false;
     }
   }
@@ -425,16 +461,16 @@ class _BookmarkTagEditScreenState extends State<BookmarkTagEditScreen> {
     return showDialog<Work>(
       context: context,
       builder: (BuildContext context) => AlertDialog(
-        title: const Text('Pick one bookmark for a live test'),
+        title: Text(tr(
+            'screen.tags.bookmark.tag.edit.screen.pick_one_bookmark_for_live_test')),
         content: SizedBox(
           width: 460,
           child: Column(
             mainAxisSize: MainAxisSize.min,
             crossAxisAlignment: CrossAxisAlignment.start,
             children: <Widget>[
-              const Text(
-                'Fic Tracker will save this one bookmark first, so you can see '
-                'what AO3 answers. The others are only touched if this works.',
+              Text(
+                tr('screen.tags.bookmark.tag.edit.screen.fic_tracker_will_save_this_one'),
               ),
               const SizedBox(height: 12),
               Flexible(
@@ -448,7 +484,8 @@ class _BookmarkTagEditScreenState extends State<BookmarkTagEditScreen> {
                             maxLines: 2, overflow: TextOverflow.ellipsis),
                         subtitle: Text(
                           work.bookmarkTags.isEmpty
-                              ? 'No bookmark tags yet'
+                              ? tr(
+                                  'screen.tags.bookmark.tag.edit.screen.no_bookmark_tags_yet')
                               : work.bookmarkTags
                                   .map((Tag tag) => tag.name)
                                   .join(', '),
@@ -466,7 +503,7 @@ class _BookmarkTagEditScreenState extends State<BookmarkTagEditScreen> {
         actions: <Widget>[
           TextButton(
             onPressed: () => Navigator.of(context).pop(),
-            child: const Text('Cancel'),
+            child: Text(tr('common.cancel')),
           ),
         ],
       ),
@@ -478,7 +515,8 @@ class _BookmarkTagEditScreenState extends State<BookmarkTagEditScreen> {
       context: context,
       barrierDismissible: false,
       builder: (BuildContext context) => AlertDialog(
-        title: const Text('AO3 has different tags'),
+        title: Text(
+            tr('screen.tags.bookmark.tag.edit.screen.ao3_has_different_tags')),
         content: ConstrainedBox(
           constraints: const BoxConstraints(maxWidth: 480),
           child: Column(
@@ -488,19 +526,19 @@ class _BookmarkTagEditScreenState extends State<BookmarkTagEditScreen> {
               Text('"${preview.work.title}"',
                   style: Theme.of(context).textTheme.titleSmall),
               const SizedBox(height: 10),
-              const Text('Tags on AO3 now:'),
+              Text(tr('screen.tags.bookmark.tag.edit.screen.tags_on_ao3_now')),
               Text(preview.onAo3Tags.isEmpty
                   ? '(none)'
                   : preview.onAo3Tags.join(', ')),
               const SizedBox(height: 10),
-              const Text('Tags in Fic Tracker:'),
+              Text(tr(
+                  'screen.tags.bookmark.tag.edit.screen.tags_in_fic_tracker')),
               Text(preview.inAppTags.isEmpty
                   ? '(none)'
                   : preview.inAppTags.join(', ')),
               const SizedBox(height: 10),
               Text(
-                'Something changed this bookmark after the app last read it. '
-                'Choose which tags to keep.',
+                tr('screen.tags.bookmark.tag.edit.screen.something_changed_this_bookmark_after_the'),
                 style: Theme.of(context).textTheme.bodySmall,
               ),
             ],
@@ -509,16 +547,18 @@ class _BookmarkTagEditScreenState extends State<BookmarkTagEditScreen> {
         actions: <Widget>[
           TextButton(
             onPressed: () => Navigator.of(context).pop(),
-            child: const Text('Cancel'),
+            child: Text(tr('common.cancel')),
           ),
           TextButton(
             onPressed: () => Navigator.of(context).pop(_ConflictChoice.keepAo3),
-            child: const Text('Keep AO3\'s tags'),
+            child:
+                Text(tr('screen.tags.bookmark.tag.edit.screen.keep_ao3_tags')),
           ),
           FilledButton(
             onPressed: () =>
                 Navigator.of(context).pop(_ConflictChoice.saveMine),
-            child: const Text('Save my tags'),
+            child:
+                Text(tr('screen.tags.bookmark.tag.edit.screen.save_my_tags')),
           ),
         ],
       ),
@@ -539,13 +579,14 @@ class _BookmarkTagEditScreenState extends State<BookmarkTagEditScreen> {
     final ThemeData theme = Theme.of(context);
     return Scaffold(
       appBar: AppBar(
-        title: const Text('Bookmark tags'),
+        title: Text(tr('screen.reader.reader.details.panel.bookmark_tags')),
         actions: <Widget>[
           Padding(
             padding: const EdgeInsets.symmetric(horizontal: 8),
             child: FilledButton(
               onPressed: _busy ? null : _startSave,
-              child: const Text('Save to AO3'),
+              child:
+                  Text(tr('screen.tags.bookmark.tag.edit.screen.save_to_ao3')),
             ),
           ),
         ],
@@ -554,28 +595,35 @@ class _BookmarkTagEditScreenState extends State<BookmarkTagEditScreen> {
         padding: const EdgeInsets.fromLTRB(16, 12, 16, 32),
         children: <Widget>[
           _Section(
-            title: _single ? 'One bookmark' : '${_works.length} bookmarks',
+            title: _single
+                ? tr('screen.tags.bookmark.tag.edit.screen.one_bookmark')
+                : tr('screen.tags.bookmark.tag.edit.screen.value1_bookmarks',
+                    <String, String>{'value1': '${_works.length}'}),
             children: <Widget>[
               Text(
-                'Only my bookmark tags change. AO3\'s own fic tags, my notes, '
-                'my collections and the private and rec settings stay exactly '
-                'as they are.',
+                tr('screen.tags.bookmark.tag.edit.screen.only_my_bookmark_tags_change_ao3'),
                 style: theme.textTheme.bodySmall,
               ),
               if (_skipped.isNotEmpty) ...<Widget>[
                 const SizedBox(height: 8),
                 Text(
-                  '${_skipped.length} fic'
-                  '${_skipped.length == 1 ? ' has' : 's have'} no AO3 '
-                  'bookmark, so they are left out.',
+                  tr(
+                      'screen.tags.bookmark.tag.edit.screen.value1_fic_value2_no_ao3_bookmark',
+                      <String, String>{
+                        'value1': '${_skipped.length}',
+                        'value2': _skipped.length == 1
+                            ? tr('screen.tags.bookmark.tag.edit.screen.has')
+                            : tr('screen.tags.bookmark.tag.edit.screen.have')
+                      }),
                   style: theme.textTheme.bodySmall,
                 ),
               ],
               const SizedBox(height: 12),
               if (_single) ...<Widget>[
                 TagEditor(
-                  title: 'Bookmark tags',
-                  hint: 'Add a bookmark tag',
+                  title: tr('screen.reader.reader.details.panel.bookmark_tags'),
+                  hint: tr(
+                      'screen.tags.bookmark.tag.edit.screen.add_bookmark_tag'),
                   values: _tags,
                   suggestions: _suggestions,
                   onAdd: (String value) => _addTag(value, _tags),
@@ -599,8 +647,10 @@ class _BookmarkTagEditScreenState extends State<BookmarkTagEditScreen> {
                 ],
               ] else ...<Widget>[
                 TagEditor(
-                  title: 'Add these tags to all',
-                  hint: 'Add a tag to all',
+                  title: tr(
+                      'screen.tags.bookmark.tag.edit.screen.add_these_tags_to_all'),
+                  hint:
+                      tr('screen.tags.bookmark.tag.edit.screen.add_tag_to_all'),
                   values: _tags,
                   suggestions: _suggestions,
                   onAdd: (String value) => _addTag(value, _tags),
@@ -610,8 +660,10 @@ class _BookmarkTagEditScreenState extends State<BookmarkTagEditScreen> {
                 ),
                 const SizedBox(height: 12),
                 TagEditor(
-                  title: 'Remove these tags from all',
-                  hint: 'Remove a tag from all',
+                  title: tr(
+                      'screen.tags.bookmark.tag.edit.screen.remove_these_tags_from_all'),
+                  hint: tr(
+                      'screen.tags.bookmark.tag.edit.screen.remove_tag_from_all'),
                   values: _removals,
                   suggestions: _suggestions,
                   onAdd: (String value) => _addTag(value, _removals),
@@ -623,12 +675,11 @@ class _BookmarkTagEditScreenState extends State<BookmarkTagEditScreen> {
             ],
           ),
           _Section(
-            title: 'Before and after',
+            title: tr('screen.tags.bookmark.tag.edit.screen.before_and_after'),
             children: <Widget>[
               if (!_hasChange)
                 Text(
-                  'No change yet. Add or remove a tag above, then press Save to '
-                  'AO3.',
+                  tr('screen.tags.bookmark.tag.edit.screen.no_change_yet_add_or_remove'),
                   style: theme.textTheme.bodySmall,
                 ),
               for (final Work work in _works.take(12)) ...<Widget>[
@@ -637,11 +688,23 @@ class _BookmarkTagEditScreenState extends State<BookmarkTagEditScreen> {
                     overflow: TextOverflow.ellipsis,
                     style: theme.textTheme.bodyMedium),
                 Text(
-                  'Now: ${work.bookmarkTags.isEmpty ? '(none)' : work.bookmarkTags.map((Tag tag) => tag.name).join(', ')}',
+                  tr('screen.bulk.bulk.bar.now_value1', <String, String>{
+                    'value1': work.bookmarkTags.isEmpty
+                        ? '(none)'
+                        : work.bookmarkTags
+                            .map((Tag tag) => tag.name)
+                            .join(', ')
+                  }),
                   style: theme.textTheme.bodySmall,
                 ),
                 Text(
-                  'After: ${_wantedFor(work).isEmpty ? '(none)' : _wantedFor(work).join(', ')}',
+                  tr(
+                      'screen.tags.bookmark.tag.edit.screen.after_value1',
+                      <String, String>{
+                        'value1': _wantedFor(work).isEmpty
+                            ? '(none)'
+                            : _wantedFor(work).join(', ')
+                      }),
                   style: theme.textTheme.bodySmall?.copyWith(
                     color: theme.colorScheme.primary,
                   ),
@@ -650,15 +713,17 @@ class _BookmarkTagEditScreenState extends State<BookmarkTagEditScreen> {
               ],
               if (_works.length > 12)
                 Text(
-                  'And ${_works.length - 12} more. Every one of them is '
-                  'changed the same way.',
+                  tr('screen.tags.bookmark.tag.edit.screen.and_value1_more_every_one_of',
+                      <String, String>{'value1': '${_works.length - 12}'}),
                   style: theme.textTheme.bodySmall,
                 ),
             ],
           ),
           if (_busy || _result != null)
             _Section(
-              title: _busy ? 'Saving' : 'Last result',
+              title: _busy
+                  ? tr('screen.tags.bookmark.tag.edit.screen.saving')
+                  : tr('screen.tags.bookmark.tag.edit.screen.last_result'),
               children: <Widget>[
                 if (_busy) ...<Widget>[
                   LinearProgressIndicator(
@@ -676,20 +741,20 @@ class _BookmarkTagEditScreenState extends State<BookmarkTagEditScreen> {
                         onPressed: () {
                           setState(() => _stop = true);
                         },
-                        child: const Text('Pause'),
+                        child: Text(
+                            tr('screen.reading.reading.plan.screen.pause')),
                       ),
                       TextButton(
                         onPressed: () {
                           setState(() => _stop = true);
                         },
-                        child: const Text('Cancel'),
+                        child: Text(tr('common.cancel')),
                       ),
                     ],
                   ),
                   const SizedBox(height: 6),
                   Text(
-                    'A request already sent is always finished. Pause and '
-                    'Cancel both stop before the next bookmark.',
+                    tr('screen.tags.bookmark.tag.edit.screen.request_already_sent_is_always_finished'),
                     style: theme.textTheme.bodySmall,
                   ),
                 ] else
@@ -698,11 +763,10 @@ class _BookmarkTagEditScreenState extends State<BookmarkTagEditScreen> {
             ),
           if (_waiting.isNotEmpty)
             _Section(
-              title: 'Waiting for me',
+              title: tr('screen.tags.bookmark.tag.edit.screen.waiting_for_me'),
               children: <Widget>[
                 Text(
-                  'These changes were not saved. They wait here until I try '
-                  'again or forget them.',
+                  tr('screen.tags.bookmark.tag.edit.screen.these_changes_were_not_saved_they'),
                   style: theme.textTheme.bodySmall,
                 ),
                 for (final PlannedTagEdit edit in _waiting) ...<Widget>[
@@ -714,7 +778,14 @@ class _BookmarkTagEditScreenState extends State<BookmarkTagEditScreen> {
                         Text(edit.workTitle,
                             maxLines: 2, overflow: TextOverflow.ellipsis),
                         Text(
-                          '${edit.state.label}: ${edit.after.isEmpty ? '(none)' : edit.afterLine}',
+                          tr(
+                              'screen.common.report.widgets.value1_value2',
+                              <String, String>{
+                                'value1': edit.state.label,
+                                'value2': edit.after.isEmpty
+                                    ? '(none)'
+                                    : edit.afterLine
+                              }),
                           style: theme.textTheme.bodySmall,
                         ),
                         if (edit.error != null)
@@ -724,7 +795,8 @@ class _BookmarkTagEditScreenState extends State<BookmarkTagEditScreen> {
                               )),
                         TextButton(
                           onPressed: () => _retry(edit),
-                          child: const Text('Send again'),
+                          child: Text(tr(
+                              'screen.tags.bookmark.tag.edit.screen.send_again')),
                         ),
                       ],
                     ),
@@ -733,10 +805,12 @@ class _BookmarkTagEditScreenState extends State<BookmarkTagEditScreen> {
               ],
             ),
           _Section(
-            title: 'Tag history',
+            title: tr('screen.tags.bookmark.tag.edit.screen.tag_history'),
             children: <Widget>[
               if (_history.isEmpty)
-                Text('No tag changes yet.', style: theme.textTheme.bodySmall),
+                Text(
+                    tr('screen.tags.bookmark.tag.edit.screen.no_tag_changes_yet'),
+                    style: theme.textTheme.bodySmall),
               for (final TagHistoryEntry entry in _history) ...<Widget>[
                 Padding(
                   padding: const EdgeInsets.only(bottom: 8),
@@ -746,15 +820,23 @@ class _BookmarkTagEditScreenState extends State<BookmarkTagEditScreen> {
                       Text(entry.workTitle,
                           maxLines: 1, overflow: TextOverflow.ellipsis),
                       Text(
-                        '${entry.before.isEmpty ? '(none)' : entry.before.join(', ')}'
-                        '  ->  '
-                        '${entry.after.isEmpty ? '(none)' : entry.after.join(', ')}',
+                        tr(
+                            'screen.looking.word.replacements.screen.value1_value2',
+                            <String, String>{
+                              'value1': entry.before.isEmpty
+                                  ? '(none)'
+                                  : entry.before.join(', '),
+                              'value2': entry.after.isEmpty
+                                  ? '(none)'
+                                  : entry.after.join(', ')
+                            }),
                         style: theme.textTheme.bodySmall,
                       ),
                       if (!entry.undone)
                         TextButton(
                           onPressed: () => _undo(entry),
-                          child: const Text('Undo this change'),
+                          child: Text(tr(
+                              'screen.tags.bookmark.tag.edit.screen.undo_this_change')),
                         ),
                     ],
                   ),
@@ -776,7 +858,9 @@ class _BookmarkTagEditScreenState extends State<BookmarkTagEditScreen> {
       (String name) => name.toLowerCase() == value.toLowerCase(),
     );
     if (exists) {
-      _say('"$value" is already in this list.');
+      _say(tr(
+          'screen.tags.bookmark.tag.edit.screen.value1_is_already_in_this_list',
+          <String, String>{'value1': value}));
       return;
     }
     setState(() => target.add(value));
@@ -785,7 +869,8 @@ class _BookmarkTagEditScreenState extends State<BookmarkTagEditScreen> {
   Future<void> _retry(PlannedTagEdit edit) async {
     final Ao3PageSource? source = Ao3WriteSource.shared;
     if (source == null) {
-      _say('Fic Tracker cannot reach AO3 right now. Sign in, then try again.');
+      _say(tr(
+          'screen.tags.bookmark.tag.edit.screen.fic_tracker_cannot_reach_ao3_right_53'));
       return;
     }
     final AppScope scope = AppScope.of(context);
@@ -795,12 +880,13 @@ class _BookmarkTagEditScreenState extends State<BookmarkTagEditScreen> {
       return;
     }
     if (work == null) {
-      _say('This fic is no longer in the library, so nothing can be sent.');
+      _say(tr('screen.tags.bookmark.tag.edit.screen.this_fic_is_no_longer_in'));
       return;
     }
     setState(() {
       _busy = true;
-      _progress = 'Saving "${work.title}"';
+      _progress = tr('screen.tags.bookmark.tag.edit.screen.saving_value1',
+          <String, String>{'value1': work.title});
       _result = null;
     });
     final bool ok =
@@ -813,7 +899,9 @@ class _BookmarkTagEditScreenState extends State<BookmarkTagEditScreen> {
       _progress = '';
       if (ok) {
         _savedAnything = true;
-        _result = 'AO3 saved the tags on "${work.title}".';
+        _result = tr(
+            'screen.tags.bookmark.tag.edit.screen.ao3_saved_the_tags_on_value1_56',
+            <String, String>{'value1': work.title});
       }
     });
     await _reload();
@@ -823,22 +911,27 @@ class _BookmarkTagEditScreenState extends State<BookmarkTagEditScreen> {
     final bool? go = await showDialog<bool>(
       context: context,
       builder: (BuildContext context) => AlertDialog(
-        title: const Text('Put the earlier tags back?'),
+        title: Text(tr(
+            'screen.tags.bookmark.tag.edit.screen.put_the_earlier_tags_back')),
         content: Text(
-          'Fic Tracker will plan this change:\n\n'
-          'Now: ${entry.after.isEmpty ? '(none)' : entry.after.join(', ')}\n'
-          'Back to: ${entry.before.isEmpty ? '(none)' : entry.before.join(', ')}\n\n'
-          'Nothing is sent to AO3 until you save it, and you will see it in the '
-          'waiting list.',
+          tr(
+              'screen.tags.bookmark.tag.edit.screen.fic_tracker_will_plan_this_change',
+              <String, String>{
+                'value1':
+                    entry.after.isEmpty ? '(none)' : entry.after.join(', '),
+                'value2':
+                    entry.before.isEmpty ? '(none)' : entry.before.join(', ')
+              }),
         ),
         actions: <Widget>[
           TextButton(
             onPressed: () => Navigator.of(context).pop(false),
-            child: const Text('Cancel'),
+            child: Text(tr('common.cancel')),
           ),
           FilledButton(
             onPressed: () => Navigator.of(context).pop(true),
-            child: const Text('Plan the undo'),
+            child:
+                Text(tr('screen.tags.bookmark.tag.edit.screen.plan_the_undo')),
           ),
         ],
       ),
@@ -850,7 +943,8 @@ class _BookmarkTagEditScreenState extends State<BookmarkTagEditScreen> {
     final TagEditStore store = TagEditStore.fromAppDatabase(scope.database);
     await store.undo(entry);
     if (mounted) {
-      _say('The undo waits in the list below. Press "Send again" to save it.');
+      _say(tr(
+          'screen.tags.bookmark.tag.edit.screen.the_undo_waits_in_the_list'));
     }
     await _reload();
   }
@@ -921,8 +1015,10 @@ class _PreviewDialog extends StatelessWidget {
     final ThemeData theme = Theme.of(context);
     return AlertDialog(
       title: Text(isSingle
-          ? 'Save this change to AO3?'
-          : 'Save these ${works.length} changes to AO3?'),
+          ? tr('screen.tags.bookmark.tag.edit.screen.save_this_change_to_ao3')
+          : tr(
+              'screen.tags.bookmark.tag.edit.screen.save_these_value1_changes_to_ao3',
+              <String, String>{'value1': '${works.length}'})),
       content: ConstrainedBox(
         constraints: const BoxConstraints(maxWidth: 520),
         child: SingleChildScrollView(
@@ -930,7 +1026,8 @@ class _PreviewDialog extends StatelessWidget {
             crossAxisAlignment: CrossAxisAlignment.start,
             mainAxisSize: MainAxisSize.min,
             children: <Widget>[
-              const Text('Before and after:'),
+              Text(tr(
+                  'screen.tags.bookmark.tag.edit.screen.before_and_after_64')),
               const SizedBox(height: 8),
               for (final Work work in works.take(20)) ...<Widget>[
                 Text(work.title,
@@ -938,24 +1035,38 @@ class _PreviewDialog extends StatelessWidget {
                     overflow: TextOverflow.ellipsis,
                     style: theme.textTheme.bodyMedium),
                 Text(
-                  'Before: ${work.bookmarkTags.isEmpty ? '(none)' : work.bookmarkTags.map((Tag tag) => tag.name).join(', ')}',
+                  tr(
+                      'screen.tags.bookmark.tag.edit.screen.before_value1',
+                      <String, String>{
+                        'value1': work.bookmarkTags.isEmpty
+                            ? '(none)'
+                            : work.bookmarkTags
+                                .map((Tag tag) => tag.name)
+                                .join(', ')
+                      }),
                   style: theme.textTheme.bodySmall,
                 ),
                 Text(
-                  'After: ${(wanted[work.id] ?? const <String>[]).isEmpty ? '(none)' : (wanted[work.id] ?? const <String>[]).join(', ')}',
+                  tr(
+                      'screen.tags.bookmark.tag.edit.screen.after_value1',
+                      <String, String>{
+                        'value1': (wanted[work.id] ?? const <String>[]).isEmpty
+                            ? '(none)'
+                            : (wanted[work.id] ?? const <String>[]).join(', ')
+                      }),
                   style: theme.textTheme.bodySmall
                       ?.copyWith(color: theme.colorScheme.primary),
                 ),
                 const SizedBox(height: 8),
               ],
               if (works.length > 20)
-                Text('And ${works.length - 20} more.',
+                Text(
+                    tr('screen.tags.bookmark.tag.edit.screen.and_value1_more',
+                        <String, String>{'value1': '${works.length - 20}'}),
                     style: theme.textTheme.bodySmall),
               const SizedBox(height: 10),
               Text(
-                'Only bookmark tags change. Notes, collections, private and rec '
-                'stay as they are. AO3 is asked for one bookmark at a time, at '
-                'least 5 seconds apart.',
+                tr('screen.tags.bookmark.tag.edit.screen.only_bookmark_tags_change_notes_collections'),
                 style: theme.textTheme.bodySmall,
               ),
             ],
@@ -965,11 +1076,11 @@ class _PreviewDialog extends StatelessWidget {
       actions: <Widget>[
         TextButton(
           onPressed: () => Navigator.of(context).pop(false),
-          child: const Text('Cancel'),
+          child: Text(tr('common.cancel')),
         ),
         FilledButton(
           onPressed: () => Navigator.of(context).pop(true),
-          child: const Text('Save to AO3'),
+          child: Text(tr('screen.tags.bookmark.tag.edit.screen.save_to_ao3')),
         ),
       ],
     );
@@ -992,14 +1103,16 @@ class _RenameRow extends StatelessWidget {
       builder: (BuildContext context) => StatefulBuilder(
         builder: (BuildContext context, StateSetter setInner) {
           return AlertDialog(
-            title: const Text('Rename a tag'),
+            title: Text(tr('screen.tags.bookmark.tag.edit.screen.rename_tag')),
             content: Column(
               mainAxisSize: MainAxisSize.min,
               children: <Widget>[
                 DropdownButtonFormField<String>(
                   initialValue: chosen,
                   isExpanded: true,
-                  decoration: const InputDecoration(labelText: 'Tag'),
+                  decoration: InputDecoration(
+                      labelText:
+                          tr('screen.tags.bookmark.tag.edit.screen.tag')),
                   items: values
                       .map((String name) => DropdownMenuItem<String>(
                             value: name,
@@ -1019,21 +1132,23 @@ class _RenameRow extends StatelessWidget {
                 const SizedBox(height: 12),
                 TextField(
                   controller: controller,
-                  decoration: const InputDecoration(labelText: 'New name'),
+                  decoration: InputDecoration(
+                      labelText:
+                          tr('screen.tags.bookmark.tag.edit.screen.new_name')),
                 ),
               ],
             ),
             actions: <Widget>[
               TextButton(
                 onPressed: () => Navigator.of(context).pop(),
-                child: const Text('Cancel'),
+                child: Text(tr('common.cancel')),
               ),
               FilledButton(
                 onPressed: () {
                   final String text = controller.text.trim();
                   Navigator.of(context).pop(text.isEmpty ? null : text);
                 },
-                child: const Text('Rename'),
+                child: Text(tr('screen.tags.bookmark.tag.edit.screen.rename')),
               ),
             ],
           );
@@ -1054,7 +1169,7 @@ class _RenameRow extends StatelessWidget {
       child: TextButton.icon(
         onPressed: () => _rename(context),
         icon: const Icon(Icons.drive_file_rename_outline, size: 18),
-        label: const Text('Rename a tag'),
+        label: Text(tr('screen.tags.bookmark.tag.edit.screen.rename_tag')),
       ),
     );
   }

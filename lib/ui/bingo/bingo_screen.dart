@@ -7,6 +7,7 @@ import 'package:flutter/material.dart';
 import '../../app.dart';
 import '../../core/main_screens/bingo.dart';
 import '../common/report_widgets.dart';
+import '../../core/i18n/strings.dart';
 
 class BingoScreen extends StatefulWidget {
   const BingoScreen({super.key});
@@ -53,20 +54,21 @@ class _BingoScreenState extends State<BingoScreen> {
     final String? text = await showDialog<String>(
       context: context,
       builder: (BuildContext context) => AlertDialog(
-        title: const Text('Square text'),
+        title: Text(tr('screen.bingo.bingo.screen.square_text')),
         content: TextField(
           controller: controller,
           autofocus: true,
-          decoration: const InputDecoration(labelText: 'What this square asks'),
+          decoration: InputDecoration(
+              labelText: tr('screen.bingo.bingo.screen.what_this_square_asks')),
         ),
         actions: <Widget>[
           TextButton(
             onPressed: () => Navigator.of(context).pop(),
-            child: const Text('Cancel'),
+            child: Text(tr('common.cancel')),
           ),
           FilledButton(
             onPressed: () => Navigator.of(context).pop(controller.text),
-            child: const Text('Save'),
+            child: Text(tr('common.save')),
           ),
         ],
       ),
@@ -81,16 +83,17 @@ class _BingoScreenState extends State<BingoScreen> {
     final bool? yes = await showDialog<bool>(
       context: context,
       builder: (BuildContext context) => AlertDialog(
-        title: const Text('Back to the default card?'),
-        content: const Text('Your marks on this card are cleared.'),
+        title: Text(tr('screen.bingo.bingo.screen.back_to_the_default_card')),
+        content:
+            Text(tr('screen.bingo.bingo.screen.your_marks_on_this_card_are')),
         actions: <Widget>[
           TextButton(
             onPressed: () => Navigator.of(context).pop(false),
-            child: const Text('Cancel'),
+            child: Text(tr('common.cancel')),
           ),
           FilledButton(
             onPressed: () => Navigator.of(context).pop(true),
-            child: const Text('Reset'),
+            child: Text(tr('screen.bingo.bingo.screen.reset')),
           ),
         ],
       ),
@@ -104,16 +107,16 @@ class _BingoScreenState extends State<BingoScreen> {
   Widget build(BuildContext context) {
     final BingoCard? card = _card;
     if (card == null) {
-      return const ReportScaffold(
-        title: 'Reading Bingo',
-        child: Center(child: CircularProgressIndicator()),
+      return ReportScaffold(
+        title: tr('main.bingo.title'),
+        child: const Center(child: CircularProgressIndicator()),
       );
     }
     return ReportScaffold(
-      title: 'Reading Bingo',
+      title: tr('main.bingo.title'),
       actions: <Widget>[
         IconButton(
-          tooltip: 'Back to the default card',
+          tooltip: tr('screen.bingo.bingo.screen.back_to_the_default_card_7'),
           onPressed: _reset,
           icon: const Icon(Icons.restart_alt),
         ),
@@ -121,9 +124,10 @@ class _BingoScreenState extends State<BingoScreen> {
       child: Column(
         children: <Widget>[
           SectionCard(
-            title: 'My card',
-            note: '${card.doneCount} of 25 squares marked. Tap a square to '
-                'mark it. Long-press or right-click to change its text.',
+            title: tr('screen.bingo.bingo.screen.my_card'),
+            note: tr(
+                'screen.bingo.bingo.screen.value1_of_25_squares_marked_tap',
+                <String, String>{'value1': '${card.doneCount}'}),
             children: <Widget>[
               LayoutBuilder(
                 builder: (BuildContext context, BoxConstraints constraints) {
@@ -173,9 +177,14 @@ class _Square extends StatelessWidget {
     return Semantics(
       button: true,
       toggled: square.done,
-      label: '${square.text}${square.done ? ', marked' : ''}',
+      label: tr('screen.export.import.screen.value1_value2', <String, String>{
+        'value1': square.text,
+        'value2': square.done ? tr('screen.bingo.bingo.screen.marked') : ''
+      }),
       child: Tooltip(
-        message: square.done ? 'Marked. Tap to clear.' : 'Tap to mark.',
+        message: square.done
+            ? tr('screen.bingo.bingo.screen.marked_tap_to_clear')
+            : tr('screen.bingo.bingo.screen.tap_to_mark'),
         child: InkWell(
           onTap: onTap,
           onLongPress: onEdit,

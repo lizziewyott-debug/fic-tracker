@@ -18,6 +18,7 @@ import '../../core/reading/up_next_store.dart';
 import '../export/notes_export_screen.dart';
 import 'chapter_changes_screen.dart';
 import 'podfic_player_screen.dart';
+import '../../core/i18n/strings.dart';
 
 class WorkStage2Card extends StatefulWidget {
   const WorkStage2Card({super.key, required this.work, this.onChanged});
@@ -92,8 +93,8 @@ class _WorkStage2CardState extends State<WorkStage2Card> {
     });
     widget.onChanged?.call();
     _say(now
-        ? 'Added to Up next. It is at the end of the queue.'
-        : 'Removed from Up next.');
+        ? tr('screen.work.work.stage2.card.added_to_up_next_it_is')
+        : tr('screen.work.work.stage2.card.removed_from_up_next'));
   }
 
   Future<void> _moveUp() async {
@@ -111,7 +112,7 @@ class _WorkStage2CardState extends State<WorkStage2Card> {
     await queue.move(id, at - 1);
     if (mounted) {
       widget.onChanged?.call();
-      _say('Moved up one place.');
+      _say(tr('screen.work.work.stage2.card.moved_up_one_place'));
     }
   }
 
@@ -122,7 +123,8 @@ class _WorkStage2CardState extends State<WorkStage2Card> {
     }
     try {
       final PlatformFile? picked = await FilePicker.pickFile(
-        dialogTitle: 'Choose the podfic audio file you already have',
+        dialogTitle:
+            tr('screen.work.work.stage2.card.choose_the_podfic_audio_file_you'),
         type: FileType.custom,
         allowedExtensions: <String>[
           'mp3',
@@ -140,7 +142,7 @@ class _WorkStage2CardState extends State<WorkStage2Card> {
         return;
       }
       if (!File(path).existsSync()) {
-        _say('That file cannot be read. It was not added.');
+        _say(tr('screen.work.work.stage2.card.that_file_cannot_be_read_it'));
         return;
       }
       setState(() => _busy = true);
@@ -154,12 +156,14 @@ class _WorkStage2CardState extends State<WorkStage2Card> {
       await _load();
       widget.onChanged?.call();
       if (mounted) {
-        _say('The podfic is attached. Your place starts at the beginning.');
+        _say(tr(
+            'screen.work.work.stage2.card.the_podfic_is_attached_your_place'));
       }
     } on Object catch (error) {
       if (mounted) {
         setState(() => _busy = false);
-        _say('The audio file could not be chosen: $error');
+        _say(tr('screen.work.work.stage2.card.the_audio_file_could_not_be',
+            <String, String>{'value1': '$error'}));
       }
     }
   }
@@ -172,19 +176,19 @@ class _WorkStage2CardState extends State<WorkStage2Card> {
     final bool? go = await showDialog<bool>(
       context: context,
       builder: (BuildContext context) => AlertDialog(
-        title: const Text('Remove the podfic from this fic?'),
-        content: const Text(
-          'Fic Tracker forgets the file and where you stopped listening. The '
-          'audio file itself is not deleted.',
+        title: Text(
+            tr('screen.work.work.stage2.card.remove_the_podfic_from_this_fic')),
+        content: Text(
+          tr('screen.work.work.stage2.card.fic_tracker_forgets_the_file_and'),
         ),
         actions: <Widget>[
           TextButton(
             onPressed: () => Navigator.of(context).pop(false),
-            child: const Text('Keep it'),
+            child: Text(tr('screen.bulk.bulk.history.screen.keep_it')),
           ),
           FilledButton(
             onPressed: () => Navigator.of(context).pop(true),
-            child: const Text('Remove'),
+            child: Text(tr('screen.reader.quotes.screen.remove')),
           ),
         ],
       ),
@@ -227,7 +231,8 @@ class _WorkStage2CardState extends State<WorkStage2Card> {
                 Icon(Icons.queue_music_outlined,
                     size: 18, color: theme.colorScheme.primary),
                 const SizedBox(width: 8),
-                Text('Up next and audio', style: theme.textTheme.titleMedium),
+                Text(tr('screen.work.work.stage2.card.up_next_and_audio'),
+                    style: theme.textTheme.titleMedium),
               ],
             ),
             const SizedBox(height: 8),
@@ -241,36 +246,37 @@ class _WorkStage2CardState extends State<WorkStage2Card> {
                     key: const ValueKey<String>('work-up-next'),
                     onPressed: _busy ? null : _toggleUpNext,
                     icon: const Icon(Icons.playlist_add_check),
-                    label: const Text('In Up next · remove'),
+                    label: Text(
+                        tr('screen.work.work.stage2.card.in_up_next_remove')),
                   )
                 else
                   OutlinedButton.icon(
                     key: const ValueKey<String>('work-up-next'),
                     onPressed: _busy ? null : _toggleUpNext,
                     icon: const Icon(Icons.playlist_add),
-                    label: const Text('Add to Up next'),
+                    label:
+                        Text(tr('screen.work.work.stage2.card.add_to_up_next')),
                   ),
                 if (_inUpNext)
                   TextButton.icon(
                     onPressed: _busy ? null : _moveUp,
                     icon: const Icon(Icons.arrow_upward, size: 18),
-                    label: const Text('Move up'),
+                    label: Text(tr('screen.tbr.tbr.screen.move_up')),
                   ),
               ],
             ),
             const SizedBox(height: 4),
             Text(
-              'Up next is a short queue of what you mean to read soon. It '
-              'stays on this device.',
+              tr('screen.work.work.stage2.card.up_next_is_short_queue_of'),
               style: theme.textTheme.bodySmall,
             ),
             const Divider(height: 24),
             if (podfic == null) ...<Widget>[
-              Text('Podfic', style: theme.textTheme.titleSmall),
+              Text(tr('screen.work.podfic.player.screen.podfic'),
+                  style: theme.textTheme.titleSmall),
               const SizedBox(height: 4),
               Text(
-                'Play an audio file you already have. Fic Tracker never '
-                'downloads a podfic.',
+                tr('screen.work.work.stage2.card.play_an_audio_file_you_already'),
                 style: theme.textTheme.bodySmall,
               ),
               const SizedBox(height: 8),
@@ -278,18 +284,26 @@ class _WorkStage2CardState extends State<WorkStage2Card> {
                 key: const ValueKey<String>('work-podfic-choose'),
                 onPressed: _busy ? null : _choosePodfic,
                 icon: const Icon(Icons.audio_file_outlined),
-                label: const Text('Choose an audio file'),
+                label: Text(
+                    tr('screen.work.work.stage2.card.choose_an_audio_file')),
               ),
             ] else ...<Widget>[
-              Text('Podfic', style: theme.textTheme.titleSmall),
+              Text(tr('screen.work.podfic.player.screen.podfic'),
+                  style: theme.textTheme.titleSmall),
               const SizedBox(height: 4),
               Text(podfic.title?.trim().isNotEmpty == true
                   ? podfic.title!
                   : podfic.fileName),
               Text(
                 podfic.positionMs > 0
-                    ? 'You stopped at ${_clock(Duration(milliseconds: podfic.positionMs))}.'
-                    : 'You have not started this podfic yet.',
+                    ? tr(
+                        'screen.work.work.stage2.card.you_stopped_at_value1',
+                        <String, String>{
+                            'value1': _clock(
+                                Duration(milliseconds: podfic.positionMs))
+                          })
+                    : tr(
+                        'screen.work.work.stage2.card.you_have_not_started_this_podfic'),
                 style: theme.textTheme.bodySmall,
               ),
               const SizedBox(height: 8),
@@ -308,27 +322,33 @@ class _WorkStage2CardState extends State<WorkStage2Card> {
                       await _load();
                     },
                     icon: const Icon(Icons.headphones),
-                    label: const Text('Play the podfic'),
+                    label: Text(
+                        tr('screen.work.work.stage2.card.play_the_podfic')),
                   ),
                   TextButton(
                     onPressed: _busy ? null : _choosePodfic,
-                    child: const Text('Change the file'),
+                    child: Text(
+                        tr('screen.work.work.stage2.card.change_the_file')),
                   ),
                   TextButton(
                     onPressed: _busy ? null : _removePodfic,
-                    child: const Text('Remove'),
+                    child: Text(tr('screen.reader.quotes.screen.remove')),
                   ),
                 ],
               ),
             ],
             if (_changes > 0) ...<Widget>[
               const Divider(height: 24),
-              Text('What changed', style: theme.textTheme.titleSmall),
+              Text(tr('screen.work.chapter.changes.screen.what_changed'),
+                  style: theme.textTheme.titleSmall),
               const SizedBox(height: 4),
               Text(
-                'AO3 changed $_changes '
-                '${_changes == 1 ? 'chapter' : 'chapters'} since your last '
-                'download.',
+                tr(
+                    'screen.work.work.stage2.card.ao3_changed_value1_value2_since_your',
+                    <String, String>{
+                      'value1': '$_changes',
+                      'value2': _changes == 1 ? 'chapter' : 'chapters'
+                    }),
                 style: theme.textTheme.bodySmall,
               ),
               const SizedBox(height: 8),
@@ -340,11 +360,13 @@ class _WorkStage2CardState extends State<WorkStage2Card> {
                   workTitle: work.title,
                 ),
                 icon: const Icon(Icons.difference_outlined),
-                label: const Text('See what changed'),
+                label:
+                    Text(tr('screen.work.work.stage2.card.see_what_changed')),
               ),
             ],
             const Divider(height: 24),
-            Text('My words', style: theme.textTheme.titleSmall),
+            Text(tr('screen.work.work.stage2.card.my_words'),
+                style: theme.textTheme.titleSmall),
             const SizedBox(height: 4),
             Align(
               alignment: Alignment.centerLeft,
@@ -356,7 +378,8 @@ class _WorkStage2CardState extends State<WorkStage2Card> {
                   workTitle: work.title,
                 ),
                 icon: const Icon(Icons.ios_share),
-                label: const Text('Export this fic\'s highlights'),
+                label: Text(tr(
+                    'screen.work.work.stage2.card.export_this_fic_highlights')),
               ),
             ),
           ],

@@ -17,6 +17,7 @@ import '../../core/library/selection.dart';
 import '../../core/models/work.dart';
 import 'bulk_bar.dart';
 import 'drag_select.dart';
+import '../../core/i18n/strings.dart';
 
 mixin BulkListSelection<T extends StatefulWidget> on State<T> {
   final SelectionModel selection = SelectionModel();
@@ -126,11 +127,13 @@ mixin BulkListSelection<T extends StatefulWidget> on State<T> {
     final ScaffoldMessengerState messenger = ScaffoldMessenger.of(context);
     messenger.hideCurrentSnackBar();
     messenger.showSnackBar(SnackBar(
-      content: Text(run.changed ? run.summary : 'Nothing needed to change.'),
+      content: Text(run.changed
+          ? run.summary
+          : tr('screen.bulk.screen.selection.nothing_needed_to_change')),
       action: undo == null
           ? null
           : SnackBarAction(
-              label: 'Undo',
+              label: tr('screen.bulk.bulk.bar.undo'),
               onPressed: () async {
                 await undo.apply();
                 await onBulkDone();

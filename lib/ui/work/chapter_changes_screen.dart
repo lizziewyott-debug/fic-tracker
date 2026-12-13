@@ -10,6 +10,7 @@ import 'package:flutter/material.dart';
 import '../../app.dart';
 import '../../core/downloads/chapter_change_store.dart';
 import '../../core/downloads/chapter_diff.dart';
+import '../../core/i18n/strings.dart';
 
 class ChapterChangesScreen extends StatefulWidget {
   const ChapterChangesScreen({
@@ -75,7 +76,8 @@ class _ChapterChangesScreenState extends State<ChapterChangesScreen> {
         .length;
 
     return Scaffold(
-      appBar: AppBar(title: const Text('What changed')),
+      appBar: AppBar(
+          title: Text(tr('screen.work.chapter.changes.screen.what_changed'))),
       body: _loading
           ? const Center(child: CircularProgressIndicator())
           : _changes.isEmpty
@@ -87,15 +89,13 @@ class _ChapterChangesScreenState extends State<ChapterChangesScreen> {
                       children: <Widget>[
                         const Icon(Icons.check_circle_outline, size: 40),
                         const SizedBox(height: 12),
-                        const Text(
-                          'Nothing changed in this fic since your last '
-                          'download.',
+                        Text(
+                          tr('screen.work.chapter.changes.screen.nothing_changed_in_this_fic_since'),
                           textAlign: TextAlign.center,
                         ),
                         const SizedBox(height: 8),
                         Text(
-                          'A comparison is made the next time you download a '
-                          'new copy.',
+                          tr('screen.work.chapter.changes.screen.comparison_is_made_the_next_time'),
                           textAlign: TextAlign.center,
                           style: theme.textTheme.bodySmall,
                         ),
@@ -109,8 +109,7 @@ class _ChapterChangesScreenState extends State<ChapterChangesScreen> {
                     Text(widget.workTitle, style: theme.textTheme.titleLarge),
                     const SizedBox(height: 6),
                     Text(
-                      'Compared with the copy you had. The old file is still '
-                      'in your downloads folder.',
+                      tr('screen.work.chapter.changes.screen.compared_with_the_copy_you_had'),
                       style: theme.textTheme.bodySmall,
                     ),
                     const SizedBox(height: 12),
@@ -121,17 +120,23 @@ class _ChapterChangesScreenState extends State<ChapterChangesScreen> {
                         if (added > 0)
                           Chip(
                             avatar: const Icon(Icons.add, size: 18),
-                            label: Text('$added added'),
+                            label: Text(tr(
+                                'screen.work.chapter.changes.screen.value1_added',
+                                <String, String>{'value1': '$added'})),
                           ),
                         if (changed > 0)
                           Chip(
                             avatar: const Icon(Icons.edit_outlined, size: 18),
-                            label: Text('$changed changed'),
+                            label: Text(tr(
+                                'screen.work.chapter.changes.screen.value1_changed',
+                                <String, String>{'value1': '$changed'})),
                           ),
                         if (removed > 0)
                           Chip(
                             avatar: const Icon(Icons.remove, size: 18),
-                            label: Text('$removed removed'),
+                            label: Text(tr(
+                                'screen.work.chapter.changes.screen.value1_removed',
+                                <String, String>{'value1': '$removed'})),
                           ),
                       ],
                     ),
@@ -155,17 +160,17 @@ class _ChangeTile extends StatelessWidget {
     final (IconData icon, String label, Color colour) = switch (change.kind) {
       ChapterChangeKind.added => (
           Icons.add_circle_outline,
-          'Added',
+          tr('screen.work.chapter.changes.screen.added'),
           theme.colorScheme.primary,
         ),
       ChapterChangeKind.changed => (
           Icons.edit_outlined,
-          'Changed',
+          tr('screen.work.chapter.changes.screen.changed'),
           theme.colorScheme.tertiary,
         ),
       ChapterChangeKind.removed => (
           Icons.remove_circle_outline,
-          'Removed',
+          tr('screen.work.chapter.changes.screen.removed'),
           theme.colorScheme.error,
         ),
     };
@@ -175,7 +180,12 @@ class _ChangeTile extends StatelessWidget {
         leading: Icon(icon, color: colour),
         title: Text(change.title),
         subtitle: Text(
-          'Chapter ${change.index + 1} · $label',
+          tr(
+              'screen.work.chapter.changes.screen.chapter_value1_value2',
+              <String, String>{
+                'value1': '${change.index + 1}',
+                'value2': label
+              }),
           style: theme.textTheme.bodySmall,
         ),
         childrenPadding: const EdgeInsets.fromLTRB(16, 0, 16, 14),
@@ -187,8 +197,9 @@ class _ChangeTile extends StatelessWidget {
           else ...<Widget>[
             Text(
               change.kind == ChapterChangeKind.added
-                  ? 'This chapter is new.'
-                  : 'This chapter is no longer in the new copy.',
+                  ? tr('screen.work.chapter.changes.screen.this_chapter_is_new')
+                  : tr(
+                      'screen.work.chapter.changes.screen.this_chapter_is_no_longer_in'),
               style: theme.textTheme.bodySmall,
             ),
             const SizedBox(height: 8),
@@ -229,8 +240,7 @@ class _WordDiff extends StatelessWidget {
       crossAxisAlignment: CrossAxisAlignment.start,
       children: <Widget>[
         Text(
-          'Words that left are struck through; words that arrived are '
-          'highlighted.',
+          tr('screen.work.chapter.changes.screen.words_that_left_are_struck_through'),
           style: theme.textTheme.bodySmall,
         ),
         const SizedBox(height: 8),
@@ -239,7 +249,8 @@ class _WordDiff extends StatelessWidget {
             children: <InlineSpan>[
               for (final DiffPiece piece in pieces)
                 TextSpan(
-                  text: '${piece.text} ',
+                  text: tr('screen.work.chapter.changes.screen.value1',
+                      <String, String>{'value1': piece.text}),
                   style: switch (piece.kind) {
                     DiffKind.same => theme.textTheme.bodyMedium,
                     DiffKind.added => theme.textTheme.bodyMedium?.copyWith(

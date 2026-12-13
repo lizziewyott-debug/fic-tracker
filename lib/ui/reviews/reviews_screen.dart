@@ -12,6 +12,7 @@ import '../../core/reviews/work_review.dart';
 import '../../theme/palettes.dart';
 import '../common/status_chip.dart';
 import '../work/work_detail_screen.dart';
+import '../../core/i18n/strings.dart';
 
 class ReviewsScreen extends StatefulWidget {
   const ReviewsScreen({super.key});
@@ -69,7 +70,9 @@ class _ReviewsScreenState extends State<ReviewsScreen> {
       }
       setState(() {
         _loading = false;
-        _error = 'Your reviews could not be read: $error';
+        _error = tr(
+            'screen.reviews.reviews.screen.your_reviews_could_not_be_read',
+            <String, String>{'value1': '$error'});
       });
     }
   }
@@ -110,13 +113,12 @@ class _ReviewsScreenState extends State<ReviewsScreen> {
     );
 
     return Scaffold(
-      appBar: AppBar(title: const Text('My reviews')),
+      appBar: AppBar(title: Text(tr('settings.organize.reviews'))),
       body: ListView(
         padding: const EdgeInsets.fromLTRB(16, 12, 16, 32),
         children: <Widget>[
           Text(
-            'Private reviews of the fics you wrote about. They stay on this '
-            'device and are never posted to AO3.',
+            tr('screen.reviews.reviews.screen.private_reviews_of_the_fics_you'),
             style:
                 theme.textTheme.bodyMedium?.copyWith(color: palette.mutedText),
           ),
@@ -126,10 +128,10 @@ class _ReviewsScreenState extends State<ReviewsScreen> {
             controller: _search,
             onChanged: _onSearchChanged,
             textInputAction: TextInputAction.search,
-            decoration: const InputDecoration(
-              labelText: 'Search my reviews',
-              prefixIcon: Icon(Icons.search),
-              border: OutlineInputBorder(),
+            decoration: InputDecoration(
+              labelText: tr('screen.reviews.reviews.screen.search_my_reviews'),
+              prefixIcon: const Icon(Icons.search),
+              border: const OutlineInputBorder(),
               isDense: true,
             ),
           ),
@@ -158,8 +160,13 @@ class _ReviewsScreenState extends State<ReviewsScreen> {
             liveRegion: true,
             child: Text(
               _loading
-                  ? 'Reading your reviews…'
-                  : '${shown.length} of ${_entries.length} reviews',
+                  ? tr('screen.reviews.reviews.screen.reading_your_reviews')
+                  : tr(
+                      'screen.reviews.reviews.screen.value1_of_value2_reviews',
+                      <String, String>{
+                          'value1': '${shown.length}',
+                          'value2': '${_entries.length}'
+                        }),
               key: const ValueKey<String>('reviews-count'),
               style:
                   theme.textTheme.bodySmall?.copyWith(color: palette.mutedText),
@@ -171,27 +178,28 @@ class _ReviewsScreenState extends State<ReviewsScreen> {
                 style: theme.textTheme.bodyMedium
                     ?.copyWith(color: theme.colorScheme.error))
           else if (_loading)
-            const LinearProgressIndicator(
-              semanticsLabel: 'Reading your reviews',
+            LinearProgressIndicator(
+              semanticsLabel:
+                  tr('screen.reviews.reviews.screen.reading_your_reviews_7'),
             )
           else if (_entries.isEmpty)
-            const Padding(
-              padding: EdgeInsets.only(top: 24),
+            Padding(
+              padding: const EdgeInsets.only(top: 24),
               child: EmptyState(
                 icon: Icons.rate_review_outlined,
-                title: 'No reviews yet',
-                message: 'Open a fic, then write in "My review". It shows up '
-                    'here, newest first.',
+                title: tr('screen.reviews.reviews.screen.no_reviews_yet'),
+                message: tr(
+                    'screen.reviews.reviews.screen.open_fic_then_write_in_my'),
               ),
             )
           else if (shown.isEmpty)
-            const Padding(
-              padding: EdgeInsets.only(top: 24),
+            Padding(
+              padding: const EdgeInsets.only(top: 24),
               child: EmptyState(
                 icon: Icons.search_off,
-                title: 'No review matches',
-                message: 'Clear the search or the verdict choices to see them '
-                    'all again.',
+                title: tr('screen.reviews.reviews.screen.no_review_matches'),
+                message: tr(
+                    'screen.reviews.reviews.screen.clear_the_search_or_the_verdict'),
               ),
             )
           else
@@ -255,7 +263,8 @@ class _ReviewTile extends StatelessWidget {
                     ),
                   if (rating != null)
                     StatusChip(
-                      label: '$rating of 5',
+                      label: tr('screen.looking.rereads.screen.value1_of',
+                          <String, String>{'value1': '$rating'}),
                       color: palette.accent,
                       icon: Icons.star_outline,
                     ),

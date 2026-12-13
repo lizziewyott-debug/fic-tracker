@@ -10,6 +10,7 @@ import '../../app.dart';
 import '../../core/backup/backup_service.dart';
 import '../../core/safety/wipe.dart';
 import '../../theme/palettes.dart';
+import '../../core/i18n/strings.dart';
 
 class PrivacyScreen extends StatefulWidget {
   const PrivacyScreen({super.key});
@@ -67,19 +68,24 @@ class _PrivacyScreenState extends State<PrivacyScreen> {
       });
     } on Object catch (error) {
       if (mounted) {
-        setState(() => _note = 'The sizes could not be read: $error');
+        setState(() => _note = tr(
+            'screen.settings.privacy.screen.the_sizes_could_not_be_read',
+            <String, String>{'value1': '$error'}));
       }
     }
   }
 
   String _size(int bytes) {
     if (bytes < 1024) {
-      return '$bytes bytes';
+      return tr('screen.export.export.screen.value1_bytes',
+          <String, String>{'value1': '$bytes'});
     }
     if (bytes < 1024 * 1024) {
-      return '${(bytes / 1024).toStringAsFixed(1)} KB';
+      return tr('screen.sync.sync.devices.screen.value1_kb',
+          <String, String>{'value1': (bytes / 1024).toStringAsFixed(1)});
     }
-    return '${(bytes / (1024 * 1024)).toStringAsFixed(1)} MB';
+    return tr('screen.export.export.screen.value1_mb',
+        <String, String>{'value1': (bytes / (1024 * 1024)).toStringAsFixed(1)});
   }
 
   Future<void> _wipe() async {
@@ -87,21 +93,20 @@ class _PrivacyScreenState extends State<PrivacyScreen> {
     final bool? sure = await showDialog<bool>(
       context: context,
       builder: (BuildContext context) => AlertDialog(
-        title: const Text('Erase everything on this device?'),
-        content: const Text(
-          'This removes your library, your downloads and your sync files from '
-          'this device. It makes one backup first and keeps it.\n\n'
-          'Your AO3 bookmarks are NOT touched. Nothing is deleted on AO3.',
+        title: Text(tr(
+            'screen.settings.privacy.screen.erase_everything_on_this_device')),
+        content: Text(
+          tr('screen.settings.privacy.screen.this_removes_your_library_your_downloads'),
         ),
         actions: <Widget>[
           TextButton(
             onPressed: () => Navigator.of(context).pop(false),
-            child: const Text('Keep my data'),
+            child: Text(tr('screen.settings.privacy.screen.keep_my_data')),
           ),
           FilledButton(
             key: const ValueKey<String>('wipe-confirm-1'),
             onPressed: () => Navigator.of(context).pop(true),
-            child: const Text('Continue'),
+            child: Text(tr('screen.settings.privacy.screen.continue')),
           ),
         ],
       ),
@@ -113,23 +118,24 @@ class _PrivacyScreenState extends State<PrivacyScreen> {
     final bool? again = await showDialog<bool>(
       context: context,
       builder: (BuildContext context) => AlertDialog(
-        title: const Text('Type ERASE to be sure'),
+        title: Text(tr('screen.settings.privacy.screen.type_erase_to_be_sure')),
         content: TextField(
           key: const ValueKey<String>('wipe-typed'),
           controller: typed,
           autofocus: true,
-          decoration: const InputDecoration(hintText: 'ERASE'),
+          decoration: InputDecoration(
+              hintText: tr('screen.settings.privacy.screen.erase')),
         ),
         actions: <Widget>[
           TextButton(
             onPressed: () => Navigator.of(context).pop(false),
-            child: const Text('Cancel'),
+            child: Text(tr('common.cancel')),
           ),
           FilledButton(
             key: const ValueKey<String>('wipe-confirm-2'),
             onPressed: () =>
                 Navigator.of(context).pop(typed.text.trim() == 'ERASE'),
-            child: const Text('Erase this device'),
+            child: Text(tr('screen.settings.privacy.screen.erase_this_device')),
           ),
         ],
       ),
@@ -150,9 +156,12 @@ class _PrivacyScreenState extends State<PrivacyScreen> {
       }
       setState(() {
         _busy = false;
-        _note = 'Done. ${result.removedFiles} file(s) removed. '
-            'The backup is kept at ${result.backupPath}. '
-            'Close and open the app once to start clean.';
+        _note = tr(
+            'screen.settings.privacy.screen.done_value1_file_removed_the_backup',
+            <String, String>{
+              'value1': '${result.removedFiles}',
+              'value2': result.backupPath
+            });
       });
       await _measure();
     } on Object catch (error) {
@@ -161,7 +170,9 @@ class _PrivacyScreenState extends State<PrivacyScreen> {
       }
       setState(() {
         _busy = false;
-        _note = 'The erase did not finish: $error. Nothing on AO3 changed.';
+        _note = tr(
+            'screen.settings.privacy.screen.the_erase_did_not_finish_value1',
+            <String, String>{'value1': '$error'});
       });
     }
   }
@@ -172,47 +183,46 @@ class _PrivacyScreenState extends State<PrivacyScreen> {
     final AppScope scope = AppScope.of(context);
     final AppPalette palette = scope.themes.paletteFor(theme.brightness);
     return Scaffold(
-      appBar: AppBar(title: const Text('Privacy')),
+      appBar: AppBar(title: Text(tr('help.privacy.topic'))),
       body: ListView(
         padding: const EdgeInsets.all(16),
         children: <Widget>[
-          Text('Kept on this device',
+          Text(tr('screen.settings.privacy.screen.kept_on_this_device'),
               style: theme.textTheme.titleMedium
                   ?.copyWith(fontWeight: FontWeight.w700)),
           const SizedBox(height: 8),
-          _Row('Fics in your library', '$_works'),
-          _Row('Library file', _size(_dbBytes)),
-          _Row('Downloaded stories', _size(_downloadBytes)),
-          _Row('Backups', '$_backupCount'),
-          _Row('App version', scope.appVersion),
+          _Row(tr('screen.settings.privacy.screen.fics_in_your_library'),
+              '$_works'),
+          _Row(tr('screen.settings.privacy.screen.library_file'),
+              _size(_dbBytes)),
+          _Row(tr('screen.settings.privacy.screen.downloaded_stories'),
+              _size(_downloadBytes)),
+          _Row(tr('help.backups.topic'), '$_backupCount'),
+          _Row(tr('screen.settings.backup.screen.app_version'),
+              scope.appVersion),
           const SizedBox(height: 16),
-          Text('What leaves this device',
+          Text(tr('screen.settings.privacy.screen.what_leaves_this_device'),
               style: theme.textTheme.titleMedium
                   ?.copyWith(fontWeight: FontWeight.w700)),
           const SizedBox(height: 8),
-          const Text(
-            'AO3 requests, when you sync or save a bookmark tag edit you '
-            'confirmed. The sync file, only if you choose to export one.',
+          Text(
+            tr('screen.settings.privacy.screen.ao3_requests_when_you_sync_or'),
           ),
           const SizedBox(height: 12),
-          Text('What never leaves this device',
+          Text(tr('screen.settings.privacy.screen.what_never_leaves_this_device'),
               style: theme.textTheme.titleMedium
                   ?.copyWith(fontWeight: FontWeight.w700)),
           const SizedBox(height: 8),
-          const Text(
-            'Your AO3 password is never stored. There are no ads, no analytics '
-            'and no hidden sending. Fic Tracker never posts kudos or comments, '
-            'and never deletes a bookmark.',
+          Text(
+            tr('screen.settings.privacy.screen.your_ao3_password_is_never_stored'),
           ),
           const SizedBox(height: 20),
-          Text('Erase everything on this device',
+          Text(tr('screen.settings.privacy.screen.erase_everything_on_this_device_20'),
               style: theme.textTheme.titleMedium
                   ?.copyWith(fontWeight: FontWeight.w700)),
           const SizedBox(height: 8),
-          const Text(
-            'Removes the library, the downloads and the sync files from this '
-            'device. It makes one backup first and keeps it. Your AO3 '
-            'bookmarks are not touched.',
+          Text(
+            tr('screen.settings.privacy.screen.removes_the_library_the_downloads_and'),
           ),
           const SizedBox(height: 10),
           Row(
@@ -226,7 +236,9 @@ class _PrivacyScreenState extends State<PrivacyScreen> {
                         height: 16,
                         child: CircularProgressIndicator(strokeWidth: 2))
                     : const Icon(Icons.delete_forever_outlined, size: 18),
-                label: Text(_busy ? 'Working…' : 'Erase this device'),
+                label: Text(_busy
+                    ? tr('screen.bulk.bulk.bar.working')
+                    : tr('screen.settings.privacy.screen.erase_this_device')),
               ),
             ],
           ),
@@ -236,7 +248,7 @@ class _PrivacyScreenState extends State<PrivacyScreen> {
           ],
           const SizedBox(height: 20),
           Text(
-            'Fic Tracker is unofficial and not affiliated with AO3.',
+            tr('screen.settings.privacy.screen.fic_tracker_is_unofficial_and_not'),
             style:
                 theme.textTheme.bodySmall?.copyWith(color: palette.mutedText),
           ),

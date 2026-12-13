@@ -14,6 +14,7 @@ import '../common/report_widgets.dart';
 import '../reader/reader_screen.dart';
 import '../work/work_detail_screen.dart';
 import 'removed_fics_screen.dart';
+import '../../core/i18n/strings.dart';
 
 class DashboardScreen extends StatefulWidget {
   const DashboardScreen({super.key});
@@ -31,10 +32,10 @@ class DashboardScreen extends StatefulWidget {
 class _DashboardScreenState extends State<DashboardScreen> {
   DashboardFigures? _figures;
   bool _loading = true;
-  List<Work> _queue = const <Work>[];
-  List<Work> _reading = const <Work>[];
-  List<RemovedFic> _removed = const <RemovedFic>[];
-  List<DayMemory> _memories = const <DayMemory>[];
+  List<Work> _queue = <Work>[];
+  List<Work> _reading = <Work>[];
+  List<RemovedFic> _removed = <RemovedFic>[];
+  List<DayMemory> _memories = <DayMemory>[];
   bool _busy = false;
 
   @override
@@ -110,7 +111,10 @@ class _DashboardScreenState extends State<DashboardScreen> {
     await _load();
     if (mounted) {
       ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(content: Text('${work.title} is no longer in Up next.')),
+        SnackBar(
+            content: Text(tr(
+                'screen.dashboard.dashboard.screen.value1_is_no_longer_in_up',
+                <String, String>{'value1': work.title}))),
       );
     }
   }
@@ -126,49 +130,53 @@ class _DashboardScreenState extends State<DashboardScreen> {
 
   /// "7 Apr", without a year, for a short line.
   static String _monthDay(DateTime at) {
-    const List<String> months = <String>[
-      'Jan',
-      'Feb',
-      'Mar',
-      'Apr',
-      'May',
-      'Jun',
-      'Jul',
-      'Aug',
-      'Sep',
-      'Oct',
-      'Nov',
-      'Dec',
+    final List<String> months = <String>[
+      tr('screen.work.work.format.jan'),
+      tr('screen.work.work.format.feb'),
+      tr('screen.work.work.format.mar'),
+      tr('screen.work.work.format.apr'),
+      tr('screen.looking.looking.back.screen.may'),
+      tr('screen.work.work.format.jun'),
+      tr('screen.work.work.format.jul'),
+      tr('screen.work.work.format.aug'),
+      tr('screen.work.work.format.sep'),
+      tr('screen.work.work.format.oct'),
+      tr('screen.work.work.format.nov'),
+      tr('screen.work.work.format.dec'),
     ];
-    return '${at.day} ${months[at.month - 1]}';
+    return tr(
+        'screen.looking.looking.back.screen.value1_value2', <String, String>{
+      'value1': '${at.day}',
+      'value2': months[at.month - 1]
+    });
   }
 
   @override
   Widget build(BuildContext context) {
     final DashboardFigures? figures = _figures;
     if (_loading || figures == null) {
-      return const ReportScaffold(
-        title: 'Dashboard',
-        child: Center(child: CircularProgressIndicator()),
+      return ReportScaffold(
+        title: tr('main.dashboard.title'),
+        child: const Center(child: CircularProgressIndicator()),
       );
     }
     final int maxMonth = figures.months
         .fold<int>(0, (int m, MonthWords w) => w.words > m ? w.words : m);
     return ReportScaffold(
-      title: 'Dashboard',
+      title: tr('main.dashboard.title'),
       child: Column(
         children: <Widget>[
           SectionCard(
-            title: 'Up next',
+            title: tr('screen.dashboard.dashboard.screen.up_next'),
             note: _queue.isEmpty
-                ? 'A short queue of what you mean to read soon. Add a fic '
-                    'from its page.'
-                : 'Drag a fic to change the order.',
+                ? tr(
+                    'screen.dashboard.dashboard.screen.short_queue_of_what_you_mean')
+                : tr(
+                    'screen.dashboard.dashboard.screen.drag_fic_to_change_the_order'),
             children: <Widget>[
               if (_queue.isEmpty)
-                const EmptyLine(
-                  'Nothing in Up next yet. Open a fic and choose "Add to Up '
-                  'next".',
+                EmptyLine(
+                  tr('screen.dashboard.dashboard.screen.nothing_in_up_next_yet_open'),
                 )
               else ...<Widget>[
                 Align(
@@ -178,7 +186,8 @@ class _DashboardScreenState extends State<DashboardScreen> {
                     onPressed: () =>
                         ReaderScreen.open(context, _queue.first.id!),
                     icon: const Icon(Icons.chrome_reader_mode_outlined),
-                    label: const Text('Continue reading'),
+                    label: Text(tr(
+                        'screen.dashboard.dashboard.screen.continue_reading')),
                   ),
                 ),
                 const SizedBox(height: 8),
@@ -220,7 +229,9 @@ class _DashboardScreenState extends State<DashboardScreen> {
                           await _load();
                         },
                         trailing: IconButton(
-                          tooltip: 'Remove ${work.title} from Up next',
+                          tooltip: tr(
+                              'screen.dashboard.dashboard.screen.remove_value1_from_up_next',
+                              <String, String>{'value1': work.title}),
                           icon: const Icon(Icons.close, size: 18),
                           onPressed: () => _removeFromQueue(work),
                         ),
@@ -232,24 +243,28 @@ class _DashboardScreenState extends State<DashboardScreen> {
             ],
           ),
           SectionCard(
-            title: 'This year, ${figures.year}',
-            note: 'Based on ${count(figures.finished)} finished fics.',
+            title: tr('screen.dashboard.dashboard.screen.this_year_value1',
+                <String, String>{'value1': '${figures.year}'}),
+            note: tr(
+                'screen.dashboard.dashboard.screen.based_on_value1_finished_fics',
+                <String, String>{'value1': count(figures.finished)}),
             children: <Widget>[
               FigureRow(
-                label: 'Stories read',
+                label: tr('screen.dashboard.dashboard.screen.stories_read'),
                 value: count(figures.finished),
               ),
               FigureRow(
-                label: 'Words read',
+                label: tr('screen.looking.year.in.review.screen.words_read'),
                 value: count(figures.wordsRead),
-                note: 'Goal ${count(figures.goalWords)}',
+                note: tr('screen.dashboard.dashboard.screen.goal_value1',
+                    <String, String>{'value1': count(figures.goalWords)}),
               ),
               FigureRow(
-                label: 'Chapters read',
+                label: tr('screen.dashboard.dashboard.screen.chapters_read'),
                 value: count(figures.chaptersRead),
               ),
               FigureRow(
-                label: 'Goal reached',
+                label: tr('screen.dashboard.dashboard.screen.goal_reached'),
                 value: '${(figures.goalFraction * 100).round()}%',
               ),
               const SizedBox(height: 4),
@@ -263,7 +278,7 @@ class _DashboardScreenState extends State<DashboardScreen> {
             ],
           ),
           SectionCard(
-            title: 'Words by month',
+            title: tr('screen.dashboard.dashboard.screen.words_by_month'),
             children: <Widget>[
               for (final MonthWords month in figures.months)
                 MiniBar(
@@ -274,23 +289,25 @@ class _DashboardScreenState extends State<DashboardScreen> {
             ],
           ),
           SectionCard(
-            title: 'Reading now',
+            title: tr('screen.dashboard.dashboard.screen.reading_now'),
             children: <Widget>[
               FigureRow(
-                label: 'Reading',
+                label: tr('help.reading.topic'),
                 value: count(figures.currentlyReading),
               ),
               FigureRow(
-                label: 'WIPs followed',
+                label: tr('screen.dashboard.dashboard.screen.wips_followed'),
                 value: count(figures.wipsFollowed),
               ),
               FigureRow(
-                label: 'Fandoms this year',
+                label:
+                    tr('screen.dashboard.dashboard.screen.fandoms_this_year'),
                 value: count(figures.fandoms.length),
                 note: figures.fandoms.take(3).join(', '),
               ),
               FigureRow(
-                label: 'Updates due this week',
+                label: tr(
+                    'screen.dashboard.dashboard.screen.updates_due_this_week'),
                 value: count(figures.dueThisWeek.length),
               ),
               if (_reading.isNotEmpty) ...<Widget>[
@@ -313,9 +330,13 @@ class _DashboardScreenState extends State<DashboardScreen> {
                           Text(
                             work.chaptersTotal == null
                                 ? work.authorLine
-                                : '${work.authorLine} · chapter '
-                                    '${work.currentChapter ?? 0} of '
-                                    '${work.chaptersTotal}',
+                                : tr(
+                                    'screen.reader.reader.screen.value1_chapter_value2_of_value3',
+                                    <String, String>{
+                                        'value1': work.authorLine,
+                                        'value2': '${work.currentChapter ?? 0}',
+                                        'value3': '${work.chaptersTotal}'
+                                      }),
                             maxLines: 1,
                             overflow: TextOverflow.ellipsis,
                           ),
@@ -354,10 +375,16 @@ class _DashboardScreenState extends State<DashboardScreen> {
                       ),
                       subtitle: Text(
                         due.overdue
-                            ? 'A chapter was expected on '
-                                '${_monthDay(due.expected)}'
-                            : 'A chapter is expected around '
-                                '${_monthDay(due.expected)}',
+                            ? tr(
+                                'screen.dashboard.dashboard.screen.chapter_was_expected_on_value1',
+                                <String, String>{
+                                    'value1': _monthDay(due.expected)
+                                  })
+                            : tr(
+                                'screen.dashboard.dashboard.screen.chapter_is_expected_around_value1',
+                                <String, String>{
+                                    'value1': _monthDay(due.expected)
+                                  }),
                       ),
                       onTap: () => _openWork(due.work.id!),
                     ),
@@ -366,7 +393,7 @@ class _DashboardScreenState extends State<DashboardScreen> {
             ],
           ),
           SectionCard(
-            title: 'Status breakdown',
+            title: tr('screen.dashboard.dashboard.screen.status_breakdown'),
             children: <Widget>[
               for (final StatusCount status in figures.statuses)
                 FigureRow(
@@ -376,11 +403,13 @@ class _DashboardScreenState extends State<DashboardScreen> {
             ],
           ),
           SectionCard(
-            title: 'Newly deleted',
+            title: tr('screen.dashboard.dashboard.screen.newly_deleted'),
             note: _removed.isEmpty
-                ? 'Fics AO3 no longer shows. They stay in your library.'
-                : '${count(_removed.length)} fics AO3 no longer shows. They '
-                    'stay in your library, with their notes.',
+                ? tr(
+                    'screen.dashboard.dashboard.screen.fics_ao3_no_longer_shows_they')
+                : tr(
+                    'screen.dashboard.dashboard.screen.value1_fics_ao3_no_longer_shows',
+                    <String, String>{'value1': count(_removed.length)}),
             trailing: _removed.isEmpty
                 ? null
                 : TextButton(
@@ -389,11 +418,13 @@ class _DashboardScreenState extends State<DashboardScreen> {
                       await RemovedFicsScreen.open(context);
                       await _load();
                     },
-                    child: const Text('See the list'),
+                    child: Text(
+                        tr('screen.dashboard.dashboard.screen.see_the_list')),
                   ),
             children: <Widget>[
               if (_removed.isEmpty)
-                const EmptyLine('No fic you saved is gone from AO3.')
+                EmptyLine(tr(
+                    'screen.dashboard.dashboard.screen.no_fic_you_saved_is_gone'))
               else
                 for (final RemovedFic fic in _removed.take(3))
                   Material(
@@ -412,8 +443,12 @@ class _DashboardScreenState extends State<DashboardScreen> {
                       subtitle: Text(
                         fic.removedAt == null
                             ? fic.work.authorLine
-                            : '${fic.work.authorLine} · gone since '
-                                '${_monthDay(fic.removedAt!)}',
+                            : tr(
+                                'screen.dashboard.dashboard.screen.value1_gone_since_value2',
+                                <String, String>{
+                                    'value1': fic.work.authorLine,
+                                    'value2': _monthDay(fic.removedAt!)
+                                  }),
                         maxLines: 1,
                         overflow: TextOverflow.ellipsis,
                       ),
@@ -423,14 +458,17 @@ class _DashboardScreenState extends State<DashboardScreen> {
             ],
           ),
           SectionCard(
-            title: 'On this day',
+            title: tr('screen.dashboard.dashboard.screen.on_this_day'),
             note: _memories.isEmpty
-                ? 'Fics you finished on this day in an earlier year.'
-                : 'Fics you finished on ${_monthDay(DateTime.now())} in an '
-                    'earlier year.',
+                ? tr(
+                    'screen.dashboard.dashboard.screen.fics_you_finished_on_this_day')
+                : tr(
+                    'screen.dashboard.dashboard.screen.fics_you_finished_on_value1_in',
+                    <String, String>{'value1': _monthDay(DateTime.now())}),
             children: <Widget>[
               if (_memories.isEmpty)
-                const EmptyLine('No fic finished on this day in past years.')
+                EmptyLine(tr(
+                    'screen.dashboard.dashboard.screen.no_fic_finished_on_this_day'))
               else
                 for (final DayMemory memory in _memories)
                   Material(
@@ -448,8 +486,12 @@ class _DashboardScreenState extends State<DashboardScreen> {
                         overflow: TextOverflow.ellipsis,
                       ),
                       subtitle: Text(
-                        '${memory.whenLabel} · finished '
-                        '${memory.finished.year}',
+                        tr(
+                            'screen.dashboard.dashboard.screen.value1_finished_value2',
+                            <String, String>{
+                              'value1': memory.whenLabel,
+                              'value2': '${memory.finished.year}'
+                            }),
                       ),
                       onTap: () => _openWork(memory.work.id!),
                     ),

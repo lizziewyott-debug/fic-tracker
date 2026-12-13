@@ -19,6 +19,7 @@ import '../common/status_chip.dart';
 import 'folder_picker.dart';
 import 'mass_download_screen.dart';
 import 'storage_screen.dart';
+import '../../core/i18n/strings.dart';
 
 class DownloadsScreen extends StatefulWidget {
   const DownloadsScreen({super.key});
@@ -132,7 +133,8 @@ class _DownloadsScreenState extends State<DownloadsScreen> {
         List<DownloadFormat>.of(_settings.formats);
     if (next.contains(format)) {
       if (next.length == 1) {
-        _say('Keep at least one file type.');
+        _say(tr(
+            'screen.downloads.downloads.screen.keep_at_least_one_file_type'));
         return;
       }
       next.remove(format);
@@ -147,16 +149,17 @@ class _DownloadsScreenState extends State<DownloadsScreen> {
   Future<void> _chooseFolder() async {
     final String? chosen = await pickWritableFolder(
       context,
-      title: 'Where should downloaded files go?',
-      refusal:
-          'Fic Tracker cannot write in that folder. It will keep using its '
-          'own downloads folder.',
+      title: tr(
+          'screen.downloads.downloads.screen.where_should_downloaded_files_go'),
+      refusal: tr(
+          'screen.downloads.downloads.screen.fic_tracker_cannot_write_in_that'),
     );
     if (chosen == null || !mounted) {
       return;
     }
     await _save(_settings.copyWith(folder: chosen));
-    _say('Downloads now go to $chosen');
+    _say(tr('screen.downloads.downloads.screen.downloads_now_go_to_value1',
+        <String, String>{'value1': chosen}));
   }
 
   void _say(String message) {
@@ -222,8 +225,11 @@ class _DownloadsScreenState extends State<DownloadsScreen> {
     final int outdated =
         checks.where((DownloadCheck c) => c.state == FileState.outdated).length;
     _say(missing == 0 && outdated == 0
-        ? 'All ${checks.length} files are there and up to date.'
-        : '$missing missing, $outdated outdated. See the storage manager.');
+        ? tr('screen.downloads.downloads.screen.all_value1_files_are_there_and',
+            <String, String>{'value1': '${checks.length}'})
+        : tr(
+            'screen.downloads.downloads.screen.value1_missing_value2_outdated_see_the',
+            <String, String>{'value1': '$missing', 'value2': '$outdated'}));
   }
 
   Future<void> _queueOfflineNext() async {
@@ -236,8 +242,8 @@ class _DownloadsScreenState extends State<DownloadsScreen> {
     }
     if (works.isEmpty) {
       setState(() => _busy = false);
-      _say('Nothing to keep offline: your To Be Read list is empty, or every '
-          'story on it already has a file.');
+      _say(tr(
+          'screen.downloads.downloads.screen.nothing_to_keep_offline_your_to'));
       return;
     }
     final int jobId = await scope.downloadQueue.createJob(
@@ -265,8 +271,9 @@ class _DownloadsScreenState extends State<DownloadsScreen> {
     final DownloadRecord? record =
         await scope.downloadStore.currentFor(choice.workId);
     if (record == null) {
-      _say(
-          'Download this fic first, then copy it to your ${choice.target.name}.');
+      _say(tr(
+          'screen.downloads.downloads.screen.download_this_fic_first_then_copy',
+          <String, String>{'value1': choice.target.name}));
       return;
     }
     setState(() => _busy = true);
@@ -284,10 +291,11 @@ class _DownloadsScreenState extends State<DownloadsScreen> {
     final ThemeData theme = Theme.of(context);
     return Scaffold(
       appBar: AppBar(
-        title: const Text('Downloads and reading'),
+        title: Text(tr('settings.downloads.open')),
         actions: <Widget>[
           IconButton(
-            tooltip: 'Choose files for the queue',
+            tooltip: tr(
+                'screen.downloads.downloads.screen.choose_files_for_the_queue'),
             icon: const Icon(Icons.download_for_offline_outlined),
             onPressed: _openMassDownload,
           ),
@@ -302,11 +310,10 @@ class _DownloadsScreenState extends State<DownloadsScreen> {
             children: <Widget>[
               _card(
                 theme,
-                'What to save',
+                tr('screen.downloads.downloads.screen.what_to_save'),
                 <Widget>[
                   Text(
-                    'AO3 offers its own EPUB, PDF, MOBI, AZW3 and HTML files. Fic '
-                    'Tracker saves exactly those files and never rebuilds them.',
+                    tr('screen.downloads.downloads.screen.ao3_offers_its_own_epub_pdf'),
                     style: theme.textTheme.bodyMedium,
                   ),
                   const SizedBox(height: 10),
@@ -324,16 +331,17 @@ class _DownloadsScreenState extends State<DownloadsScreen> {
                   ),
                   const SizedBox(height: 6),
                   Text(
-                    'Your choices are remembered for the next download.',
+                    tr('screen.downloads.downloads.screen.your_choices_are_remembered_for_the'),
                     style: theme.textTheme.bodySmall,
                   ),
                   const Divider(height: 24),
                   ListTile(
                     contentPadding: EdgeInsets.zero,
-                    title: const Text('Folder'),
+                    title: Text(tr('screen.downloads.downloads.screen.folder')),
                     subtitle: Text(
                       _settings.folder.trim().isEmpty
-                          ? 'The app\'s own downloads folder'
+                          ? tr(
+                              'screen.downloads.downloads.screen.the_app_own_downloads_folder')
                           : _settings.folder,
                       maxLines: 2,
                       overflow: TextOverflow.ellipsis,
@@ -341,15 +349,16 @@ class _DownloadsScreenState extends State<DownloadsScreen> {
                     trailing: TextButton(
                       key: const ValueKey<String>('downloads-choose-folder'),
                       onPressed: _chooseFolder,
-                      child: const Text('Choose'),
+                      child:
+                          Text(tr('screen.downloads.downloads.screen.choose')),
                     ),
                   ),
                   SwitchListTile(
                     contentPadding: EdgeInsets.zero,
-                    title: const Text('Skip files that are already up to date'),
-                    subtitle: const Text(
-                      'A newer copy is saved as a new file. An older copy is '
-                      'never overwritten.',
+                    title: Text(tr(
+                        'screen.downloads.downloads.screen.skip_files_that_are_already_up')),
+                    subtitle: Text(
+                      tr('screen.downloads.downloads.screen.newer_copy_is_saved_as_new'),
                     ),
                     value: _settings.skipCurrent,
                     onChanged: (bool value) =>
@@ -357,7 +366,8 @@ class _DownloadsScreenState extends State<DownloadsScreen> {
                   ),
                   SwitchListTile(
                     contentPadding: EdgeInsets.zero,
-                    title: const Text('Only download on Wi-Fi'),
+                    title: Text(tr(
+                        'screen.downloads.downloads.screen.only_download_on_wi_fi')),
                     value: _settings.wifiOnly,
                     onChanged: (bool value) =>
                         _save(_settings.copyWith(wifiOnly: value)),
@@ -367,26 +377,28 @@ class _DownloadsScreenState extends State<DownloadsScreen> {
               const SizedBox(height: 12),
               _card(
                 theme,
-                'Automatic downloads',
+                tr('screen.downloads.downloads.screen.automatic_downloads'),
                 <Widget>[
                   Text(
-                    'Both are off until you turn them on. Downloads still wait '
-                    'for AO3, one request at a time.',
+                    tr('screen.downloads.downloads.screen.both_are_off_until_you_turn'),
                     style: theme.textTheme.bodySmall,
                   ),
                   SwitchListTile(
                     contentPadding: EdgeInsets.zero,
-                    title: const Text('Save new bookmarks'),
-                    subtitle: const Text('After a sync finds a new bookmark.'),
+                    title: Text(tr(
+                        'screen.downloads.downloads.screen.save_new_bookmarks')),
+                    subtitle: Text(tr(
+                        'screen.downloads.downloads.screen.after_sync_finds_new_bookmark')),
                     value: _settings.autoDownloadNew,
                     onChanged: (bool value) =>
                         _save(_settings.copyWith(autoDownloadNew: value)),
                   ),
                   SwitchListTile(
                     contentPadding: EdgeInsets.zero,
-                    title: const Text('Save updated fics again'),
-                    subtitle: const Text(
-                      'When a fic gains chapters. The older copy stays.',
+                    title: Text(tr(
+                        'screen.downloads.downloads.screen.save_updated_fics_again')),
+                    subtitle: Text(
+                      tr('screen.downloads.downloads.screen.when_fic_gains_chapters_the_older'),
                     ),
                     value: _settings.autoDownloadUpdated,
                     onChanged: (bool value) =>
@@ -395,11 +407,10 @@ class _DownloadsScreenState extends State<DownloadsScreen> {
                   const Divider(height: 20),
                   SwitchListTile(
                     contentPadding: EdgeInsets.zero,
-                    title:
-                        const Text('Keep my next To Be Read stories offline'),
-                    subtitle: const Text(
-                      'Fills this list when you open the app. Your top priority '
-                      'To Be Read fics then open without a connection.',
+                    title: Text(tr(
+                        'screen.downloads.downloads.screen.keep_my_next_to_be_read')),
+                    subtitle: Text(
+                      tr('screen.downloads.downloads.screen.fills_this_list_when_you_open'),
                     ),
                     value: _settings.offlineQueueOn,
                     onChanged: (bool value) {
@@ -413,12 +424,17 @@ class _DownloadsScreenState extends State<DownloadsScreen> {
                     children: <Widget>[
                       Expanded(
                         child: Text(
-                          'How many stories: ${_settings.offlineQueueCount}',
+                          tr(
+                              'screen.downloads.downloads.screen.how_many_stories_value1',
+                              <String, String>{
+                                'value1': '${_settings.offlineQueueCount}'
+                              }),
                           style: theme.textTheme.bodyMedium,
                         ),
                       ),
                       IconButton(
-                        tooltip: 'Fewer stories',
+                        tooltip: tr(
+                            'screen.downloads.downloads.screen.fewer_stories'),
                         onPressed: _settings.offlineQueueCount <= 1
                             ? null
                             : () => _save(_settings.copyWith(
@@ -427,7 +443,8 @@ class _DownloadsScreenState extends State<DownloadsScreen> {
                         icon: const Icon(Icons.remove_circle_outline),
                       ),
                       IconButton(
-                        tooltip: 'More stories',
+                        tooltip: tr(
+                            'screen.downloads.downloads.screen.more_stories'),
                         onPressed: _settings.offlineQueueCount >= 20
                             ? null
                             : () => _save(_settings.copyWith(
@@ -437,7 +454,8 @@ class _DownloadsScreenState extends State<DownloadsScreen> {
                       ),
                       TextButton(
                         onPressed: _busy ? null : _queueOfflineNext,
-                        child: const Text('Fill now'),
+                        child: Text(
+                            tr('screen.downloads.downloads.screen.fill_now')),
                       ),
                     ],
                   ),
@@ -448,20 +466,30 @@ class _DownloadsScreenState extends State<DownloadsScreen> {
               const SizedBox(height: 12),
               _card(
                 theme,
-                'My files',
+                tr('screen.downloads.downloads.screen.my_files'),
                 <Widget>[
                   Text(
-                    '$_fileCount files use ${sizeLabel(_totalBytes)}. '
-                    '$_oldCopies are older copies, kept on purpose.',
+                    tr(
+                        'screen.downloads.downloads.screen.value1_files_use_value2_value3_are',
+                        <String, String>{
+                          'value1': '$_fileCount',
+                          'value2': sizeLabel(_totalBytes),
+                          'value3': '$_oldCopies'
+                        }),
                     style: theme.textTheme.bodyMedium,
                   ),
                   if (_checks.isNotEmpty)
                     Padding(
                       padding: const EdgeInsets.only(top: 4),
                       child: Text(
-                        'Last check: '
-                        '${_checks.where((DownloadCheck c) => c.state == FileState.missing).length} missing, '
-                        '${_checks.where((DownloadCheck c) => c.state == FileState.outdated).length} outdated.',
+                        tr(
+                            'screen.downloads.downloads.screen.last_check_value1_missing_value2_outdated',
+                            <String, String>{
+                              'value1':
+                                  '${_checks.where((DownloadCheck c) => c.state == FileState.missing).length}',
+                              'value2':
+                                  '${_checks.where((DownloadCheck c) => c.state == FileState.outdated).length}'
+                            }),
                         style: theme.textTheme.bodySmall,
                       ),
                     ),
@@ -474,23 +502,26 @@ class _DownloadsScreenState extends State<DownloadsScreen> {
                         key: const ValueKey<String>('downloads-mass'),
                         onPressed: _openMassDownload,
                         icon: const Icon(Icons.cloud_download_outlined),
-                        label: const Text('Mass download'),
+                        label: Text(tr(
+                            'screen.downloads.downloads.screen.mass_download')),
                       ),
                       OutlinedButton.icon(
                         key: const ValueKey<String>('downloads-storage'),
                         onPressed: _openStorage,
                         icon: const Icon(Icons.folder_open),
-                        label: const Text('Storage manager'),
+                        label: Text(tr(
+                            'screen.downloads.downloads.screen.storage_manager')),
                       ),
                       OutlinedButton.icon(
                         onPressed: _busy ? null : _checkFiles,
                         icon: const Icon(Icons.fact_check_outlined),
-                        label: const Text('Check files'),
+                        label: Text(tr(
+                            'screen.downloads.downloads.screen.check_files')),
                       ),
                       OutlinedButton.icon(
                         onPressed: _busy ? null : _sendToEreader,
                         icon: const Icon(Icons.devices_other),
-                        label: const Text('Send to e-reader'),
+                        label: Text(tr('screen.bulk.bulk.bar.send_to_reader')),
                       ),
                     ],
                   ),
@@ -503,16 +534,16 @@ class _DownloadsScreenState extends State<DownloadsScreen> {
               const SizedBox(height: 12),
               _card(
                 theme,
-                'What changed in your stories',
+                tr('screen.downloads.downloads.screen.what_changed_in_your_stories'),
                 <Widget>[
                   Text(
-                    'When a new copy of a story you have started has an edited '
-                    'or missing chapter, it is listed here.',
+                    tr('screen.downloads.downloads.screen.when_new_copy_of_story_you'),
                     style: theme.textTheme.bodySmall,
                   ),
                   const SizedBox(height: 6),
                   if (_notices.isEmpty)
-                    Text('Nothing yet.', style: theme.textTheme.bodyMedium)
+                    Text(tr('screen.downloads.downloads.screen.nothing_yet'),
+                        style: theme.textTheme.bodyMedium)
                   else
                     for (final Notice notice in _notices.take(12))
                       ListTile(
@@ -525,8 +556,19 @@ class _DownloadsScreenState extends State<DownloadsScreen> {
                         ),
                         title: Text(notice.title),
                         subtitle: Text(
-                          '${notice.detail ?? ''}'
-                          '${notice.createdAt == null ? '' : ' · ${DateFormat.yMMMd().format(notice.createdAt!)}'}',
+                          tr(
+                              'screen.export.import.screen.value1_value2',
+                              <String, String>{
+                                'value1': notice.detail ?? '',
+                                'value2': notice.createdAt == null
+                                    ? ''
+                                    : tr(
+                                        'screen.export.import.screen.value1',
+                                        <String, String>{
+                                            'value1': DateFormat.yMMMd()
+                                                .format(notice.createdAt!)
+                                          })
+                              }),
                         ),
                       ),
                 ],
@@ -545,10 +587,10 @@ class _DownloadsScreenState extends State<DownloadsScreen> {
     if (job == null) {
       return _card(
         theme,
-        'Download queue',
+        tr('screen.downloads.downloads.screen.download_queue'),
         <Widget>[
           Text(
-            'No downloads yet. Use Mass download to choose fics.',
+            tr('screen.downloads.downloads.screen.no_downloads_yet_use_mass_download'),
             style: theme.textTheme.bodyMedium,
           ),
         ],
@@ -565,7 +607,7 @@ class _DownloadsScreenState extends State<DownloadsScreen> {
             job.failed > 0);
     return _card(
       theme,
-      'Download queue',
+      tr('screen.downloads.downloads.screen.download_queue'),
       <Widget>[
         Row(
           children: <Widget>[
@@ -583,8 +625,14 @@ class _DownloadsScreenState extends State<DownloadsScreen> {
         LinearProgressIndicator(value: job.fraction),
         const SizedBox(height: 6),
         Text(
-          '${job.done} saved · ${job.skipped} already up to date · '
-          '${job.failed} failed · ${job.total} in all',
+          tr(
+              'screen.downloads.downloads.screen.value1_saved_value2_already_up_to',
+              <String, String>{
+                'value1': '${job.done}',
+                'value2': '${job.skipped}',
+                'value3': '${job.failed}',
+                'value4': '${job.total}'
+              }),
           style: theme.textTheme.bodySmall,
         ),
         if (progress != null && progress.message.isNotEmpty)
@@ -605,19 +653,19 @@ class _DownloadsScreenState extends State<DownloadsScreen> {
               OutlinedButton.icon(
                 onPressed: () => AppScope.of(context).downloadQueue.pause(),
                 icon: const Icon(Icons.pause),
-                label: const Text('Pause'),
+                label: Text(tr('screen.reading.reading.plan.screen.pause')),
               ),
             if (running && paused)
               FilledButton.icon(
                 onPressed: () => AppScope.of(context).downloadQueue.resume(),
                 icon: const Icon(Icons.play_arrow),
-                label: const Text('Resume'),
+                label: Text(tr('screen.downloads.downloads.screen.resume')),
               ),
             if (running)
               OutlinedButton.icon(
                 onPressed: () => AppScope.of(context).downloadQueue.cancel(),
                 icon: const Icon(Icons.stop),
-                label: const Text('Cancel'),
+                label: Text(tr('common.cancel')),
               ),
             if (canCarryOn && !running)
               FilledButton.icon(
@@ -631,10 +679,12 @@ class _DownloadsScreenState extends State<DownloadsScreen> {
                 },
                 icon: const Icon(Icons.play_arrow),
                 label: Text(job.state == DownloadJobState.cancelled
-                    ? 'Carry on where it stopped'
+                    ? tr(
+                        'screen.downloads.downloads.screen.carry_on_where_it_stopped')
                     : job.state == DownloadJobState.paused
-                        ? 'Resume'
-                        : 'Start the queue'),
+                        ? tr('screen.downloads.downloads.screen.resume')
+                        : tr(
+                            'screen.downloads.downloads.screen.start_the_queue')),
               ),
             if (job.id != null && job.failed > 0)
               OutlinedButton.icon(
@@ -647,25 +697,33 @@ class _DownloadsScreenState extends State<DownloadsScreen> {
                   }
                 },
                 icon: const Icon(Icons.refresh),
-                label: Text('Retry failed (${job.failed})'),
+                label: Text(tr(
+                    'screen.downloads.downloads.screen.retry_failed_value1',
+                    <String, String>{'value1': '${job.failed}'})),
               ),
           ],
         ),
         if (_failures.isNotEmpty) ...<Widget>[
           const Divider(height: 22),
-          Text('Could not be saved', style: theme.textTheme.titleSmall),
+          Text(tr('screen.downloads.downloads.screen.could_not_be_saved'),
+              style: theme.textTheme.titleSmall),
           for (final DownloadJobItem item in _failures.take(25))
             ListTile(
               contentPadding: EdgeInsets.zero,
               dense: true,
               leading: const Icon(Icons.error_outline),
-              title: Text('Fic ${item.workId} · ${item.format.label}'),
-              subtitle: Text(item.error ?? 'Unknown problem'),
+              title: Text(tr(
+                  'screen.downloads.downloads.screen.fic_value1_value2',
+                  <String, String>{
+                    'value1': '${item.workId}',
+                    'value2': item.format.label
+                  })),
+              subtitle: Text(item.error ??
+                  tr('screen.downloads.downloads.screen.unknown_problem')),
             ),
         ],
         Text(
-          'The queue keeps its place. If you close Fic Tracker, open it again '
-          'and press Resume to carry on.',
+          tr('screen.downloads.downloads.screen.the_queue_keeps_its_place_if'),
           style: theme.textTheme.bodySmall,
         ),
       ],
@@ -770,9 +828,8 @@ class _EreaderDialogState extends State<_EreaderDialog> {
   Future<void> _chooseFolder() async {
     final String? chosen = await pickWritableFolder(
       context,
-      title: 'Which folder belongs to your e-reader?',
-      refusal: 'Fic Tracker cannot write in that folder. Try another folder, '
-          'such as the e-reader\'s documents folder.',
+      title: tr('screen.bulk.bulk.bar.which_folder_belongs_to_your_reader'),
+      refusal: tr('screen.bulk.bulk.bar.fic_tracker_cannot_write_in_that'),
     );
     if (chosen != null && mounted) {
       setState(() => _folder = chosen);
@@ -788,7 +845,7 @@ class _EreaderDialogState extends State<_EreaderDialog> {
             .where((Work work) => work.title.toLowerCase().contains(needle))
             .toList();
     return AlertDialog(
-      title: const Text('Send to e-reader'),
+      title: Text(tr('screen.bulk.bulk.bar.send_to_reader')),
       content: SizedBox(
         width: 460,
         child: Column(
@@ -814,10 +871,11 @@ class _EreaderDialogState extends State<_EreaderDialog> {
             const SizedBox(height: 10),
             TextField(
               controller: _search,
-              decoration: const InputDecoration(
-                labelText: 'Find a saved story',
+              decoration: InputDecoration(
+                labelText:
+                    tr('screen.downloads.downloads.screen.find_saved_story'),
                 isDense: true,
-                border: OutlineInputBorder(),
+                border: const OutlineInputBorder(),
               ),
               onChanged: (String _) => setState(() {}),
             ),
@@ -828,7 +886,8 @@ class _EreaderDialogState extends State<_EreaderDialog> {
                 child: Center(child: CircularProgressIndicator()),
               )
             else if (shown.isEmpty)
-              const Text('No saved files yet. Download a story first.')
+              Text(tr(
+                  'screen.downloads.downloads.screen.no_saved_files_yet_download_story'))
             else
               SizedBox(
                 height: 160,
@@ -854,7 +913,10 @@ class _EreaderDialogState extends State<_EreaderDialog> {
               children: <Widget>[
                 Expanded(
                   child: Text(
-                    _folder == null ? 'No folder chosen' : _folder!,
+                    _folder == null
+                        ? tr(
+                            'screen.downloads.downloads.screen.no_folder_chosen')
+                        : _folder!,
                     style: Theme.of(context).textTheme.bodySmall,
                     maxLines: 2,
                     overflow: TextOverflow.ellipsis,
@@ -862,7 +924,7 @@ class _EreaderDialogState extends State<_EreaderDialog> {
                 ),
                 TextButton(
                   onPressed: _chooseFolder,
-                  child: const Text('Choose folder'),
+                  child: Text(tr('settings.backups.folder')),
                 ),
               ],
             ),
@@ -872,7 +934,7 @@ class _EreaderDialogState extends State<_EreaderDialog> {
       actions: <Widget>[
         TextButton(
           onPressed: () => Navigator.of(context).pop(),
-          child: const Text('Cancel'),
+          child: Text(tr('common.cancel')),
         ),
         FilledButton(
           onPressed: _chosen == null || _folder == null
@@ -883,7 +945,7 @@ class _EreaderDialogState extends State<_EreaderDialog> {
                     target: _target,
                     folder: _folder!,
                   )),
-          child: const Text('Copy the file'),
+          child: Text(tr('screen.downloads.downloads.screen.copy_the_file')),
         ),
       ],
     );

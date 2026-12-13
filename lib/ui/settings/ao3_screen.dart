@@ -16,6 +16,7 @@ import '../../core/sync/sync_service.dart';
 import '../auth/sign_in_screen.dart';
 import '../library/gone_check_screen.dart';
 import 'settings_widgets.dart';
+import '../../core/i18n/strings.dart';
 
 /// The AO3 and sync settings, in the same card style as the other settings.
 class Ao3Screen extends StatefulWidget {
@@ -31,7 +32,7 @@ class Ao3Screen extends StatefulWidget {
 class _Ao3ScreenState extends State<Ao3Screen> {
   SessionStore? _fallbackStore;
 
-  /// The session store: a test's fake, the app's store (encrypted storage on
+  /// The session store: a testtr('screen.settings.ao3.screen.fake_the_app')s store (encrypted storage on
   /// Android, the built-in browser session on Windows), or a plain fallback.
   SessionStore get _store {
     final SessionStore? injected = widget.sessionStore;
@@ -88,7 +89,9 @@ class _Ao3ScreenState extends State<Ao3Screen> {
       setState(() {
         _loaded = true;
         _messageOk = false;
-        _message = 'The AO3 settings could not be read: $error';
+        _message = tr(
+            'screen.settings.ao3.screen.the_ao3_settings_could_not_be',
+            <String, String>{'value1': '$error'});
       });
     }
   }
@@ -151,7 +154,7 @@ class _Ao3ScreenState extends State<Ao3Screen> {
       return;
     }
     if (result.session != null) {
-      _say('Signed in to AO3.');
+      _say(tr('screen.settings.ao3.screen.signed_in_to_ao3'));
     } else if (result.username != null) {
       // Windows keeps the session inside the built-in browser, where AO3's
       // own cookie lives. The app only notes who is signed in.
@@ -161,11 +164,12 @@ class _Ao3ScreenState extends State<Ao3Screen> {
         savedAt: DateTime.now(),
         lastCheckedAt: DateTime.now(),
       ));
-      _say('Signed in to AO3 as ${result.username}.');
+      _say(tr('screen.settings.ao3.screen.signed_in_to_ao3_as_value1',
+          <String, String>{'value1': '${result.username}'}));
     } else if (result.problem != null) {
       _say(result.problem!, ok: false);
     } else {
-      _say('Canceled. Nothing was changed.');
+      _say(tr('screen.settings.ao3.screen.canceled_nothing_was_changed'));
     }
     await _load();
     await _sync?.loadSettings();
@@ -178,20 +182,18 @@ class _Ao3ScreenState extends State<Ao3Screen> {
     final bool? go = await showDialog<bool>(
       context: context,
       builder: (BuildContext dialogContext) => AlertDialog(
-        title: const Text('Sign out of AO3?'),
-        content: const Text(
-          'This deletes the saved AO3 session on this device. Your library and '
-          'your downloaded stories stay exactly as they are. Sync will ask you '
-          'to sign in again.',
+        title: Text(tr('screen.settings.ao3.screen.sign_out_of_ao3')),
+        content: Text(
+          tr('screen.settings.ao3.screen.this_deletes_the_saved_ao3_session'),
         ),
         actions: <Widget>[
           TextButton(
             onPressed: () => Navigator.of(dialogContext).pop(false),
-            child: const Text('Keep me signed in'),
+            child: Text(tr('screen.settings.ao3.screen.keep_me_signed_in')),
           ),
           FilledButton(
             onPressed: () => Navigator.of(dialogContext).pop(true),
-            child: const Text('Sign out'),
+            child: Text(tr('screen.settings.ao3.screen.sign_out')),
           ),
         ],
       ),
@@ -207,22 +209,18 @@ class _Ao3ScreenState extends State<Ao3Screen> {
     final bool? go = await showDialog<bool>(
       context: context,
       builder: (BuildContext dialogContext) => AlertDialog(
-        title: const Text('Import all my bookmarks?'),
-        content: const Text(
-          'Fic Tracker reads every page of your bookmarks, then each fic page, '
-          'one request at a time and at least 5 seconds apart. AO3 asks for '
-          'that, so a big library takes a long time. You can pause or stop at '
-          'any time.\n\n'
-          'A backup of your library is made first. Nothing is sent to AO3.',
+        title: Text(tr('screen.settings.ao3.screen.import_all_my_bookmarks')),
+        content: Text(
+          tr('screen.settings.ao3.screen.fic_tracker_reads_every_page_of'),
         ),
         actions: <Widget>[
           TextButton(
             onPressed: () => Navigator.of(dialogContext).pop(false),
-            child: const Text('Cancel'),
+            child: Text(tr('common.cancel')),
           ),
           FilledButton(
             onPressed: () => Navigator.of(dialogContext).pop(true),
-            child: const Text('Start the import'),
+            child: Text(tr('screen.settings.ao3.screen.start_the_import')),
           ),
         ],
       ),
@@ -252,9 +250,8 @@ class _Ao3ScreenState extends State<Ao3Screen> {
     }
     ScaffoldMessenger.of(context)
       ..hideCurrentSnackBar()
-      ..showSnackBar(const SnackBar(
-        content: Text('Demo mode is on, so AO3 is not used. Leave demo mode to '
-            'sync your own fics.'),
+      ..showSnackBar(SnackBar(
+        content: Text(tr('screen.settings.ao3.screen.demo_mode_is_on_so_ao3')),
       ));
     return true;
   }
@@ -303,15 +300,12 @@ class _Ao3ScreenState extends State<Ao3Screen> {
 
   void _report(SyncOutcome outcome) {
     if (outcome.needsSignIn) {
-      _say(
-          'AO3 needs you to sign in again. Bookmarks that are private need a '
-          'session.',
+      _say(tr('screen.settings.ao3.screen.ao3_needs_you_to_sign_in'),
           ok: false);
       return;
     }
     if (outcome.stopped || outcome.paused) {
-      _say('Stopped. Everything read so far is saved. Start it again when you '
-          'are ready.');
+      _say(tr('screen.settings.ao3.screen.stopped_everything_read_so_far_is'));
       return;
     }
     final String? error = outcome.error;
@@ -319,9 +313,14 @@ class _Ao3ScreenState extends State<Ao3Screen> {
       _say(error, ok: false);
       return;
     }
-    _say('Done. ${outcome.worksNew} new, ${outcome.worksChanged} changed, '
-        '${outcome.worksFlagged} no longer shown by AO3, '
-        '${outcome.noticesMade} notices.');
+    _say(tr(
+        'screen.settings.ao3.screen.done_value1_new_value2_changed_value3',
+        <String, String>{
+          'value1': '${outcome.worksNew}',
+          'value2': '${outcome.worksChanged}',
+          'value3': '${outcome.worksFlagged}',
+          'value4': '${outcome.noticesMade}'
+        }));
   }
 
   Future<void> _saveSettings(SyncSettings next) async {
@@ -339,7 +338,8 @@ class _Ao3ScreenState extends State<Ao3Screen> {
     }
     final SyncService? sync = _sync;
     if (sync == null) {
-      _say('Adding a fic is not switched on in this build yet.', ok: false);
+      _say(tr('screen.settings.ao3.screen.adding_fic_is_not_switched_on'),
+          ok: false);
       return;
     }
     final Work? added = await sync.addByLink(link);
@@ -348,13 +348,13 @@ class _Ao3ScreenState extends State<Ao3Screen> {
     }
     if (added == null) {
       _say(
-          'That is not a link to a fic on AO3. Copy the address from the '
-          'fic page, for example https://archiveofourown.org/works/1234567.',
+          'That is not a link to a fic on AO3. Copy the address from the fic page, for example https://archiveofourown.org/works/1234567.',
           ok: false);
       return;
     }
     _linkController.clear();
-    _say('Added "${added.title}" to To Be Read. Nothing was sent to AO3.');
+    _say(tr('screen.settings.ao3.screen.added_value1_to_to_be_read',
+        <String, String>{'value1': added.title}));
     AppScope.of(context).libraryRevision.value++;
     await _load();
   }
@@ -371,7 +371,7 @@ class _Ao3ScreenState extends State<Ao3Screen> {
     // The app bar is on every state of this screen, so the back arrow is
     // always there, while the settings load and if they fail.
     return Scaffold(
-      appBar: AppBar(title: const Text('AO3 and sync')),
+      appBar: AppBar(title: Text(tr('settings.ao3.title'))),
       body: !_loaded
           ? const Center(child: CircularProgressIndicator())
           : _content(theme, sync),
@@ -427,13 +427,10 @@ class _Ao3ScreenState extends State<Ao3Screen> {
   Widget _demoCard(ThemeData theme) {
     return SettingsCard(
       key: const ValueKey<String>('ao3-demo-note'),
-      title: 'Demo mode is on',
+      title: tr('screen.settings.ao3.screen.demo_mode_is_on'),
       children: <Widget>[
         Text(
-          'AO3 is not used in the demo library. There is no sign-in, no sync '
-          'and no import here, so the made-up fics never ask AO3 anything and '
-          'no AO3 account is part of them. Leave demo mode to use your own '
-          'library and AO3 again.',
+          tr('screen.settings.ao3.screen.ao3_is_not_used_in_the'),
           style: theme.textTheme.bodyMedium,
         ),
       ],
@@ -444,13 +441,10 @@ class _Ao3ScreenState extends State<Ao3Screen> {
   /// Stop. No fic, bookmark, note or tag is ever deleted.
   Widget _goneCard(ThemeData theme) {
     return SettingsCard(
-      title: 'Fics that may be gone',
+      title: tr('screen.settings.ao3.screen.fics_that_may_be_gone'),
       children: <Widget>[
         Text(
-          'Fic Tracker reads each fic\'s AO3 page once, oldest check first, and '
-          'says whether AO3 still shows it. It waits at least 5 seconds between '
-          'AO3 requests and obeys AO3 when it asks the app to wait. A fic that '
-          'is gone is only flagged: your bookmark, notes and tags stay.',
+          tr('screen.settings.ao3.screen.fic_tracker_reads_each_fic_ao3'),
           style: theme.textTheme.bodyMedium,
         ),
         const SizedBox(height: 10),
@@ -458,7 +452,8 @@ class _Ao3ScreenState extends State<Ao3Screen> {
           key: const ValueKey<String>('open-gone-check'),
           onPressed: () => GoneCheckScreen.open(context),
           icon: const Icon(Icons.link_off, size: 18),
-          label: const Text('Check fics that may be gone'),
+          label: Text(tr(
+              'screen.library.gone.check.screen.check_fics_that_may_be_gone')),
         ),
       ],
     );
@@ -466,22 +461,22 @@ class _Ao3ScreenState extends State<Ao3Screen> {
 
   Widget _accountCard(ThemeData theme) {
     return SettingsCard(
-      title: 'AO3 account',
+      title: tr('screen.settings.ao3.screen.ao3_account'),
       children: <Widget>[
         InfoRow(
           icon: _signedIn ? Icons.check_circle : Icons.person_outline,
           label: _signedIn
               ? (_username == null || _username!.isEmpty
-                  ? 'Signed in to AO3.'
-                  : 'Signed in to AO3 as $_username.')
-              : 'Not signed in. Your library still works offline.',
+                  ? tr('screen.settings.ao3.screen.signed_in_to_ao3')
+                  : tr('screen.settings.ao3.screen.signed_in_to_ao3_as_value1',
+                      <String, String>{'value1': '$_username'}))
+              : tr(
+                  'screen.settings.ao3.screen.not_signed_in_your_library_still'),
           color: _signedIn ? null : theme.colorScheme.error,
         ),
-        const InfoRow(
+        InfoRow(
           icon: Icons.lock_outline,
-          label: 'You type your AO3 name and password on AO3\'s own page. '
-              'Fic Tracker keeps only the session, in encrypted storage on this '
-              'device. The password is never stored.',
+          label: tr('screen.settings.ao3.screen.you_type_your_ao3_name_and'),
         ),
         const SizedBox(height: 8),
         Wrap(
@@ -492,13 +487,15 @@ class _Ao3ScreenState extends State<Ao3Screen> {
               key: const ValueKey<String>('ao3-sign-in'),
               onPressed: _signIn,
               icon: const Icon(Icons.login),
-              label: Text(_signedIn ? 'Sign in again' : 'Sign in to AO3'),
+              label: Text(_signedIn
+                  ? tr('screen.settings.ao3.screen.sign_in_again')
+                  : tr('screen.auth.sign.in.screen.sign_in_to_ao3')),
             ),
             OutlinedButton.icon(
               key: const ValueKey<String>('ao3-sign-out'),
               onPressed: _signedIn ? _signOut : null,
               icon: const Icon(Icons.logout),
-              label: const Text('Sign out'),
+              label: Text(tr('screen.settings.ao3.screen.sign_out')),
             ),
           ],
         ),
@@ -508,18 +505,17 @@ class _Ao3ScreenState extends State<Ao3Screen> {
 
   Widget _syncCard(ThemeData theme, SyncService? sync) {
     return SettingsCard(
-      title: 'Import and sync',
+      title: tr('screen.settings.ao3.screen.import_and_sync'),
       children: <Widget>[
         Text(
-          'Fic Tracker reads your bookmarks from AO3. It never changes them, '
-          'never posts anything and never deletes a bookmark.',
+          tr('screen.settings.ao3.screen.fic_tracker_reads_your_bookmarks_from'),
           style: theme.textTheme.bodyMedium,
         ),
         const SizedBox(height: 10),
         if (sync == null)
-          const InfoRow(
+          InfoRow(
             icon: Icons.info_outline,
-            label: 'Sync is not switched on in this build yet.',
+            label: tr('screen.settings.ao3.screen.sync_is_not_switched_on_in'),
           )
         else
           AnimatedBuilder(
@@ -540,7 +536,13 @@ class _Ao3ScreenState extends State<Ao3Screen> {
                     const SizedBox(height: 6),
                     Text(
                       progress.total > 0
-                          ? '${progress.message} (${progress.done} of ${progress.total})'
+                          ? tr(
+                              'screen.settings.ao3.screen.value1_value2_of_value3',
+                              <String, String>{
+                                  'value1': progress.message,
+                                  'value2': '${progress.done}',
+                                  'value3': '${progress.total}'
+                                })
                           : progress.message,
                       style: theme.textTheme.bodySmall,
                     ),
@@ -555,20 +557,23 @@ class _Ao3ScreenState extends State<Ao3Screen> {
                             key: const ValueKey<String>('sync-pause'),
                             onPressed: sync.pause,
                             icon: const Icon(Icons.pause),
-                            label: const Text('Pause'),
+                            label: Text(
+                                tr('screen.reading.reading.plan.screen.pause')),
                           ),
                         if (progress != null && !progress.canPause)
                           OutlinedButton.icon(
                             key: const ValueKey<String>('sync-resume'),
                             onPressed: sync.resume,
                             icon: const Icon(Icons.play_arrow),
-                            label: const Text('Resume'),
+                            label: Text(
+                                tr('screen.downloads.downloads.screen.resume')),
                           ),
                         TextButton.icon(
                           key: const ValueKey<String>('sync-cancel'),
                           onPressed: sync.cancel,
                           icon: const Icon(Icons.stop),
-                          label: const Text('Stop'),
+                          label: Text(
+                              tr('screen.author.author.catalog.screen.stop')),
                         ),
                       ],
                     )
@@ -581,19 +586,22 @@ class _Ao3ScreenState extends State<Ao3Screen> {
                           key: const ValueKey<String>('import-all'),
                           onPressed: _runImport,
                           icon: const Icon(Icons.download),
-                          label: const Text('Import all my bookmarks'),
+                          label: Text(tr(
+                              'screen.settings.ao3.screen.import_all_my_bookmarks_32')),
                         ),
                         OutlinedButton.icon(
                           key: const ValueKey<String>('sync-now'),
                           onPressed: () => _runSync(full: false),
                           icon: const Icon(Icons.sync),
-                          label: const Text('Sync now'),
+                          label:
+                              Text(tr('screen.settings.ao3.screen.sync_now')),
                         ),
                         TextButton.icon(
                           key: const ValueKey<String>('full-sync'),
                           onPressed: () => _runSync(full: true),
                           icon: const Icon(Icons.refresh),
-                          label: const Text('Full sync'),
+                          label:
+                              Text(tr('screen.settings.ao3.screen.full_sync')),
                         ),
                       ],
                     ),
@@ -601,9 +609,14 @@ class _Ao3ScreenState extends State<Ao3Screen> {
                   const SizedBox(height: 8),
                   Text(
                     last == null
-                        ? 'Last sync: not yet.'
-                        : 'Last sync: ${_dateText(last.finishedAt ?? last.startedAt)}'
-                            '${_lastChangeText(last)}',
+                        ? tr('screen.settings.ao3.screen.last_sync_not_yet')
+                        : tr(
+                            'screen.settings.ao3.screen.last_sync_value1_value2',
+                            <String, String>{
+                                'value1': _dateText(
+                                    last.finishedAt ?? last.startedAt),
+                                'value2': _lastChangeText(last)
+                              }),
                     key: const ValueKey<String>('last-sync-line'),
                     style: theme.textTheme.bodySmall,
                   ),
@@ -619,9 +632,7 @@ class _Ao3ScreenState extends State<Ao3Screen> {
           ),
         const SizedBox(height: 6),
         Text(
-          'A routine sync reads your bookmark pages and a few fics. A full sync '
-          'reads every fic page, so it finds edits, new chapters and fics AO3 '
-          'no longer shows. It takes minutes.',
+          tr('screen.settings.ao3.screen.routine_sync_reads_your_bookmark_pages'),
           style: theme.textTheme.bodySmall,
         ),
       ],
@@ -631,7 +642,7 @@ class _Ao3ScreenState extends State<Ao3Screen> {
   Widget _scheduleCard(ThemeData theme) {
     final SyncSettings? settings = _settings;
     return SettingsCard(
-      title: 'Schedule',
+      title: tr('screen.settings.ao3.screen.schedule'),
       children: <Widget>[
         SwitchListTile(
           contentPadding: EdgeInsets.zero,
@@ -641,22 +652,33 @@ class _Ao3ScreenState extends State<Ao3Screen> {
               ? null
               : (bool value) =>
                   _saveSettings(settings.copyWith(syncOnOpen: value)),
-          title: const Text('Sync when the app opens'),
+          title: Text(tr('screen.settings.ao3.screen.sync_when_the_app_opens')),
         ),
         DropdownButtonFormField<int>(
           key: const ValueKey<String>('sync-every'),
           initialValue: settings?.everyHours ?? 24,
-          decoration: const InputDecoration(
-            labelText: 'Sync while the app is open',
-            border: OutlineInputBorder(),
+          decoration: InputDecoration(
+            labelText:
+                tr('screen.settings.ao3.screen.sync_while_the_app_is_open'),
+            border: const OutlineInputBorder(),
             isDense: true,
           ),
-          items: const <DropdownMenuItem<int>>[
-            DropdownMenuItem<int>(value: 24, child: Text('Every 24 hours')),
-            DropdownMenuItem<int>(value: 12, child: Text('Every 12 hours')),
-            DropdownMenuItem<int>(value: 6, child: Text('Every 6 hours')),
-            DropdownMenuItem<int>(value: 1, child: Text('Every hour')),
-            DropdownMenuItem<int>(value: 0, child: Text('Off')),
+          items: <DropdownMenuItem<int>>[
+            DropdownMenuItem<int>(
+                value: 24,
+                child: Text(tr('screen.settings.ao3.screen.every_24_hours'))),
+            DropdownMenuItem<int>(
+                value: 12,
+                child: Text(tr('screen.settings.ao3.screen.every_12_hours'))),
+            DropdownMenuItem<int>(
+                value: 6,
+                child: Text(tr('screen.settings.ao3.screen.every_hours'))),
+            DropdownMenuItem<int>(
+                value: 1,
+                child: Text(tr('screen.settings.ao3.screen.every_hour'))),
+            DropdownMenuItem<int>(
+                value: 0,
+                child: Text(tr('screen.work.podfic.player.screen.off'))),
           ],
           onChanged: settings == null
               ? null
@@ -674,9 +696,9 @@ class _Ao3ScreenState extends State<Ao3Screen> {
               ? null
               : (bool value) =>
                   _saveSettings(settings.copyWith(wifiOnly: value)),
-          title: const Text('Only on Wi-Fi'),
-          subtitle: const Text(
-              'Saved mobile data. On a phone, sync waits for Wi-Fi.'),
+          title: Text(tr('screen.settings.ao3.screen.only_on_wi_fi')),
+          subtitle: Text(
+              tr('screen.settings.ao3.screen.saved_mobile_data_on_phone_sync')),
         ),
         SwitchListTile(
           contentPadding: EdgeInsets.zero,
@@ -686,10 +708,9 @@ class _Ao3ScreenState extends State<Ao3Screen> {
               ? null
               : (bool value) =>
                   _saveSettings(settings.copyWith(background: value)),
-          title: const Text('Run in the background'),
-          subtitle: const Text(
-            'Sync runs while Fic Tracker is open, and stops when you close it. '
-            'It never runs behind your back.',
+          title: Text(tr('screen.settings.ao3.screen.run_in_the_background')),
+          subtitle: Text(
+            tr('screen.settings.ao3.screen.sync_runs_while_fic_tracker_is'),
           ),
         ),
         SwitchListTile(
@@ -700,15 +721,14 @@ class _Ao3ScreenState extends State<Ao3Screen> {
               ? null
               : (bool value) =>
                   _saveSettings(settings.copyWith(notices: value)),
-          title: const Text('Tell me about new chapters and new fics'),
-          subtitle: const Text(
-            'New chapters on fics that are not finished, and new fics by '
-            'authors you follow.',
+          title: Text(
+              tr('screen.settings.ao3.screen.tell_me_about_new_chapters_and')),
+          subtitle: Text(
+            tr('screen.settings.ao3.screen.new_chapters_on_fics_that_are'),
           ),
         ),
         Text(
-          'AO3 allows one request at a time and at least 5 seconds apart. Fic '
-          'Tracker always waits, so a sync never floods AO3.',
+          tr('screen.settings.ao3.screen.ao3_allows_one_request_at_time'),
           style: theme.textTheme.bodySmall,
         ),
       ],
@@ -718,7 +738,7 @@ class _Ao3ScreenState extends State<Ao3Screen> {
   Widget _extrasCard(ThemeData theme) {
     final SyncSettings? settings = _settings;
     return SettingsCard(
-      title: 'Extra lists',
+      title: tr('screen.settings.ao3.screen.extra_lists'),
       children: <Widget>[
         SwitchListTile(
           contentPadding: EdgeInsets.zero,
@@ -728,11 +748,9 @@ class _Ao3ScreenState extends State<Ao3Screen> {
               ? null
               : (bool value) =>
                   _saveSettings(settings.copyWith(importHistory: value)),
-          title: const Text('Read my AO3 history'),
-          subtitle: const Text(
-            'History never marks a story as Read by itself. It only records where '
-            'you stopped. If history is turned off in your AO3 settings, Fic '
-            'Tracker tells you and imports nothing.',
+          title: Text(tr('screen.settings.ao3.screen.read_my_ao3_history')),
+          subtitle: Text(
+            tr('screen.settings.ao3.screen.history_never_marks_story_as_read'),
           ),
         ),
         SwitchListTile(
@@ -743,7 +761,8 @@ class _Ao3ScreenState extends State<Ao3Screen> {
               ? null
               : (bool value) =>
                   _saveSettings(settings.copyWith(importMarkedForLater: value)),
-          title: const Text('Put Marked for Later in To Be Read'),
+          title:
+              Text(tr('screen.settings.ao3.screen.put_marked_for_later_in_to')),
         ),
         SwitchListTile(
           contentPadding: EdgeInsets.zero,
@@ -753,9 +772,10 @@ class _Ao3ScreenState extends State<Ao3Screen> {
               ? null
               : (bool value) =>
                   _saveSettings(settings.copyWith(checkFollowedAuthors: value)),
-          title: const Text('Look for new fics by authors I follow'),
-          subtitle: const Text(
-              'Each author costs one more request, so this is off by default.'),
+          title: Text(
+              tr('screen.settings.ao3.screen.look_for_new_fics_by_authors')),
+          subtitle: Text(tr(
+              'screen.settings.ao3.screen.each_author_costs_one_more_request')),
         ),
         const SizedBox(height: 4),
         Wrap(
@@ -766,13 +786,14 @@ class _Ao3ScreenState extends State<Ao3Screen> {
               key: const ValueKey<String>('import-history-now'),
               onPressed: settings == null ? null : _runHistory,
               icon: const Icon(Icons.history),
-              label: const Text('Read my history now'),
+              label: Text(tr('screen.settings.ao3.screen.read_my_history_now')),
             ),
             OutlinedButton.icon(
               key: const ValueKey<String>('check-authors-now'),
               onPressed: settings == null ? null : _checkAuthors,
               icon: const Icon(Icons.group_outlined),
-              label: const Text('Check authors I follow now'),
+              label: Text(
+                  tr('screen.settings.ao3.screen.check_authors_follow_now')),
             ),
           ],
         ),
@@ -782,21 +803,20 @@ class _Ao3ScreenState extends State<Ao3Screen> {
 
   Widget _addCard(ThemeData theme) {
     return SettingsCard(
-      title: 'Add a fic',
+      title: tr('screen.settings.ao3.screen.add_fic'),
       children: <Widget>[
         Text(
-          'Paste a link to a fic on AO3. Fic Tracker adds it to To Be Read and '
-          'fills in the details. Nothing is sent to AO3.',
+          tr('screen.settings.ao3.screen.paste_link_to_fic_on_ao3'),
           style: theme.textTheme.bodyMedium,
         ),
         const SizedBox(height: 8),
         TextField(
           key: const ValueKey<String>('add-link-field'),
           controller: _linkController,
-          decoration: const InputDecoration(
-            labelText: 'Link to a fic',
+          decoration: InputDecoration(
+            labelText: tr('screen.settings.ao3.screen.link_to_fic'),
             hintText: 'https://archiveofourown.org/works/1234567',
-            border: OutlineInputBorder(),
+            border: const OutlineInputBorder(),
             isDense: true,
           ),
           onSubmitted: (_) => _addLink(),
@@ -808,7 +828,7 @@ class _Ao3ScreenState extends State<Ao3Screen> {
             key: const ValueKey<String>('add-link-button'),
             onPressed: _addLink,
             icon: const Icon(Icons.add),
-            label: const Text('Add to To Be Read'),
+            label: Text(tr('screen.settings.ao3.screen.add_to_to_be_read')),
           ),
         ),
       ],
@@ -817,10 +837,11 @@ class _Ao3ScreenState extends State<Ao3Screen> {
 
   Widget _noticesCard(ThemeData theme) {
     return SettingsCard(
-      title: 'Notices',
+      title: tr('screen.settings.ao3.screen.notices'),
       children: <Widget>[
         if (_notices.isEmpty)
-          Text('Nothing new yet.', style: theme.textTheme.bodyMedium)
+          Text(tr('screen.settings.ao3.screen.nothing_new_yet'),
+              style: theme.textTheme.bodyMedium)
         else
           ..._notices.take(8).map(
                 (Notice notice) => Padding(
@@ -843,8 +864,12 @@ class _Ao3ScreenState extends State<Ao3Screen> {
                             Text(notice.title,
                                 style: theme.textTheme.bodyMedium),
                             Text(
-                              '${_noticeKindLabel(notice.kind)} '
-                              '${_dateText(notice.createdAt)}',
+                              tr(
+                                  'screen.looking.looking.back.screen.value1_value2',
+                                  <String, String>{
+                                    'value1': _noticeKindLabel(notice.kind),
+                                    'value2': _dateText(notice.createdAt)
+                                  }),
                               style: theme.textTheme.bodySmall,
                             ),
                           ],
@@ -860,7 +885,7 @@ class _Ao3ScreenState extends State<Ao3Screen> {
           child: TextButton(
             key: const ValueKey<String>('mark-notices-read'),
             onPressed: _notices.isEmpty ? null : _markNoticesRead,
-            child: const Text('Mark all as read'),
+            child: Text(tr('screen.settings.ao3.screen.mark_all_as_read')),
           ),
         ),
       ],
@@ -869,18 +894,28 @@ class _Ao3ScreenState extends State<Ao3Screen> {
 
   Widget _runsCard(ThemeData theme) {
     return SettingsCard(
-      title: 'Recent syncs',
+      title: tr('screen.settings.ao3.screen.recent_syncs'),
       children: <Widget>[
         if (_runs.isEmpty)
-          Text('No syncs yet.', style: theme.textTheme.bodyMedium)
+          Text(tr('screen.settings.ao3.screen.no_syncs_yet'),
+              style: theme.textTheme.bodyMedium)
         else
           ..._runs.map(
             (SyncRunRecord run) => Padding(
               padding: const EdgeInsets.symmetric(vertical: 3),
               child: Text(
-                '${_dateText(run.startedAt)} · ${_kindLabel(run.kind)} · '
-                '${run.worksNew} new, ${run.worksChanged} changed'
-                '${run.error == null || run.error!.isEmpty ? '' : ' · ${run.error}'}',
+                tr(
+                    'screen.settings.ao3.screen.value1_value2_value3_new_value4_changed',
+                    <String, String>{
+                      'value1': _dateText(run.startedAt),
+                      'value2': _kindLabel(run.kind),
+                      'value3': '${run.worksNew}',
+                      'value4': '${run.worksChanged}',
+                      'value5': run.error == null || run.error!.isEmpty
+                          ? ''
+                          : tr('screen.export.import.screen.value1',
+                              <String, String>{'value1': '${run.error}'})
+                    }),
                 style: theme.textTheme.bodySmall,
               ),
             ),
@@ -890,8 +925,13 @@ class _Ao3ScreenState extends State<Ao3Screen> {
   }
 
   String _lastChangeText(SyncOutcome outcome) {
-    return ' · ${outcome.worksNew} new, ${outcome.worksChanged} changed, '
-        '${outcome.pagesRead} pages read';
+    return tr(
+        'screen.settings.ao3.screen.value1_new_value2_changed_value3_pages',
+        <String, String>{
+          'value1': '${outcome.worksNew}',
+          'value2': '${outcome.worksChanged}',
+          'value3': '${outcome.pagesRead}'
+        });
   }
 
   static String _dateText(DateTime? value) {
@@ -904,32 +944,32 @@ class _Ao3ScreenState extends State<Ao3Screen> {
   static String _kindLabel(SyncKind kind) {
     switch (kind) {
       case SyncKind.importAll:
-        return 'Import';
+        return tr('help.import.topic');
       case SyncKind.routine:
-        return 'Routine sync';
+        return tr('screen.settings.ao3.screen.routine_sync');
       case SyncKind.full:
-        return 'Full sync';
+        return tr('screen.settings.ao3.screen.full_sync');
       case SyncKind.history:
-        return 'History';
+        return tr('screen.settings.ao3.screen.history');
       case SyncKind.authorCheck:
-        return 'Authors';
+        return tr('screen.settings.ao3.screen.authors');
     }
   }
 
   static String _noticeKindLabel(NoticeKind kind) {
     switch (kind) {
       case NoticeKind.newChapter:
-        return 'New chapter:';
+        return tr('screen.settings.ao3.screen.new_chapter');
       case NoticeKind.newWorkByAuthor:
-        return 'New fic:';
+        return tr('screen.settings.ao3.screen.new_fic');
       case NoticeKind.workHidden:
-        return 'No longer shown:';
+        return tr('screen.settings.ao3.screen.no_longer_shown');
       case NoticeKind.workDeleted:
-        return 'Removed from AO3:';
+        return tr('screen.settings.ao3.screen.removed_from_ao3');
       case NoticeKind.chapterEdited:
-        return 'Chapter edited:';
+        return tr('screen.settings.ao3.screen.chapter_edited');
       case NoticeKind.chapterRemoved:
-        return 'Chapter missing:';
+        return tr('screen.settings.ao3.screen.chapter_missing');
     }
   }
 }

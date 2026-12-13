@@ -17,6 +17,7 @@ import '../../core/sync/sync_service.dart';
 import '../../theme/palettes.dart';
 import '../bulk/screen_selection.dart';
 import '../work/work_detail_screen.dart';
+import '../../core/i18n/strings.dart';
 
 class AuthorCatalogScreen extends StatefulWidget {
   const AuthorCatalogScreen({super.key, required this.authorName});
@@ -76,7 +77,7 @@ class _AuthorCatalogScreenState extends State<AuthorCatalogScreen>
       setState(() {
         _loading = false;
         _loadingMore = false;
-        _error = 'AO3 is not switched on in this build.';
+        _error = tr('screen.common.quick.add.dialog.ao3_is_not_switched_on_in');
       });
       return;
     }
@@ -107,7 +108,9 @@ class _AuthorCatalogScreenState extends State<AuthorCatalogScreen>
         _loading = false;
         _loadingMore = false;
         if (result.notFound) {
-          _error = 'AO3 does not show an author called "${widget.authorName}".';
+          _error = tr(
+              'screen.author.author.catalog.screen.ao3_does_not_show_an_author',
+              <String, String>{'value1': widget.authorName});
         }
       });
     } on Object catch (error) {
@@ -125,19 +128,21 @@ class _AuthorCatalogScreenState extends State<AuthorCatalogScreen>
   /// The same words a reader can understand, for each AO3 problem.
   String _plain(Object error) {
     if (error is Ao3RateLimited) {
-      return 'AO3 asked the app to wait. Try again in a few minutes.';
+      return tr('screen.common.quick.add.dialog.ao3_asked_the_app_to_wait');
     }
     if (error is Ao3NeedsSignIn) {
-      return 'AO3 needs you to sign in again. Open Settings, then '
-          '"AO3 and sync".';
+      return tr('screen.common.quick.add.dialog.ao3_needs_you_to_sign_in');
     }
     if (error is Ao3NotFound) {
-      return 'AO3 does not show this page.';
+      return tr(
+          'screen.author.author.catalog.screen.ao3_does_not_show_this_page');
     }
     if (error is Ao3NetworkError) {
-      return 'AO3 could not be reached. Check your connection and try again.';
+      return tr(
+          'screen.author.author.catalog.screen.ao3_could_not_be_reached_check');
     }
-    return 'The page could not be read. $error';
+    return tr('screen.author.author.catalog.screen.the_page_could_not_be_read',
+        <String, String>{'value1': '$error'});
   }
 
   List<AuthorCatalogRow> get _newRows => <AuthorCatalogRow>[
@@ -148,11 +153,11 @@ class _AuthorCatalogScreenState extends State<AuthorCatalogScreen>
   Future<void> _addRows(List<AuthorCatalogRow> targets) async {
     final SyncService? sync = _sync;
     if (sync == null) {
-      _say('AO3 is not switched on in this build.');
+      _say(tr('screen.common.quick.add.dialog.ao3_is_not_switched_on_in'));
       return;
     }
     if (targets.isEmpty) {
-      _say('Every fic on this page is already in your library.');
+      _say(tr('screen.author.author.catalog.screen.every_fic_on_this_page_is'));
       return;
     }
     setState(() {
@@ -181,14 +186,18 @@ class _AuthorCatalogScreenState extends State<AuthorCatalogScreen>
           _addedIds.add(row.item.ao3Id);
         }
       } on Ao3RateLimited {
-        firstProblem = 'AO3 asked the app to wait. Try again later.';
+        firstProblem =
+            tr('screen.author.author.catalog.screen.ao3_asked_the_app_to_wait');
         break;
       } on Ao3NeedsSignIn {
-        firstProblem = 'AO3 needs you to sign in again.';
+        firstProblem =
+            tr('screen.author.author.catalog.screen.ao3_needs_you_to_sign_in');
         break;
       } on Object catch (error) {
         failed++;
-        firstProblem ??= 'One fic could not be read: $error';
+        firstProblem ??= tr(
+            'screen.author.author.catalog.screen.one_fic_could_not_be_read',
+            <String, String>{'value1': '$error'});
       }
       if (!mounted) {
         return;
@@ -200,10 +209,17 @@ class _AuthorCatalogScreenState extends State<AuthorCatalogScreen>
       return;
     }
     final List<String> parts = <String>[
-      added == 1 ? 'Added 1 fic to the TBR.' : 'Added $added fics to the TBR.',
-      if (failed > 0) '$failed fic(s) could not be added.',
+      added == 1
+          ? tr('screen.author.author.catalog.screen.added_fic_to_the_tbr')
+          : tr(
+              'screen.author.author.catalog.screen.added_value1_fics_to_the_tbr',
+              <String, String>{'value1': '$added'}),
+      if (failed > 0)
+        tr('screen.author.author.catalog.screen.value1_fic_could_not_be_added',
+            <String, String>{'value1': '$failed'}),
       if (firstProblem != null) firstProblem,
-      if (_stop) 'Stopped. The fics added so far stay in your library.',
+      if (_stop)
+        tr('screen.author.author.catalog.screen.stopped_the_fics_added_so_far'),
     ];
     setState(() {
       _adding = false;
@@ -242,7 +258,10 @@ class _AuthorCatalogScreenState extends State<AuthorCatalogScreen>
     final ThemeData theme = Theme.of(context);
     return Scaffold(
       appBar: AppBar(
-        title: Text('Author: $_name', overflow: TextOverflow.ellipsis),
+        title: Text(
+            tr('screen.author.author.catalog.screen.author_value1',
+                <String, String>{'value1': _name}),
+            overflow: TextOverflow.ellipsis),
       ),
       body: _loading
           ? const Center(child: CircularProgressIndicator())
@@ -272,7 +291,7 @@ class _AuthorCatalogScreenState extends State<AuthorCatalogScreen>
               FilledButton(
                 key: const ValueKey<String>('author-try-again'),
                 onPressed: () => _load(_page),
-                child: const Text('Try again'),
+                child: Text(tr('common.tryAgain')),
               ),
             ],
           ),
@@ -299,8 +318,7 @@ class _AuthorCatalogScreenState extends State<AuthorCatalogScreen>
           children: <Widget>[
             bulkBar(),
             Text(
-              'Fic Tracker reads this page only when you open it, one request '
-              'at a time, at least 5 seconds apart.',
+              tr('screen.author.author.catalog.screen.fic_tracker_reads_this_page_only'),
               style:
                   theme.textTheme.bodySmall?.copyWith(color: palette.mutedText),
             ),
@@ -318,8 +336,11 @@ class _AuthorCatalogScreenState extends State<AuthorCatalogScreen>
                   icon: const Icon(Icons.playlist_add, size: 18),
                   label: Text(
                     newCount == 0
-                        ? 'All on this page are in your library'
-                        : 'Add $newCount new fic(s) to the TBR',
+                        ? tr(
+                            'screen.author.author.catalog.screen.all_on_this_page_are_in')
+                        : tr(
+                            'screen.author.author.catalog.screen.add_value1_new_fic_to_the',
+                            <String, String>{'value1': '$newCount'}),
                   ),
                 ),
                 if (_adding)
@@ -327,7 +348,7 @@ class _AuthorCatalogScreenState extends State<AuthorCatalogScreen>
                     key: const ValueKey<String>('author-stop'),
                     onPressed: () => setState(() => _stop = true),
                     icon: const Icon(Icons.stop_circle_outlined, size: 18),
-                    label: const Text('Stop'),
+                    label: Text(tr('screen.author.author.catalog.screen.stop')),
                   ),
               ],
             ),
@@ -336,7 +357,9 @@ class _AuthorCatalogScreenState extends State<AuthorCatalogScreen>
               Semantics(
                 liveRegion: true,
                 child: Text(
-                  'Adding fics: $_done of $_toAdd.',
+                  tr('screen.author.author.catalog.screen.adding_fics_value1_of_value2',
+                      <String,
+                          String>{'value1': '$_done', 'value2': '$_toAdd'}),
                   key: const ValueKey<String>('author-progress'),
                 ),
               ),
@@ -359,7 +382,7 @@ class _AuthorCatalogScreenState extends State<AuthorCatalogScreen>
             const SizedBox(height: 12),
             if (_rows.isEmpty)
               Text(
-                'AO3 shows no fics for this author.',
+                tr('screen.author.author.catalog.screen.ao3_shows_no_fics_for_this'),
                 style: theme.textTheme.bodyMedium
                     ?.copyWith(color: palette.mutedText),
               ),
@@ -373,8 +396,10 @@ class _AuthorCatalogScreenState extends State<AuthorCatalogScreen>
                       _loadingMore ? null : () => _load(_page + 1, more: true),
                   child: Text(
                     _loadingMore
-                        ? 'Reading the next page...'
-                        : 'More fics from this author',
+                        ? tr(
+                            'screen.author.author.catalog.screen.reading_the_next_page')
+                        : tr(
+                            'screen.author.author.catalog.screen.more_fics_from_this_author'),
                   ),
                 ),
               ),
@@ -382,7 +407,8 @@ class _AuthorCatalogScreenState extends State<AuthorCatalogScreen>
             if (_rows.isNotEmpty) const SizedBox(height: 8),
             if (_rows.isNotEmpty)
               Text(
-                '${number.format(_rows.length)} fic(s) on this visit.',
+                tr('screen.author.author.catalog.screen.value1_fic_on_this_visit',
+                    <String, String>{'value1': number.format(_rows.length)}),
                 style: theme.textTheme.bodySmall
                     ?.copyWith(color: palette.mutedText),
               ),
@@ -398,11 +424,19 @@ class _AuthorCatalogScreenState extends State<AuthorCatalogScreen>
     final bool inLibrary = row.inLibrary || _addedIds.contains(row.item.ao3Id);
     final List<String> facts = <String>[
       if (row.item.wordCount != null)
-        '${NumberFormat.decimalPattern().format(row.item.wordCount)} words',
+        tr('screen.reader.reader.screen.value1_words', <String, String>{
+          'value1': NumberFormat.decimalPattern().format(row.item.wordCount)
+        }),
       if (row.item.chaptersTotal != null && row.item.chaptersPosted != null)
-        'chapters ${row.item.chaptersPosted}/${row.item.chaptersTotal}'
+        tr(
+            'screen.author.author.catalog.screen.chapters_value1_value2',
+            <String, String>{
+              'value1': '${row.item.chaptersPosted}',
+              'value2': '${row.item.chaptersTotal}'
+            })
       else if (row.item.chaptersPosted != null)
-        '${row.item.chaptersPosted} chapter(s)'
+        tr('screen.author.author.catalog.screen.value1_chapter',
+            <String, String>{'value1': '${row.item.chaptersPosted}'})
       else if (row.item.isComplete)
         'complete',
     ];
@@ -451,21 +485,28 @@ class _AuthorCatalogScreenState extends State<AuthorCatalogScreen>
                   Checkbox(
                     key: ValueKey<String>('author-tick-${row.item.ao3Id}'),
                     value: selected,
-                    semanticLabel: 'Tick ${row.item.title}',
+                    semanticLabel: tr(
+                        'screen.author.author.catalog.screen.tick_value1',
+                        <String, String>{'value1': row.item.title}),
                     onChanged: (bool? value) {
                       selection.toggle(row.workId!);
                       loadSelected();
                     },
                   ),
                 if (inLibrary)
-                  const _Marker('In my library')
+                  _Marker(
+                      tr('screen.author.author.catalog.screen.in_my_library'))
                 else
-                  const _Marker('Not in my library'),
+                  _Marker(tr(
+                      'screen.author.author.catalog.screen.not_in_my_library')),
                 if (row.isRead)
-                  const _Marker('Read')
+                  _Marker(tr('screen.author.author.catalog.screen.read'))
                 else if (inLibrary)
-                  const _Marker('Unread'),
-                if (row.gone) const _Marker('Gone from AO3', strong: true),
+                  _Marker(tr('screen.bulk.bulk.bar.unread')),
+                if (row.gone)
+                  _Marker(
+                      tr('screen.author.author.catalog.screen.gone_from_ao3'),
+                      strong: true),
                 if (!inLibrary) ...<Widget>[
                   const SizedBox(width: 4),
                   TextButton.icon(
@@ -474,7 +515,8 @@ class _AuthorCatalogScreenState extends State<AuthorCatalogScreen>
                         ? null
                         : () => _addRows(<AuthorCatalogRow>[row]),
                     icon: const Icon(Icons.playlist_add, size: 18),
-                    label: const Text('Add to TBR'),
+                    label: Text(
+                        tr('screen.author.author.catalog.screen.add_to_tbr')),
                   ),
                 ],
               ],

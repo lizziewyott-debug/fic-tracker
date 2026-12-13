@@ -8,6 +8,7 @@ import 'package:flutter/material.dart';
 
 import '../../app.dart';
 import '../../core/demo/demo_library.dart';
+import '../../core/i18n/strings.dart';
 
 class DemoModeScreen extends StatelessWidget {
   const DemoModeScreen({super.key});
@@ -27,23 +28,21 @@ class DemoModeScreen extends StatelessWidget {
     final bool canSwitch = leave != null && enter != null;
 
     return Scaffold(
-      appBar: AppBar(title: const Text('Demo mode')),
+      appBar: AppBar(title: Text(tr('screen.settings.demo.screen.demo_mode'))),
       body: ListView(
         padding: const EdgeInsets.all(16),
         children: <Widget>[
           Card(
             color: Theme.of(context).colorScheme.secondaryContainer,
-            child: const Padding(
-              padding: EdgeInsets.all(12),
+            child: Padding(
+              padding: const EdgeInsets.all(12),
               child: Row(
                 children: <Widget>[
-                  Icon(Icons.science_outlined),
-                  SizedBox(width: 10),
+                  const Icon(Icons.science_outlined),
+                  const SizedBox(width: 10),
                   Expanded(
                     child: Text(
-                      'Demo mode is a made-up library. Use it for screenshots, '
-                      'a tutorial or a bug report. Your own fics, notes and '
-                      'files are not opened while it is on.',
+                      tr('screen.settings.demo.screen.demo_mode_is_made_up_library'),
                     ),
                   ),
                 ],
@@ -67,38 +66,35 @@ class DemoModeScreen extends StatelessWidget {
                     }
                   }
                 : null,
-            title: const Text('Use the demo library'),
+            title: Text(tr('screen.settings.demo.screen.use_the_demo_library')),
             subtitle: Text(
               on
-                  ? 'On now. Your own library is closed.'
-                  : 'Off now. Your own library is open.',
+                  ? tr('screen.settings.demo.screen.on_now_your_own_library_is')
+                  : tr(
+                      'screen.settings.demo.screen.off_now_your_own_library_is'),
             ),
           ),
           const SizedBox(height: 8),
-          const Text(
-            'What demo mode does:',
-            style: TextStyle(fontWeight: FontWeight.w600),
+          Text(
+            tr('screen.settings.demo.screen.what_demo_mode_does'),
+            style: const TextStyle(fontWeight: FontWeight.w600),
           ),
           const SizedBox(height: 6),
-          const _Point(
-            'It makes a new demo library every time you turn it on, with '
-            '${DemoLibrary.workCount} made-up fics by made-up authors.',
+          _Point(
+            tr('screen.settings.demo.screen.it_makes_new_demo_library_every',
+                <String, String>{'value1': '${DemoLibrary.workCount}'}),
           ),
-          const _Point(
-            'It keeps the demo library in a folder of its own, apart from '
-            'every profile.',
+          _Point(
+            tr('screen.settings.demo.screen.it_keeps_the_demo_library_in'),
           ),
-          const _Point(
-            'It shows a label at the top of the window the whole time, so a '
-            'screenshot cannot be mistaken for a real library.',
+          _Point(
+            tr('screen.settings.demo.screen.it_shows_label_at_the_top'),
           ),
-          const _Point(
-            'It sends nothing to AO3 and changes no bookmark. A sync in demo '
-            'mode stays in the demo library.',
+          _Point(
+            tr('screen.settings.demo.screen.it_sends_nothing_to_ao3_and'),
           ),
-          const _Point(
-            'Live demo mode is for this session only. Close the app and it '
-            'starts in your own library again.',
+          _Point(
+            tr('screen.settings.demo.screen.live_demo_mode_is_for_this'),
           ),
         ],
       ),

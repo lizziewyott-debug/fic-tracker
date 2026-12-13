@@ -12,6 +12,7 @@ import '../../core/org/org_store.dart';
 import '../../core/taste/taste_profile.dart';
 import '../common/report_widgets.dart';
 import '../tags/tag_actions.dart';
+import '../../core/i18n/strings.dart';
 
 class TasteScreen extends StatefulWidget {
   const TasteScreen({super.key});
@@ -60,13 +61,13 @@ class _TasteScreenState extends State<TasteScreen> {
   Widget build(BuildContext context) {
     final TasteProfile? profile = _profile;
     if (_loading || profile == null) {
-      return const ReportScaffold(
-        title: 'My taste',
-        child: Center(child: CircularProgressIndicator()),
+      return ReportScaffold(
+        title: tr('settings.organize.taste'),
+        child: const Center(child: CircularProgressIndicator()),
       );
     }
     return ReportScaffold(
-      title: 'My taste',
+      title: tr('settings.organize.taste'),
       actions: <Widget>[
         IconButton(
           key: const ValueKey<String>('taste-refresh'),
@@ -75,144 +76,163 @@ class _TasteScreenState extends State<TasteScreen> {
             _load();
           },
           icon: const Icon(Icons.refresh),
-          tooltip: 'Read my taste again',
+          tooltip: tr('screen.taste.taste.screen.read_my_taste_again'),
         ),
       ],
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: <Widget>[
-          const SectionCard(
-            title: 'How this page works',
-            note: 'It reads only what is already on this device.',
+          SectionCard(
+            title: tr('screen.taste.taste.screen.how_this_page_works'),
+            note: tr('screen.taste.taste.screen.it_reads_only_what_is_already'),
             children: <Widget>[
               EmptyLine(
-                'Fic Tracker looks at the ratings you gave and at the tags on '
-                'each fic. It shows what you rate high and what you rate low. '
-                'It changes nothing and it sends nothing to AO3.',
+                tr('screen.taste.taste.screen.fic_tracker_looks_at_the_ratings'),
               ),
             ],
           ),
           SectionCard(
             key: const ValueKey<String>('taste-headline'),
-            title: 'Your ratings at a glance',
+            title: tr('screen.taste.taste.screen.your_ratings_at_glance'),
             children: <Widget>[
               FigureRow(
-                label: 'Fics in the library',
+                label: tr('screen.taste.taste.screen.fics_in_the_library'),
                 value: count(profile.works),
               ),
               FigureRow(
-                label: 'Fics you rated',
+                label: tr('screen.taste.taste.screen.fics_you_rated'),
                 value: count(profile.ratedWorks),
               ),
               FigureRow(
-                label: 'Your average rating',
+                label: tr('screen.taste.taste.screen.your_average_rating'),
                 value: profile.ratedWorks == 0
-                    ? 'No ratings yet'
-                    : '${profile.averageRating.toStringAsFixed(1)} of 5',
+                    ? tr('screen.taste.taste.screen.no_ratings_yet')
+                    : tr(
+                        'screen.looking.rereads.screen.value1_of',
+                        <String, String>{
+                            'value1': profile.averageRating.toStringAsFixed(1)
+                          }),
               ),
               FigureRow(
-                label: 'Favourites',
+                label: tr('screen.browse.tag.page.screen.favourites'),
                 value: count(profile.favourites),
               ),
               FigureRow(
-                label: 'Finished',
+                label: tr('screen.looking.looking.back.screen.finished'),
                 value: count(profile.finished),
-                note: 'Dropped: ${count(profile.dropped)}',
+                note: tr('screen.taste.taste.screen.dropped_value1',
+                    <String, String>{'value1': count(profile.dropped)}),
               ),
             ],
           ),
           if (profile.isThin)
-            const SectionCard(
-              title: 'Rate a few fics first',
+            SectionCard(
+              title: tr('screen.taste.taste.screen.rate_few_fics_first'),
               children: <Widget>[
                 EmptyLine(
-                  'You gave a rating to fewer than three fics. Rate more fics '
-                  'and the lists below become useful.',
+                  tr('screen.taste.taste.screen.you_gave_rating_to_fewer_than'),
                 ),
               ],
             ),
           SectionCard(
             key: const ValueKey<String>('taste-loves'),
-            title: 'What you love',
-            note:
-                'Tags you rate 4 or more of 5, with at least three rated fics.',
+            title: tr('screen.taste.taste.screen.what_you_love'),
+            note: tr('screen.taste.taste.screen.tags_you_rate_or_more_of'),
             children: <Widget>[
               if (profile.loved.isEmpty)
-                const EmptyLine(
-                  'Nothing yet. This needs a few rated fics with the same tag.',
+                EmptyLine(
+                  tr('screen.taste.taste.screen.nothing_yet_this_needs_few_rated'),
                 )
               else
                 _Chips(profile.loved),
             ],
           ),
           SectionCard(
-            title: 'Not for you',
-            note:
-                'Tags you rate 2 or less of 5, with at least three rated fics.',
+            title: tr('screen.taste.taste.screen.not_for_you'),
+            note: tr('screen.taste.taste.screen.tags_you_rate_or_less_of'),
             children: <Widget>[
               if (profile.notForMe.isEmpty)
-                const EmptyLine('Nothing yet. That is good news.')
+                EmptyLine(tr(
+                    'screen.taste.taste.screen.nothing_yet_that_is_good_news'))
               else
                 _Chips(profile.notForMe),
             ],
           ),
           SectionCard(
-            title: 'Fandoms',
-            note: 'Your average rating for each fandom.',
+            title: tr('screen.reader.reader.details.panel.fandoms'),
+            note: tr(
+                'screen.taste.taste.screen.your_average_rating_for_each_fandom'),
             children: <Widget>[
               if (profile.fandoms.isEmpty)
-                const EmptyLine('No fandom tags in the library yet.')
+                EmptyLine(tr(
+                    'screen.stats.fandom.stats.screen.no_fandom_tags_in_the_library'))
               else
                 ..._bars(profile.fandoms),
             ],
           ),
           SectionCard(
-            title: 'Pairings',
-            note: 'A pairing written either way counts once.',
+            title: tr('screen.taste.taste.screen.pairings'),
+            note: tr(
+                'screen.taste.taste.screen.pairing_written_either_way_counts_once'),
             children: <Widget>[
               if (profile.pairings.isEmpty)
-                const EmptyLine('No pairing tags in the library yet.')
+                EmptyLine(tr(
+                    'screen.taste.taste.screen.no_pairing_tags_in_the_library'))
               else
                 ..._bars(profile.pairings),
             ],
           ),
           SectionCard(
-            title: 'Tags you use most',
-            note: 'Additional tags, moods and tropes.',
+            title: tr('screen.taste.taste.screen.tags_you_use_most'),
+            note: tr(
+                'screen.taste.taste.screen.additional_tags_moods_and_tropes'),
             children: <Widget>[
               if (profile.tags.isEmpty)
-                const EmptyLine('No tags in the library yet.')
+                EmptyLine(
+                    tr('screen.taste.taste.screen.no_tags_in_the_library_yet'))
               else
                 ..._bars(profile.tags),
             ],
           ),
           SectionCard(
-            title: 'Length',
-            note: 'Your average rating for each length of story.',
+            title: tr('screen.taste.taste.screen.length'),
+            note: tr(
+                'screen.taste.taste.screen.your_average_rating_for_each_length'),
             children: <Widget>[
               for (final LengthBand band in profile.lengths)
                 if (band.works > 0)
                   FigureRow(
                     label: band.label,
                     value: band.ratedWorks == 0
-                        ? 'Not rated'
-                        : '${band.average.toStringAsFixed(1)} of 5',
-                    note: '${count(band.works)} fics, '
-                        '${count(band.ratedWorks)} rated',
+                        ? tr('screen.work.work.detail.screen.not_rated')
+                        : tr(
+                            'screen.looking.rereads.screen.value1_of',
+                            <String, String>{
+                                'value1': band.average.toStringAsFixed(1)
+                              }),
+                    note: tr(
+                        'screen.taste.taste.screen.value1_fics_value2_rated',
+                        <String, String>{
+                          'value1': count(band.works),
+                          'value2': count(band.ratedWorks)
+                        }),
                   ),
               if (profile.bestLength != null)
                 Padding(
                   padding: const EdgeInsets.only(top: 6),
                   child: Text(
-                    'You rate ${profile.bestLength!.label.toLowerCase()} '
-                    'stories highest.',
+                    tr(
+                        'screen.taste.taste.screen.you_rate_value1_stories_highest',
+                        <String, String>{
+                          'value1': profile.bestLength!.label.toLowerCase()
+                        }),
                   ),
                 ),
             ],
           ),
           SectionCard(
-            title: 'Your ratings',
-            note: 'How many fics got each rating.',
+            title: tr('screen.taste.taste.screen.your_ratings'),
+            note: tr('screen.taste.taste.screen.how_many_fics_got_each_rating'),
             children: <Widget>[
               for (int star = 5; star >= 1; star--)
                 FigureRow(
@@ -255,9 +275,14 @@ class _TasteBar extends StatelessWidget {
           value: tag.works,
           max: max,
           note: tag.isRated
-              ? '${count(tag.works)} fics, average '
-                  '${tag.average.toStringAsFixed(1)} of 5'
-              : '${count(tag.works)} fics, none rated',
+              ? tr(
+                  'screen.taste.taste.screen.value1_fics_average_value2_of',
+                  <String, String>{
+                      'value1': count(tag.works),
+                      'value2': tag.average.toStringAsFixed(1)
+                    })
+              : tr('screen.taste.taste.screen.value1_fics_none_rated',
+                  <String, String>{'value1': count(tag.works)}),
         ),
       ),
     );
@@ -280,9 +305,12 @@ class _Chips extends StatelessWidget {
           Builder(
             builder: (BuildContext chipContext) => Semantics(
               button: true,
-              label: '${tag.name}, average '
-                  '${tag.average.toStringAsFixed(1)} of 5. '
-                  'Tap to show its fics. Hold for more.',
+              label: tr(
+                  'screen.taste.taste.screen.value1_average_value2_of_tap_to',
+                  <String, String>{
+                    'value1': tag.name,
+                    'value2': tag.average.toStringAsFixed(1)
+                  }),
               child: ExcludeSemantics(
                 child: GestureDetector(
                   onLongPress: () => showTagMenu(chipContext, tag.name),
@@ -292,7 +320,10 @@ class _Chips extends StatelessWidget {
                     key: ValueKey<String>('taste-chip-${tag.name}'),
                     avatar: const Icon(Icons.local_fire_department, size: 18),
                     label: Text(
-                      '${tag.name} · ${tag.average.toStringAsFixed(1)}',
+                      tr('screen.app.value1_value2', <String, String>{
+                        'value1': tag.name,
+                        'value2': tag.average.toStringAsFixed(1)
+                      }),
                     ),
                     onPressed: () => openLibraryForTag(chipContext, tag.name),
                   ),

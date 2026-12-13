@@ -40,6 +40,7 @@ import 'related_works_card.dart';
 import 'work_review_card.dart';
 import 'work_stage2_card.dart';
 import 'work_format.dart';
+import '../../core/i18n/strings.dart';
 
 /// The AO3 name to use for the author catalog, or null when there is none.
 String? _catalogAuthor(Work work) {
@@ -117,7 +118,9 @@ class _WorkDetailScreenState extends State<WorkDetailScreen> {
       }
       setState(() {
         _work = null;
-        _error = 'The library could not be read: $error';
+        _error = tr(
+            'screen.reader.reader.details.panel.the_library_could_not_be_read',
+            <String, String>{'value1': '$error'});
         _loading = false;
       });
     }
@@ -166,7 +169,10 @@ class _WorkDetailScreenState extends State<WorkDetailScreen> {
       return;
     }
     ScaffoldMessenger.of(context).showSnackBar(
-      SnackBar(content: Text('Status set to ${status.label}.')),
+      SnackBar(
+          content: Text(tr(
+              'screen.work.work.detail.screen.status_set_to_value1',
+              <String, String>{'value1': status.label}))),
     );
   }
 
@@ -187,7 +193,9 @@ class _WorkDetailScreenState extends State<WorkDetailScreen> {
       return;
     }
     ScaffoldMessenger.of(context).showSnackBar(
-      const SnackBar(content: Text('Link copied to the clipboard.')),
+      SnackBar(
+          content: Text(tr(
+              'screen.work.work.detail.screen.link_copied_to_the_clipboard'))),
     );
   }
 
@@ -201,16 +209,17 @@ class _WorkDetailScreenState extends State<WorkDetailScreen> {
     }
     if (work == null) {
       return Scaffold(
-        appBar: AppBar(title: const Text('Fic')),
+        appBar:
+            AppBar(title: Text(tr('screen.looking.looking.back.screen.fic'))),
         body: EmptyState(
           icon: Icons.search_off,
-          title: 'This fic is not in your library',
+          title: tr('screen.work.work.detail.screen.this_fic_is_not_in_your'),
           message: _error ??
-              'It may have been removed from this library in an earlier '
-                  'version. Fic Tracker never deletes a bookmark on its own.',
+              tr('screen.work.work.detail.screen.it_may_have_been_removed_from'),
           action: FilledButton(
             onPressed: () => Navigator.of(context).maybePop(),
-            child: const Text('Back to the library'),
+            child:
+                Text(tr('screen.work.work.detail.screen.back_to_the_library')),
           ),
         ),
       );
@@ -226,8 +235,8 @@ class _WorkDetailScreenState extends State<WorkDetailScreen> {
         actions: <Widget>[
           IconButton(
             tooltip: work.isFavorite
-                ? 'Remove from favourites'
-                : 'Add to favourites',
+                ? tr('screen.work.work.detail.screen.remove_from_favourites')
+                : tr('screen.work.work.detail.screen.add_to_favourites'),
             icon: Icon(
               work.isFavorite ? Icons.star : Icons.star_border,
               color: work.isFavorite ? palette.accent : null,
@@ -235,7 +244,7 @@ class _WorkDetailScreenState extends State<WorkDetailScreen> {
             onPressed: _toggleFavorite,
           ),
           PopupMenuButton<ReadingStatus>(
-            tooltip: 'Change reading status',
+            tooltip: tr('screen.work.work.detail.screen.change_reading_status'),
             icon: const Icon(Icons.flag_outlined),
             onSelected: _changeStatus,
             itemBuilder: (BuildContext context) => ReadingStatus.values
@@ -249,18 +258,18 @@ class _WorkDetailScreenState extends State<WorkDetailScreen> {
                 .toList(),
           ),
           IconButton(
-            tooltip: 'Read this story',
+            tooltip: tr('screen.work.work.detail.screen.read_this_story'),
             icon: const Icon(Icons.chrome_reader_mode_outlined),
             onPressed: _read,
           ),
           IconButton(
-            tooltip: 'Edit this fic',
+            tooltip: tr('screen.work.work.detail.screen.edit_this_fic'),
             icon: const Icon(Icons.edit_outlined),
             onPressed: _edit,
           ),
           if (work.bookmarkId != null)
             IconButton(
-              tooltip: 'Edit my bookmark tags on AO3',
+              tooltip: tr('help.tags.title'),
               icon: const Icon(Icons.sell_outlined),
               onPressed: () async {
                 // Taken before the wait, so the screen below is told to read
@@ -306,15 +315,22 @@ class _WorkDetailScreenState extends State<WorkDetailScreen> {
         work.tags.where((Tag t) => t.kind == TagKind.freeform).toList();
 
     return _Section(
-      title: 'The fic',
+      title: tr('screen.work.work.detail.screen.the_fic'),
       children: <Widget>[
-        _InfoRow(label: 'Author', value: work.authorLine),
+        _InfoRow(
+            label: tr('screen.work.work.detail.screen.author'),
+            value: work.authorLine),
         if (work.seriesName != null && work.seriesName!.trim().isNotEmpty)
           _InfoRow(
-            label: 'Series',
+            label: tr('settings.organize.series'),
             value: work.seriesPosition == null
                 ? work.seriesName!
-                : '${work.seriesName!} · part ${work.seriesPosition}',
+                : tr(
+                    'screen.work.work.detail.screen.value1_part_value2',
+                    <String, String>{
+                        'value1': work.seriesName!,
+                        'value2': '${work.seriesPosition}'
+                      }),
           ),
         if (work.workUrl != null && work.workUrl!.trim().isNotEmpty)
           _LinkRow(
@@ -329,35 +345,58 @@ class _WorkDetailScreenState extends State<WorkDetailScreen> {
         else ...<Widget>[
           if (work.fandoms.isNotEmpty)
             _TagRow(
-              label: 'Fandoms',
+              label: tr('screen.reader.reader.details.panel.fandoms'),
               tags: work.fandoms,
               emphasis: true,
               kind: TagKind.fandom,
             ),
           if (work.relationships.isNotEmpty)
             _TagRow(
-              label: 'Relationships',
+              label: tr('screen.reader.reader.details.panel.relationships'),
               tags: work.relationships,
               mainPairing: work.mainPairing,
               kind: TagKind.relationship,
             ),
           if (characters.isNotEmpty)
-            _TagRow(label: 'Characters', tags: characters),
+            _TagRow(
+                label: tr('screen.reader.reader.details.panel.characters'),
+                tags: characters),
           if (freeform.isNotEmpty)
-            _TagRow(label: 'Additional tags', tags: freeform),
-          if (warnings.isNotEmpty) _TagRow(label: 'Warnings', tags: warnings),
+            _TagRow(
+                label: tr('screen.reader.reader.details.panel.additional_tags'),
+                tags: freeform),
+          if (warnings.isNotEmpty)
+            _TagRow(
+                label: tr('screen.reader.reader.details.panel.warnings'),
+                tags: warnings),
         ],
-        _InfoRow(label: 'Rating', value: work.rating ?? 'Not rated'),
-        _InfoRow(label: 'Language', value: work.language ?? 'Unknown'),
-        _InfoRow(label: 'Words', value: formatWordCount(work.wordCount)),
         _InfoRow(
-          label: 'Chapters',
-          value: work.chapterLabel.isEmpty ? 'Unknown' : work.chapterLabel,
+            label: tr('screen.reader.reader.details.panel.rating'),
+            value:
+                work.rating ?? tr('screen.work.work.detail.screen.not_rated')),
+        _InfoRow(
+            label: tr('language.title'),
+            value:
+                work.language ?? tr('screen.work.work.detail.screen.unknown')),
+        _InfoRow(
+            label: tr('screen.browse.tag.page.screen.words'),
+            value: formatWordCount(work.wordCount)),
+        _InfoRow(
+          label: tr('screen.work.work.detail.screen.chapters'),
+          value: work.chapterLabel.isEmpty
+              ? tr('screen.work.work.detail.screen.unknown')
+              : work.chapterLabel,
         ),
-        _InfoRow(label: 'Fic status', value: work.workStatus.label),
-        _InfoRow(label: 'Last updated', value: formatDate(work.lastUpdated)),
+        _InfoRow(
+            label: tr('screen.work.work.detail.screen.fic_status'),
+            value: work.workStatus.label),
+        _InfoRow(
+            label: tr('screen.work.work.detail.screen.last_updated'),
+            value: formatDate(work.lastUpdated)),
         if (work.isExternal)
-          const _InfoRow(label: 'Kind', value: 'External bookmark'),
+          _InfoRow(
+              label: tr('screen.work.work.detail.screen.kind'),
+              value: tr('screen.work.work.detail.screen.external_bookmark')),
       ],
     );
   }
@@ -366,12 +405,10 @@ class _WorkDetailScreenState extends State<WorkDetailScreen> {
   Widget _planCard(BuildContext context, Work work) {
     final int? id = work.id;
     return _Section(
-      title: 'Reading plan',
+      title: tr('screen.reading.reading.plan.screen.reading_plan'),
       children: <Widget>[
-        const Text(
-          'Choose the day you want to finish this fic. Fic Tracker works out '
-          'how many chapters or words a day that needs, and says when you fall '
-          'behind. The plan stays on this device.',
+        Text(
+          tr('screen.work.work.detail.screen.choose_the_day_you_want_to'),
         ),
         const SizedBox(height: 8),
         OutlinedButton.icon(
@@ -385,7 +422,8 @@ class _WorkDetailScreenState extends State<WorkDetailScreen> {
                   }
                 },
           icon: const Icon(Icons.event_available_outlined, size: 18),
-          label: const Text('Reading plan for this fic'),
+          label: Text(
+              tr('screen.work.work.detail.screen.reading_plan_for_this_fic')),
         ),
       ],
     );
@@ -394,7 +432,7 @@ class _WorkDetailScreenState extends State<WorkDetailScreen> {
   Widget _readingSection(BuildContext context, Work work, AppPalette palette) {
     final StatusColors colors = statusColorsFor(palette);
     return _Section(
-      title: 'My reading',
+      title: tr('screen.work.work.detail.screen.my_reading'),
       children: <Widget>[
         Wrap(
           spacing: 8,
@@ -406,7 +444,7 @@ class _WorkDetailScreenState extends State<WorkDetailScreen> {
             StatusChip.rating(context, work.personalRating),
             if (work.isFavorite)
               StatusChip(
-                label: 'Favourite',
+                label: tr('screen.bulk.bulk.bar.favourite'),
                 color: palette.accent,
                 icon: Icons.star_rounded,
               ),
@@ -433,23 +471,36 @@ class _WorkDetailScreenState extends State<WorkDetailScreen> {
         ),
         const SizedBox(height: 4),
         Text(
-          '${(work.progress * 100).round()}% through',
+          tr('screen.work.work.detail.screen.value1_through',
+              <String, String>{'value1': '${(work.progress * 100).round()}'}),
           style: Theme.of(context)
               .textTheme
               .bodySmall
               ?.copyWith(color: palette.mutedText),
         ),
         const SizedBox(height: 10),
-        _InfoRow(label: 'Date started', value: formatDate(work.dateStarted)),
-        _InfoRow(label: 'Date finished', value: formatDate(work.dateFinished)),
-        _InfoRow(label: 'Times read', value: formatNumber(work.timesRead)),
+        _InfoRow(
+            label: tr('screen.bulk.bulk.bar.date_started'),
+            value: formatDate(work.dateStarted)),
+        _InfoRow(
+            label: tr('screen.bulk.bulk.bar.date_finished'),
+            value: formatDate(work.dateFinished)),
+        _InfoRow(
+            label: tr('screen.work.work.detail.screen.times_read'),
+            value: formatNumber(work.timesRead)),
         if (work.recommendedBy != null && work.recommendedBy!.trim().isNotEmpty)
-          _InfoRow(label: 'Recommended by', value: work.recommendedBy!),
+          _InfoRow(
+              label: tr('screen.work.work.detail.screen.recommended_by'),
+              value: work.recommendedBy!),
         if (work.bookmarkTags.isNotEmpty)
           _TagRow(
-              label: 'Bookmark tags', tags: work.bookmarkTags, emphasis: true),
+              label: tr('screen.reader.reader.details.panel.bookmark_tags'),
+              tags: work.bookmarkTags,
+              emphasis: true),
         if (work.customLabels.isNotEmpty)
-          _TagRow(label: 'My labels', tags: work.customLabels),
+          _TagRow(
+              label: tr('screen.reader.reader.details.panel.my_labels'),
+              tags: work.customLabels),
       ],
     );
   }
@@ -458,31 +509,33 @@ class _WorkDetailScreenState extends State<WorkDetailScreen> {
     final bool hasNotes = work.notes != null && work.notes!.trim().isNotEmpty;
     final bool dropped = work.isDropped;
     return _Section(
-      title: 'Notes',
+      title: tr('help.notes.topic'),
       children: <Widget>[
         SelectableText(
-          hasNotes ? work.notes! : 'No notes yet.',
+          hasNotes
+              ? work.notes!
+              : tr('screen.work.work.detail.screen.no_notes_yet'),
           style: Theme.of(context).textTheme.bodyMedium,
         ),
         if (dropped) ...<Widget>[
           const Divider(height: 20),
           _InfoRow(
-            label: 'Why I stopped',
+            label: tr('screen.work.work.detail.screen.why_stopped'),
             value: (work.dropReason == null || work.dropReason!.trim().isEmpty)
-                ? 'Not recorded'
+                ? tr('screen.reading.currently.reading.screen.not_recorded')
                 : work.dropReason!,
           ),
           _InfoRow(
-            label: 'Where I stopped',
+            label: tr('screen.work.work.detail.screen.where_stopped'),
             value: (work.droppedAtChapter == null ||
                     work.droppedAtChapter!.trim().isEmpty)
-                ? 'Not recorded'
+                ? tr('screen.reading.currently.reading.screen.not_recorded')
                 : work.droppedAtChapter!,
           ),
         ],
         const SizedBox(height: 6),
         Text(
-          'Notes stay on this device. Nothing here is sent to AO3.',
+          tr('screen.work.work.detail.screen.notes_stay_on_this_device_nothing'),
           style: Theme.of(context).textTheme.bodySmall,
         ),
       ],
@@ -501,7 +554,7 @@ class _WorkDetailScreenState extends State<WorkDetailScreen> {
         current != null && BookOpener.canOpen(current.record.format);
 
     return _Section(
-      title: 'Downloads and reading',
+      title: tr('settings.downloads.open'),
       children: <Widget>[
         if (_downloading) ...<Widget>[
           const LinearProgressIndicator(),
@@ -509,7 +562,7 @@ class _WorkDetailScreenState extends State<WorkDetailScreen> {
         ],
         if (current == null)
           Text(
-            'No file saved on this device yet.',
+            tr('screen.work.work.detail.screen.no_file_saved_on_this_device'),
             style: theme.textTheme.bodyMedium,
           )
         else ...<Widget>[
@@ -534,24 +587,29 @@ class _WorkDetailScreenState extends State<WorkDetailScreen> {
           ),
           const SizedBox(height: 6),
           _InfoRow(
-            label: 'Saved',
-            value:
-                '${DateFormat.yMMMd().add_Hm().format(current.record.downloadedAt)} · '
-                '${sizeLabel(current.record.sizeBytes)}',
+            label: tr('screen.work.work.detail.screen.saved'),
+            value: tr('screen.app.value1_value2', <String, String>{
+              'value1': DateFormat.yMMMd()
+                  .add_Hm()
+                  .format(current.record.downloadedAt),
+              'value2': sizeLabel(current.record.sizeBytes)
+            }),
           ),
-          _InfoRow(label: 'File', value: current.record.filePath),
+          _InfoRow(
+              label: tr('screen.work.work.detail.screen.file'),
+              value: current.record.filePath),
           if ((current.record.note ?? '').isNotEmpty)
-            _InfoRow(label: 'Note', value: current.record.note!),
+            _InfoRow(
+                label: tr('screen.work.work.detail.screen.note'),
+                value: current.record.note!),
           if (current.state == FileState.outdated)
             Text(
-              'AO3 has a newer version of this fic. Download again to add the '
-              'new copy; the older one is kept.',
+              tr('screen.work.work.detail.screen.ao3_has_newer_version_of_this'),
               style: theme.textTheme.bodySmall,
             ),
           if (current.state == FileState.missing)
             Text(
-              'This file is not on the device any more. The fic stays in your '
-              'library with all its notes.',
+              tr('screen.work.work.detail.screen.this_file_is_not_on_the'),
               style: theme.textTheme.bodySmall,
             ),
         ],
@@ -565,26 +623,30 @@ class _WorkDetailScreenState extends State<WorkDetailScreen> {
                 key: const ValueKey<String>('work-read'),
                 onPressed: _read,
                 icon: const Icon(Icons.chrome_reader_mode_outlined),
-                label: const Text('Read now'),
+                label: Text(tr('screen.work.work.detail.screen.read_now')),
               ),
             if (current == null)
               PopupMenuButton<DownloadFormat>(
                 key: const ValueKey<String>('work-download'),
                 enabled:
                     !_downloading && !work.isExternal && work.ao3Id != null,
-                tooltip: 'Download this fic from AO3',
+                tooltip: tr(
+                    'screen.work.work.detail.screen.download_this_fic_from_ao3'),
                 onSelected: _download,
                 itemBuilder: (BuildContext context) =>
                     <PopupMenuEntry<DownloadFormat>>[
                   for (final DownloadFormat format in kDownloadFormats)
                     PopupMenuItem<DownloadFormat>(
                       value: format,
-                      child: Text('Download ${format.label}'),
+                      child: Text(tr(
+                          'screen.work.work.detail.screen.download_value1',
+                          <String, String>{'value1': format.label})),
                     ),
                 ],
-                child: const Chip(
-                  avatar: Icon(Icons.download, size: 18),
-                  label: Text('Download from AO3'),
+                child: Chip(
+                  avatar: const Icon(Icons.download, size: 18),
+                  label:
+                      Text(tr('screen.reader.reader.screen.download_from_ao3')),
                 ),
               )
             else
@@ -594,19 +656,21 @@ class _WorkDetailScreenState extends State<WorkDetailScreen> {
                     ? null
                     : () => _download(current.record.format),
                 icon: const Icon(Icons.download),
-                label: const Text('Download again'),
+                label:
+                    Text(tr('screen.work.work.detail.screen.download_again')),
               ),
             OutlinedButton.icon(
               key: const ValueKey<String>('work-link-file'),
               onPressed: _downloading ? null : _linkFile,
               icon: const Icon(Icons.attach_file),
-              label: const Text('Link a file I have'),
+              label: Text(tr('screen.work.work.detail.screen.link_file_have')),
             ),
             if (current != null)
               TextButton.icon(
                 onPressed: () => _openFileLocation(current.record.filePath),
                 icon: const Icon(Icons.folder_open),
-                label: const Text('Try opening it'),
+                label:
+                    Text(tr('screen.work.work.detail.screen.try_opening_it')),
               ),
           ],
         ),
@@ -621,13 +685,15 @@ class _WorkDetailScreenState extends State<WorkDetailScreen> {
               );
             },
             icon: const Icon(Icons.format_quote, size: 18),
-            label: const Text('My quotes'),
+            label: Text(tr('settings.downloads.quotes')),
           ),
         ],
         if (older.isNotEmpty)
           ExpansionTile(
             tilePadding: EdgeInsets.zero,
-            title: Text('Older copies (${older.length})',
+            title: Text(
+                tr('screen.work.work.detail.screen.older_copies_value1',
+                    <String, String>{'value1': '${older.length}'}),
                 style: theme.textTheme.titleSmall),
             children: <Widget>[
               for (final DownloadCheck check in older)
@@ -635,19 +701,24 @@ class _WorkDetailScreenState extends State<WorkDetailScreen> {
                   contentPadding: EdgeInsets.zero,
                   dense: true,
                   title: Text(
-                    '${check.record.format.label} · '
-                    '${DateFormat.yMMMd().format(check.record.downloadedAt)}',
+                    tr('screen.app.value1_value2', <String, String>{
+                      'value1': check.record.format.label,
+                      'value2':
+                          DateFormat.yMMMd().format(check.record.downloadedAt)
+                    }),
                   ),
                   subtitle: Text(
-                    '${sizeLabel(check.record.sizeBytes)} · ${check.state.label}',
+                    tr('screen.app.value1_value2', <String, String>{
+                      'value1': sizeLabel(check.record.sizeBytes),
+                      'value2': check.state.label
+                    }),
                   ),
                 ),
             ],
           ),
         const SizedBox(height: 4),
         Text(
-          'Files stay on this device. Fic Tracker uses AO3\'s own files, keeps '
-          'older copies, and never changes a file it saved.',
+          tr('screen.work.work.detail.screen.files_stay_on_this_device_fic'),
           style: theme.textTheme.bodySmall,
         ),
       ],
@@ -680,9 +751,18 @@ class _WorkDetailScreenState extends State<WorkDetailScreen> {
         content: Text(
           result.ok
               ? result.skipped
-                  ? 'Your ${format.label} file is already up to date.'
-                  : 'Saved the ${format.label} file for this work.'
-              : (result.error ?? 'The download did not work.'),
+                  ? tr(
+                      'screen.work.work.detail.screen.your_value1_file_is_already_up',
+                      <String, String>{
+                          'value1': format.label
+                        })
+                  : tr(
+                      'screen.work.work.detail.screen.saved_the_value1_file_for_this',
+                      <String, String>{
+                          'value1': format.label
+                        })
+              : (result.error ??
+                  tr('screen.reader.reader.screen.the_download_did_not_work')),
         ),
       ),
     );
@@ -696,7 +776,8 @@ class _WorkDetailScreenState extends State<WorkDetailScreen> {
     }
     try {
       final PlatformFile? picked = await FilePicker.pickFile(
-        dialogTitle: 'Choose the story file you already have',
+        dialogTitle: tr(
+            'screen.work.work.detail.screen.choose_the_story_file_you_already'),
         type: FileType.custom,
         allowedExtensions: <String>[
           'epub',
@@ -729,8 +810,13 @@ class _WorkDetailScreenState extends State<WorkDetailScreen> {
         SnackBar(
           content: Text(
             result.ok
-                ? 'Linked ${result.format.label} for this work.'
-                : (result.error ?? 'The file could not be linked.'),
+                ? tr(
+                    'screen.work.work.detail.screen.linked_value1_for_this_work',
+                    <String, String>{
+                        'value1': result.format.label
+                      })
+                : (result.error ??
+                    tr('screen.work.work.detail.screen.the_file_could_not_be_linked')),
           ),
         ),
       );
@@ -741,7 +827,10 @@ class _WorkDetailScreenState extends State<WorkDetailScreen> {
       }
       setState(() => _downloading = false);
       ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(content: Text('The file could not be chosen: $error')),
+        SnackBar(
+            content: Text(tr(
+                'screen.work.work.detail.screen.the_file_could_not_be_chosen',
+                <String, String>{'value1': '$error'}))),
       );
     }
   }
@@ -762,15 +851,14 @@ class _WorkDetailScreenState extends State<WorkDetailScreen> {
     await showDialog<void>(
       context: context,
       builder: (BuildContext context) => AlertDialog(
-        title: const Text('Open the file yourself'),
+        title:
+            Text(tr('screen.work.work.detail.screen.open_the_file_yourself')),
         content: Column(
           mainAxisSize: MainAxisSize.min,
           crossAxisAlignment: CrossAxisAlignment.start,
           children: <Widget>[
-            const Text(
-              'Fic Tracker can open this file in the reader for EPUB, PDF, MOBI, '
-              'AZW3, HTML, TXT and DOCX. For another file type, open it in a '
-              'file manager or another program.',
+            Text(
+              tr('screen.work.work.detail.screen.fic_tracker_can_open_this_file'),
             ),
             const SizedBox(height: 10),
             SelectableText(path, style: Theme.of(context).textTheme.bodySmall),
@@ -785,11 +873,11 @@ class _WorkDetailScreenState extends State<WorkDetailScreen> {
               }
             },
             icon: const Icon(Icons.copy_all_outlined, size: 18),
-            label: const Text('Copy the path'),
+            label: Text(tr('screen.work.work.detail.screen.copy_the_path')),
           ),
           FilledButton(
             onPressed: () => Navigator.of(context).pop(),
-            child: const Text('Close'),
+            child: Text(tr('common.close')),
           ),
         ],
       ),
@@ -811,7 +899,7 @@ class _SpoilerNote extends StatelessWidget {
       children: <Widget>[
         Expanded(
           child: Text(
-            'Tags and summary are hidden while spoiler control is on.',
+            tr('screen.work.work.detail.screen.tags_and_summary_are_hidden_while'),
             style:
                 theme.textTheme.bodySmall?.copyWith(color: palette.mutedText),
           ),
@@ -819,7 +907,7 @@ class _SpoilerNote extends StatelessWidget {
         TextButton(
           key: const ValueKey<String>('spoiler-show'),
           onPressed: onShow,
-          child: const Text('Show anyway'),
+          child: Text(tr('screen.work.work.detail.screen.show_anyway')),
         ),
       ],
     );
@@ -856,7 +944,9 @@ class _Header extends StatelessWidget {
                 _catalogAuthor(work)!,
               ),
               icon: const Icon(Icons.person_search_outlined, size: 18),
-              label: Text('More fics by ${_catalogAuthor(work)}'),
+              label: Text(tr(
+                  'screen.work.work.detail.screen.more_fics_by_value1',
+                  <String, String>{'value1': '${_catalogAuthor(work)}'})),
             ),
           ),
         if (work.isDeletedOnAo3 || work.isHidden) ...<Widget>[
@@ -867,13 +957,14 @@ class _Header extends StatelessWidget {
             children: <Widget>[
               if (work.isDeletedOnAo3)
                 WorkFlag(
-                  label: 'Removed on AO3',
+                  label: tr('screen.work.work.detail.screen.removed_on_ao3'),
                   color: statusColorsFor(palette).dropped,
                   icon: Icons.link_off,
                 ),
               if (work.isHidden)
                 WorkFlag(
-                  label: 'Hidden in my library',
+                  label:
+                      tr('screen.work.work.detail.screen.hidden_in_my_library'),
                   color: palette.mutedText,
                   icon: Icons.visibility_off_outlined,
                 ),
@@ -982,7 +1073,7 @@ class _LinkRow extends StatelessWidget {
             child: MediaQuery.sizeOf(context).width < 480
                 ? null
                 : Text(
-                    'Fic link',
+                    tr('screen.work.work.detail.screen.fic_link'),
                     style: theme.textTheme.bodySmall
                         ?.copyWith(color: palette.mutedText),
                   ),
@@ -998,7 +1089,7 @@ class _LinkRow extends StatelessWidget {
             ),
           ),
           IconButton(
-            tooltip: 'Copy link',
+            tooltip: tr('screen.work.work.detail.screen.copy_link'),
             icon: const Icon(Icons.copy_all_outlined, size: 18),
             onPressed: onCopy,
           ),
@@ -1048,7 +1139,9 @@ class _TagRow extends StatelessWidget {
                 .map(
                   (Tag tag) => _TappableTag(
                     label: mainPairing != null && tag.name == mainPairing!.name
-                        ? '${tag.name} (main pairing)'
+                        ? tr(
+                            'screen.work.work.detail.screen.value1_main_pairing',
+                            <String, String>{'value1': tag.name})
                         : tag.name,
                     emphasis: emphasis,
                     name: tag.name,
@@ -1082,15 +1175,22 @@ class _TappableTag extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final String what = kind == TagKind.relationship
-        ? 'Open the ship page for $name'
+        ? tr('screen.work.work.detail.screen.open_the_ship_page_for_value1',
+            <String, String>{'value1': name})
         : (kind == TagKind.fandom
-            ? 'Open the fandom page for $name'
-            : 'Show fics tagged $name');
+            ? tr(
+                'screen.work.work.detail.screen.open_the_fandom_page_for_value1',
+                <String, String>{
+                    'value1': name
+                  })
+            : tr('screen.work.work.detail.screen.show_fics_tagged_value1',
+                <String, String>{'value1': name}));
     return Semantics(
       button: true,
       label: what,
       child: Tooltip(
-        message: '$what. Hold for more.',
+        message: tr('screen.work.work.detail.screen.value1_hold_for_more',
+            <String, String>{'value1': what}),
         child: GestureDetector(
           onTap: () => _opensPage
               ? TagPageScreen.open(
@@ -1139,34 +1239,36 @@ class _DropDialogState extends State<_DropDialog> {
   @override
   Widget build(BuildContext context) {
     return AlertDialog(
-      title: const Text('Dropped: why and where?'),
+      title: Text(tr('screen.work.work.detail.screen.dropped_why_and_where')),
       content: Column(
         mainAxisSize: MainAxisSize.min,
         children: <Widget>[
           TextField(
             controller: _reason,
-            decoration: const InputDecoration(
-              labelText: 'Why I stopped',
-              helperText: 'Optional',
+            decoration: InputDecoration(
+              labelText: tr('screen.work.work.detail.screen.why_stopped'),
+              helperText: tr('screen.work.work.detail.screen.optional'),
             ),
             maxLines: 2,
           ),
           const SizedBox(height: 10),
           TextField(
             controller: _where,
-            decoration: const InputDecoration(
-              labelText: 'Where I stopped',
-              helperText: 'For example: chapter 12',
+            decoration: InputDecoration(
+              labelText: tr('screen.work.work.detail.screen.where_stopped'),
+              helperText:
+                  tr('screen.work.work.detail.screen.for_example_chapter_12'),
             ),
           ),
           const SizedBox(height: 8),
-          const Text('Both are optional, and you can change them later.'),
+          Text(tr(
+              'screen.work.work.detail.screen.both_are_optional_and_you_can')),
         ],
       ),
       actions: <Widget>[
         TextButton(
           onPressed: () => Navigator.of(context).pop(),
-          child: const Text('Cancel'),
+          child: Text(tr('common.cancel')),
         ),
         FilledButton(
           onPressed: () => Navigator.of(context).pop(
@@ -1175,7 +1277,7 @@ class _DropDialogState extends State<_DropDialog> {
               stoppedAt: _where.text.trim().isEmpty ? null : _where.text.trim(),
             ),
           ),
-          child: const Text('Mark as dropped'),
+          child: Text(tr('screen.work.work.detail.screen.mark_as_dropped')),
         ),
       ],
     );

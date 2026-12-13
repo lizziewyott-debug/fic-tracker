@@ -12,6 +12,7 @@ import '../../core/models/work.dart';
 import '../../core/reading/reading_plan.dart';
 import '../../theme/palettes.dart';
 import '../work/work_detail_screen.dart';
+import '../../core/i18n/strings.dart';
 
 class ReadingPlanScreen extends StatefulWidget {
   const ReadingPlanScreen({super.key, this.workId});
@@ -94,7 +95,9 @@ class _ReadingPlanScreenState extends State<ReadingPlanScreen> {
       if (mounted) {
         setState(() {
           _loading = false;
-          _problem = 'The plans could not be read: $error';
+          _problem = tr(
+              'screen.reading.reading.plan.screen.the_plans_could_not_be_read',
+              <String, String>{'value1': '$error'});
         });
       }
     }
@@ -114,7 +117,7 @@ class _ReadingPlanScreenState extends State<ReadingPlanScreen> {
       initialDate: start.isBefore(now) ? now : start,
       firstDate: now,
       lastDate: DateTime(now.year + 5),
-      helpText: 'Finish this fic by',
+      helpText: tr('screen.reading.reading.plan.screen.finish_this_fic_by'),
     );
     if (picked == null || !mounted) {
       return;
@@ -160,20 +163,20 @@ class _ReadingPlanScreenState extends State<ReadingPlanScreen> {
     final bool? yes = await showDialog<bool>(
       context: context,
       builder: (BuildContext context) => AlertDialog(
-        title: const Text('Remove this plan?'),
-        content: const Text(
-          'The finish day goes away. The fic, your place and your notes stay '
-          'exactly as they are.',
+        title: Text(tr('screen.reading.reading.plan.screen.remove_this_plan')),
+        content: Text(
+          tr('screen.reading.reading.plan.screen.the_finish_day_goes_away_the'),
         ),
         actions: <Widget>[
           TextButton(
             onPressed: () => Navigator.of(context).pop(false),
-            child: const Text('Keep it'),
+            child: Text(tr('screen.bulk.bulk.history.screen.keep_it')),
           ),
           FilledButton(
             key: const ValueKey<String>('reading-plan-remove-yes'),
             onPressed: () => Navigator.of(context).pop(true),
-            child: const Text('Remove the plan'),
+            child:
+                Text(tr('screen.reading.reading.plan.screen.remove_the_plan')),
           ),
         ],
       ),
@@ -192,13 +195,13 @@ class _ReadingPlanScreenState extends State<ReadingPlanScreen> {
   Widget build(BuildContext context) {
     if (_loading) {
       return Scaffold(
-        appBar: AppBar(title: const Text('Reading plans')),
+        appBar: AppBar(title: Text(tr('settings.downloads.plans'))),
         body: const Center(child: CircularProgressIndicator()),
       );
     }
     if (_problem != null) {
       return Scaffold(
-        appBar: AppBar(title: const Text('Reading plans')),
+        appBar: AppBar(title: Text(tr('settings.downloads.plans'))),
         body: Padding(
           padding: const EdgeInsets.all(16),
           child: Text(
@@ -224,12 +227,14 @@ class _ReadingPlanScreenState extends State<ReadingPlanScreen> {
     final PlanPace? pace = _pace;
 
     return Scaffold(
-      appBar: AppBar(title: const Text('Reading plan')),
+      appBar: AppBar(
+          title: Text(tr('screen.reading.reading.plan.screen.reading_plan'))),
       body: ListView(
         padding: const EdgeInsets.all(16),
         children: <Widget>[
           if (work == null)
-            const Text('This fic is no longer in the library.')
+            Text(tr(
+                'screen.reading.reading.plan.screen.this_fic_is_no_longer_in'))
           else ...<Widget>[
             Semantics(
               header: true,
@@ -243,27 +248,31 @@ class _ReadingPlanScreenState extends State<ReadingPlanScreen> {
             ),
             const SizedBox(height: 16),
             if (plan == null || pace == null) ...<Widget>[
-              const Text(
-                'No plan yet. Pick the day you want to finish this fic, and '
-                'Fic Tracker works out the chapters or words a day.',
+              Text(
+                tr('screen.reading.reading.plan.screen.no_plan_yet_pick_the_day'),
               ),
               const SizedBox(height: 12),
               FilledButton.icon(
                 key: const ValueKey<String>('reading-plan-pick'),
                 onPressed: _pickDate,
                 icon: const Icon(Icons.event_outlined, size: 18),
-                label: const Text('Pick a finish day'),
+                label: Text(
+                    tr('screen.reading.reading.plan.screen.pick_finish_day')),
               ),
             ] else ...<Widget>[
               Text(
-                'Finish by ${DateFormat.yMMMMd().format(plan.targetDate)}',
+                tr(
+                    'screen.reading.reading.plan.screen.finish_by_value1',
+                    <String, String>{
+                      'value1': DateFormat.yMMMMd().format(plan.targetDate)
+                    }),
                 key: const ValueKey<String>('reading-plan-date'),
                 style: theme.textTheme.titleMedium,
               ),
               const SizedBox(height: 4),
               if (plan.paused)
                 Text(
-                  'Paused. The pace is not counted while it is paused.',
+                  tr('screen.reading.reading.plan.screen.paused_the_pace_is_not_counted'),
                   key: const ValueKey<String>('reading-plan-paused'),
                   style: theme.textTheme.bodySmall
                       ?.copyWith(color: palette.mutedText),
@@ -281,9 +290,13 @@ class _ReadingPlanScreenState extends State<ReadingPlanScreen> {
               LinearProgressIndicator(value: pace.progress.clamp(0.0, 1.0)),
               const SizedBox(height: 4),
               Text(
-                '${(pace.progress * 100).round()}% read, '
-                '${pace.chaptersLeft} chapter(s) and '
-                '${pace.wordsLeft} words left.',
+                tr(
+                    'screen.reading.reading.plan.screen.value1_read_value2_chapter_and_value3',
+                    <String, String>{
+                      'value1': '${(pace.progress * 100).round()}',
+                      'value2': '${pace.chaptersLeft}',
+                      'value3': '${pace.wordsLeft}'
+                    }),
                 style: theme.textTheme.bodySmall
                     ?.copyWith(color: palette.mutedText),
               ),
@@ -296,8 +309,8 @@ class _ReadingPlanScreenState extends State<ReadingPlanScreen> {
                     borderRadius: BorderRadius.circular(10),
                   ),
                   child: Text(
-                    'Behind: the finish day is here and '
-                    '${pace.chaptersLeft} chapter(s) are left.',
+                    tr('screen.reading.reading.plan.screen.behind_the_finish_day_is_here',
+                        <String, String>{'value1': '${pace.chaptersLeft}'}),
                     key: const ValueKey<String>('reading-plan-behind'),
                     style: TextStyle(
                       color: theme.colorScheme.onErrorContainer,
@@ -314,7 +327,8 @@ class _ReadingPlanScreenState extends State<ReadingPlanScreen> {
                     key: const ValueKey<String>('reading-plan-change'),
                     onPressed: _pickDate,
                     icon: const Icon(Icons.event_outlined, size: 18),
-                    label: const Text('Change the day'),
+                    label: Text(tr(
+                        'screen.reading.reading.plan.screen.change_the_day')),
                   ),
                   OutlinedButton.icon(
                     key: const ValueKey<String>('reading-plan-pause'),
@@ -323,13 +337,17 @@ class _ReadingPlanScreenState extends State<ReadingPlanScreen> {
                       plan.paused ? Icons.play_arrow : Icons.pause,
                       size: 18,
                     ),
-                    label: Text(plan.paused ? 'Start the plan again' : 'Pause'),
+                    label: Text(plan.paused
+                        ? tr(
+                            'screen.reading.reading.plan.screen.start_the_plan_again')
+                        : tr('screen.reading.reading.plan.screen.pause')),
                   ),
                   TextButton.icon(
                     key: const ValueKey<String>('reading-plan-remove'),
                     onPressed: _remove,
                     icon: const Icon(Icons.delete_outline, size: 18),
-                    label: const Text('Remove the plan'),
+                    label: Text(tr(
+                        'screen.reading.reading.plan.screen.remove_the_plan')),
                   ),
                 ],
               ),
@@ -345,7 +363,8 @@ class _ReadingPlanScreenState extends State<ReadingPlanScreen> {
                 }
               },
               icon: const Icon(Icons.menu_book_outlined, size: 18),
-              label: const Text('Open the fic'),
+              label:
+                  Text(tr('screen.reading.reading.plan.screen.open_the_fic')),
             ),
           ],
         ],
@@ -358,13 +377,12 @@ class _ReadingPlanScreenState extends State<ReadingPlanScreen> {
     final AppPalette palette =
         AppScope.of(context).themes.paletteFor(theme.brightness);
     return Scaffold(
-      appBar: AppBar(title: const Text('Reading plans')),
+      appBar: AppBar(title: Text(tr('settings.downloads.plans'))),
       body: _plans.isEmpty
           ? Padding(
               padding: const EdgeInsets.all(16),
               child: Text(
-                'No plans yet. Open a fic and choose "Reading plan" to pick a '
-                'finish day.',
+                tr('screen.reading.reading.plan.screen.no_plans_yet_open_fic_and'),
                 key: const ValueKey<String>('reading-plan-empty'),
                 style: theme.textTheme.bodyMedium,
               ),
@@ -388,13 +406,21 @@ class _ReadingPlanScreenState extends State<ReadingPlanScreen> {
                   title: Text(work.title,
                       maxLines: 1, overflow: TextOverflow.ellipsis),
                   subtitle: Text(
-                    'Finish by ${DateFormat.yMMMMd().format(plan.targetDate)}'
-                    '${plan.paused ? ' · Paused' : ''}\n${pace.sentence}',
+                    tr(
+                        'screen.reading.reading.plan.screen.finish_by_value1_value2_value3',
+                        <String, String>{
+                          'value1': DateFormat.yMMMMd().format(plan.targetDate),
+                          'value2': plan.paused
+                              ? tr('screen.reading.reading.plan.screen.paused')
+                              : '',
+                          'value3': pace.sentence
+                        }),
                   ),
                   isThreeLine: true,
                   trailing: pace.behind
                       ? Chip(
-                          label: const Text('Behind'),
+                          label: Text(
+                              tr('screen.reading.reading.plan.screen.behind')),
                           backgroundColor: theme.colorScheme.errorContainer,
                           labelStyle: TextStyle(
                             color: theme.colorScheme.onErrorContainer,

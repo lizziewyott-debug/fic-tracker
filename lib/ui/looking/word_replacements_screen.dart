@@ -8,6 +8,7 @@ import '../../app.dart';
 import '../../core/looking/word_replacement_store.dart';
 import '../../core/models/work.dart';
 import 'work_picker.dart';
+import '../../core/i18n/strings.dart';
 
 class WordReplacementsScreen extends StatefulWidget {
   const WordReplacementsScreen({super.key});
@@ -57,15 +58,18 @@ class _WordReplacementsScreenState extends State<WordReplacementsScreen> {
 
   Future<void> _add() async {
     final String? from = await _askText(
-      title: 'Which words should change?',
-      label: 'The words to find',
+      title: tr(
+          'screen.looking.word.replacements.screen.which_words_should_change'),
+      label: tr('screen.looking.word.replacements.screen.the_words_to_find'),
     );
     if (from == null || from.trim().isEmpty || !mounted) {
       return;
     }
     final String? to = await _askText(
-      title: 'What should the reader show instead?',
-      label: 'This will replace them',
+      title: tr(
+          'screen.looking.word.replacements.screen.what_should_the_reader_show_instead'),
+      label:
+          tr('screen.looking.word.replacements.screen.this_will_replace_them'),
       initial: '',
     );
     if (to == null || !mounted) {
@@ -73,7 +77,7 @@ class _WordReplacementsScreenState extends State<WordReplacementsScreen> {
     }
     final Work? work = await pickWork(
       context,
-      title: 'One fic, or every fic?',
+      title: tr('screen.looking.word.replacements.screen.one_fic_or_every_fic'),
     );
     await _store.add(
       WordReplacement(from: from, to: to, workId: work?.id),
@@ -103,11 +107,11 @@ class _WordReplacementsScreenState extends State<WordReplacementsScreen> {
         actions: <Widget>[
           TextButton(
             onPressed: () => Navigator.of(context).pop(),
-            child: const Text('Cancel'),
+            child: Text(tr('common.cancel')),
           ),
           FilledButton(
             onPressed: () => Navigator.of(context).pop(controller.text),
-            child: const Text('Use it'),
+            child: Text(tr('screen.looking.word.replacements.screen.use_it')),
           ),
         ],
       ),
@@ -118,12 +122,14 @@ class _WordReplacementsScreenState extends State<WordReplacementsScreen> {
   Widget build(BuildContext context) {
     final ThemeData theme = Theme.of(context);
     return Scaffold(
-      appBar: AppBar(title: const Text('Words to change')),
+      appBar: AppBar(
+          title: Text(
+              tr('screen.looking.word.replacements.screen.words_to_change'))),
       floatingActionButton: FloatingActionButton.extended(
         key: const ValueKey<String>('add-word-replacement'),
         onPressed: _add,
         icon: const Icon(Icons.add),
-        label: const Text('Add a rule'),
+        label: Text(tr('screen.looking.word.replacements.screen.add_rule')),
       ),
       body: _loading
           ? const Center(child: CircularProgressIndicator())
@@ -134,28 +140,35 @@ class _WordReplacementsScreenState extends State<WordReplacementsScreen> {
                   padding: const EdgeInsets.fromLTRB(16, 16, 16, 96),
                   children: <Widget>[
                     Text(
-                      'A rule changes words while you read. It does not touch '
-                      'the saved story or anything on AO3.',
+                      tr('screen.looking.word.replacements.screen.rule_changes_words_while_you_read'),
                       style: theme.textTheme.bodyMedium,
                     ),
                     const SizedBox(height: 12),
                     if (_rules.isEmpty)
                       Text(
-                        'No rules yet.',
+                        tr('screen.looking.word.replacements.screen.no_rules_yet'),
                         style: theme.textTheme.bodyMedium,
                       ),
                     for (final WordReplacement rule in _rules)
                       Card(
                         margin: const EdgeInsets.only(bottom: 8),
                         child: ListTile(
-                          title: Text('${rule.from}  ->  ${rule.to}'),
+                          title: Text(tr(
+                              'screen.looking.word.replacements.screen.value1_value2',
+                              <String, String>{
+                                'value1': rule.from,
+                                'value2': rule.to
+                              })),
                           subtitle: Text(
                             rule.workId == null
-                                ? 'Every fic'
-                                : (_titles[rule.workId] ?? 'One fic'),
+                                ? tr(
+                                    'screen.looking.word.replacements.screen.every_fic')
+                                : (_titles[rule.workId] ??
+                                    tr('screen.looking.word.replacements.screen.one_fic')),
                           ),
                           trailing: IconButton(
-                            tooltip: 'Remove this rule',
+                            tooltip: tr(
+                                'screen.looking.word.replacements.screen.remove_this_rule'),
                             onPressed: () async {
                               if (rule.id != null) {
                                 await _store.remove(rule.id!);

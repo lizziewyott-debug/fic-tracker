@@ -8,6 +8,7 @@ import 'package:file_picker/file_picker.dart';
 import 'package:flutter/material.dart';
 
 import '../../app.dart';
+import '../../core/i18n/strings.dart';
 
 /// Shows the system folder picker.
 ///
@@ -38,7 +39,10 @@ Future<String?> pickWritableFolder(
   } on Object catch (error) {
     if (context.mounted) {
       ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(content: Text('The folder could not be chosen: $error')),
+        SnackBar(
+            content: Text(tr(
+                'screen.downloads.folder.picker.the_folder_could_not_be_chosen',
+                <String, String>{'value1': '$error'}))),
       );
     }
     return null;

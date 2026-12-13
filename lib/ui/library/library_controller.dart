@@ -11,6 +11,7 @@ import '../../core/safety/block_filter.dart';
 import '../../core/models/enums.dart';
 import '../../core/models/work.dart';
 import '../../core/models/work_query.dart';
+import '../../core/i18n/strings.dart';
 
 class LibraryController extends ChangeNotifier {
   LibraryController({
@@ -162,7 +163,9 @@ class LibraryController extends ChangeNotifier {
       if (_disposed || request != _requestId) {
         return;
       }
-      _error = 'The library could not be read: $error';
+      _error = tr(
+          'screen.reader.reader.details.panel.the_library_could_not_be_read',
+          <String, String>{'value1': '$error'});
       _works = <Work>[];
       _total = 0;
     } finally {
@@ -196,7 +199,9 @@ class LibraryController extends ChangeNotifier {
       }
     } on Object catch (error) {
       if (!_disposed && request == _requestId) {
-        _error = 'More fics could not be read: $error';
+        _error = tr(
+            'screen.library.library.controller.more_fics_could_not_be_read',
+            <String, String>{'value1': '$error'});
       }
     } finally {
       if (!_disposed && request == _requestId) {
