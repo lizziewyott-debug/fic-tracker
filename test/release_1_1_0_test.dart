@@ -111,8 +111,15 @@ void main() {
     return path;
   }
 
-  test('the app says it is 1.1.0', () {
-    expect(kAppVersion, '1.1.0');
+  test('the app says the version in pubspec', () {
+    // Read the file, so a new release does not need this test changed.
+    final String pubspec = File('pubspec.yaml').readAsStringSync();
+    final RegExpMatch? line = RegExp(
+      r'^version: ([0-9]+\.[0-9]+\.[0-9]+)\+',
+      multiLine: true,
+    ).firstMatch(pubspec);
+    expect(line, isNotNull, reason: 'pubspec.yaml has no version line');
+    expect(kAppVersion, line!.group(1));
   });
 
   test('a 1.0.0 library keeps every fic, note, tag and flag', () async {
