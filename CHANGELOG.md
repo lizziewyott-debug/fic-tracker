@@ -110,6 +110,24 @@ device; nothing is sent to AO3.
 - An action that changes fics asks you to pick them first, then offers Undo on
   the spot.
 
+**Fics AO3 removed**
+- When AO3 stops showing a fic you saved, it stays in your library. A new
+  Dashboard card shows the newest ones, and "See the list" opens the whole list
+  with the date it went, your place, your note, your highlights and any saved
+  file.
+- From the list you can open the fic, export its highlights and copy its AO3
+  link. The app warns you that the link may no longer work.
+- Nothing is deleted, and no bookmark is changed on AO3. If a fic comes back on
+  AO3, the next sync clears the mark by itself.
+
+**A better Dashboard**
+- "On this day" shows the fics you finished on this day in an earlier year, and
+  says how long ago.
+- "Reading now" lists the fics in progress, the one you touched last first, with
+  a progress bar.
+- The chapters due this week are listed with their expected day, and an overdue
+  one is marked.
+
 **Offline dictionary**
 - Select a word in the reader and choose Look up: a sheet shows its part of
   speech, meanings and an example.

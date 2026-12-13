@@ -17,6 +17,7 @@ import '../../core/models/work.dart';
 import '../../core/reading/up_next_store.dart';
 import '../browse/tag_page_screen.dart';
 import '../dashboard/dashboard_screen.dart';
+import '../dashboard/removed_fics_screen.dart';
 import '../library/library_screen.dart';
 import '../org/organize_screen.dart';
 import '../search/search_screen.dart';
@@ -201,6 +202,8 @@ class _CommandPaletteScreenState extends State<CommandPaletteScreen> {
         await OrganizeScreen.open(context);
       case 'open-tag-groups':
         await TagGroupsScreen.open(context);
+      case 'open-removed':
+        await RemovedFicsScreen.open(context);
     }
   }
 

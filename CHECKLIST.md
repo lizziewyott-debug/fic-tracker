@@ -71,6 +71,19 @@ Every requirement from [MASTER_PROMPT.md](MASTER_PROMPT.md), as a tick list.
 - [ ] Ctrl+K and the palette looked at on a real Windows keyboard and a real phone (needs the user's device)
 - [ ] New screens added to the translation string list (Stage 5)
 
+## 1.2.0 — Stage 4: the fics AO3 removed
+- [x] A list of the fics AO3 no longer shows, newest news first
+- [x] The list keeps its notes, highlights, reading place and saved file; nothing is deleted
+- [x] Each entry says when AO3 stopped showing it, my place, my note, highlights and saved file
+- [x] Open the fic, export its highlights, copy its AO3 link, with a warning that the link may not work
+- [x] A Dashboard card with the newest fics and a button to the whole list
+- [x] Honest empty words when no fic is gone, and when a fic comes back the next sync clears the flag
+- [x] On this day: fics finished on this day in an earlier year, with how long ago
+- [x] Reading now: the fics in progress with a progress bar, the one touched last first
+- [x] This week's due chapters listed with their expected day; overdue ones marked
+- [x] The quick-action box finds "Fics AO3 removed"
+- [ ] Looked at on a real Windows window and a real phone (needs the user's device)
+
 ## My data rules (always apply)
 - [x] S1 All data stays on the device unless I export or share it
 - [x] S1 No ads, analytics or hidden data sending

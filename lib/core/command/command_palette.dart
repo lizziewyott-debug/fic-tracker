@@ -100,6 +100,11 @@ const List<CommandAction> kCommandActions = <CommandAction>[
     hint: 'Umbrella names such as Angst',
   ),
   CommandAction(
+    id: 'open-removed',
+    label: 'Fics AO3 removed',
+    hint: 'The fics AO3 no longer shows, kept with your notes',
+  ),
+  CommandAction(
     id: 'add-up-next',
     label: 'Add fics to Up next',
     hint: 'Pick one or more fics, then add them',

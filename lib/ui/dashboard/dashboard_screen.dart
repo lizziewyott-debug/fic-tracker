@@ -6,12 +6,14 @@ import 'package:flutter/material.dart';
 import '../../app.dart';
 import '../../core/main_screens/dashboard_stats.dart';
 import '../../core/main_screens/goals.dart';
+import '../../core/main_screens/removed_and_days.dart';
 import '../../core/models/enums.dart';
 import '../../core/models/work.dart';
 import '../../core/reading/up_next_store.dart';
 import '../common/report_widgets.dart';
 import '../reader/reader_screen.dart';
 import '../work/work_detail_screen.dart';
+import 'removed_fics_screen.dart';
 
 class DashboardScreen extends StatefulWidget {
   const DashboardScreen({super.key});
@@ -30,6 +32,9 @@ class _DashboardScreenState extends State<DashboardScreen> {
   DashboardFigures? _figures;
   bool _loading = true;
   List<Work> _queue = const <Work>[];
+  List<Work> _reading = const <Work>[];
+  List<RemovedFic> _removed = const <RemovedFic>[];
+  List<DayMemory> _memories = const <DayMemory>[];
   bool _busy = false;
 
   @override
@@ -67,6 +72,9 @@ class _DashboardScreenState extends State<DashboardScreen> {
     setState(() {
       _figures = figures;
       _queue = queue;
+      _reading = readingNow(works);
+      _removed = RemovedFics.of(works);
+      _memories = onThisDay(works, DateTime.now(), limit: 5);
       _loading = false;
     });
   }
@@ -105,6 +113,34 @@ class _DashboardScreenState extends State<DashboardScreen> {
         SnackBar(content: Text('${work.title} is no longer in Up next.')),
       );
     }
+  }
+
+  Future<void> _openWork(int workId) async {
+    await Navigator.of(context).push(MaterialPageRoute<void>(
+      builder: (BuildContext _) => WorkDetailScreen(workId: workId),
+    ));
+    if (mounted) {
+      await _load();
+    }
+  }
+
+  /// "7 Apr", without a year, for a short line.
+  static String _monthDay(DateTime at) {
+    const List<String> months = <String>[
+      'Jan',
+      'Feb',
+      'Mar',
+      'Apr',
+      'May',
+      'Jun',
+      'Jul',
+      'Aug',
+      'Sep',
+      'Oct',
+      'Nov',
+      'Dec',
+    ];
+    return '${at.day} ${months[at.month - 1]}';
   }
 
   @override
@@ -257,6 +293,76 @@ class _DashboardScreenState extends State<DashboardScreen> {
                 label: 'Updates due this week',
                 value: count(figures.dueThisWeek.length),
               ),
+              if (_reading.isNotEmpty) ...<Widget>[
+                const Divider(height: 16),
+                for (final Work work in _reading)
+                  Material(
+                    type: MaterialType.transparency,
+                    child: ListTile(
+                      key: ValueKey<String>('dashboard-reading-${work.id}'),
+                      dense: true,
+                      contentPadding: EdgeInsets.zero,
+                      title: Text(
+                        work.title,
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                      ),
+                      subtitle: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: <Widget>[
+                          Text(
+                            work.chaptersTotal == null
+                                ? work.authorLine
+                                : '${work.authorLine} · chapter '
+                                    '${work.currentChapter ?? 0} of '
+                                    '${work.chaptersTotal}',
+                            maxLines: 1,
+                            overflow: TextOverflow.ellipsis,
+                          ),
+                          const SizedBox(height: 3),
+                          ClipRRect(
+                            borderRadius: BorderRadius.circular(4),
+                            child: LinearProgressIndicator(
+                              value: work.progress,
+                              minHeight: 5,
+                            ),
+                          ),
+                        ],
+                      ),
+                      onTap: () => _openWork(work.id!),
+                    ),
+                  ),
+              ],
+              if (figures.dueThisWeek.isNotEmpty) ...<Widget>[
+                const Divider(height: 16),
+                for (final DueUpdate due in figures.dueThisWeek.take(5))
+                  Material(
+                    type: MaterialType.transparency,
+                    child: ListTile(
+                      dense: true,
+                      contentPadding: EdgeInsets.zero,
+                      leading: Icon(
+                        due.overdue
+                            ? Icons.error_outline
+                            : Icons.update_outlined,
+                        size: 18,
+                      ),
+                      title: Text(
+                        due.work.title,
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                      ),
+                      subtitle: Text(
+                        due.overdue
+                            ? 'A chapter was expected on '
+                                '${_monthDay(due.expected)}'
+                            : 'A chapter is expected around '
+                                '${_monthDay(due.expected)}',
+                      ),
+                      onTap: () => _openWork(due.work.id!),
+                    ),
+                  ),
+              ],
             ],
           ),
           SectionCard(
@@ -269,21 +375,85 @@ class _DashboardScreenState extends State<DashboardScreen> {
                 ),
             ],
           ),
-          // Stage 4 adds the "Newly deleted" list here. Stage 2 adds "On this
-          // day". Nothing is shown until those stages are built, so this space
-          // stays empty and never shows made-up numbers.
-          const SectionCard(
+          SectionCard(
             title: 'Newly deleted',
-            note: 'Not built yet. Nothing here until stage 4 of the plan.',
+            note: _removed.isEmpty
+                ? 'Fics AO3 no longer shows. They stay in your library.'
+                : '${count(_removed.length)} fics AO3 no longer shows. They '
+                    'stay in your library, with their notes.',
+            trailing: _removed.isEmpty
+                ? null
+                : TextButton(
+                    key: const ValueKey<String>('dashboard-open-removed'),
+                    onPressed: () async {
+                      await RemovedFicsScreen.open(context);
+                      await _load();
+                    },
+                    child: const Text('See the list'),
+                  ),
             children: <Widget>[
-              EmptyLine('No deleted fics to show.'),
+              if (_removed.isEmpty)
+                const EmptyLine('No fic you saved is gone from AO3.')
+              else
+                for (final RemovedFic fic in _removed.take(3))
+                  Material(
+                    type: MaterialType.transparency,
+                    child: ListTile(
+                      key: ValueKey<String>('dashboard-removed-${fic.work.id}'),
+                      dense: true,
+                      contentPadding: EdgeInsets.zero,
+                      leading:
+                          const Icon(Icons.remove_circle_outline, size: 18),
+                      title: Text(
+                        fic.work.title,
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                      ),
+                      subtitle: Text(
+                        fic.removedAt == null
+                            ? fic.work.authorLine
+                            : '${fic.work.authorLine} · gone since '
+                                '${_monthDay(fic.removedAt!)}',
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                      ),
+                      onTap: () => _openWork(fic.work.id!),
+                    ),
+                  ),
             ],
           ),
-          const SectionCard(
+          SectionCard(
             title: 'On this day',
-            note: 'Not built yet. Nothing here until stage 2 of the plan.',
+            note: _memories.isEmpty
+                ? 'Fics you finished on this day in an earlier year.'
+                : 'Fics you finished on ${_monthDay(DateTime.now())} in an '
+                    'earlier year.',
             children: <Widget>[
-              EmptyLine('No reading from this day in past years.'),
+              if (_memories.isEmpty)
+                const EmptyLine('No fic finished on this day in past years.')
+              else
+                for (final DayMemory memory in _memories)
+                  Material(
+                    type: MaterialType.transparency,
+                    child: ListTile(
+                      key: ValueKey<String>(
+                          'dashboard-memory-${memory.work.id}'),
+                      dense: true,
+                      contentPadding: EdgeInsets.zero,
+                      leading:
+                          const Icon(Icons.auto_stories_outlined, size: 18),
+                      title: Text(
+                        memory.work.title,
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                      ),
+                      subtitle: Text(
+                        '${memory.whenLabel} · finished '
+                        '${memory.finished.year}',
+                      ),
+                      onTap: () => _openWork(memory.work.id!),
+                    ),
+                  ),
             ],
           ),
         ],
