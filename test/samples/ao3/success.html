@@ -1,0 +1,45 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="csrf-token" content="SAMPLE_TOKEN">
+  <title>Your Bookmarks | Archive of Our Own</title>
+</head>
+<body>
+  <div id="header">
+    <h1 class="heading">Archive of Our Own</h1>
+    <div id="greeting">
+      <a href="/users/sample_reader">sample_reader</a>
+      <a href="/users/logout">Log Out</a>
+    </div>
+  </div>
+  <div id="main" class="bookmarks-index region">
+    <h2 class="heading">Your Bookmarks</h2>
+    <ol class="bookmark index group">
+      <li class="bookmark blurb group" id="bookmark_1">
+        <h4 class="heading">
+          <a href="/works/1234567">A Lantern in the Rain</a>
+        </h4>
+        <h5 class="byline heading">
+          by <a href="/users/sample_writer">sample_writer</a>
+        </h5>
+        <ul class="tags commas">
+          <li class="warnings"><a class="tag" href="/tags/Warning%3A%20No%20Archive%20Warnings%20Apply">No Archive Warnings Apply</a></li>
+          <li class="relationships"><a class="tag" href="/tags/A%2FB">A/B</a></li>
+          <li class="freeforms"><a class="tag" href="/tags/Angst">Angst</a></li>
+        </ul>
+        <dl class="stats">
+          <dt>Words:</dt><dd>4,200</dd>
+          <dt>Chapters:</dt><dd>1/1</dd>
+        </dl>
+        <div class="user module">
+          <p class="message">My note on this one.</p>
+        </div>
+      </li>
+    </ol>
+    <nav class="pagination actions">
+      <a href="/users/sample_reader/bookmarks?page=2">Next</a>
+    </nav>
+  </div>
+</body>
+</html>

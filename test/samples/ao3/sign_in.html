@@ -1,0 +1,21 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <title>Log In | Archive of Our Own</title>
+</head>
+<body>
+  <div id="main" class="session region">
+    <h2 class="heading">Log In</h2>
+    <form id="new_user" class="new_user" action="/users/login" method="post">
+      <input type="hidden" name="authenticity_token" value="SAMPLE_TOKEN">
+      <label for="user_username">User name or e-mail</label>
+      <input id="user_username" name="user[username]" type="text">
+      <label for="user_password">Password</label>
+      <input id="user_password" name="user[password]" type="password">
+      <button type="submit">Log In</button>
+    </form>
+    <p><a href="/users/password/new">Forgot password?</a></p>
+  </div>
+</body>
+</html>

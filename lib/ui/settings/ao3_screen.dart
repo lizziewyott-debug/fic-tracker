@@ -4,26 +4,49 @@
 /// screen never sends a change to AO3, and it has no delete action.
 library;
 
+import 'dart:async';
+import 'dart:io';
+
 import 'package:flutter/material.dart';
 import 'package:intl/intl.dart';
 
 import '../../app.dart';
+import '../../core/ao3/ao3_urls.dart';
+import '../../core/ao3/diagnose/ao3_sample.dart';
+import '../../core/ao3/diagnose/ao3_sample_service.dart';
+import '../../core/ao3/fetch/ao3_source_status.dart';
+import '../../core/ao3/fetch/page_source.dart';
+import '../../core/ao3/fetch/request_gate.dart';
 import '../../core/auth/secure_session_store.dart';
 import '../../core/auth/session.dart';
 import '../../core/models/work.dart';
 import '../../core/sync/sync_models.dart';
 import '../../core/sync/sync_service.dart';
 import '../auth/sign_in_screen.dart';
+import '../common/android_ao3_browser.dart';
 import '../library/gone_check_screen.dart';
+import 'ao3_check_screen.dart';
+import 'page_import_screen.dart';
 import 'settings_widgets.dart';
 import '../../core/i18n/strings.dart';
 
 /// The AO3 and sync settings, in the same card style as the other settings.
 class Ao3Screen extends StatefulWidget {
-  const Ao3Screen({super.key, this.sessionStore});
+  const Ao3Screen({
+    super.key,
+    this.sessionStore,
+    this.sampleService,
+    this.checkBrowser,
+  });
 
   /// Where the session is kept. A test passes a fake.
   final SessionStore? sessionStore;
+
+  /// The visible AO3 browser for a check. A test passes a fake.
+  final Ao3CheckBrowser? checkBrowser;
+
+  /// The one-request sample maker. A test passes a fake, so no test asks AO3.
+  final Ao3SampleService? sampleService;
 
   @override
   State<Ao3Screen> createState() => _Ao3ScreenState();
@@ -58,15 +81,26 @@ class _Ao3ScreenState extends State<Ao3Screen> {
   List<Notice> _notices = const <Notice>[];
   String? _message;
   bool _messageOk = true;
+  bool _sampleBusy = false;
+  Ao3SampleOutcome? _sampleOutcome;
+  bool _checkBusy = false;
+  Timer? _gateTimer;
 
   @override
   void initState() {
     super.initState();
     WidgetsBinding.instance.addPostFrameCallback((_) => _load());
+    // The wait counts down in plain words, without asking AO3 anything.
+    _gateTimer = Timer.periodic(const Duration(seconds: 30), (Timer _) {
+      if (mounted) {
+        setState(() {});
+      }
+    });
   }
 
   @override
   void dispose() {
+    _gateTimer?.cancel();
     _linkController.dispose();
     super.dispose();
   }
@@ -202,6 +236,11 @@ class _Ao3ScreenState extends State<Ao3Screen> {
       return;
     }
     await _store.clear();
+    // On Android reads use the app's hidden web view, so signing out must clear
+    // its cookies too. Otherwise the next read would still be signed in.
+    if (AndroidAo3Browser.supported) {
+      await AndroidAo3Browser.instance.clearCookies();
+    }
     await _load();
   }
 
@@ -323,6 +362,139 @@ class _Ao3ScreenState extends State<Ao3Screen> {
         }));
   }
 
+  /// The real queue, so the panel shows the same state the reader uses.
+  RequestGate? get _gate {
+    if (!mounted) {
+      return null;
+    }
+    final SyncService? sync = AppScope.of(context).syncService;
+    return sync == null ? null : gateOf(sync.source);
+  }
+
+  String _clockText(DateTime at) => DateFormat.jm().format(at.toLocal());
+
+  /// "Try now" ends the wait at once. The count of blocks stays, so a new
+  /// block waits longer.
+  void _tryNow() {
+    final RequestGate? gate = _gate;
+    if (gate == null) {
+      return;
+    }
+    gate.tryNow();
+    _say(tr('screen.settings.ao3.screen.the_wait_has_ended'));
+    setState(() {});
+  }
+
+  /// One manual request, to see whether AO3 answers now. It is the same queue
+  /// and the same browser as a sync, so it can never run beside a sync.
+  Future<void> _checkConnection() async {
+    if (_checkBusy || _blockedByDemo()) {
+      return;
+    }
+    final SyncService? sync = _sync;
+    if (sync == null) {
+      _say(tr('screen.settings.ao3.screen.sync_is_not_switched_on_in'),
+          ok: false);
+      return;
+    }
+    final RequestGate? gate = _gate;
+    if (gate != null && gate.isBlocked) {
+      _say(
+          tr('screen.settings.ao3.screen.wait_until_value1',
+              <String, String>{'value1': _clockText(gate.blockedUntil!)}),
+          ok: false);
+      return;
+    }
+    setState(() => _checkBusy = true);
+    try {
+      clearCachedPages(sync.source);
+      await sync.source.page(Ao3Urls.bookmarkPage(1));
+      _say(tr('screen.settings.ao3.screen.ao3_answered_normally'));
+    } on Ao3Challenge {
+      _say(
+          tr(
+              'screen.settings.ao3.screen.the_check_stopped_value1',
+              <String, String>{
+                'value1': tr(
+                    'screen.settings.ao3.screen.ao3_asked_for_a_browser',
+                    <String, String>{})
+              }),
+          ok: false);
+    } on Ao3RateLimited {
+      _say(
+          tr(
+              'screen.settings.ao3.screen.the_check_stopped_value1',
+              <String, String>{
+                'value1': tr('screen.settings.ao3.answer.rate_limited')
+              }),
+          ok: false);
+    } on Ao3Blocked {
+      _say(
+          tr(
+              'screen.settings.ao3.screen.the_check_stopped_value1',
+              <String, String>{
+                'value1': tr('screen.settings.ao3.answer.blocked')
+              }),
+          ok: false);
+    } on Ao3SessionLimit {
+      _say(tr('screen.settings.ao3.screen.this_session_reached_its_limit'),
+          ok: false);
+    } on Ao3NeedsSignIn {
+      _say(tr('screen.settings.ao3.screen.ao3_needs_you_to_sign_in'),
+          ok: false);
+    } on Ao3NetworkError catch (error) {
+      _say(error.message, ok: false);
+    } on Object catch (error) {
+      _say(
+          tr('screen.settings.ao3.screen.the_check_stopped_value1',
+              <String, String>{'value1': '$error'}),
+          ok: false);
+    } finally {
+      if (mounted) {
+        setState(() => _checkBusy = false);
+      }
+    }
+  }
+
+  /// Makes one signed-in request for page 1 of the bookmarks and saves the
+  /// answer as a sample. It asks once and stops; nothing is imported.
+  Future<void> _saveSample() async {
+    if (_sampleBusy || _blockedByDemo()) {
+      return;
+    }
+    final SyncService? sync = _sync;
+    if (sync == null) {
+      _say(tr('screen.settings.ao3.screen.sync_is_not_switched_on_in'),
+          ok: false);
+      return;
+    }
+    final Ao3SampleService service = widget.sampleService ??
+        Ao3SampleService(
+          source: sync.source,
+          folder: Ao3SampleService.folderIn(AppScope.of(context).rootFolder),
+        );
+    setState(() {
+      _sampleBusy = true;
+      _sampleOutcome = null;
+    });
+    final Ao3SampleOutcome outcome = await service.captureBookmarks();
+    if (!mounted) {
+      return;
+    }
+    setState(() {
+      _sampleBusy = false;
+      _sampleOutcome = outcome;
+    });
+    if (outcome.saved) {
+      _say(tr('screen.settings.ao3.screen.the_sample_was_saved'));
+    } else {
+      _say(outcome.problem ?? 'The sample was not saved.', ok: false);
+    }
+  }
+
+  /// Plain words for the kind of answer, so the result is easy to read.
+  String _answerLabel(Ao3AnswerKind kind) => tr('sample.kind.${kind.name}');
+
   Future<void> _saveSettings(SyncSettings next) async {
     setState(() => _settings = next);
     await _sync?.saveSettings(next);
@@ -401,13 +573,19 @@ class _Ao3ScreenState extends State<Ao3Screen> {
               const SizedBox(height: 16),
               _runsCard(theme),
             ] else ...<Widget>[
+              _connectionCard(theme),
+              const SizedBox(height: 16),
               _accountCard(theme),
               const SizedBox(height: 16),
               _syncCard(theme, sync),
               const SizedBox(height: 16),
+              _sampleCard(theme),
+              const SizedBox(height: 16),
               _scheduleCard(theme),
               const SizedBox(height: 16),
               _extrasCard(theme),
+              const SizedBox(height: 16),
+              _pageImportCard(theme),
               const SizedBox(height: 16),
               _goneCard(theme),
               const SizedBox(height: 16),
@@ -437,6 +615,27 @@ class _Ao3ScreenState extends State<Ao3Screen> {
     );
   }
 
+  /// Page by page: read only the page I am looking at in the built-in browser.
+  Widget _pageImportCard(ThemeData theme) {
+    return SettingsCard(
+      key: const ValueKey<String>('page-import-card'),
+      title: tr('screen.settings.page.import.title'),
+      children: <Widget>[
+        Text(
+          tr('screen.settings.page.import.this_works_even_when_ao3'),
+          style: theme.textTheme.bodyMedium,
+        ),
+        const SizedBox(height: 10),
+        OutlinedButton.icon(
+          key: const ValueKey<String>('open-page-import'),
+          onPressed: () => PageImportScreen.open(context),
+          icon: const Icon(Icons.auto_stories_outlined, size: 18),
+          label: Text(tr('screen.settings.page.import.open_page_by_page')),
+        ),
+      ],
+    );
+  }
+
   /// "Check fics that may be gone": one page at a time, with a count and
   /// Stop. No fic, bookmark, note or tag is ever deleted.
   Widget _goneCard(ThemeData theme) {
@@ -454,6 +653,109 @@ class _Ao3ScreenState extends State<Ao3Screen> {
           icon: const Icon(Icons.link_off, size: 18),
           label: Text(tr(
               'screen.library.gone.check.screen.check_fics_that_may_be_gone')),
+        ),
+      ],
+    );
+  }
+
+  /// What AO3 is doing right now: a block, a session limit, or nothing.
+  ///
+  /// The panel reads the same queue every read uses, so it cannot say "fine"
+  /// while the reader is waiting. Nothing here asks AO3 until I press a button.
+  Widget _connectionCard(ThemeData theme) {
+    final RequestGate? gate = _gate;
+    final bool blocked = gate?.isBlocked ?? false;
+    final bool limited = gate?.limitReached ?? false;
+    final DateTime? until = gate?.blockedUntil;
+    return SettingsCard(
+      key: const ValueKey<String>('ao3-connection-card'),
+      title: tr('screen.settings.ao3.screen.ao3_connection'),
+      children: <Widget>[
+        if (blocked) ...<Widget>[
+          InfoRow(
+            icon: Icons.pause_circle_outline,
+            label: tr(
+                'screen.settings.ao3.screen.ao3_is_waiting_value1',
+                <String, String>{
+                  'value1': gate?.blockedReason ??
+                      tr('screen.settings.ao3.screen.ao3_asked_the_app_to_wait')
+                }),
+            color: theme.colorScheme.error,
+          ),
+          const SizedBox(height: 6),
+          Text(
+            tr('screen.settings.ao3.screen.it_will_try_again_at_value1',
+                <String, String>{'value1': _clockText(until!)}),
+            key: const ValueKey<String>('ao3-retry-at'),
+            style: theme.textTheme.bodyMedium,
+          ),
+          if ((gate?.strikes ?? 0) > 0) ...<Widget>[
+            const SizedBox(height: 4),
+            Text(
+              tr('screen.settings.ao3.screen.blocked_value1_times_in_a_row',
+                  <String, String>{'value1': '${gate!.strikes}'}),
+              style: theme.textTheme.bodySmall,
+            ),
+          ],
+        ] else if (limited) ...<Widget>[
+          InfoRow(
+            icon: Icons.hourglass_bottom,
+            label:
+                tr('screen.settings.ao3.screen.this_session_reached_its_limit'),
+            color: theme.colorScheme.error,
+          ),
+          const SizedBox(height: 4),
+          Text(
+            tr('screen.settings.ao3.screen.open_fic_tracker_again_to_reset_the_limit'),
+            style: theme.textTheme.bodySmall,
+          ),
+        ] else
+          InfoRow(
+            icon: Icons.check_circle_outline,
+            label: tr('screen.settings.ao3.screen.ao3_is_not_blocking_the_app'),
+          ),
+        const SizedBox(height: 10),
+        Wrap(
+          spacing: 8,
+          runSpacing: 8,
+          children: <Widget>[
+            FilledButton.icon(
+              key: const ValueKey<String>('ao3-open-browser'),
+              onPressed: () async {
+                await Ao3CheckScreen.open(
+                  context,
+                  browser: widget.checkBrowser,
+                );
+                // The check screen may have ended the wait: show that here at
+                // once, not when the next timer tick comes.
+                if (mounted) {
+                  setState(() {});
+                }
+              },
+              icon: const Icon(Icons.open_in_browser, size: 18),
+              label: Text(tr('screen.settings.ao3.screen.open_ao3')),
+            ),
+            if (blocked)
+              OutlinedButton.icon(
+                key: const ValueKey<String>('ao3-try-now'),
+                onPressed: _tryNow,
+                icon: const Icon(Icons.play_arrow, size: 18),
+                label: Text(tr('screen.settings.ao3.screen.try_now')),
+              ),
+            FilledButton.icon(
+              key: const ValueKey<String>('ao3-check-connection'),
+              onPressed: _checkBusy || limited ? null : _checkConnection,
+              icon: _checkBusy
+                  ? const SizedBox(
+                      width: 16,
+                      height: 16,
+                      child: CircularProgressIndicator(strokeWidth: 2),
+                    )
+                  : const Icon(Icons.wifi_tethering, size: 18),
+              label: Text(
+                  tr('screen.settings.ao3.screen.check_connection_to_ao3')),
+            ),
+          ],
         ),
       ],
     );
@@ -499,6 +801,89 @@ class _Ao3ScreenState extends State<Ao3Screen> {
             ),
           ],
         ),
+      ],
+    );
+  }
+
+  /// One button that makes one signed-in request and keeps the answer.
+  ///
+  /// It is here to find out what AO3 says when a sync is blocked. It saves a
+  /// redacted copy, shows the kind of answer and the file path, and stops.
+  Widget _sampleCard(ThemeData theme) {
+    final Ao3SampleOutcome? outcome = _sampleOutcome;
+    final Ao3Sample? sample = outcome?.sample;
+    final File? file = outcome?.file;
+    return SettingsCard(
+      key: const ValueKey<String>('ao3-sample-card'),
+      title: tr('screen.settings.ao3.screen.save_a_sample_for_ao3_diagnosis'),
+      children: <Widget>[
+        Text(
+          tr('screen.settings.ao3.screen.makes_one_request_for_page_1_of'),
+          style: theme.textTheme.bodyMedium,
+        ),
+        const SizedBox(height: 10),
+        if (!_signedIn)
+          InfoRow(
+            icon: Icons.lock_outline,
+            label: tr(
+                'screen.settings.ao3.screen.sign_in_to_ao3_before_saving_a_sample'),
+            color: theme.colorScheme.error,
+          ),
+        FilledButton.icon(
+          key: const ValueKey<String>('ao3-sample-button'),
+          onPressed: _signedIn && !_sampleBusy ? _saveSample : null,
+          icon: _sampleBusy
+              ? const SizedBox(
+                  width: 16,
+                  height: 16,
+                  child: CircularProgressIndicator(strokeWidth: 2),
+                )
+              : const Icon(Icons.science_outlined, size: 18),
+          label: Text(_sampleBusy
+              ? tr('screen.settings.ao3.screen.saving_the_sample')
+              : tr('screen.settings.ao3.screen.save_one_ao3_sample')),
+        ),
+        if (sample != null) ...<Widget>[
+          const SizedBox(height: 10),
+          InfoRow(
+            icon: Icons.description_outlined,
+            label: tr(
+                'screen.settings.ao3.screen.answer_value1_status_value2',
+                <String, String>{
+                  'value1': _answerLabel(sample.kind),
+                  'value2': '${sample.status}',
+                }),
+          ),
+        ],
+        if (file != null) ...<Widget>[
+          const SizedBox(height: 8),
+          Text(
+            tr('screen.settings.ao3.screen.sample_saved_to_value1',
+                <String, String>{'value1': file.path}),
+            style: theme.textTheme.bodySmall,
+          ),
+          const SizedBox(height: 4),
+          SelectableText(
+            file.path,
+            key: const ValueKey<String>('ao3-sample-path'),
+            style: theme.textTheme.bodySmall,
+          ),
+          const SizedBox(height: 6),
+          Text(
+            tr('screen.settings.ao3.screen.send_this_file_to_the_app_maker'),
+            style: theme.textTheme.bodySmall,
+          ),
+        ],
+        if (outcome != null &&
+            !outcome.saved &&
+            outcome.problem != null) ...<Widget>[
+          const SizedBox(height: 8),
+          Text(
+            outcome.problem!,
+            style: theme.textTheme.bodySmall
+                ?.copyWith(color: theme.colorScheme.error),
+          ),
+        ],
       ],
     );
   }

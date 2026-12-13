@@ -47,6 +47,9 @@ class _FakeBrowser implements Ao3BrowserChannel {
   Future<bool> isReady() async => ready;
 
   @override
+  Future<bool> ensureStarted() => isReady();
+
+  @override
   Future<void> clearCookies() async {}
 }
 

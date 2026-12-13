@@ -15,6 +15,7 @@ import 'package:path/path.dart' as p;
 
 import 'core/ao3/fetch/ao3_client.dart';
 import 'core/ao3/fetch/page_source.dart';
+import 'core/ao3/fetch/request_gate.dart';
 import 'core/ao3/fetch/webview_page_source.dart';
 import 'core/ao3/write/bookmark_tag_writer.dart';
 import 'core/auth/secure_session_store.dart';
@@ -37,6 +38,7 @@ import 'core/reader/reader_store.dart';
 import 'core/sync/sync_models.dart';
 import 'core/sync/sync_scheduler.dart';
 import 'core/sync/sync_service.dart';
+import 'ui/common/android_ao3_browser.dart';
 import 'core/updates/update_controller.dart';
 import 'core/updates/update_service.dart';
 import 'core/windows/windows_extras.dart';
@@ -184,23 +186,63 @@ Future<AppRuntime> openAppRuntime({
         'add-ons are off. You can restore a backup from Settings.';
   }
 
-  // AO3 has no API. On Windows the session cookie cannot be read out of the
-  // built-in browser, so pages are read inside that browser, where the
-  // signed-in session already lives. On Android the cookie is read and kept
-  // in secure storage, and pages are read normally.
+  // AO3 has no API, and AO3 is behind Cloudflare. Every page is read inside the
+  // app's own browser engine, which holds the signed-in session:
+  // - Windows: the WebView2 engine that the sign-in screen uses;
+  // - Android: a hidden web view that shares the app's cookie store with the
+  //   sign-in screen.
+  // The app no longer copies the cookie into a separate HTTP client, because
+  // AO3 then sees a small program instead of the browser I signed in with.
   final SyncDao syncDao = SyncDao(database);
+
+  // One queue for the whole app. It grows the wait after each block, caps the
+  // requests in one session, and saves the block so a restart does not forget
+  // it. The reader, the AO3 settings page and the diagnosis all read this same
+  // gate, so the panel shows the real state.
+  final RequestGate ao3Gate = RequestGate(
+    onStateChanged: (Ao3GateState state) {
+      unawaited(settings.write(
+        SettingsKeys.ao3BlockedUntil,
+        state.until?.toIso8601String() ?? '',
+      ));
+      unawaited(settings.writeInt(SettingsKeys.ao3BlockStrikes, state.strikes));
+      unawaited(settings.write(
+        SettingsKeys.ao3BlockReason,
+        state.reason ?? '',
+      ));
+    },
+  );
+  final int savedStrikes =
+      int.tryParse(await settings.read(SettingsKeys.ao3BlockStrikes) ?? '') ??
+          0;
+  final DateTime? savedUntil = DateTime.tryParse(
+      await settings.read(SettingsKeys.ao3BlockedUntil) ?? '');
+  // A block from long ago is history: the count starts fresh after a quiet day.
+  final bool recentBlock = savedUntil != null &&
+      DateTime.now().difference(savedUntil).abs() < const Duration(hours: 24);
+  ao3Gate.restore(
+    strikes: recentBlock ? savedStrikes : 0,
+    until: savedUntil,
+    reason: await settings.read(SettingsKeys.ao3BlockReason),
+  );
+
   final SessionStore sessionStore;
   final Ao3PageSource pageSource;
   if (Platform.isWindows) {
     sessionStore = Ao3BrowserSessionStore(browser: Ao3Browser.instance);
-    pageSource = WebViewPageSource(channel: Ao3Browser.instance);
+    pageSource = WebViewPageSource(channel: Ao3Browser.instance, gate: ao3Gate);
+  } else if (Platform.isAndroid) {
+    // The secure store still says who is signed in, so the app can show it and
+    // sign out. Reads do not use the cookie: the hidden web view does.
+    sessionStore = secureSessionStoreFor(profile);
+    pageSource =
+        WebViewPageSource(channel: AndroidAo3Browser.instance, gate: ao3Gate);
   } else {
-    // Each profile keeps its own session, so two AO3 accounts can be signed in
-    // on one phone without sharing a cookie. The first profile keeps the key
-    // that 1.0.0 wrote, so an update does not ask for the AO3 sign-in again.
+    // A desktop build other than Windows has no built-in browser, so it keeps
+    // the plain reader and its saved cookie.
     final SecureSessionStore secure = secureSessionStoreFor(profile);
     sessionStore = secure;
-    pageSource = Ao3Client(session: secure.load);
+    pageSource = Ao3Client(session: secure.load, gate: ao3Gate);
   }
 
   // Bookmark tag editing waits in the same queue as every other AO3 request,

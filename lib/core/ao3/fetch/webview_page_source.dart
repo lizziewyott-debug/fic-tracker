@@ -15,6 +15,9 @@ import 'dart:typed_data';
 
 import '../../auth/secure_session_store.dart';
 import '../../auth/session.dart';
+import 'ao3_answer.dart';
+import 'ao3_page_cache.dart';
+import 'ao3_queue_source.dart';
 import 'page_source.dart';
 import 'request_gate.dart';
 
@@ -30,22 +33,47 @@ abstract class Ao3BrowserChannel {
 
   /// Deletes the browser's cookies, for Sign Out.
   Future<void> clearCookies();
+
+  /// Starts the browser and leaves it on AO3. A channel that is always ready
+  /// can keep this default.
+  Future<bool> ensureStarted() => isReady();
 }
 
 /// Reads AO3 pages inside the built-in browser.
-class WebViewPageSource implements Ao3PageSource, Ao3FormPoster {
+class WebViewPageSource implements Ao3QueueSource, Ao3FormPoster {
   WebViewPageSource({
     required this.channel,
     RequestGate? gate,
     this.pollInterval = const Duration(milliseconds: 250),
     this.timeout = const Duration(seconds: 90),
-  }) : gate = gate ?? RequestGate();
+    this.onAnswer,
+    Ao3PageCache? cache,
+  })  : gate = gate ?? RequestGate(),
+        cache = cache ?? Ao3PageCache();
 
   /// The browser that runs the scripts.
   final Ao3BrowserChannel channel;
 
+  @override
+
   /// The shared queue: one request at a time, 5 seconds apart.
+  @override
   final RequestGate gate;
+
+  /// Pages kept for a short time, so a page already read is not read again.
+  final Ao3PageCache cache;
+
+  @override
+  void clearCache() => cache.clear();
+
+  /// Called with every browser answer, before the app decides what it is. A
+  /// diagnosis sets it for one request, then clears it.
+  void Function(
+    int status,
+    Map<String, String> headers,
+    String finalUrl,
+    String body,
+  )? onAnswer;
 
   /// How often the app looks for the answer.
   final Duration pollInterval;
@@ -68,11 +96,13 @@ class WebViewPageSource implements Ao3PageSource, Ao3FormPoster {
   }
 
   @override
-  Future<String> page(Uri uri) {
+  Future<String> page(Uri uri) async {
     if (!isAo3Address(uri)) {
-      return Future<String>.error(
-        Ao3NetworkError('Not an AO3 address: $uri'),
-      );
+      throw Ao3NetworkError('Not an AO3 address: $uri');
+    }
+    final String? saved = cache.get(uri);
+    if (saved != null) {
+      return saved;
     }
     return gate.run<String>(() => _read(uri));
   }
@@ -116,7 +146,7 @@ class WebViewPageSource implements Ao3PageSource, Ao3FormPoster {
   }
 
   Future<String> _post(Uri uri, Map<String, String> fields) async {
-    if (!await channel.isReady()) {
+    if (!await channel.ensureStarted()) {
       throw const Ao3NetworkError(
         'The built-in browser is not ready yet. Open Fic Tracker again.',
       );
@@ -178,7 +208,7 @@ class WebViewPageSource implements Ao3PageSource, Ao3FormPoster {
   static const int _chunk = 400000;
 
   Future<Ao3File> _readFile(Uri uri) async {
-    if (!await channel.isReady()) {
+    if (!await channel.ensureStarted()) {
       throw const Ao3NetworkError(
         'The built-in browser is not ready yet. Open Fic Tracker again.',
       );
@@ -302,7 +332,10 @@ class WebViewPageSource implements Ao3PageSource, Ao3FormPoster {
     if (status == 429 || status == 503) {
       final Duration wait =
           _parseRetryAfter(retryAfter) ?? const Duration(seconds: 60);
-      gate.blockFor(wait);
+      gate.recordBlock(
+        reason: 'AO3 asked the app to try again later',
+        askedWait: wait,
+      );
       throw Ao3RateLimited(
         retryAfter: wait,
         message: 'AO3 asked the app to try again later.',
@@ -399,7 +432,7 @@ class WebViewPageSource implements Ao3PageSource, Ao3FormPoster {
   }
 
   Future<String> _read(Uri uri) async {
-    if (!await channel.isReady()) {
+    if (!await channel.ensureStarted()) {
       throw const Ao3NetworkError(
         'The built-in browser is not ready yet. Open Fic Tracker again.',
       );
@@ -460,13 +493,43 @@ class WebViewPageSource implements Ao3PageSource, Ao3FormPoster {
     final String body = _decodeBody(answer['body']);
     final String? retryAfter =
         answer['retryAfter'] is String ? answer['retryAfter']! as String : null;
+    onAnswer?.call(
+      status,
+      <String, String>{
+        if (retryAfter != null) 'retry-after': retryAfter,
+      },
+      finalUrl,
+      body,
+    );
+    // A Cloudflare check is never a page, whatever status it came with.
+    final Ao3AnswerKind kind = Ao3AnswerReader.kindOf(
+      status: status,
+      headers: <String, String>{
+        if (retryAfter != null) 'retry-after': retryAfter,
+      },
+      body: body,
+      finalUrl: finalUrl,
+    );
+    if (kind == Ao3AnswerKind.challenge) {
+      gate.recordBlock(
+        reason: 'AO3 asked for a browser check',
+        askedWait: kChallengeWait,
+      );
+      throw Ao3Challenge(uri.toString());
+    }
+    if (kind == Ao3AnswerKind.blocked && status != 401) {
+      gate.recordBlock(reason: 'AO3 refused the request');
+      throw const Ao3Blocked();
+    }
 
     if (status >= 200 && status < 300) {
-      if (_needsSignIn(body, finalUrl)) {
+      if (kind == Ao3AnswerKind.signIn) {
         throw const Ao3NeedsSignIn(
           'AO3 asked for a sign-in. Please sign in again.',
         );
       }
+      gate.recordSuccess();
+      cache.put(uri, body);
       return body;
     }
 
@@ -476,10 +539,13 @@ class WebViewPageSource implements Ao3PageSource, Ao3FormPoster {
 
     if (status == 429 ||
         status == 503 ||
-        (status == 403 && _saysRetryLater(body))) {
+        (status == 403 && Ao3AnswerReader.saysRetryLater(body))) {
       final Duration wait =
           _parseRetryAfter(retryAfter) ?? const Duration(seconds: 60);
-      gate.blockFor(wait);
+      gate.recordBlock(
+        reason: 'AO3 asked the app to try again later',
+        askedWait: wait,
+      );
       throw Ao3RateLimited(
         retryAfter: wait,
         message: 'AO3 asked the app to try again later.',
@@ -503,25 +569,6 @@ class WebViewPageSource implements Ao3PageSource, Ao3FormPoster {
     } on Object {
       return '';
     }
-  }
-
-  /// True for AO3's sign-in page: the session is gone or never existed.
-  static bool _needsSignIn(String body, String finalUrl) {
-    if (finalUrl.contains('/users/login')) {
-      return true;
-    }
-    final bool hasUserField = body.contains('name="user[username]"');
-    final bool hasPasswordField = body.contains('name="user[password]"');
-    if (!hasUserField || !hasPasswordField) {
-      return false;
-    }
-    // A signed-in page offers Log Out. The sign-in page does not.
-    return !body.contains('/users/logout');
-  }
-
-  static bool _saysRetryLater(String body) {
-    final String text = body.toLowerCase();
-    return text.contains('retry later') || text.contains('try again later');
   }
 
   static Duration? _parseRetryAfter(String? raw) {

@@ -20,6 +20,9 @@ class SettingsKeys {
   static const String lastRestoreCheckAt = 'backup.lastCheckAt';
   static const String lastRestoreCheckOk = 'backup.lastCheckOk';
   static const String failFast = 'app.failFast';
+  static const String ao3BlockedUntil = 'ao3.blockedUntil';
+  static const String ao3BlockStrikes = 'ao3.blockStrikes';
+  static const String ao3BlockReason = 'ao3.blockReason';
 }
 
 class SettingsDao {

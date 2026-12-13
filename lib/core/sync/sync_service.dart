@@ -15,6 +15,9 @@ import 'package:flutter/foundation.dart';
 
 import '../ao3/ao3_urls.dart';
 import '../ao3/fetch/page_source.dart';
+import '../ao3/fetch/ao3_source_status.dart';
+import '../ao3/fetch/request_gate.dart';
+import '../ao3/page_import/page_import_progress.dart';
 import '../ao3/parse/ao3_parser.dart';
 import '../ao3/parse/parsed.dart';
 import '../auth/session.dart';
@@ -62,6 +65,10 @@ class SyncService extends ChangeNotifier {
   static const int authorBatch = 10;
 
   final Ao3PageSource _source;
+
+  /// The one AO3 reader. The diagnosis uses it for a single sample request, so
+  /// that request goes through the same queue as every other one.
+  Ao3PageSource get source => _source;
   final SessionStore _sessionStore;
   final WorkDao _workDao;
   final SyncDao _syncDao;
@@ -245,6 +252,27 @@ class SyncService extends ChangeNotifier {
     // The run is claimed before the first wait, so a quick second tap cannot
     // start a second run while the Wi-Fi check is still going.
     _running = true;
+    // A block is obeyed before anything is read. The app says when it may try
+    // again instead of holding this run for up to 8 hours.
+    final RequestGate? gate = gateOf(_source);
+    if (gate != null && (gate.isBlocked || gate.limitReached)) {
+      _running = false;
+      final String message;
+      if (gate.limitReached) {
+        message = 'This app session reached its AO3 request limit. Nothing was '
+            'read or changed. Open Fic Tracker again to start a new session.';
+      } else {
+        final DateTime until = gate.blockedUntil!.toLocal();
+        String two(int value) => value.toString().padLeft(2, '0');
+        message = 'AO3 asked the app to wait until '
+            '${two(until.hour)}:${two(until.minute)}. Nothing was read or '
+            'changed.';
+      }
+      final SyncOutcome held = SyncOutcome(kind: kind, error: message);
+      _lastOutcome = held;
+      notifyListeners();
+      return held;
+    }
     // The "Wi-Fi only" switch is a promise, so it is checked before any
     // request. It is skipped when no checker is set (for example in a test).
     final Future<bool> Function()? wifiCheck = isOnWifi;
@@ -284,6 +312,25 @@ class SyncService extends ChangeNotifier {
       outcome = run.toOutcome(signIn: true);
     } on _Stopped {
       outcome = run.toOutcome(wasStopped: true);
+    } on Ao3Challenge catch (error) {
+      // Nothing was read, and nothing is flagged: the library stays as it is.
+      outcome = run.toOutcome(
+        error: 'AO3 asked for a browser check, so the app stopped. Open AO3 '
+                'in the app and finish the check. ${error.message ?? ''}'
+            .trim(),
+      );
+    } on Ao3Blocked {
+      // A block is not a missing fic: every work stays as it is.
+      outcome = run.toOutcome(
+        error: 'AO3 refused this request. The app will wait longer before it '
+            'tries again. Nothing was changed.',
+      );
+    } on Ao3SessionLimit catch (error) {
+      outcome = run.toOutcome(
+        error: 'This app session reached its limit of ${error.limit} AO3 '
+            'requests. Nothing was changed. Open Fic Tracker again to start a '
+            'new session.',
+      );
     } on Ao3RateLimited catch (error) {
       outcome = run.toOutcome(
         error: 'AO3 asked the app to slow down. Try again later. '
@@ -473,6 +520,35 @@ class SyncService extends ChangeNotifier {
       }
       page++;
     }
+  }
+
+  /// Imports one bookmarks page that the app already has: the page I am
+  /// looking at in the built-in browser.
+  ///
+  /// It reads no address and makes no request. Parsing and merging are the same
+  /// as a sync, so notes, tags and reading status are kept.
+  Future<PageImportResult> importReadBookmarkPage(
+    String html, {
+    required int page,
+  }) async {
+    final ParsedBookmarkPage parsed =
+        _parser.parseBookmarkPage(html, page: page);
+    if (parsed.needsSignIn) {
+      throw const Ao3NeedsSignIn();
+    }
+    if (parsed.notFound) {
+      throw const Ao3NotFound();
+    }
+    final _Run run = _Run(kind: SyncKind.importAll, startedAt: DateTime.now());
+    for (final ParsedBookmark bookmark in parsed.bookmarks) {
+      await _saveBookmark(run, bookmark);
+    }
+    return PageImportResult(
+      page: page,
+      seen: parsed.bookmarks.length,
+      added: run.worksNew,
+      totalPages: parsed.totalPages,
+    );
   }
 
   /// Saves one bookmark. True when the work is new to the library.

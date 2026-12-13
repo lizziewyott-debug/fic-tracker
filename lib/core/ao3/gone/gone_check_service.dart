@@ -12,6 +12,7 @@ library;
 import '../../models/work.dart';
 import '../extras/work_extras_service.dart';
 import '../fetch/page_source.dart';
+import '../fetch/request_gate.dart';
 import '../parse/parsed.dart';
 import 'gone_check.dart';
 
@@ -51,8 +52,26 @@ class GoneCheckService {
       details = await _readPage(ao3Id);
     } on Ao3NotFound {
       return _markGone(id);
+    } on Ao3Blocked {
+      return _couldNot(
+        id,
+        'AO3 refused this request. Wait a while, then check again. Nothing '
+        'was changed.',
+      );
+    } on Ao3SessionLimit {
+      return _couldNot(
+        id,
+        'This app session reached its AO3 request limit. Open Fic Tracker '
+        'again, then check again.',
+      );
     } on Ao3RateLimited catch (error) {
       return _couldNot(id, WorkExtrasService.retryMessage(error));
+    } on Ao3Challenge {
+      return _couldNot(
+        id,
+        'AO3 asked for a browser check. Finish it in the app, then check '
+        'again. Nothing was changed.',
+      );
     } on Ao3NeedsSignIn {
       return _couldNot(
         id,

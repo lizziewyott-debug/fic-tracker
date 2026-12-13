@@ -30,6 +30,7 @@ class FakeSource implements Ao3PageSource {
   final List<Uri> requested = <Uri>[];
   Completer<void>? gate;
   bool askForSignIn = false;
+  Object? failWith;
 
   @override
   Future<String> page(Uri uri) async {
@@ -40,6 +41,10 @@ class FakeSource implements Ao3PageSource {
     }
     if (askForSignIn) {
       throw const Ao3NeedsSignIn();
+    }
+    final Object? failure = failWith;
+    if (failure != null) {
+      throw failure;
     }
     final String? html = pages[uri.toString()];
     if (html == null) {
@@ -270,6 +275,23 @@ void main() {
 
   tearDown(() async {
     await library.dispose();
+  });
+
+  test('a browser check changes nothing in the library', () async {
+    await openWith(standardPages());
+    await service.importAll();
+    final List<Work> before = await library.workDao.list(const WorkQuery());
+    expect(before, isNotEmpty);
+
+    source.failWith = const Ao3Challenge('bookmarks');
+    final SyncOutcome outcome = await service.syncNow(full: true);
+
+    expect(outcome.error, isNotNull);
+    expect(outcome.error, contains('browser check'));
+    final List<Work> after = await library.workDao.list(const WorkQuery());
+    expect(after.length, before.length);
+    expect(after.any((Work work) => work.isDeletedOnAo3), isFalse,
+        reason: 'a block must never flag a fic');
   });
 
   test('a work flagged as removed comes back when AO3 shows it', () async {

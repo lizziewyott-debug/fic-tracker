@@ -3,6 +3,7 @@ library;
 
 import 'dart:ui' show AppExitResponse;
 
+import 'package:flutter/foundation.dart' show ValueListenable;
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 
@@ -25,6 +26,7 @@ import 'theme/app_theme.dart';
 import 'theme/theme_controller.dart';
 import 'ui/library/library_screen.dart';
 import 'ui/command/command_palette_screen.dart';
+import 'ui/common/android_ao3_browser.dart';
 import 'ui/common/ao3_browser.dart';
 import 'ui/updates/update_prompt.dart';
 import 'ui/settings/settings_screen.dart';
@@ -510,8 +512,19 @@ class _HomeShellState extends State<HomeShell> {
       children: <Widget>[
         IndexedStack(index: _index, children: pages),
         // The AO3 browser is invisible. It keeps the signed-in session and
-        // reads AO3 pages on Windows, where the cookie cannot be read out.
-        if (Ao3Browser.supported) Ao3Browser.instance.buildHost(),
+        // reads AO3 pages: the WebView2 engine on Windows, a hidden web view on
+        // Android. Both share their cookies with the sign-in screen. While a
+        // check screen shows the same browser, the tiny copy steps aside.
+        if (Ao3Browser.supported)
+          _HiddenBrowser(
+            presented: Ao3Browser.instance.presented,
+            builder: Ao3Browser.instance.buildHost,
+          ),
+        if (AndroidAo3Browser.supported)
+          _HiddenBrowser(
+            presented: AndroidAo3Browser.instance.presented,
+            builder: AndroidAo3Browser.instance.buildHost,
+          ),
       ],
     );
 
@@ -606,6 +619,24 @@ class _AppMark extends StatelessWidget {
         borderRadius: BorderRadius.circular(9),
       ),
       child: const Icon(Icons.menu_book, color: Color(0xFFF2B33D), size: 20),
+    );
+  }
+}
+
+/// Shows the one-pixel AO3 browser in the shell, unless a screen is showing the
+/// same browser so that a person can finish a check.
+class _HiddenBrowser extends StatelessWidget {
+  const _HiddenBrowser({required this.presented, required this.builder});
+
+  final ValueListenable<bool> presented;
+  final Widget Function() builder;
+
+  @override
+  Widget build(BuildContext context) {
+    return ValueListenableBuilder<bool>(
+      valueListenable: presented,
+      builder: (BuildContext context, bool shown, Widget? child) =>
+          shown ? const SizedBox.shrink() : builder(),
     );
   }
 }

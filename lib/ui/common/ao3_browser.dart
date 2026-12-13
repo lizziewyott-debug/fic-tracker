@@ -17,6 +17,7 @@ import 'dart:io';
 import 'package:flutter/widgets.dart';
 import 'package:webview_windows/webview_windows.dart';
 
+import '../../core/ao3/ao3_urls.dart';
 import '../../core/ao3/fetch/webview_page_source.dart';
 import '../../core/i18n/strings.dart';
 
@@ -28,6 +29,9 @@ class Ao3Browser implements Ao3BrowserChannel {
 
   static const String site = 'https://archiveofourown.org';
   static const String loginPage = 'https://archiveofourown.org/users/login';
+
+  /// True while a screen shows the engine, so the shell hides its own copy.
+  final ValueNotifier<bool> presented = ValueNotifier<bool>(false);
 
   WebviewController? _controller;
   bool _initialized = false;
@@ -48,6 +52,35 @@ class Ao3Browser implements Ao3BrowserChannel {
   String get currentUrl => _currentUrl;
   String _currentUrl = '';
 
+  /// Shows the engine on a screen, because a person must finish a check.
+  ///
+  /// The same engine is used, so the check's cookie is there for the reader.
+  Future<bool> show() async {
+    if (!supported) {
+      return false;
+    }
+    presented.value = true;
+    final bool started = await ensureStarted();
+    if (started) {
+      await _goTo(Ao3Urls.bookmarkPage(1).toString());
+    }
+    return started;
+  }
+
+  /// The engine itself, for the check screen.
+  Widget buildFullView() {
+    final WebviewController? controller = _controller;
+    if (!supported || controller == null) {
+      return const SizedBox.shrink();
+    }
+    return Webview(controller);
+  }
+
+  /// Puts the engine back in its hidden corner.
+  void hide() {
+    presented.value = false;
+  }
+
   /// Puts the tiny browser in the widget tree. The app shell calls this once.
   ///
   /// The engine needs a real place on screen even when it is not seen, so the
@@ -60,6 +93,7 @@ class Ao3Browser implements Ao3BrowserChannel {
   }
 
   /// Starts the engine and leaves it on AO3, ready to read pages.
+  @override
   Future<bool> ensureStarted() async {
     if (!supported) {
       _reason ??= tr('screen.common.ao3.browser.the_built_in_browser_is_used');

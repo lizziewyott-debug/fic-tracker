@@ -11,6 +11,33 @@ library;
 
 import 'dart:typed_data';
 
+/// AO3 showed a Cloudflare check instead of the page.
+///
+/// The app cannot pass a check and must not try. It stops and tells me, so I
+/// can finish the check in the built-in browser myself.
+class Ao3Challenge implements Exception {
+  const Ao3Challenge([this.url, this.message]);
+
+  final String? url;
+  final String? message;
+
+  @override
+  String toString() =>
+      'Ao3Challenge(${message ?? 'AO3 asked for a check in the browser'})';
+}
+
+/// AO3 refused the request without asking for a check or a sign-in.
+///
+/// The app waits longer each time and never treats this as a deleted fic.
+class Ao3Blocked implements Exception {
+  const Ao3Blocked([this.message]);
+
+  final String? message;
+
+  @override
+  String toString() => 'Ao3Blocked(${message ?? 'AO3 refused the request'})';
+}
+
 /// AO3 asked the app to slow down and try again later.
 class Ao3RateLimited implements Exception {
   const Ao3RateLimited({this.retryAfter, this.message});

@@ -4,10 +4,31 @@ Every release is listed here, newest first. Each entry says what you can do now
 that you could not do before, in plain words. The app is Fic Tracker; a story
 saved in it is called a fic.
 
-## 1.2.0 — not released yet
+## 1.2.0 — 13 December 2026
 
 This release is about keeping the library safe. Everything here works on this
 device; nothing is sent to AO3.
+
+**When AO3 asks for a check**
+- If AO3 shows a Cloudflare check or refuses a request, the app stops at once
+  and leaves your library as it was. No fic is deleted, changed or marked gone.
+- The AO3 settings page says why it stopped and when it will try again. A
+  block waits 15 minutes at first, then longer each time, up to 8 hours. A time
+  AO3 asks for is obeyed when it is longer.
+- **Open AO3** shows the same built-in browser the app reads with, so you can
+  finish the check yourself. **Done, try again** ends the wait and makes one
+  request. If AO3 still asks for a check, the app waits again.
+- A page that was read is kept for 15 minutes, so a second look sends nothing.
+- The app makes one request at a time, at least 5 seconds apart, and at most
+  200 in one run. It says who it is in its User-Agent, with a link to this
+  project.
+- When a whole page cannot be read, **Import page by page** opens a visible
+  browser and adds only what you can see, one page at a time. It saves how far
+  it got.
+- On Android, AO3 is read in a hidden web view that shares the app's AO3
+  sign-in. On Windows it is read in WebView2 with the same sign-in.
+- A one-request sample can be saved from AO3 settings for a bug report. The
+  file leaves out titles, names and cookies.
 
 **Backup places**
 - A backup can go to the app folder and to folders you choose, such as a
