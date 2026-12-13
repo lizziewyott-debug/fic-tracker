@@ -23,6 +23,7 @@ class UpdateController extends ChangeNotifier {
 
   static const String autoCheckKey = 'updates.autoCheck';
   static const String lastCheckKey = 'updates.lastCheckAt';
+  static const String betaKey = 'updates.beta';
 
   /// A new check is due after this long.
   static const Duration checkEvery = Duration(hours: 24);
@@ -35,6 +36,7 @@ class UpdateController extends ChangeNotifier {
   final Directory _folder;
 
   bool _autoCheck = true;
+  bool _beta = false;
   bool _loaded = false;
   bool _checking = false;
   bool _downloading = false;
@@ -47,6 +49,9 @@ class UpdateController extends ChangeNotifier {
   Timer? _hourly;
 
   bool get autoCheck => _autoCheck;
+
+  /// Off by default. When on, the check can offer a pre-release.
+  bool get beta => _beta;
   bool get checking => _checking;
   bool get downloading => _downloading;
 
@@ -69,6 +74,8 @@ class UpdateController extends ChangeNotifier {
     try {
       final String? saved = await _settings.read(autoCheckKey);
       _autoCheck = saved == null || saved != 'false';
+      final String? beta = await _settings.read(betaKey);
+      _beta = beta == 'true';
       final String? last = await _settings.read(lastCheckKey);
       _lastCheckedAt = last == null ? null : DateTime.tryParse(last);
     } on Object {
@@ -76,6 +83,24 @@ class UpdateController extends ChangeNotifier {
     }
     _loaded = true;
     notifyListeners();
+  }
+
+  /// Turns the beta channel on or off, and remembers the choice.
+  Future<void> setBeta(bool value) async {
+    if (_beta == value) {
+      return;
+    }
+    _beta = value;
+    // The offer was made in the old channel, so it is not shown again.
+    _available = null;
+    _prompt = null;
+    _message = null;
+    notifyListeners();
+    try {
+      await _settings.write(betaKey, value ? 'true' : 'false');
+    } on Object {
+      // A switch that cannot be saved still works for this run.
+    }
   }
 
   Future<void> setAutoCheck(bool value) async {
@@ -140,7 +165,8 @@ class UpdateController extends ChangeNotifier {
     }
     notifyListeners();
     try {
-      final AppRelease? release = await service.checkForUpdate();
+      final AppRelease? release =
+          await service.checkForUpdate(includeBeta: _beta);
       _lastCheckedAt = DateTime.now();
       try {
         await _settings.write(lastCheckKey, _lastCheckedAt!.toIso8601String());
@@ -151,8 +177,11 @@ class UpdateController extends ChangeNotifier {
       if (release == null) {
         // GitHub says "not found" both for the newest version and for a
         // repository with no release yet, so this sentence is true either way.
-        _message = 'No newer version was found. This copy is version '
-            '${service.currentVersion}.';
+        _message = _beta
+            ? 'No newer version was found, beta channel included. This copy '
+                'is version ${service.currentVersion}.'
+            : 'No newer version was found. This copy is version '
+                '${service.currentVersion}.';
       } else {
         _message = null;
         _prompt = release;

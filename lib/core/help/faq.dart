@@ -39,6 +39,8 @@ const List<HelpEntry> kHelpEntries = <HelpEntry>[
   HelpEntry('help.related'),
   HelpEntry('help.notes'),
   HelpEntry('help.problems'),
+  HelpEntry('help.beta'),
+  HelpEntry('help.about'),
 ];
 
 /// Entries whose topic, title or body contains [text], in the order above.

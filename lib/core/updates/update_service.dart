@@ -25,6 +25,12 @@ class UpdateSource {
   Uri get latestRelease => Uri.parse(
         'https://api.github.com/repos/$owner/$repo/releases/latest',
       );
+
+  /// Every release, newest first. Used only when the beta channel is on: this
+  /// list holds pre-releases, which `/releases/latest` leaves out.
+  Uri get allReleases => Uri.parse(
+        'https://api.github.com/repos/$owner/$repo/releases?per_page=30',
+      );
 }
 
 /// One file attached to a release.
@@ -62,6 +68,7 @@ class AppRelease {
     this.publishedAt,
     this.windows,
     this.android,
+    this.isBeta = false,
   });
 
   /// For example "0.6.0", with no "v".
@@ -69,6 +76,10 @@ class AppRelease {
   final String notes;
   final String pageUrl;
   final DateTime? publishedAt;
+
+  /// True when GitHub marks the release as a pre-release, or when the version
+  /// has a suffix such as `-beta.1`.
+  final bool isBeta;
 
   /// The Windows installer, when the release has one.
   final ReleaseFile? windows;
@@ -117,11 +128,15 @@ class UpdateService {
 
   /// The newest release, or null when this copy is already the newest or when
   /// GitHub has no release to show.
-  Future<AppRelease?> checkForUpdate() async {
+  ///
+  /// [includeBeta] asks for the list of releases instead of the newest stable
+  /// one, so a pre-release can be offered first. The list is read the same
+  /// way, and a release that is not newer is still never offered.
+  Future<AppRelease?> checkForUpdate({bool includeBeta = false}) async {
     final http.Response response;
     try {
       response = await _client.get(
-        source.latestRelease,
+        includeBeta ? source.allReleases : source.latestRelease,
         headers: const <String, String>{
           'accept': 'application/vnd.github+json',
           'user-agent': 'FicTracker',
@@ -148,6 +163,27 @@ class UpdateService {
     }
 
     final Object? decoded = jsonDecode(response.body);
+    if (includeBeta) {
+      if (decoded is! List) {
+        throw const UpdateException(
+            'GitHub sent something the app did not read.');
+      }
+      AppRelease? newest;
+      for (final Object? entry in decoded) {
+        if (entry is! Map<String, Object?> || entry['draft'] == true) {
+          continue;
+        }
+        final AppRelease? release = releaseFromJson(entry);
+        if (release == null) {
+          continue;
+        }
+        if (newest == null ||
+            compareVersions(release.version, newest.version) > 0) {
+          newest = release;
+        }
+      }
+      return newest;
+    }
     if (decoded is! Map<String, Object?>) {
       throw const UpdateException(
           'GitHub sent something the app did not read.');
@@ -196,6 +232,7 @@ class UpdateService {
       publishedAt: DateTime.tryParse('${json['published_at'] ?? ''}'),
       windows: windows,
       android: android,
+      isBeta: json['prerelease'] == true || version.contains('-'),
     );
   }
 
@@ -345,24 +382,86 @@ class UpdateService {
 }
 
 /// Compares two versions like 0.5.0 and 0.6.1. A bigger number means newer.
+///
+/// A suffix makes a version earlier than the same version without one:
+/// `1.2.0-beta.1` is newer than `1.1.0` and older than `1.2.0`. That is the
+/// same order GitHub and package managers use.
 int compareVersions(String a, String b) {
-  final List<int> left = _versionParts(a);
-  final List<int> right = _versionParts(b);
-  final int length = left.length > right.length ? left.length : right.length;
+  final _Version left = _Version.parse(a);
+  final _Version right = _Version.parse(b);
+  final int length = left.numbers.length > right.numbers.length
+      ? left.numbers.length
+      : right.numbers.length;
   for (int i = 0; i < length; i++) {
-    final int l = i < left.length ? left[i] : 0;
-    final int r = i < right.length ? right[i] : 0;
+    final int l = i < left.numbers.length ? left.numbers[i] : 0;
+    final int r = i < right.numbers.length ? right.numbers[i] : 0;
     if (l != r) {
       return l.compareTo(r);
     }
   }
-  return 0;
+  final String? one = left.pre;
+  final String? two = right.pre;
+  if (one == null && two == null) {
+    return 0;
+  }
+  // The version with no suffix is the finished one, so it comes later.
+  if (one == null) {
+    return 1;
+  }
+  if (two == null) {
+    return -1;
+  }
+  return _compareSuffix(one, two);
 }
 
-List<int> _versionParts(String version) {
-  final String clean = version.trim().replaceFirst(RegExp('^[vV]'), '');
-  return clean
-      .split(RegExp(r'[.+-]'))
-      .map((String part) => int.tryParse(part) ?? 0)
-      .toList();
+class _Version {
+  const _Version(this.numbers, this.pre);
+
+  factory _Version.parse(String version) {
+    final String clean = version.trim().replaceFirst(RegExp('^[vV]'), '');
+    final int cut = clean.indexOf('-');
+    final String core = cut < 0 ? clean : clean.substring(0, cut);
+    final String? pre = cut < 0 ? null : clean.substring(cut + 1);
+    return _Version(
+      core.split('.').map((String part) => int.tryParse(part) ?? 0).toList(),
+      pre == null || pre.isEmpty ? null : pre,
+    );
+  }
+
+  final List<int> numbers;
+  final String? pre;
+}
+
+/// A suffix such as `beta.2` against `beta.10` or `rc.1`.
+int _compareSuffix(String a, String b) {
+  final List<String> left = a.toLowerCase().split('.');
+  final List<String> right = b.toLowerCase().split('.');
+  final int length = left.length > right.length ? left.length : right.length;
+  for (int i = 0; i < length; i++) {
+    if (i >= left.length) {
+      return -1;
+    }
+    if (i >= right.length) {
+      return 1;
+    }
+    final int? l = int.tryParse(left[i]);
+    final int? r = int.tryParse(right[i]);
+    if (l != null && r != null) {
+      if (l != r) {
+        return l.compareTo(r);
+      }
+      continue;
+    }
+    if (l != null) {
+      return -1;
+    }
+    if (r != null) {
+      return 1;
+    }
+    final int order = left[i].compareTo(right[i]);
+    if (order != 0) {
+      return order;
+    }
+  }
+  return 0;
 }

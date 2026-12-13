@@ -1,13 +1,39 @@
-/// About Fic Tracker: version, licence, links and the unofficial statement.
+/// About Fic Tracker: version, licences, credits, links and privacy.
 library;
 
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 
 import '../../app.dart';
-import '../../theme/palettes.dart';
 import '../../core/i18n/strings.dart';
+import '../../theme/palettes.dart';
+import 'privacy_screen.dart';
 
 const String kRepoUrl = 'https://github.com/lizziewyott-debug/fic-tracker';
+
+/// The pages a person may want, each one a place on GitHub or in this app.
+class AboutLink {
+  const AboutLink(this.title, this.url);
+
+  final String title;
+  final String url;
+}
+
+List<AboutLink> aboutLinks() => <AboutLink>[
+      AboutLink(tr('screen.settings.about.screen.the_project'), kRepoUrl),
+      AboutLink(
+          tr('screen.settings.about.screen.releases'), '$kRepoUrl/releases'),
+      AboutLink(tr('screen.settings.about.screen.changelog'),
+          '$kRepoUrl/blob/main/CHANGELOG.md'),
+      AboutLink(tr('screen.settings.about.screen.issue_forms'),
+          '$kRepoUrl/issues/new/choose'),
+      AboutLink(tr('screen.settings.about.screen.translation_guide'),
+          '$kRepoUrl/blob/main/docs/translations.md'),
+      AboutLink(tr('screen.settings.about.screen.contributing'),
+          '$kRepoUrl/blob/main/CONTRIBUTING.md'),
+      AboutLink(tr('screen.settings.about.screen.third_party_notices'),
+          '$kRepoUrl/blob/main/THIRD_PARTY_NOTICES.md'),
+    ];
 
 class AboutScreen extends StatelessWidget {
   const AboutScreen({super.key});
@@ -15,6 +41,16 @@ class AboutScreen extends StatelessWidget {
   static Future<void> open(BuildContext context) =>
       Navigator.of(context).push(MaterialPageRoute<void>(
           builder: (BuildContext _) => const AboutScreen()));
+
+  Future<void> _copy(BuildContext context, String link) async {
+    await Clipboard.setData(ClipboardData(text: link));
+    if (!context.mounted) {
+      return;
+    }
+    ScaffoldMessenger.of(context).showSnackBar(
+      SnackBar(content: Text(tr('screen.settings.about.screen.link_copied'))),
+    );
+  }
 
   @override
   Widget build(BuildContext context) {
@@ -45,27 +81,57 @@ class AboutScreen extends StatelessWidget {
             title: tr('screen.settings.about.screen.licence'),
             body: tr('screen.settings.about.screen.mit_you_may_use_copy_and'),
           ),
-          _Line(
-            icon: Icons.menu_book_outlined,
-            title: tr('screen.settings.about.screen.the_project'),
-            body: kRepoUrl,
+          ListTile(
+            contentPadding: EdgeInsets.zero,
+            leading: const Icon(Icons.description_outlined),
+            title: Text(tr('screen.settings.about.screen.licences')),
+            subtitle: Text(
+                tr('screen.settings.about.screen.the_packages_this_app_uses')),
+            trailing: TextButton(
+              key: const ValueKey<String>('about-licences'),
+              onPressed: () => showLicensePage(
+                context: context,
+                applicationName: 'Fic Tracker',
+                applicationVersion: scope.appVersion,
+                applicationLegalese: tr('screen.settings.about.screen.licence'),
+              ),
+              child:
+                  Text(tr('screen.settings.about.screen.open_source_licences')),
+            ),
           ),
-          _Line(
-            icon: Icons.feedback_outlined,
-            title: tr('screen.settings.about.screen.report_problem'),
-            body: '$kRepoUrl/issues',
+          const Divider(height: 24),
+          Text(
+            tr('screen.settings.about.screen.privacy'),
+            style: theme.textTheme.titleMedium
+                ?.copyWith(fontWeight: FontWeight.w700),
           ),
-          _Line(
-            icon: Icons.new_releases_outlined,
-            title: tr('screen.settings.about.screen.releases'),
-            body: '$kRepoUrl/releases',
+          const SizedBox(height: 6),
+          Text(tr('screen.settings.about.screen.privacy_plain')),
+          const SizedBox(height: 8),
+          OutlinedButton.icon(
+            key: const ValueKey<String>('about-privacy'),
+            onPressed: () => PrivacyScreen.open(context),
+            icon: const Icon(Icons.shield_outlined, size: 18),
+            label:
+                Text(tr('screen.settings.about.screen.read_the_privacy_page')),
           ),
-          _Line(
-            icon: Icons.article_outlined,
-            title: tr('screen.settings.about.screen.third_party_notices'),
-            body: tr(
-                'screen.settings.about.screen.the_packages_this_app_uses_are'),
-          ),
+          const Divider(height: 24),
+          for (final AboutLink link in aboutLinks())
+            ListTile(
+              contentPadding: EdgeInsets.zero,
+              leading: const Icon(Icons.link),
+              title: Text(link.title),
+              subtitle: SelectableText(
+                link.url,
+                style: theme.textTheme.bodySmall
+                    ?.copyWith(color: palette.mutedText),
+              ),
+              trailing: IconButton(
+                tooltip: tr('screen.settings.about.screen.copy_link'),
+                icon: const Icon(Icons.content_copy, size: 18),
+                onPressed: () => _copy(context, link.url),
+              ),
+            ),
           const SizedBox(height: 20),
           Text(
             tr('screen.settings.about.screen.fic_tracker_is_unofficial_it_is'),

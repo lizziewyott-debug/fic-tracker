@@ -224,6 +224,19 @@ files.
   itself. On Android the phone's own installer opens, and you confirm it.
 - The check asks GitHub for the newest release and nothing else. No account is
   needed, and nothing about you or your library is sent.
+- A "Beta versions" switch is off by default. When you turn it on, the check
+  can offer a pre-release before the main release. A pre-release is marked as
+  such on GitHub and in the app, and it may have bugs. The switch can go back
+  at any time. The download links in this README always point to the latest
+  stable release, never to a pre-release.
+
+**About and privacy**
+- Settings > About shows the version, the app's licence, the licences of the
+  packages it uses, and links to the project on GitHub: releases, what changed,
+  the issue forms, the translation guide and how to help. Copy a link and paste
+  it in your browser.
+- The same page has the privacy statement in plain words and opens the privacy
+  page. That page lists what is kept on this device and can erase it.
 
 **Backups**
 - One-click backup and restore.

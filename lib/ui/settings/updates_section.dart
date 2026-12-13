@@ -37,6 +37,27 @@ class UpdatesSection extends StatelessWidget {
               subtitle: Text(tr(
                   'screen.settings.updates.section.when_the_app_opens_and_once')),
             ),
+            SwitchListTile(
+              key: const ValueKey<String>('beta-switch'),
+              contentPadding: EdgeInsets.zero,
+              value: updates.beta,
+              onChanged: (bool value) => updates.setBeta(value),
+              title: Text(tr('screen.settings.updates.section.beta_versions')),
+              subtitle: Text(tr(
+                  'screen.settings.updates.section.offer_pre_release_versions')),
+            ),
+            if (release != null && release.isBeta)
+              Padding(
+                padding: const EdgeInsets.only(bottom: 6),
+                child: Text(
+                  tr('screen.settings.updates.section.this_is_a_pre_release'),
+                  key: const ValueKey<String>('update-prerelease'),
+                  style: theme.textTheme.bodySmall?.copyWith(
+                    color: theme.colorScheme.error,
+                    fontWeight: FontWeight.w600,
+                  ),
+                ),
+              ),
             Wrap(
               spacing: 8,
               runSpacing: 8,

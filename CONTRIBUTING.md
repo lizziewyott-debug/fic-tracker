@@ -105,7 +105,28 @@ flutter test test/backup_test.dart --plain-name "restore puts back"
 On GitHub the workflow is `.github/workflows/build.yml`, job `quality`. It runs
 on each push to `main`, on every pull request, and by hand from the Actions
 tab. The Android and Windows builds run on `main` only, so a pull request is
-checked in about two minutes.
+checked in about two minutes. The tests cover backups with and without a
+password, a backup place that is missing and a half-saved copy, a restore from
+a chosen folder, the comparison of an old and a new copy, the health check and
+safe mode.
+
+## Pre-release versions
+
+A version with a hyphen in its name is a pre-release, for example
+`1.2.0-beta.1`. Publish it with `tool/publish.sh 1.2.0-beta.1`. The release
+workflow then marks it as a GitHub pre-release, and the README stays correct
+without a change:
+
+- `/releases/latest` on GitHub skips pre-releases, so the README download
+  links keep pointing at the newest stable release.
+- The README update workflow reads `/releases/latest` and refuses a
+  pre-release, so it never writes a beta link into the README.
+- The app's normal update check reads the same address. Only the
+  "Beta versions" switch asks for the full list, which holds pre-releases.
+
+Test the release on your own device before you tell people about it. A stable
+release with the same number replaces the beta later: `1.2.0` sorts after
+`1.2.0-beta.1`.
 
 If you changed the database, a backup, an import, a merge or a sync, add a test
 that shows the old data comes back.

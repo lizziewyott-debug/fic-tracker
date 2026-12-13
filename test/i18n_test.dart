@@ -102,7 +102,7 @@ void main() {
     });
 
     test('the help reads well with no file at all', () {
-      expect(kHelpEntries.length, 16);
+      expect(kHelpEntries.length, 18);
       expect(searchHelp(''), kHelpEntries);
       expect(searchHelp('backup').map((HelpEntry e) => e.key),
           contains('help.backups'));

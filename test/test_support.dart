@@ -34,13 +34,14 @@ class TestLibrary {
   static Future<TestLibrary> open({
     int schemaVersion = kSchemaVersion,
     List<MigrationStep> migrationSteps = kMigrationSteps,
+    DatabaseFactory? factory,
   }) async {
     sqfliteFfiInit();
     final Directory directory =
         await Directory.systemTemp.createTemp('fic_tracker_test_');
     final AppDatabase database = AppDatabase(
       filePath: p.join(directory.path, 'library.sqlite'),
-      factory: databaseFactoryFfi,
+      factory: factory ?? databaseFactoryFfi,
       schemaVersion: schemaVersion,
       migrationSteps: migrationSteps,
     );

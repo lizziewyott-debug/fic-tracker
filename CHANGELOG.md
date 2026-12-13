@@ -139,6 +139,31 @@ device; nothing is sent to AO3.
 - A new tool moves new English words into the file, so the words and the file
   cannot drift apart.
 
+**Beta versions**
+- A "Beta versions" switch in Settings is off by default. When it is on, the
+  update check can offer a pre-release before the main release.
+- A pre-release is marked as such in the app and on GitHub, and the app says it
+  may have bugs. You can switch the beta channel off at any time.
+- The README download links and the automatic README update keep pointing to
+  the latest stable release, never to a pre-release.
+
+**About and privacy**
+- Settings > About shows the version, the app licence, the licences of the
+  packages it uses, and links to the project, releases, what changed, the issue
+  forms, the translation guide, how to help, and the third-party notices. Each
+  link can be copied.
+- The same page has the privacy statement in plain words and opens the privacy
+  page, which lists what is kept on this device and can erase it.
+- Help gained two entries: "Try a pre-release" and "Version, licences and
+  links".
+
+**Tests and the project**
+- New tests use made-up data for the beta channel, the About and privacy
+  pages, and a restore from a chosen backup folder.
+- Backups with and without a password, a missing place, a half-saved copy, the
+  comparison of an old and a new copy, the health check and safe mode are all
+  covered by tests that run on GitHub for every change.
+
 **Offline dictionary**
 - Select a word in the reader and choose Look up: a sheet shows its part of
   speech, meanings and an example.

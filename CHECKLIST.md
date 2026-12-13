@@ -85,7 +85,7 @@ Every requirement from [MASTER_PROMPT.md](MASTER_PROMPT.md), as a tick list.
 - [x] New screens added to the translation string list (Stage 5)
 - [ ] Looked at on a real Windows window and a real phone (needs the user's device)
 
-## 1.2.0 — Stage 5: every screen in the language file
+## 1.2.0 — Translations (finished with Stage 5)
 - [x] Every screen reads its words from `assets/i18n/en.json` (58 of 58)
 - [x] Buttons, titles, notes, tooltips, messages and words beside a value included
 - [x] A value inside a word keeps a place, so another language can move it
@@ -94,6 +94,20 @@ Every requirement from [MASTER_PROMPT.md](MASTER_PROMPT.md), as a tick list.
 - [x] A test shows a screen with a made-up language and a filled place
 - [ ] Looked at on a real Windows window and a real phone (needs the user's device)
 - [ ] A second language file: waits for a translator
+
+## 1.2.0 — Stage 5: the project around the app
+- [x] Beta channel: a setting, off by default, clearly labeled, switch back any time
+- [x] A pre-release is marked as such in the app and on GitHub
+- [x] Release workflow marks a version with a hyphen as a pre-release and keeps it out of "latest"
+- [x] README download links and the automatic README update point only to the latest stable release
+- [x] About page: version, app licence, package licences, third-party credits
+- [x] About links: GitHub project, releases, changelog, issue forms, translation guide, how to help, notices
+- [x] A link can be copied to the clipboard, with a short note
+- [x] Plain-language privacy statement on the About page, and a button to the privacy page
+- [x] Tests with made-up data: backups with and without a password, a missing place, a half-saved copy, restore from a chosen folder, old and new copies, health check, safe mode
+- [x] GitHub runs format, analyze and every test on each push and pull request
+- [x] README, CONTRIBUTING.md and in-app help updated for each new feature
+- [ ] A pre-release marked on a real GitHub release, and the beta switch tried on a real device (needs the user and a publish)
 
 ## My data rules (always apply)
 - [x] S1 All data stays on the device unless I export or share it

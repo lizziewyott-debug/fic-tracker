@@ -108,4 +108,10 @@ jobs:
           $notes = "tool/release_notes/${{ steps.version.outputs.version }}.md"
           $args = @($tag, "out/fic-tracker-${{ steps.version.outputs.version }}.apk", "out/fic-tracker-${{ steps.version.outputs.version }}-setup.exe", "out/fic-tracker-${{ steps.version.outputs.version }}-windows.zip", "out/FicTracker-Setup.exe", "out/FicTracker.apk", "out/FicTracker-Windows.zip", "out/SHA256SUMS.txt", "out/FicTracker-SHA256SUMS.txt", "--title", "Fic Tracker ${{ steps.version.outputs.version }}")
           if (Test-Path $notes) { $args += @("--notes-file", $notes) } else { $args += "--generate-notes" }
+          # A version with a hyphen, such as 1.2.0-beta.1, is a pre-release.
+          # GitHub then marks it as one, and /releases/latest keeps pointing
+          # at the newest stable release, so the README links stay stable.
+          if ("${{ steps.version.outputs.version }}".Contains("-")) {
+            $args += @("--prerelease", "--latest=false")
+          }
           gh release create @args
