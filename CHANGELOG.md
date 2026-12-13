@@ -84,6 +84,32 @@ device; nothing is sent to AO3.
 - Fic Tracker never downloads a podfic. The audio file is played from this
   device, and the path stays in the library, never in a sync file.
 
+**Fandom and ship pages**
+- Tap a fandom or a relationship tag on a fic to open its own page: my fics
+  there, the authors I marked favourite, the numbers, how much I have read, my
+  notes and reviews, and a link to AO3's page for that tag.
+- A ship page follows the same rule as a filter: "A/B" and "B/A" are the same
+  pairing, and "/" and "&" never mix.
+- The page only reads this device. Nothing is sent anywhere.
+
+**My tag groups**
+- Make a name of your own, such as "Angst", over several tags. Pick the tags
+  from your library or type a name.
+- Use a group in a filter, a smart shelf, a search or a count. The group name
+  finds every fic with any tag in it.
+- A group never changes a tag on a fic: the tags stay exactly as AO3 wrote
+  them. Rename it, change its tags, remove it, or press Undo.
+
+**Quick actions (Ctrl+K)**
+- Press Ctrl+K on Windows, or the quick-action button on Android, for one box
+  over the whole app: go to the library, the Dashboard, a shelf or settings;
+  find a fic, a fandom, a ship or a tag group; mark fics as read, favourite or
+  add them to Up next.
+- The match is forgiving: "mr" finds "Mark as read". The actions you used last
+  come first.
+- An action that changes fics asks you to pick them first, then offers Undo on
+  the spot.
+
 **Offline dictionary**
 - Select a word in the reader and choose Look up: a sheet shows its part of
   speech, meanings and an example.

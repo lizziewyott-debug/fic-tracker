@@ -12,6 +12,8 @@ import 'package:flutter/services.dart';
 import '../../app.dart';
 import '../../core/models/work_query.dart';
 import '../../core/org/org_store.dart';
+import '../../core/tags/tag_group_store.dart';
+import '../../core/tags/tag_rules.dart';
 import '../../theme/palettes.dart';
 import '../tags/tag_actions.dart';
 import 'library_controller.dart';
@@ -32,6 +34,7 @@ class TagFilterBar extends StatefulWidget {
 class _TagFilterBarState extends State<TagFilterBar> {
   final FocusNode _addFocus = FocusNode(debugLabel: 'tag-filter-add');
   int _lastTotal = -1;
+  bool _hasGroups = false;
 
   WorkQuery get _query => widget.controller.query;
 
@@ -96,6 +99,20 @@ class _TagFilterBarState extends State<TagFilterBar> {
   void initState() {
     super.initState();
     widget.controller.addListener(_announceCount);
+    WidgetsBinding.instance.addPostFrameCallback((_) => _loadGroups());
+  }
+
+  Future<void> _loadGroups() async {
+    if (!mounted) {
+      return;
+    }
+    final int count =
+        (await TagGroupStore.fromAppDatabase(AppScope.of(context).database)
+                .all())
+            .length;
+    if (mounted) {
+      setState(() => _hasGroups = count > 0);
+    }
   }
 
   @override
@@ -116,6 +133,34 @@ class _TagFilterBarState extends State<TagFilterBar> {
       total == 1 ? '1 fic matches' : '$total fics match',
       Directionality.of(context),
     );
+  }
+
+  /// Adds one of my tag groups to the filter, as one chip.
+  Future<void> _openAddGroup() async {
+    final AppScope scope = AppScope.of(context);
+    final List<TagGroup> groups =
+        await TagGroupStore.fromAppDatabase(scope.database).all();
+    if (!mounted || groups.isEmpty) {
+      return;
+    }
+    final String? picked = await showDialog<String>(
+      context: context,
+      builder: (BuildContext context) => SimpleDialog(
+        title: const Text('Add one of my tag groups'),
+        children: <Widget>[
+          for (final TagGroup group in groups)
+            SimpleDialogOption(
+              key: ValueKey<String>('filter-group-${group.id}'),
+              onPressed: () => Navigator.of(context).pop(group.name),
+              child: Text('${group.name} · ${group.tags.length} tags'),
+            ),
+        ],
+      ),
+    );
+    if (picked == null || picked.isEmpty || !mounted) {
+      return;
+    }
+    await _setIncluded(<String>{..._included, picked});
   }
 
   Future<void> _openAddTag() async {
@@ -170,13 +215,26 @@ class _TagFilterBarState extends State<TagFilterBar> {
     }
     final AppScope scope = AppScope.of(context);
     final OrgStore org = OrgStore(scope.database, scope.workDao);
-    // Every tag in the bar must be on a work for it to be on the shelf.
+    // A group name in the bar becomes a group rule, so the shelf keeps
+    // working when I add a tag to the group later.
+    final Map<String, List<String>> groups =
+        await TagGroupStore.fromAppDatabase(scope.database).map();
     final List<String> names = _included.toList()..sort();
+    final List<String> groupNames = <String>[
+      for (final String name in names)
+        if (groups.containsKey(TagRules.comparisonKey(name))) name,
+    ];
+    final List<String> tags = <String>[
+      for (final String name in names)
+        if (!groups.containsKey(TagRules.comparisonKey(name))) name,
+    ];
     await org.createShelf(
       name.trim(),
       rules: ShelfRules(
-        tag: names.length == 1 ? names.first : null,
-        tags: names,
+        tag: tags.length == 1 ? tags.first : null,
+        tags: tags,
+        group: groupNames.length == 1 ? groupNames.first : null,
+        groups: groupNames,
       ),
     );
     scope.libraryRevision.value++;
@@ -255,6 +313,14 @@ class _TagFilterBarState extends State<TagFilterBar> {
                   onPressed: _openAddTag,
                   visualDensity: VisualDensity.compact,
                 ),
+                if (_hasGroups)
+                  ActionChip(
+                    key: const Key('tag-add-group'),
+                    avatar: const Icon(Icons.folder_special_outlined, size: 16),
+                    label: const Text('Add my group'),
+                    onPressed: _openAddGroup,
+                    visualDensity: VisualDensity.compact,
+                  ),
                 if (!empty)
                   TextButton.icon(
                     key: const Key('tag-clear-all'),

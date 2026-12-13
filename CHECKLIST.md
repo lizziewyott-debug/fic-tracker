@@ -57,6 +57,20 @@ Every requirement from [MASTER_PROMPT.md](MASTER_PROMPT.md), as a tick list.
 - [ ] Android audio playback and the system place picker tried on a real phone (needs the user's device)
 - [ ] New screens added to the translation string list (Stage 5)
 
+## 1.2.0 — Stage 3: browsing
+- [x] Fandom pages: my fics, favourite authors, numbers, reading progress, my notes, AO3 tag link
+- [x] Ship pages, with "A/B" and "B/A" counted as one pairing and "/" kept apart from "&"
+- [x] A fandom or ship tag opens its page from a fic; other tags still open the list
+- [x] My own tag groups: a name over several tags, made from tags in my library or typed
+- [x] Groups work in a filter, a smart shelf, a search and a count
+- [x] A group never changes the original tag on a fic; edit it, remove it, Undo
+- [x] Command palette: Ctrl+K on Windows, a quick-action button on Android
+- [x] Actions: go to the library, Dashboard, shelves, settings; find a fic, fandom, ship or group; mark read or favourite; add to Up next
+- [x] Forgiving match and my recent actions first
+- [x] Actions on fics ask for the fics, follow the bulk rules and offer Undo
+- [ ] Ctrl+K and the palette looked at on a real Windows keyboard and a real phone (needs the user's device)
+- [ ] New screens added to the translation string list (Stage 5)
+
 ## My data rules (always apply)
 - [x] S1 All data stays on the device unless I export or share it
 - [x] S1 No ads, analytics or hidden data sending

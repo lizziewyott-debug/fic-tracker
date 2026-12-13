@@ -8,6 +8,7 @@ import '../../core/library/pick_hide.dart';
 import '../../core/models/enums.dart';
 import '../../core/models/work.dart';
 import '../../core/org/org_store.dart';
+import '../../core/tags/tag_group_store.dart';
 import '../bulk/screen_selection.dart';
 import '../work/work_detail_screen.dart';
 
@@ -568,6 +569,35 @@ class _ShelfDialogState extends State<_ShelfDialog> {
   final TextEditingController _max = TextEditingController();
   bool _smart = false;
   ReadingStatus? _status;
+  List<TagGroup> _groups = const <TagGroup>[];
+  String? _group;
+
+  @override
+  void initState() {
+    super.initState();
+    WidgetsBinding.instance.addPostFrameCallback((_) => _readGroups());
+  }
+
+  Future<void> _readGroups() async {
+    if (!mounted) {
+      return;
+    }
+    final List<TagGroup> groups =
+        await TagGroupStore.fromAppDatabase(AppScope.of(context).database)
+            .all();
+    if (mounted) {
+      setState(() => _groups = groups);
+    }
+  }
+
+  @override
+  void dispose() {
+    _name.dispose();
+    _tag.dispose();
+    _min.dispose();
+    _max.dispose();
+    super.dispose();
+  }
 
   @override
   Widget build(BuildContext context) {
@@ -615,6 +645,30 @@ class _ShelfDialogState extends State<_ShelfDialog> {
                   helperText: 'Leave empty for no tag rule.',
                 ),
               ),
+              if (_groups.isNotEmpty)
+                DropdownButtonFormField<String?>(
+                  key: const ValueKey<String>('shelf-group-rule'),
+                  initialValue: _group,
+                  decoration: const InputDecoration(
+                    labelText: 'One of my tag groups',
+                    helperText: 'The fic must have at least one tag of it.',
+                  ),
+                  items: <DropdownMenuItem<String?>>[
+                    const DropdownMenuItem<String?>(
+                      value: null,
+                      child: Text('No group'),
+                    ),
+                    for (final TagGroup group in _groups)
+                      DropdownMenuItem<String?>(
+                        value: group.name,
+                        child: Text(
+                          '${group.name} (${group.tags.length} tags)',
+                          overflow: TextOverflow.ellipsis,
+                        ),
+                      ),
+                  ],
+                  onChanged: (String? value) => setState(() => _group = value),
+                ),
               Row(
                 children: <Widget>[
                   Expanded(
@@ -654,6 +708,7 @@ class _ShelfDialogState extends State<_ShelfDialog> {
                 ? ShelfRules(
                     status: _status,
                     tag: _tag.text.trim().isEmpty ? null : _tag.text.trim(),
+                    group: _group,
                     minWords: int.tryParse(_min.text.trim()),
                     maxWords: int.tryParse(_max.text.trim()),
                   )

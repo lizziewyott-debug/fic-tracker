@@ -5,7 +5,9 @@ import 'package:flutter/material.dart';
 
 import '../../app.dart';
 import '../../core/main_screens/fandom_stats.dart';
+import '../../core/models/tag.dart';
 import '../../core/models/work.dart';
+import '../../core/tags/tag_group_store.dart';
 import '../common/report_widgets.dart';
 
 class FandomStatsScreen extends StatefulWidget {
@@ -23,6 +25,8 @@ class FandomStatsScreen extends StatefulWidget {
 
 class _FandomStatsScreenState extends State<FandomStatsScreen> {
   List<FandomStat> _stats = const <FandomStat>[];
+  List<TagGroup> _groups = const <TagGroup>[];
+  List<Work> _works = const <Work>[];
   String? _picked;
   bool _loading = true;
 
@@ -35,15 +39,33 @@ class _FandomStatsScreenState extends State<FandomStatsScreen> {
   }
 
   Future<void> _load() async {
-    final List<Work> works = await AppScope.of(context).workDao.all();
+    final AppScope scope = AppScope.of(context);
+    final List<Work> works = await scope.workDao.all();
     final List<FandomStat> stats = fandomStats(works);
+    final List<TagGroup> groups =
+        await TagGroupStore.fromAppDatabase(scope.database).all();
     if (!mounted) {
       return;
     }
     setState(() {
       _stats = stats;
+      _groups = groups;
+      _works = works;
       _loading = false;
     });
+  }
+
+  /// How many fics and words one of my tag groups covers.
+  (int, int) _groupFigures(TagGroup group) {
+    int fics = 0;
+    int words = 0;
+    for (final Work work in _works) {
+      if (work.tags.any((Tag tag) => group.covers(tag.name))) {
+        fics++;
+        words += work.wordCount ?? 0;
+      }
+    }
+    return (fics, words);
   }
 
   @override
@@ -95,6 +117,24 @@ class _FandomStatsScreenState extends State<FandomStatsScreen> {
               ),
             ],
           ),
+          if (_groups.isNotEmpty)
+            SectionCard(
+              title: 'My tag groups',
+              note: 'Each group covers every tag you put in it, and no tag on '
+                  'a fic changes.',
+              children: <Widget>[
+                for (final TagGroup group in _groups)
+                  Builder(builder: (BuildContext context) {
+                    final (int fics, int words) = _groupFigures(group);
+                    return FigureRow(
+                      label: group.name,
+                      value: count(fics),
+                      note: '${count(words)} words · ${group.tags.length} '
+                          'tags',
+                    );
+                  }),
+              ],
+            ),
           for (final FandomStat stat in shown)
             SectionCard(
               title: stat.fandom,

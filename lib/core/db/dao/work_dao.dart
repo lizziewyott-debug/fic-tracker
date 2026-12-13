@@ -7,6 +7,7 @@ library;
 
 import 'package:sqflite/sqflite.dart';
 
+import '../../tags/tag_group_store.dart';
 import '../app_database.dart';
 import '../../tags/tag_merge_store.dart';
 import '../../tags/tag_rules.dart';
@@ -339,6 +340,15 @@ class WorkDao {
     }
   }
 
+  /// My own tag groups, as "group name key -> the tags it covers".
+  Future<Map<String, List<String>>> _umbrellaGroups() async {
+    try {
+      return await TagGroupStore(_database).map();
+    } on Object {
+      return <String, List<String>>{};
+    }
+  }
+
   /// Every fandom in the library, most used first.
   Future<List<String>> fandomNames({int limit = 100}) {
     return tagNames(kind: TagKind.fandom, limit: limit);
@@ -522,11 +532,15 @@ class WorkDao {
   Future<_Where> _buildWhere(WorkQuery query) async {
     final List<String> parts = <String>[];
     final List<Object?> args = <Object?>[];
-    final Map<String, String> tagGroups = (query.tags.isNotEmpty ||
-            query.allTags.isNotEmpty ||
-            query.excludedTags.isNotEmpty)
-        ? await _tagGroups()
-        : <String, String>{};
+    final bool asksTags = query.tags.isNotEmpty ||
+        query.allTags.isNotEmpty ||
+        query.excludedTags.isNotEmpty;
+    final Map<String, String> tagGroups =
+        asksTags ? await _tagGroups() : <String, String>{};
+    // My own umbrella groups: a group name in a filter means "any of these
+    // tags". The tags on a fic never change.
+    final Map<String, List<String>> umbrella =
+        asksTags ? await _umbrellaGroups() : <String, List<String>>{};
 
     if (!query.showDeleted) {
       parts.add('w.is_deleted_on_ao3 = 0');
@@ -573,7 +587,7 @@ class WorkDao {
     if (query.tags.isNotEmpty || query.allTags.isNotEmpty) {
       if (query.tagMatchAll) {
         for (final String tag in <String>{...query.tags, ...query.allTags}) {
-          final String? sql = _hasTag(tag, args, tagGroups);
+          final String? sql = _hasTag(tag, args, tagGroups, umbrella);
           if (sql != null) {
             parts.add(sql);
           }
@@ -581,7 +595,7 @@ class WorkDao {
       } else {
         final List<String> or = <String>[];
         for (final String tag in <String>{...query.tags, ...query.allTags}) {
-          final String? sql = _hasTag(tag, args, tagGroups);
+          final String? sql = _hasTag(tag, args, tagGroups, umbrella);
           if (sql != null) {
             or.add(sql);
           }
@@ -592,7 +606,7 @@ class WorkDao {
       }
     }
     for (final String tag in query.excludedTags) {
-      final String? sql = _hasTag(tag, args, tagGroups);
+      final String? sql = _hasTag(tag, args, tagGroups, umbrella);
       if (sql != null) {
         parts.add('NOT $sql');
       }
@@ -618,17 +632,30 @@ class WorkDao {
     String tag,
     List<Object?> args,
     Map<String, String> groups,
+    Map<String, List<String>> umbrella,
   ) {
     final String clean = tag.trim();
     if (clean.isEmpty) {
       return null;
     }
     final Set<String> names = <String>{clean};
-    if (TagRules.hasSlash(clean) || TagRules.hasAmpersand(clean)) {
-      final List<String> parts = TagRules.pairParts(clean);
-      if (parts.length == 2) {
-        final String joiner = clean.contains('/') ? '/' : '&';
-        names.add('${parts[1]}$joiner${parts[0]}');
+    void addPairVariants(String name) {
+      if (TagRules.hasSlash(name) || TagRules.hasAmpersand(name)) {
+        final List<String> parts = TagRules.pairParts(name);
+        if (parts.length == 2) {
+          final String joiner = name.contains('/') ? '/' : '&';
+          names.add('${parts[1]}$joiner${parts[0]}');
+        }
+      }
+    }
+
+    addPairVariants(clean);
+    // An umbrella group name stands for every tag in the group.
+    final List<String>? members = umbrella[TagRules.comparisonKey(clean)];
+    if (members != null) {
+      for (final String name in members) {
+        names.add(name);
+        addPairVariants(name);
       }
     }
     if (groups.isNotEmpty) {

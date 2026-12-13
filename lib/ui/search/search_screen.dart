@@ -477,6 +477,8 @@ class _SearchScreenState extends State<SearchScreen>
         return Icons.rate_review_outlined;
       case SearchKind.fileText:
         return Icons.description_outlined;
+      case SearchKind.tagGroup:
+        return Icons.folder_special_outlined;
     }
   }
 }

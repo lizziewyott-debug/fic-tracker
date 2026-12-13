@@ -16,7 +16,7 @@ class MigrationStep {
 }
 
 /// The version this build expects.
-const int kSchemaVersion = 11;
+const int kSchemaVersion = 12;
 
 /// Statements for a brand new database.
 const List<String> kCreateStatements = <String>[
@@ -530,6 +530,34 @@ const List<MigrationStep> kMigrationSteps = <MigrationStep>[
         'CREATE INDEX idx_chapter_changes_work ON chapter_changes(work_id)',
       ],
       title: '1.2.0: up next, podfic and changed chapters'),
+  //
+  // Version 12 (1.2.0, browsing) adds my own umbrella tag groups, such as
+  // "Angst" covering several tags. A group never changes a tag on a fic: it
+  // only lets a filter, a smart shelf, a search or a count ask for several
+  // tags at once. The tags themselves stay exactly as AO3 wrote them.
+  MigrationStep(
+      12,
+      <String>[
+        '''
+    CREATE TABLE tag_groups(
+      id INTEGER PRIMARY KEY AUTOINCREMENT,
+      name TEXT NOT NULL,
+      created_at INTEGER NOT NULL,
+      updated_at INTEGER NOT NULL
+    )
+    ''',
+        'CREATE UNIQUE INDEX idx_tag_groups_name '
+            'ON tag_groups(name COLLATE NOCASE)',
+        '''
+    CREATE TABLE tag_group_tags(
+      group_id INTEGER NOT NULL REFERENCES tag_groups(id) ON DELETE CASCADE,
+      tag_name TEXT NOT NULL,
+      position INTEGER NOT NULL DEFAULT 0,
+      PRIMARY KEY(group_id, tag_name)
+    )
+    ''',
+      ],
+      title: '1.2.0: my tag groups'),
 ];
 
 /// SQL for a new database: the create statements plus every version stamp.

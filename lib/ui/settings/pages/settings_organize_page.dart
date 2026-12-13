@@ -8,6 +8,7 @@ import 'settings_page_context.dart';
 
 import '../../duplicates/duplicates_screen.dart';
 import '../../notes/author_notes_screen.dart';
+import '../../tags/tag_groups_screen.dart';
 import '../../org/organize_screen.dart';
 import '../../reviews/reviews_screen.dart';
 import '../../series/series_screen.dart';
@@ -82,6 +83,12 @@ List<Widget> settingsOrganizePage(SettingsPageContext c) {
               onPressed: () => TasteScreen.open(context),
               icon: const Icon(Icons.favorite_outline, size: 18),
               label: const Text('My taste'),
+            ),
+            OutlinedButton.icon(
+              key: const ValueKey<String>('open-tag-groups'),
+              onPressed: () => TagGroupsScreen.open(context),
+              icon: const Icon(Icons.folder_special_outlined, size: 18),
+              label: const Text('My tag groups'),
             ),
             OutlinedButton.icon(
               key: const ValueKey<String>('open-author-notes'),

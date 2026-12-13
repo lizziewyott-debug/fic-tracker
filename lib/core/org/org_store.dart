@@ -14,6 +14,8 @@ import '../models/author.dart';
 import '../models/enums.dart';
 import '../models/tag.dart';
 import '../models/work.dart';
+import '../tags/tag_group_store.dart';
+import '../tags/tag_rules.dart';
 
 /// The rules of a smart shelf. Every field is optional; null means "no rule".
 class ShelfRules {
@@ -22,6 +24,8 @@ class ShelfRules {
     this.status,
     this.tag,
     this.tags = const <String>[],
+    this.group,
+    this.groups = const <String>[],
     this.minWords,
     this.maxWords,
   });
@@ -35,8 +39,22 @@ class ShelfRules {
   /// Every one of these tags must be on the work.
   final List<String> tags;
 
+  /// One of my own tag groups, from shelves made before a shelf could hold
+  /// several. The work must have at least one tag of the group.
+  final String? group;
+
+  /// Every one of these groups must be on the work, by at least one tag each.
+  final List<String> groups;
+
   final int? minWords;
   final int? maxWords;
+
+  /// Every group name, kept once each, in order.
+  List<String> get allGroups => <String>[
+        if (group != null && group!.trim().isNotEmpty) group!.trim(),
+        for (final String name in groups)
+          if (name.trim().isNotEmpty) name.trim(),
+      ];
 
   /// Every tag in [tag] and [tags], kept once each, in order.
   List<String> get allTags => <String>[
@@ -50,6 +68,8 @@ class ShelfRules {
       status == null &&
       tag == null &&
       tags.isEmpty &&
+      group == null &&
+      groups.isEmpty &&
       minWords == null &&
       maxWords == null;
 
@@ -58,6 +78,8 @@ class ShelfRules {
         'status': status?.name,
         'tag': tag,
         if (tags.isNotEmpty) 'tags': tags,
+        'group': group,
+        if (groups.isNotEmpty) 'groups': groups,
         'minWords': minWords,
         'maxWords': maxWords,
       };
@@ -81,6 +103,8 @@ class ShelfRules {
           : null,
       tag: decoded['tag'] as String?,
       tags: _tags(decoded['tags']),
+      group: decoded['group'] as String?,
+      groups: _tags(decoded['groups']),
       minWords: (decoded['minWords'] as num?)?.toInt(),
       maxWords: (decoded['maxWords'] as num?)?.toInt(),
     );
@@ -98,7 +122,11 @@ class ShelfRules {
   }
 
   /// True when [work] matches every rule that is set.
-  bool matches(Work work) {
+  ///
+  /// [tagGroups] maps a group name key to the tags it covers. A group rule is
+  /// met when the work has at least one tag of the group. Without the map, a
+  /// group rule matches nothing, so a shelf never shows an invented list.
+  bool matches(Work work, {Map<String, List<String>> tagGroups = const {}}) {
     if (fandom != null) {
       final String want = fandom!.toLowerCase().trim();
       final bool found = work.tags.any((Tag tag) =>
@@ -126,6 +154,16 @@ class ShelfRules {
         return false;
       }
     }
+    // A group rule: the work must have at least one tag from the group.
+    for (final String name in allGroups) {
+      final List<String>? members = tagGroups[TagRules.comparisonKey(name)];
+      if (members == null || members.isEmpty) {
+        return false;
+      }
+      if (!_hasAnyTag(work, members)) {
+        return false;
+      }
+    }
     final int words = work.wordCount ?? 0;
     if (minWords != null && words > 0 && words < minWords!) {
       return false;
@@ -136,12 +174,36 @@ class ShelfRules {
     return true;
   }
 
+  /// True when [work] has one of [names], by the comparison and pair rules.
+  static bool _hasAnyTag(Work work, List<String> names) {
+    for (final String name in names) {
+      final String want = TagRules.comparisonKey(name);
+      for (final Tag tag in work.tags) {
+        if (TagRules.comparisonKey(tag.name) == want) {
+          return true;
+        }
+        if (TagRules.hasSlash(name) || TagRules.hasAmpersand(name)) {
+          if (TagRules.hasSlash(tag.name) || TagRules.hasAmpersand(tag.name)) {
+            if (TagRules.pairKey(tag.name) == TagRules.pairKey(name) &&
+                TagRules.hasAmpersand(tag.name) ==
+                    TagRules.hasAmpersand(name)) {
+              return true;
+            }
+          }
+        }
+      }
+    }
+    return false;
+  }
+
   String describe() {
     final List<String> parts = <String>[
       if (fandom != null) fandom!,
       if (status != null) status!.label,
       if (tag != null) tag!,
       if (tags.isNotEmpty) tags.join(' and '),
+      if (allGroups.isNotEmpty)
+        allGroups.length == 1 ? allGroups.first : allGroups.join(' and '),
       if (minWords != null || maxWords != null) _words(minWords ?? 0, maxWords),
     ];
     return parts.isEmpty ? 'Every work' : parts.join(' · ');
@@ -327,8 +389,12 @@ class OrgStore {
   /// Works a smart shelf holds right now.
   Future<List<Work>> worksForRules(ShelfRules rules) async {
     final List<Work> all = await _works.all();
+    final Map<String, List<String>> groups = rules.allGroups.isEmpty
+        ? const <String, List<String>>{}
+        : await TagGroupStore.fromAppDatabase(_app).map();
     return all
-        .where((Work work) => !work.isHidden && rules.matches(work))
+        .where((Work work) =>
+            !work.isHidden && rules.matches(work, tagGroups: groups))
         .toList();
   }
 

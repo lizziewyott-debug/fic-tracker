@@ -22,6 +22,7 @@ import '../../core/reader/book_opener.dart';
 import '../../theme/palettes.dart';
 import '../../theme/status_colors.dart';
 import '../author/author_catalog_screen.dart';
+import '../browse/tag_page_screen.dart';
 import '../common/status_chip.dart';
 import '../reading/reading_plan_screen.dart';
 import '../downloads/downloads_screen.dart' show kDownloadFormats;
@@ -327,12 +328,18 @@ class _WorkDetailScreenState extends State<WorkDetailScreen> {
           )
         else ...<Widget>[
           if (work.fandoms.isNotEmpty)
-            _TagRow(label: 'Fandoms', tags: work.fandoms, emphasis: true),
+            _TagRow(
+              label: 'Fandoms',
+              tags: work.fandoms,
+              emphasis: true,
+              kind: TagKind.fandom,
+            ),
           if (work.relationships.isNotEmpty)
             _TagRow(
               label: 'Relationships',
               tags: work.relationships,
               mainPairing: work.mainPairing,
+              kind: TagKind.relationship,
             ),
           if (characters.isNotEmpty)
             _TagRow(label: 'Characters', tags: characters),
@@ -1007,12 +1014,16 @@ class _TagRow extends StatelessWidget {
     required this.tags,
     this.emphasis = false,
     this.mainPairing,
+    this.kind,
   });
 
   final String label;
   final List<Tag> tags;
   final bool emphasis;
   final Tag? mainPairing;
+
+  /// A fandom or a ship tag opens its own page. Other tags open the list.
+  final TagKind? kind;
 
   @override
   Widget build(BuildContext context) {
@@ -1041,6 +1052,7 @@ class _TagRow extends StatelessWidget {
                         : tag.name,
                     emphasis: emphasis,
                     name: tag.name,
+                    kind: kind,
                   ),
                 )
                 .toList(),
@@ -1057,21 +1069,36 @@ class _TappableTag extends StatelessWidget {
     required this.label,
     required this.name,
     this.emphasis = false,
+    this.kind,
   });
 
   final String label;
   final String name;
   final bool emphasis;
+  final TagKind? kind;
+
+  bool get _opensPage => kind == TagKind.fandom || kind == TagKind.relationship;
 
   @override
   Widget build(BuildContext context) {
+    final String what = kind == TagKind.relationship
+        ? 'Open the ship page for $name'
+        : (kind == TagKind.fandom
+            ? 'Open the fandom page for $name'
+            : 'Show fics tagged $name');
     return Semantics(
       button: true,
-      label: 'Show fics tagged $name',
+      label: what,
       child: Tooltip(
-        message: 'Show fics tagged $name. Hold for more.',
+        message: '$what. Hold for more.',
         child: GestureDetector(
-          onTap: () => openLibraryForTag(context, name),
+          onTap: () => _opensPage
+              ? TagPageScreen.open(
+                  context,
+                  name,
+                  isShip: kind == TagKind.relationship,
+                )
+              : openLibraryForTag(context, name),
           onLongPress: () => showTagMenu(context, name),
           onSecondaryTap: () => showTagMenu(context, name),
           child: MouseRegion(

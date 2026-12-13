@@ -19,6 +19,8 @@ import '../db/dao/work_dao.dart';
 import '../models/enums.dart';
 import '../org/org_store.dart';
 import '../reviews/work_review.dart';
+import '../tags/tag_group_store.dart';
+import '../tags/tag_rules.dart';
 import 'text_index.dart';
 
 /// Where a hit was found.
@@ -29,7 +31,8 @@ enum SearchKind {
   note('My notes'),
   quote('Highlights and quotes'),
   review('My review'),
-  fileText('Saved story text');
+  fileText('Saved story text'),
+  tagGroup('My tag group');
 
   const SearchKind(this.label);
 
@@ -82,6 +85,7 @@ class GlobalSearch {
     SearchKind.quote,
     SearchKind.review,
     SearchKind.fileText,
+    SearchKind.tagGroup,
   };
 
   /// Looks for [query] in every kind in [kinds].
@@ -121,6 +125,9 @@ class GlobalSearch {
     }
     if (kinds.contains(SearchKind.fileText)) {
       await _addFileTextHits(needle, scope, limit, hits);
+    }
+    if (kinds.contains(SearchKind.tagGroup)) {
+      await _addGroupHits(needle, scope, limit, hits);
     }
 
     hits.sort((SearchHit a, SearchHit b) {
@@ -457,6 +464,60 @@ class GlobalSearch {
         _hit(SearchKind.fileText, meta,
             snippet((row['text'] as String?) ?? '', needle)),
       );
+    }
+  }
+
+  /// A search for the name of one of my tag groups finds every fic that has
+  /// at least one tag of the group. The tags on the fics are not changed.
+  Future<void> _addGroupHits(
+    String needle,
+    _Scope scope,
+    int limit,
+    List<SearchHit> hits,
+  ) async {
+    final List<TagGroup> groups =
+        await TagGroupStore.fromAppDatabase(_app).all();
+    final String find = needle.toLowerCase();
+    for (final TagGroup group in groups) {
+      if (!group.name.toLowerCase().contains(find) || group.tags.isEmpty) {
+        continue;
+      }
+      final List<String> names = <String>[];
+      for (final String tag in group.tags) {
+        names.add(tag.trim().toLowerCase());
+        if (TagRules.hasSlash(tag) || TagRules.hasAmpersand(tag)) {
+          final List<String> parts = TagRules.pairParts(tag);
+          if (parts.length == 2) {
+            names.add(
+              '${parts[1]}${tag.contains('/') ? '/' : '&'}${parts[0]}'
+                  .toLowerCase(),
+            );
+          }
+        }
+      }
+      final String placeholders =
+          List<String>.filled(names.length, '?').join(',');
+      final List<Map<String, Object?>> rows = await _app.db.rawQuery(
+        'SELECT DISTINCT w.id AS id FROM works w '
+        'JOIN work_tags wt ON wt.work_id = w.id '
+        'JOIN tags t ON t.id = wt.tag_id '
+        'WHERE ${scope.clause} '
+        'AND LOWER(TRIM(t.name)) IN ($placeholders) LIMIT ?',
+        <Object?>[...scope.args, ...names, limit],
+      );
+      for (final Map<String, Object?> row in rows) {
+        final _WorkMeta? meta = scope.works[_int(row['id'])];
+        if (meta == null) {
+          continue;
+        }
+        hits.add(SearchHit(
+          kind: SearchKind.tagGroup,
+          workId: meta.id,
+          ficTitle: meta.title,
+          authorName: meta.author,
+          matchText: 'Group “${group.name}” · ${group.tags.length} tags',
+        ));
+      }
     }
   }
 

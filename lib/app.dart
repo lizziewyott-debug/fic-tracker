@@ -4,6 +4,7 @@ library;
 import 'dart:ui' show AppExitResponse;
 
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 
 import 'core/auth/session.dart';
 import 'core/backup/backup_service.dart';
@@ -23,6 +24,7 @@ import 'core/windows/windows_extras.dart';
 import 'theme/app_theme.dart';
 import 'theme/theme_controller.dart';
 import 'ui/library/library_screen.dart';
+import 'ui/command/command_palette_screen.dart';
 import 'ui/common/ao3_browser.dart';
 import 'ui/updates/update_prompt.dart';
 import 'ui/settings/settings_screen.dart';
@@ -270,6 +272,23 @@ class FicTrackerApp extends StatelessWidget {
               navigatorKey: appNavigatorKey,
               title: 'Fic Tracker',
               debugShowCheckedModeBanner: false,
+              // Ctrl+K (or Cmd+K) opens the command palette from any screen.
+              // The Focus does not take the keyboard: it only lets the key
+              // travel up from whatever has focus.
+              builder: (BuildContext context, Widget? child) =>
+                  CallbackShortcuts(
+                bindings: <ShortcutActivator, VoidCallback>{
+                  const SingleActivator(LogicalKeyboardKey.keyK, control: true):
+                      () => CommandPaletteScreen.open(context),
+                  const SingleActivator(LogicalKeyboardKey.keyK, meta: true):
+                      () => CommandPaletteScreen.open(context),
+                },
+                child: Focus(
+                  canRequestFocus: false,
+                  skipTraversal: true,
+                  child: child ?? const SizedBox.shrink(),
+                ),
+              ),
               theme: buildAppTheme(themes.lightPalette),
               darkTheme: buildAppTheme(themes.darkPalette),
               themeMode: themes.themeMode,
@@ -497,9 +516,21 @@ class _HomeShellState extends State<HomeShell> {
               onDestinationSelected: (int value) =>
                   setState(() => _index = value),
               labelType: NavigationRailLabelType.all,
-              leading: const Padding(
-                padding: EdgeInsets.symmetric(vertical: 12),
-                child: _AppMark(),
+              leading: Padding(
+                padding: const EdgeInsets.symmetric(vertical: 12),
+                child: Column(
+                  mainAxisSize: MainAxisSize.min,
+                  children: <Widget>[
+                    const _AppMark(),
+                    const SizedBox(height: 6),
+                    IconButton(
+                      key: const ValueKey<String>('open-command-palette-wide'),
+                      tooltip: 'Quick actions (Ctrl+K)',
+                      onPressed: () => CommandPaletteScreen.open(context),
+                      icon: const Icon(Icons.bolt),
+                    ),
+                  ],
+                ),
               ),
               destinations: const <NavigationRailDestination>[
                 NavigationRailDestination(
@@ -522,7 +553,17 @@ class _HomeShellState extends State<HomeShell> {
     }
 
     return Scaffold(
-      appBar: AppBar(title: Text(_titleFor(context, _titles[_index]))),
+      appBar: AppBar(
+        title: Text(_titleFor(context, _titles[_index])),
+        actions: <Widget>[
+          IconButton(
+            key: const ValueKey<String>('open-command-palette'),
+            tooltip: 'Quick actions',
+            onPressed: () => CommandPaletteScreen.open(context),
+            icon: const Icon(Icons.bolt),
+          ),
+        ],
+      ),
       body: body,
       bottomNavigationBar: NavigationBar(
         selectedIndex: _index,
