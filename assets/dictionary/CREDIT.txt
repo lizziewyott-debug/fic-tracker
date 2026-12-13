@@ -1,0 +1,6 @@
+Offline dictionary data
+======================
+
+Source: Open English WordNet 2025 (https://en-word.net), CC BY 4.0.
+Built by tool/build_dictionary.py from the Open English WordNet JSON archive,
+filtered to the google-10000-english 20k word list.

@@ -42,6 +42,21 @@ Every requirement from [MASTER_PROMPT.md](MASTER_PROMPT.md), as a tick list.
 - [ ] Android system picker tried on a real phone (needs the user's device)
 - [ ] New screens added to the translation string list (Stage 5)
 
+## 1.2.0 — Stage 2: reading extras
+- [x] Highlights, quotes, notes and reviews as Markdown or CSV, for everything, one shelf or one fic
+- [x] A preview before saving; the system Save As box picks the place
+- [x] Private notes and reviews stay out of the file until I include them
+- [x] What changed: a new copy is compared with my older copy, chapter by chapter
+- [x] Changed chapters show the words that left (struck through) and the words that arrived (highlighted)
+- [x] Added and removed chapters are named; both files are kept, the older one is never overwritten
+- [x] Up next: a short queue, one row per fic, drag to reorder on the Dashboard, "Continue reading"
+- [x] Podfic: choose my own audio file, speed, sleep timer, my place saved every five seconds
+- [x] The audio path stays in the library and never enters a sync file
+- [x] Offline dictionary: 11,647 common words from Open English WordNet 2025 (CC BY 4.0), credit shown
+- [x] A lookup never uses the network; a missing word gets a plain answer, not a guess
+- [ ] Android audio playback and the system place picker tried on a real phone (needs the user's device)
+- [ ] New screens added to the translation string list (Stage 5)
+
 ## My data rules (always apply)
 - [x] S1 All data stays on the device unless I export or share it
 - [x] S1 No ads, analytics or hidden data sending

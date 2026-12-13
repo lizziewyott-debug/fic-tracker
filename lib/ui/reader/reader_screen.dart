@@ -22,6 +22,7 @@ import '../../core/reader/reader_fonts.dart';
 import '../../core/reader/reader_pager.dart';
 import '../../core/reader/reader_settings.dart';
 import '../../core/reader/reader_store.dart';
+import 'dictionary_sheet.dart';
 import 'quotes_screen.dart';
 import 'reader_details_panel.dart';
 import 'reader_settings_sheet.dart';
@@ -385,6 +386,15 @@ class _ReaderScreenState extends State<ReaderScreen> {
             : 'Bookmark added to this chapter.'),
       ),
     );
+  }
+
+  /// Looks up the selected word in the dictionary on this device.
+  Future<void> _lookUpSelection() async {
+    final String? text = _selected;
+    if (text == null || text.trim().isEmpty) {
+      return;
+    }
+    await showDictionarySheet(context, text);
   }
 
   Future<void> _highlightSelection() async {
@@ -872,11 +882,26 @@ class _ReaderScreenState extends State<ReaderScreen> {
               floatingActionButton:
                   _selected == null || _selected!.trim().isEmpty
                       ? null
-                      : FloatingActionButton.extended(
-                          key: const ValueKey<String>('reader-highlight'),
-                          onPressed: _highlightSelection,
-                          icon: const Icon(Icons.border_color),
-                          label: const Text('Highlight'),
+                      : Column(
+                          mainAxisSize: MainAxisSize.min,
+                          crossAxisAlignment: CrossAxisAlignment.end,
+                          children: <Widget>[
+                            FloatingActionButton.small(
+                              key: const ValueKey<String>('reader-look-up'),
+                              tooltip: 'Look up a word',
+                              heroTag: 'reader-look-up',
+                              onPressed: _lookUpSelection,
+                              child: const Icon(Icons.menu_book_outlined),
+                            ),
+                            const SizedBox(height: 8),
+                            FloatingActionButton.extended(
+                              key: const ValueKey<String>('reader-highlight'),
+                              heroTag: 'reader-highlight',
+                              onPressed: _highlightSelection,
+                              icon: const Icon(Icons.border_color),
+                              label: const Text('Highlight'),
+                            ),
+                          ],
                         ),
             ),
           ),

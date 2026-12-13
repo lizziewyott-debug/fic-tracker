@@ -29,6 +29,8 @@ import '../models/work_query.dart';
 import '../reader/book.dart';
 import '../reader/book_opener.dart';
 import '../sync/sync_models.dart';
+import 'chapter_change_store.dart';
+import 'chapter_diff.dart';
 import 'download_models.dart';
 import 'download_paths.dart';
 import 'download_store.dart';
@@ -368,6 +370,14 @@ class DownloadService extends ChangeNotifier {
     }
 
     final Map<int, ChapterSnapshot> previous = await _store.snapshotsOf(workId);
+    final List<DownloadRecord> records = await _store.recordsFor(workId);
+    DownloadRecord? older;
+    for (final DownloadRecord item in records) {
+      if (item.id != record.id) {
+        older = item;
+        break;
+      }
+    }
     final int readUpTo = work.currentChapter ?? 0;
     final Set<int> seen = <int>{};
     int notices = 0;
@@ -423,6 +433,21 @@ class DownloadService extends ChangeNotifier {
         }
       }
       await _store.deleteSnapshot(workId, index);
+    }
+
+    // Keep what changed between my old copy and the new one. The old file stays
+    // where it is; only the comparison is saved.
+    if (older != null) {
+      try {
+        final BookDocument oldBook =
+            await _opener.openFile(older.filePath, format: older.format);
+        final List<ChapterChange> changes =
+            const ChapterDiffer().compare(oldBook.chapters, book.chapters);
+        await ChapterChangeStore(_store.database).replace(workId, changes);
+      } on Object {
+        // An old file that cannot be opened only means no comparison. The new
+        // copy and the notices above are already safe.
+      }
     }
     return notices;
   }

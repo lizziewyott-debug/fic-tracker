@@ -37,6 +37,7 @@ import 'work_gone_card.dart';
 import 'content_notes_card.dart';
 import 'related_works_card.dart';
 import 'work_review_card.dart';
+import 'work_stage2_card.dart';
 import 'work_format.dart';
 
 /// The AO3 name to use for the author catalog, or null when there is none.
@@ -284,6 +285,7 @@ class _WorkDetailScreenState extends State<WorkDetailScreen> {
           WorkGoneCard(work: work),
           WorkReviewCard(work: work, onChanged: _load),
           _readingSection(context, work, palette),
+          WorkStage2Card(work: work, onChanged: _load),
           _notesSection(context, work),
           _planCard(context, work),
           ContentNotesCard(work: work),

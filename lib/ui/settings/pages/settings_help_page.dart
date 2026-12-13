@@ -14,6 +14,7 @@ import '../privacy_screen.dart';
 import '../safe_mode_screen.dart';
 import '../safety_screen.dart';
 import '../updates_section.dart';
+import '../../export/notes_export_screen.dart';
 import '../../help/help_screen.dart';
 
 /// The Help and safety page of Settings.
@@ -56,6 +57,12 @@ List<Widget> settingsHelpPage(SettingsPageContext c) {
               onPressed: () => SafetyScreen.open(context),
               icon: const Icon(Icons.visibility_off_outlined, size: 18),
               label: const Text('Hiding and spoilers'),
+            ),
+            OutlinedButton.icon(
+              key: const ValueKey<String>('open-notes-export'),
+              onPressed: () => NotesExportScreen.open(context),
+              icon: const Icon(Icons.ios_share, size: 18),
+              label: const Text('Export notes and highlights'),
             ),
             OutlinedButton.icon(
               key: const ValueKey<String>('open-activity-log'),

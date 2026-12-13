@@ -46,6 +46,9 @@ class DownloadStore {
 
   Database get _database => _db ?? _app!.db;
 
+  /// The library, for a store that keeps a related table.
+  Database get database => _database;
+
   // ----------------------------------------------------------------- records
 
   Future<int> addRecord(DownloadRecord record) {

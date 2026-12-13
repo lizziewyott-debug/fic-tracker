@@ -25,6 +25,8 @@ licence text of each package is on its pub.dev page and in its own repository.
 | window_manager | MIT |
 | tray_manager | MIT |
 | hotkey_manager | MIT |
+| audioplayers | MIT |
+| cryptography | Apache-2.0 |
 | flutter_lints (development only) | BSD-3-Clause |
 
 Each package brings its own smaller dependencies. Their licences travel with
@@ -34,6 +36,14 @@ the package source.
 
 `sqflite` and `sqflite_common_ffi` use SQLite through the `sqlite3` package.
 SQLite is in the public domain.
+
+## Dictionary data
+
+`assets/dictionary/en.json` is built from **Open English WordNet 2025**
+(https://en-word.net), which is licensed under the Creative Commons Attribution
+4.0 International licence (CC BY 4.0). The app shows this credit in the Look up
+sheet. The build script is `tool/build_dictionary.py`, and the credit also sits
+next to the data in `assets/dictionary/CREDIT.txt`.
 
 ## Fonts
 

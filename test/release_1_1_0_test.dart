@@ -47,8 +47,9 @@ void main() {
   /// this file is opened at version 7 with the steps 2 to 7 run on it. That is
   /// exactly what a person who used 1.0.0 has on disk.
   Future<String> writeVersion100Library({String? filePath}) async {
-    expect(kSchemaVersion, 10,
-        reason: '1.1.0 writes database version 10, and 1.0.0 wrote 7');
+    expect(kSchemaVersion, greaterThanOrEqualTo(10),
+        reason: '1.0.0 wrote database version 7, and every later app keeps '
+            'that file readable while it adds its own tables');
     final String path = p.join(home.path, 'fic_tracker.sqlite');
     final AppDatabase old = AppDatabase(
       filePath: path,

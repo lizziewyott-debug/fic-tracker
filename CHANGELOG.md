@@ -52,6 +52,46 @@ device; nothing is sent to AO3.
   off. A backup can be restored from there.
 - Offered after two starts in a row that did not finish.
 
+**Highlights, notes and reviews as a file**
+- Your highlights, quotes, notes and reviews can be saved as a Markdown or CSV
+  file, from Settings or from one fic's page.
+- Choose everything, one shelf, or one fic. Preview the file before you save
+  it, then the system Save As box picks the place.
+- Your notes and reviews are private: they stay out of the file until you turn
+  them on.
+- Nothing is sent anywhere, and Fic Tracker never posts your notes or reviews
+  to AO3.
+
+**What changed in a downloaded fic**
+- When you download a newer copy, the app compares it with the copy you had:
+  chapters added, changed or removed.
+- A changed chapter shows the words that left, struck through, and the words
+  that arrived, highlighted.
+- Both files stay in your downloads folder. The older copy is never
+  overwritten, and the comparison is kept on this device.
+
+**Up next**
+- A short queue of what you mean to read soon, separate from To Be Read. A fic
+  is in the queue once.
+- Drag a fic on the Dashboard to change the order, or move it up from its page.
+  "Continue reading" opens the first fic in the queue.
+- Removing a fic from the queue never touches the fic or its notes.
+
+**Podfic player**
+- Choose an audio file you already have for a fic, and play it inside the app.
+- Your place is remembered about every five seconds, with a speed control and
+  a sleep timer.
+- Fic Tracker never downloads a podfic. The audio file is played from this
+  device, and the path stays in the library, never in a sync file.
+
+**Offline dictionary**
+- Select a word in the reader and choose Look up: a sheet shows its part of
+  speech, meanings and an example.
+- The dictionary is one file inside the app, with 11,647 common words from
+  Open English WordNet 2025 (CC BY 4.0, credit shown in the sheet). A word it
+  does not hold gets a plain answer, never a guess.
+- A lookup never uses the network, so the word is not sent anywhere.
+
 ## 1.1.0 — 12 December 2026
 
 This release is about making the app yours, and about trust: a demo library,

@@ -38,6 +38,7 @@ dependencies:
   tray_manager: ^0.5.2
   hotkey_manager: ^0.2.3
   cryptography: ^2.9.0
+  audioplayers: ^6.8.1
 
 dev_dependencies:
   flutter_test:
@@ -49,6 +50,9 @@ flutter:
   assets:
     - assets/
     - assets/i18n/
+    # The small offline dictionary, built by tool/build_dictionary.py from
+    # Open English WordNet 2025 (CC BY 4.0).
+    - assets/dictionary/
   fonts:
     # OpenDyslexic, for the reader's easy-read option. Licensed under the SIL
     # Open Font License; the licence text sits next to the font.

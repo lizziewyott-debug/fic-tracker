@@ -16,7 +16,7 @@ class MigrationStep {
 }
 
 /// The version this build expects.
-const int kSchemaVersion = 10;
+const int kSchemaVersion = 11;
 
 /// Statements for a brand new database.
 const List<String> kCreateStatements = <String>[
@@ -488,6 +488,48 @@ const List<MigrationStep> kMigrationSteps = <MigrationStep>[
     ''',
       ],
       title: '1.1.0: reading plans'),
+  //
+  // Version 11 (1.2.0, reading and notes) adds the short "Up next" queue, the
+  // audio file I attach to a fic, and the comparison of an old and a new copy
+  // of a story. The story files themselves are kept as they always were: a new
+  // download never overwrites an old one.
+  MigrationStep(
+      11,
+      <String>[
+        '''
+    CREATE TABLE up_next(
+      work_id INTEGER PRIMARY KEY REFERENCES works(id) ON DELETE CASCADE,
+      position INTEGER NOT NULL DEFAULT 0,
+      added_at INTEGER NOT NULL
+    )
+    ''',
+        'CREATE INDEX idx_up_next_position ON up_next(position)',
+        '''
+    CREATE TABLE podfic(
+      work_id INTEGER PRIMARY KEY REFERENCES works(id) ON DELETE CASCADE,
+      file_path TEXT NOT NULL,
+      title TEXT,
+      position_ms INTEGER NOT NULL DEFAULT 0,
+      speed REAL NOT NULL DEFAULT 1.0,
+      updated_at INTEGER NOT NULL
+    )
+    ''',
+        '''
+    CREATE TABLE chapter_changes(
+      id INTEGER PRIMARY KEY AUTOINCREMENT,
+      work_id INTEGER NOT NULL REFERENCES works(id) ON DELETE CASCADE,
+      chapter_index INTEGER NOT NULL,
+      kind TEXT NOT NULL,
+      old_title TEXT,
+      new_title TEXT,
+      old_text TEXT,
+      new_text TEXT,
+      seen_at INTEGER NOT NULL
+    )
+    ''',
+        'CREATE INDEX idx_chapter_changes_work ON chapter_changes(work_id)',
+      ],
+      title: '1.2.0: up next, podfic and changed chapters'),
 ];
 
 /// SQL for a new database: the create statements plus every version stamp.
