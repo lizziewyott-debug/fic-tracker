@@ -13,6 +13,8 @@ import 'dart:convert';
 import 'dart:io';
 
 import 'package:path/path.dart' as p;
+
+import '../safety/activity_log.dart';
 import 'package:sqflite/sqflite.dart' hide Database;
 
 import '../backup/backup_service.dart';
@@ -219,6 +221,7 @@ class SyncFileService {
   Future<SyncExportResult> export({
     Directory? into,
     bool? withFiles,
+    String? password,
   }) async {
     final Directory target = into ?? await folder();
     await target.create(recursive: true);
@@ -285,10 +288,16 @@ class SyncFileService {
     );
 
     final File out = File(p.join(target.path, syncFileName(deviceName, at)));
-    final File written =
-        await const SyncArchiveCodec().write(file, out, files: toZip);
+    final File written = await const SyncArchiveCodec()
+        .write(file, out, files: toZip, password: password);
     await writeState(SyncKeys.lastExportAt, at.toIso8601String());
     await _keepFive(target);
+    await _logActivity(
+      kind: ActivityKind.sync,
+      action: 'exported a sync file',
+      summary:
+          '${p.basename(written.path)} · ${works.length} fics${password != null && password.isNotEmpty ? ' · locked' : ''}',
+    );
     return SyncExportResult(
       file: written,
       workCount: works.length,
@@ -399,8 +408,13 @@ class SyncFileService {
   // ----------------------------------------------------------------- import
 
   /// Reads a file and works out what it would change. Nothing is written.
-  Future<SyncPlan> preview(File file) async {
-    return previewOf(await const SyncArchiveCodec().read(file), file: file);
+  /// A locked file needs [password]; without it, the call throws and no part
+  /// of the library changes.
+  Future<SyncPlan> preview(File file, {String? password}) async {
+    return previewOf(
+      await const SyncArchiveCodec().read(file, password: password),
+      file: file,
+    );
   }
 
   Future<SyncPlan> previewOf(SyncArchiveData data, {File? file}) async {
@@ -644,7 +658,30 @@ class SyncFileService {
         await out.writeAsBytes(entry.value, flush: true);
       }
     }
+    await _logActivity(
+      kind: ActivityKind.import,
+      action: 'imported a sync file',
+      summary: '$written fics were added or brought up to date',
+    );
     return written;
+  }
+
+  /// One line in the device-only log. A log that cannot be written never
+  /// stops a sync file.
+  Future<void> _logActivity({
+    required ActivityKind kind,
+    required String action,
+    required String summary,
+  }) async {
+    try {
+      await ActivityLog(rootFolder: _rootFolder).add(
+        kind: kind,
+        action: action,
+        summary: summary,
+      );
+    } on Object {
+      // The file is the important part.
+    }
   }
 
   /// Rebuilds one work with my words in the fields that both sides changed.

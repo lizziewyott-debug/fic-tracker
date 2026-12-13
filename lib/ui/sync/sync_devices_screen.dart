@@ -7,6 +7,7 @@ import 'package:file_picker/file_picker.dart';
 import 'package:flutter/material.dart';
 
 import '../../app.dart';
+import '../../core/ficsync/sync_file.dart';
 import '../../core/ficsync/sync_service.dart';
 import 'sync_preview_dialog.dart';
 
@@ -36,6 +37,10 @@ class _SyncDevicesScreenState extends State<SyncDevicesScreen> {
   bool _busy = false;
   String? _status;
   bool _hasUndo = false;
+
+  /// Lock the next exported file with a password. The password is asked for
+  /// each time and is never stored.
+  bool _lock = false;
 
   @override
   void initState() {
@@ -92,12 +97,19 @@ class _SyncDevicesScreenState extends State<SyncDevicesScreen> {
     if (service == null || _busy) {
       return;
     }
+    String? password;
+    if (_lock) {
+      password = await _askNewPassword();
+      if (password == null) {
+        return;
+      }
+    }
     setState(() {
       _busy = true;
       _status = 'Writing the file...';
     });
     try {
-      final SyncExportResult result = await service.export();
+      final SyncExportResult result = await service.export(password: password);
       if (!mounted) {
         return;
       }
@@ -160,7 +172,7 @@ class _SyncDevicesScreenState extends State<SyncDevicesScreen> {
     await _preview(File(path));
   }
 
-  Future<void> _preview(File file) async {
+  Future<void> _preview(File file, {String? password}) async {
     final SyncFileService? service = _service;
     if (service == null) {
       return;
@@ -170,7 +182,7 @@ class _SyncDevicesScreenState extends State<SyncDevicesScreen> {
       _status = 'Reading ${file.path}...';
     });
     try {
-      final SyncPlan plan = await service.preview(file);
+      final SyncPlan plan = await service.preview(file, password: password);
       if (!mounted) {
         return;
       }
@@ -200,6 +212,18 @@ class _SyncDevicesScreenState extends State<SyncDevicesScreen> {
       });
       AppScope.of(context).libraryRevision.value++;
       await _load();
+    } on SyncFilePasswordRequired {
+      if (!mounted) {
+        return;
+      }
+      setState(() {
+        _busy = false;
+        _status = null;
+      });
+      final String? typed = await _askPassword();
+      if (typed != null) {
+        await _preview(file, password: typed);
+      }
     } on Object catch (error) {
       if (!mounted) {
         return;
@@ -209,6 +233,120 @@ class _SyncDevicesScreenState extends State<SyncDevicesScreen> {
         _status = '$error';
       });
     }
+  }
+
+  Future<String?> _askPassword() async {
+    final TextEditingController field = TextEditingController();
+    final String? typed = await showDialog<String>(
+      context: context,
+      builder: (BuildContext dialogContext) => AlertDialog(
+        title: const Text('This sync file is locked'),
+        content: Column(
+          mainAxisSize: MainAxisSize.min,
+          children: <Widget>[
+            const Text(
+              'Type the password that was used when it was exported. It is '
+              'not stored on either device.',
+            ),
+            const SizedBox(height: 10),
+            TextField(
+              key: const ValueKey<String>('sync-password-open'),
+              controller: field,
+              obscureText: true,
+              autofocus: true,
+              decoration: const InputDecoration(labelText: 'Password'),
+              onSubmitted: (String value) =>
+                  Navigator.of(dialogContext).pop(value),
+            ),
+          ],
+        ),
+        actions: <Widget>[
+          TextButton(
+            onPressed: () => Navigator.of(dialogContext).pop(),
+            child: const Text('Cancel'),
+          ),
+          FilledButton(
+            onPressed: () => Navigator.of(dialogContext).pop(field.text),
+            child: const Text('Open'),
+          ),
+        ],
+      ),
+    );
+    field.dispose();
+    return typed == null || typed.isEmpty ? null : typed;
+  }
+
+  Future<String?> _askNewPassword() async {
+    final TextEditingController first = TextEditingController();
+    final TextEditingController second = TextEditingController();
+    String problem = '';
+    final String? typed = await showDialog<String>(
+      context: context,
+      builder: (BuildContext dialogContext) => StatefulBuilder(
+        builder: (BuildContext context, StateSetter setLocal) => AlertDialog(
+          title: const Text('Lock this sync file?'),
+          content: Column(
+            mainAxisSize: MainAxisSize.min,
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: <Widget>[
+              const Text(
+                'The other device asks for this password. If you lose it, the '
+                'file cannot be opened, and Fic Tracker does not store it.',
+              ),
+              const SizedBox(height: 10),
+              TextField(
+                key: const ValueKey<String>('sync-password-1'),
+                controller: first,
+                obscureText: true,
+                autofocus: true,
+                decoration: const InputDecoration(labelText: 'Password'),
+                onChanged: (String _) => setLocal(() {}),
+              ),
+              TextField(
+                key: const ValueKey<String>('sync-password-2'),
+                controller: second,
+                obscureText: true,
+                decoration: const InputDecoration(labelText: 'Type it again'),
+                onChanged: (String _) => setLocal(() {}),
+              ),
+              const SizedBox(height: 6),
+              Text(
+                problem.isNotEmpty
+                    ? problem
+                    : first.text.length < 8
+                        ? 'Weak. Use at least 8 characters.'
+                        : first.text.length >= 12
+                            ? 'A long password is a strong one.'
+                            : 'Fair. A longer password is stronger.',
+                style: Theme.of(context).textTheme.bodySmall,
+              ),
+            ],
+          ),
+          actions: <Widget>[
+            TextButton(
+              onPressed: () => Navigator.of(dialogContext).pop(),
+              child: const Text('Cancel'),
+            ),
+            FilledButton(
+              key: const ValueKey<String>('sync-password-ok'),
+              onPressed: () {
+                if (first.text.isEmpty || first.text != second.text) {
+                  setLocal(() => problem = first.text.isEmpty
+                      ? 'Type a password first.'
+                      : 'The two passwords are not the same.');
+                  return;
+                }
+                Navigator.of(dialogContext).pop(first.text);
+              },
+              child: const Text('Lock the file'),
+            ),
+          ],
+        ),
+      ),
+    );
+    first.dispose();
+    second.dispose();
+    return typed;
   }
 
   Future<bool?> _askKeepMine(SyncPlan plan) async {
@@ -326,7 +464,19 @@ class _SyncDevicesScreenState extends State<SyncDevicesScreen> {
                   const SizedBox(height: 12),
                   Text('Folder: ${_folder ?? '...'}',
                       style: theme.textTheme.bodyMedium),
-                  const SizedBox(height: 8),
+                  SwitchListTile(
+                    key: const ValueKey<String>('sync-lock'),
+                    contentPadding: EdgeInsets.zero,
+                    value: _lock,
+                    title: const Text('Lock exported files with a password'),
+                    subtitle: const Text(
+                      'The file asks for this password on the other device. '
+                      'A file written when the app closes stays unlocked, '
+                      'because nobody is there to type one.',
+                    ),
+                    onChanged: (bool value) => setState(() => _lock = value),
+                  ),
+                  const SizedBox(height: 4),
                   Wrap(
                     spacing: 8,
                     runSpacing: 8,

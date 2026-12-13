@@ -31,6 +31,56 @@ class _HealthCheckScreenState extends State<HealthCheckScreen> {
     }
   }
 
+  /// Shows what the fix will do, then does it only if I press its button.
+  Future<void> _applyFix(HealthFix fix) async {
+    final AppScope scope = AppScope.of(context);
+    final bool? go = await showDialog<bool>(
+      context: context,
+      builder: (BuildContext dialogContext) => AlertDialog(
+        title: Text(fix.label),
+        content: Text(fix.preview),
+        actions: <Widget>[
+          TextButton(
+            onPressed: () => Navigator.of(dialogContext).pop(false),
+            child: const Text('Cancel'),
+          ),
+          FilledButton(
+            key: const ValueKey<String>('health-fix-yes'),
+            onPressed: () => Navigator.of(dialogContext).pop(true),
+            child: Text(fix.label),
+          ),
+        ],
+      ),
+    );
+    if (go != true || !mounted) {
+      return;
+    }
+    setState(() => _running = true);
+    try {
+      final HealthFixResult result = await HealthFixer(
+        database: scope.database,
+        backups: scope.backupService,
+        works: scope.workDao,
+      ).apply(fix);
+      if (!mounted) {
+        return;
+      }
+      ScaffoldMessenger.of(context)
+          .showSnackBar(SnackBar(content: Text(result.message)));
+      if (result.changed) {
+        scope.libraryRevision.value++;
+      }
+    } on Object catch (error) {
+      if (mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+            SnackBar(content: Text('The fix did not finish: $error')));
+      }
+    }
+    if (mounted) {
+      await _run();
+    }
+  }
+
   Future<void> _run() async {
     final AppScope scope = AppScope.of(context);
     setState(() {
@@ -114,6 +164,14 @@ class _HealthCheckScreenState extends State<HealthCheckScreen> {
                 margin: const EdgeInsets.only(bottom: 8),
                 child: ListTile(
                   key: ValueKey<String>('health-${line.title}'),
+                  trailing: line.fix == null
+                      ? null
+                      : TextButton(
+                          key: ValueKey<String>('health-fix-${line.title}'),
+                          onPressed:
+                              _running ? null : () => _applyFix(line.fix!),
+                          child: Text(line.fix!.label),
+                        ),
                   leading: Icon(
                     switch (line.state) {
                       CheckState.pass => Icons.check_circle,

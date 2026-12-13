@@ -12,6 +12,8 @@ library;
 import 'dart:async';
 import 'dart:convert';
 
+import 'package:path/path.dart' as p;
+
 import 'package:sqflite/sqflite.dart';
 
 import '../ao3/gone/gone_check.dart';
@@ -22,6 +24,7 @@ import '../downloads/download_models.dart';
 import '../downloads/download_queue.dart';
 import '../downloads/download_service.dart';
 import '../maintenance/duplicate_finder.dart';
+import '../safety/activity_log.dart';
 import '../models/enums.dart';
 import '../models/work.dart';
 import '../org/org_store.dart';
@@ -197,6 +200,16 @@ class BulkActions {
         count: run.count,
         at: DateTime.now(),
       ));
+      try {
+        await ActivityLog(rootFolder: p.dirname(_database.filePath)).add(
+          kind: ActivityKind.bulk,
+          action: 'bulk change: ${run.label}',
+          summary: '${run.summary} The selection bar can undo this until you '
+              'close the app.',
+        );
+      } on Object {
+        // The batch itself is the important part.
+      }
     }
     return run;
   }

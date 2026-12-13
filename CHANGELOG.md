@@ -4,6 +4,54 @@ Every release is listed here, newest first. Each entry says what you can do now
 that you could not do before, in plain words. The app is Fic Tracker; a story
 saved in it is called a fic.
 
+## 1.2.0 — not released yet
+
+This release is about keeping the library safe. Everything here works on this
+device; nothing is sent to AO3.
+
+**Backup places**
+- A backup can go to the app folder and to folders you choose, such as a
+  Google Drive, OneDrive or Dropbox folder kept in step by its own app. Each
+  place has its own number of backups to keep.
+- On Windows, "Save a copy" opens a normal Save As box. On Android, the system
+  file picker can save a copy to Google Drive, OneDrive, Dropbox or another
+  storage app, with no sign-in inside Fic Tracker.
+- After each save, the app opens the file again and compares its size and
+  checksum. It shows "Saved to <place> at <time>".
+- An offline or missing place fails alone: the app folder copy is kept, the
+  app tries again later, and it says when a place keeps failing.
+- An older backup is removed only after a new one is confirmed.
+- "Restore from a file" shows the date, app version, library version and fic
+  count first. The current library is copied before the restore, and a damaged
+  or newer file is refused whole.
+- Before the first save outside the app, a plain warning says that the file
+  holds notes and reading history, and offers a password.
+- The health check lists every place and flags a missing one or an old backup.
+
+**Password protection**
+- Backups and `.ficsync` files can be locked with a password: AES-256-GCM, with
+  a key made by PBKDF2-HMAC-SHA256. A password strength hint is shown.
+- The password is never stored. A lost password cannot be recovered, and the
+  app says so before you choose one.
+- Opening a locked file on another device asks for the password.
+
+**Health check**
+- New checks: broken fic links, empty titles, odd tag names, missing saved
+  files, and a sync that did not finish.
+- A safe fix has a button and a preview. A fix never deletes a bookmark, a note
+  or a saved file.
+
+**Activity log**
+- A searchable list of backups, restores, sync files, imports, bulk changes and
+  their times, kept on this device only.
+- A change can be undone from the list where the old values are known.
+- The bug report export leaves out fic titles and notes.
+
+**Safe mode**
+- Opens the app with syncing, background work, automatic downloads and add-ons
+  off. A backup can be restored from there.
+- Offered after two starts in a row that did not finish.
+
 ## 1.1.0 — 12 December 2026
 
 This release is about making the app yours, and about trust: a demo library,

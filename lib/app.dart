@@ -51,6 +51,7 @@ class AppScope extends InheritedWidget {
     this.language,
     this.windowsExtras,
     this.demoMode = false,
+    this.safeMode = false,
     this.onEnterDemo,
     this.onLeaveDemo,
     required this.downloads,
@@ -111,6 +112,10 @@ class AppScope extends InheritedWidget {
   /// True while the made-up demo library is open instead of my own.
   final bool demoMode;
 
+  /// True while the app runs with syncing, background work, automatic
+  /// downloads and add-ons off.
+  final bool safeMode;
+
   /// Turns demo mode on, and takes me back to my own library.
   final Future<void> Function()? onEnterDemo;
   final Future<void> Function()? onLeaveDemo;
@@ -169,6 +174,7 @@ class FicTrackerApp extends StatelessWidget {
     this.language,
     this.windowsExtras,
     this.demoMode = false,
+    this.safeMode = false,
     this.onEnterDemo,
     this.onLeaveDemo,
     required this.downloads,
@@ -201,6 +207,7 @@ class FicTrackerApp extends StatelessWidget {
   final LanguageController? language;
   final WindowsExtras? windowsExtras;
   final bool demoMode;
+  final bool safeMode;
   final Future<void> Function()? onEnterDemo;
   final Future<void> Function()? onLeaveDemo;
 
@@ -233,12 +240,32 @@ class FicTrackerApp extends StatelessWidget {
       language: language,
       windowsExtras: windowsExtras,
       demoMode: demoMode,
+      safeMode: safeMode,
       onEnterDemo: onEnterDemo,
       onLeaveDemo: onLeaveDemo,
       child: _withLanguage(
         AnimatedBuilder(
           animation: themes,
           builder: (BuildContext context, Widget? child) {
+            final Widget shell = updates == null
+                ? const HomeShell()
+                : UpdatePrompt(updates: updates!, child: const HomeShell());
+            Widget home = demoMode
+                ? Column(
+                    children: <Widget>[
+                      DemoBanner(onLeave: onLeaveDemo),
+                      Expanded(child: shell),
+                    ],
+                  )
+                : shell;
+            if (safeMode) {
+              home = Column(
+                children: <Widget>[
+                  const SafeModeBanner(),
+                  Expanded(child: home),
+                ],
+              );
+            }
             return MaterialApp(
               navigatorKey: appNavigatorKey,
               title: 'Fic Tracker',
@@ -248,26 +275,7 @@ class FicTrackerApp extends StatelessWidget {
               themeMode: themes.themeMode,
               // The update question sits inside the navigator, so it can open
               // a dialog over whatever screen I am on.
-              home: demoMode
-                  ? Column(
-                      children: <Widget>[
-                        DemoBanner(onLeave: onLeaveDemo),
-                        Expanded(
-                          child: updates == null
-                              ? const HomeShell()
-                              : UpdatePrompt(
-                                  updates: updates!,
-                                  child: const HomeShell(),
-                                ),
-                        ),
-                      ],
-                    )
-                  : updates == null
-                      ? const HomeShell()
-                      : UpdatePrompt(
-                          updates: updates!,
-                          child: const HomeShell(),
-                        ),
+              home: home,
             );
           },
         ),
@@ -321,6 +329,40 @@ class DemoBanner extends StatelessWidget {
                 key: const ValueKey<String>('demo-leave'),
                 onPressed: onLeave == null ? null : () => onLeave!.call(),
                 child: const Text('Leave demo mode'),
+              ),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+/// The label safe mode shows above every screen.
+class SafeModeBanner extends StatelessWidget {
+  const SafeModeBanner({super.key});
+
+  @override
+  Widget build(BuildContext context) {
+    final ColorScheme colors = Theme.of(context).colorScheme;
+    return Material(
+      key: const ValueKey<String>('safe-mode-banner'),
+      color: colors.secondaryContainer,
+      child: SafeArea(
+        bottom: false,
+        child: Padding(
+          padding: const EdgeInsets.fromLTRB(12, 6, 8, 6),
+          child: Row(
+            children: <Widget>[
+              Icon(Icons.health_and_safety_outlined,
+                  size: 18, color: colors.onSecondaryContainer),
+              const SizedBox(width: 8),
+              Expanded(
+                child: Text(
+                  'SAFE MODE · Syncing, background work, automatic downloads '
+                  'and add-ons are off.',
+                  style: TextStyle(color: colors.onSecondaryContainer),
+                ),
               ),
             ],
           ),

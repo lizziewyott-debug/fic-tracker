@@ -19,6 +19,7 @@ import 'core/ao3/fetch/webview_page_source.dart';
 import 'core/ao3/write/bookmark_tag_writer.dart';
 import 'core/auth/secure_session_store.dart';
 import 'core/auth/session.dart';
+import 'core/backup/backup_locations.dart';
 import 'core/backup/backup_service.dart';
 import 'core/db/app_database.dart';
 import 'core/db/dao/settings_dao.dart';
@@ -130,6 +131,7 @@ Future<AppRuntime> openAppRuntime({
   required String appVersion,
   WindowsHost? windowsHost,
   bool enableSync = true,
+  bool safeMode = false,
 }) async {
   final String root = profiles.folderFor(profile.id);
   await Directory(root).create(recursive: true);
@@ -156,16 +158,30 @@ Future<AppRuntime> openAppRuntime({
     database: database,
     settings: settings,
     defaultFolder: Directory(profiles.backupsFolder(profile.id)),
+    locations: BackupLocationStore(rootFolder: root),
+    appVersion: appVersion,
   );
 
-  try {
-    final BackupInfo? made = await backups.runScheduledIfDue();
-    if (made != null && !made.isVerified) {
-      startupNotice = 'The scheduled backup did not pass its check: '
-          '${made.note ?? 'unknown problem'}. Make a new backup from Settings.';
+  // Safe mode and demo mode start no background work. A backup made on a
+  // schedule is background work, so it waits until the app is opened normally.
+  if (enableSync && !safeMode) {
+    try {
+      final BackupRun? run = await backups.runScheduledIfDue();
+      if (run != null && !run.device.isVerified) {
+        startupNotice = 'The scheduled backup did not pass its check: '
+            '${run.device.note ?? 'unknown problem'}. Make a new backup from '
+            'Settings.';
+      } else if (run != null && run.failed.isNotEmpty) {
+        startupNotice = 'The scheduled backup was saved on this device, but '
+            'not to ${run.failed.map((BackupSavedTo p) => p.locationName).join(', ')}. '
+            'The app will try again.';
+      }
+    } on Object catch (error) {
+      startupNotice = 'The scheduled backup did not finish: $error';
     }
-  } on Object catch (error) {
-    startupNotice = 'The scheduled backup did not finish: $error';
+  } else if (safeMode) {
+    startupNotice = 'Safe mode is on. Syncing, automatic downloads and '
+        'add-ons are off. You can restore a backup from Settings.';
   }
 
   // AO3 has no API. On Windows the session cookie cannot be read out of the
@@ -261,8 +277,12 @@ Future<AppRuntime> openAppRuntime({
     }
   }
 
-  // Automatic downloads are off until I turn them on.
+  // Automatic downloads are off until I turn them on, and stay off in safe
+  // mode.
   syncService.onFinished = (SyncOutcome outcome) async {
+    if (safeMode) {
+      return;
+    }
     if (!outcome.isSuccess) {
       return;
     }
@@ -292,7 +312,8 @@ Future<AppRuntime> openAppRuntime({
     // The saved sync settings could not be read. Defaults are safe.
   }
   // Demo mode starts no timer, so a made-up library never asks AO3 anything.
-  if (enableSync) {
+  // Safe mode starts no timer either.
+  if (enableSync && !safeMode) {
     syncScheduler = SyncScheduler(syncService)..start();
   }
 
@@ -314,7 +335,9 @@ Future<AppRuntime> openAppRuntime({
       return 'The phone did not open the installer: ${result.message}.';
     };
   }
-  updates.start();
+  if (!safeMode) {
+    updates.start();
+  }
 
   final AppRuntime runtime = AppRuntime(
     profile: profile,

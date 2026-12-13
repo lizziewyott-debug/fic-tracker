@@ -30,7 +30,11 @@ class _StubBackupService extends BackupService {
   final BackupInfo result;
 
   @override
-  Future<BackupInfo> createBackup({String? folder, String note = ''}) async {
+  Future<BackupInfo> createBackup({
+    String? folder,
+    String note = '',
+    String? password,
+  }) async {
     return result;
   }
 

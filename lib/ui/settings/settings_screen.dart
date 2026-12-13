@@ -119,26 +119,35 @@ class _SettingsScreenState extends State<SettingsScreen>
       _lastResult = null;
     });
     try {
-      final BackupInfo info =
-          await scope.backupService.createBackup(note: 'Backup from Settings');
+      final BackupRun run = await scope.backupService
+          .backUpEverywhere(note: 'Backup from Settings');
+      final BackupInfo info = run.device;
       if (!mounted) {
         return;
       }
+      final String places = run.places.isEmpty
+          ? ''
+          : ' ${run.places.where((BackupSavedTo p) => p.ok).length} of '
+              '${run.places.length} other places got a copy.';
       setState(() {
         _backupRunning = false;
         _lastBackupAt = info.createdAt;
         _lastCheckOk = info.isVerified;
-        _lastResultOk = info.isVerified;
+        _lastResultOk = info.isVerified && run.failed.isEmpty;
         _lastResult = info.isVerified
-            ? 'Checked: OK'
+            ? 'Checked: OK. Saved to this device at '
+                '${DateFormat.Hm().format(info.createdAt)}.$places'
             : 'Check failed: ${info.note ?? 'the backup did not open.'}';
       });
       if (mounted) {
         ScaffoldMessenger.of(context).showSnackBar(
           SnackBar(
             content: Text(
-              'Backup made: ${info.fileName} (${_sizeLabel(info.sizeBytes)}). '
-              '${info.isVerified ? 'It can be restored.' : 'It did not pass its check.'}',
+              info.isVerified
+                  ? 'Backup made and checked. Saved to this device at '
+                      '${DateFormat.Hm().format(info.createdAt)}.$places'
+                  : 'Backup made, but the check failed: '
+                      '${info.note ?? 'the backup did not open.'}',
             ),
           ),
         );
@@ -351,16 +360,6 @@ class _SettingsScreenState extends State<SettingsScreen>
             Text('Added $added made-up fics. The library now has $total fics.'),
       ),
     );
-  }
-
-  static String _sizeLabel(int bytes) {
-    if (bytes < 1024) {
-      return '$bytes B';
-    }
-    if (bytes < 1024 * 1024) {
-      return '${(bytes / 1024).toStringAsFixed(1)} KB';
-    }
-    return '${(bytes / (1024 * 1024)).toStringAsFixed(1)} MB';
   }
 
   @override

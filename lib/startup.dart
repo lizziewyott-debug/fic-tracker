@@ -15,6 +15,7 @@ import 'app_runtime.dart';
 import 'core/db/app_database.dart';
 import 'core/demo/demo_library.dart';
 import 'core/profiles/profile_store.dart';
+import 'core/safety/safe_mode.dart';
 import 'core/sync/sync_models.dart';
 import 'core/windows/windows_extras.dart';
 import 'core/windows/windows_platform.dart';
@@ -47,6 +48,12 @@ class _ProfileGateState extends State<ProfileGate> {
 
   /// True while the made-up demo library is open.
   bool _demo = false;
+
+  /// True when this library opened in safe mode.
+  bool _safeMode = false;
+
+  /// The question about safe mode is asked once per run.
+  bool _safeOffered = false;
 
   /// The profile to go back to when demo mode ends.
   Profile? _returnTo;
@@ -89,14 +96,62 @@ class _ProfileGateState extends State<ProfileGate> {
       _busy = true;
       _problem = null;
     });
+    final SafeModeStore safe = SafeModeStore(
+      rootFolder: widget.store.folderFor(profile.id),
+    );
+    bool safeOn = await safe.isOn();
+    // Two starts in a row that did not finish are a good reason to offer safe
+    // mode. The question is asked once per run.
+    if (!safeOn && !_demo && !_safeOffered && await safe.shouldOffer()) {
+      _safeOffered = true;
+      if (mounted) {
+        final bool? useSafe = await showDialog<bool>(
+          context: context,
+          builder: (BuildContext dialogContext) => AlertDialog(
+            title: const Text('Open in safe mode?'),
+            content: const Text(
+              'The last two starts did not finish. Safe mode opens the library '
+              'with syncing, background work, automatic downloads and '
+              'add-ons off, so you can fix the problem or restore a backup.\n\n'
+              'You can turn safe mode off again in Settings, then Help and '
+              'safety.',
+            ),
+            actions: <Widget>[
+              TextButton(
+                onPressed: () => Navigator.of(dialogContext).pop(false),
+                child: const Text('Open normally'),
+              ),
+              FilledButton(
+                key: const ValueKey<String>('safe-mode-offer-yes'),
+                onPressed: () => Navigator.of(dialogContext).pop(true),
+                child: const Text('Open in safe mode'),
+              ),
+            ],
+          ),
+        );
+        if (useSafe == true) {
+          await safe.setOn(true);
+          safeOn = true;
+        } else {
+          await safe.markOpenedOk();
+        }
+      }
+    }
     try {
+      if (!_demo) {
+        await safe.markOpenStarted();
+      }
       final String? icon = _trayIconPath();
       final AppRuntime runtime = await openAppRuntime(
         profile: profile,
         profiles: widget.store,
         appVersion: widget.appVersion,
         windowsHost: icon == null ? null : TrayWindowsHost(trayIconPath: icon),
+        safeMode: safeOn,
       );
+      if (!_demo) {
+        await safe.markOpenedOk();
+      }
       if (!mounted) {
         await runtime.close();
         return;
@@ -115,6 +170,7 @@ class _ProfileGateState extends State<ProfileGate> {
       }
       setState(() {
         _runtime = runtime;
+        _safeMode = safeOn;
         _locked = false;
         _busy = false;
       });
@@ -332,6 +388,7 @@ class _ProfileGateState extends State<ProfileGate> {
         onSwitchProfile: _demo ? null : _switch,
         onProfilesChanged: _demo ? null : _reloadProfiles,
         demoMode: _demo,
+        safeMode: _safeMode,
         onEnterDemo: _enterDemo,
         onLeaveDemo: _leaveDemo,
         language: runtime.language,

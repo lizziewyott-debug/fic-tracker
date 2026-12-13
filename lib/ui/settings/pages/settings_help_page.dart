@@ -8,8 +8,10 @@ import '../settings_widgets.dart';
 import 'settings_page_context.dart';
 
 import '../about_screen.dart';
+import '../activity_log_screen.dart';
 import '../health_check_screen.dart';
 import '../privacy_screen.dart';
+import '../safe_mode_screen.dart';
 import '../safety_screen.dart';
 import '../updates_section.dart';
 import '../../help/help_screen.dart';
@@ -54,6 +56,18 @@ List<Widget> settingsHelpPage(SettingsPageContext c) {
               onPressed: () => SafetyScreen.open(context),
               icon: const Icon(Icons.visibility_off_outlined, size: 18),
               label: const Text('Hiding and spoilers'),
+            ),
+            OutlinedButton.icon(
+              key: const ValueKey<String>('open-activity-log'),
+              onPressed: () => ActivityLogScreen.open(context),
+              icon: const Icon(Icons.history, size: 18),
+              label: const Text('Activity log'),
+            ),
+            OutlinedButton.icon(
+              key: const ValueKey<String>('open-safe-mode'),
+              onPressed: () => SafeModeScreen.open(context),
+              icon: const Icon(Icons.health_and_safety_outlined, size: 18),
+              label: const Text('Safe mode'),
             ),
             OutlinedButton.icon(
               key: const ValueKey<String>('open-about'),

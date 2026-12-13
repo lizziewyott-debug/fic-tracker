@@ -14,6 +14,7 @@ import 'dart:math';
 import 'package:archive/archive.dart';
 import 'package:path/path.dart' as p;
 
+import '../backup/backup_crypto.dart';
 import '../models/author.dart';
 import '../models/enums.dart';
 import '../models/tag.dart';
@@ -37,6 +38,20 @@ class SyncFileException implements Exception {
 
   @override
   String toString() => message;
+}
+
+/// The file is locked and the password has not been typed yet.
+class SyncFilePasswordRequired extends SyncFileException {
+  const SyncFilePasswordRequired()
+      : super('This sync file is locked with a password. Type the password to '
+            'open it. Nothing was changed.');
+}
+
+/// The password did not open the file.
+class SyncFilePasswordWrong extends SyncFileException {
+  const SyncFilePasswordWrong()
+      : super('That password did not open this sync file. Nothing was '
+            'changed.');
 }
 
 /// Settings that may travel. Anything about a folder, a backup, an update
@@ -434,10 +449,14 @@ class SyncArchiveCodec {
   const SyncArchiveCodec();
 
   /// Packs [sync] into [target]. [files] maps a zip name to a file on disk.
+  ///
+  /// With [password], the zip is locked as one encrypted file. The file keeps
+  /// its .ficsync name, and the other device asks for the password.
   Future<File> write(
     SyncFile sync,
     File target, {
     Map<String, File> files = const <String, File>{},
+    String? password,
   }) async {
     final Archive archive = Archive();
     final List<int> json =
@@ -454,9 +473,17 @@ class SyncArchiveCodec {
     if (zipped == null) {
       throw const SyncFileException('The sync file could not be packed.');
     }
+    final List<int> stored = password != null && password.isNotEmpty
+        ? await encryptFile(
+            bytes: zipped,
+            password: password,
+            appVersion: sync.appVersion,
+            createdAt: sync.createdAt,
+          )
+        : zipped;
     await target.parent.create(recursive: true);
     final File part = File('${target.path}.part');
-    await part.writeAsBytes(zipped, flush: true);
+    await part.writeAsBytes(stored, flush: true);
     if (target.existsSync()) {
       await target.delete();
     }
@@ -464,11 +491,27 @@ class SyncArchiveCodec {
   }
 
   /// Reads a zip. Anything damaged is refused before the library is touched.
-  Future<SyncArchiveData> read(File file) async {
+  /// A locked file needs its password here, before anything else is read.
+  Future<SyncArchiveData> read(File file, {String? password}) async {
     if (!file.existsSync()) {
       throw const SyncFileException('That file is not there any more.');
     }
-    final List<int> bytes = await file.readAsBytes();
+    List<int> bytes = await file.readAsBytes();
+    if (looksEncrypted(bytes)) {
+      if (password == null || password.isEmpty) {
+        throw const SyncFilePasswordRequired();
+      }
+      try {
+        bytes = await decryptFile(bytes: bytes, password: password);
+      } on BackupPasswordWrong {
+        throw const SyncFilePasswordWrong();
+      } on Object {
+        throw const SyncFileException(
+          'This sync file is locked and could not be read. Nothing was '
+          'changed.',
+        );
+      }
+    }
     Archive archive;
     try {
       archive = ZipDecoder().decodeBytes(bytes, verify: true);

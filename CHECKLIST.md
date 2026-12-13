@@ -21,6 +21,27 @@ Every requirement from [MASTER_PROMPT.md](MASTER_PROMPT.md), as a tick list.
 - [ ] S8 Never delete and recreate a bookmark to edit it
 - [ ] S2 AO3 parsing tested on saved sample pages, not repeated live requests
 
+## 1.2.0 — Stage 1: library safety
+- [x] Backup places: app folder, chosen folders, Save a copy, per-place keep count
+- [x] Save check: size and checksum after writing, "Saved to <place> at <time>"
+- [x] A missing or offline place fails alone; the app folder copy stays; retry later; a warning after three failures
+- [x] Older backups removed only after the new one is confirmed
+- [x] Restore from a file: preview (date, app version, library version, fic count), copy of the current library, damaged and newer files refused whole
+- [x] A plain warning before the first save outside the app, with an offer of a password
+- [x] The last successful backup per place is shown, and the health check lists each place
+- [x] Backup places live outside the library database, so no folder path enters a backup or sync file
+- [x] Password protection for backups and .ficsync files (AES-256-GCM, PBKDF2-HMAC-SHA256)
+- [x] A password strength hint, a lost-password warning, a password prompt on another device
+- [x] The password is never stored
+- [x] Health check: broken links, empty titles, odd tag names, missing saved files, unfinished sync
+- [x] A safe fix has a preview and a button; no bookmark, note or saved file is deleted
+- [x] Activity log: search, kinds, times, undo where the old values are known, a bug report without titles or notes
+- [x] Safe mode: syncing, background work, automatic downloads and add-ons off; restore from there
+- [x] Safe mode offered after two starts in a row that did not finish
+- [x] Help text explains a backup restores one device and a sync file merges two
+- [ ] Android system picker tried on a real phone (needs the user's device)
+- [ ] New screens added to the translation string list (Stage 5)
+
 ## My data rules (always apply)
 - [x] S1 All data stays on the device unless I export or share it
 - [x] S1 No ads, analytics or hidden data sending
