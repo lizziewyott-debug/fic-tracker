@@ -13,6 +13,8 @@ library;
 
 import 'package:flutter/material.dart';
 
+import '../../core/safety/activity_log.dart';
+
 import '../../app.dart';
 import '../../core/ao3/fetch/page_source.dart';
 import '../../core/ao3/parse/parsed.dart';
@@ -328,6 +330,15 @@ class _BookmarkTagEditScreenState extends State<BookmarkTagEditScreen> {
       ));
       await store.markSent(plannedId);
       await _rememberLocalTags(scope, work, goingToSend);
+      try {
+        await ActivityLog(rootFolder: scope.rootFolder).add(
+          kind: ActivityKind.tagEdit,
+          action: 'changed bookmark tags on AO3',
+          summary: '${work.title} · AO3 accepted the change',
+        );
+      } on Object {
+        // The AO3 change is the important part.
+      }
       if (mounted) {
         setState(() {
           _savedCount++;
