@@ -133,6 +133,18 @@ void main() {
       opened = false;
     });
 
+    /// Waits until the chooser has given its answer, instead of a fixed number
+    /// of pumps: saving writes to the database, and a busy machine answers
+    /// late.
+    Future<void> waitForClose(WidgetTester tester) async {
+      for (int i = 0; i < 120 && !opened; i++) {
+        await tester.runAsync(
+          () => Future<void>.delayed(const Duration(milliseconds: 20)),
+        );
+        await tester.pump(const Duration(milliseconds: 20));
+      }
+    }
+
     /// Finds the tick box of one column by its label.
     Checkbox tickFor(WidgetTester tester, String label) {
       final Finder tile = find.ancestor(
@@ -160,7 +172,7 @@ void main() {
       tickFor(tester, 'Words').onChanged!(false);
       await tester.pump();
       await tester.tap(find.byKey(const ValueKey<String>('save-columns')));
-      await pumpWork(tester, rounds: 6);
+      await waitForClose(tester);
 
       expect(opened, isTrue);
       expect(result, isNotNull);
@@ -221,7 +233,7 @@ void main() {
       tickFor(tester, 'Words').onChanged!(false);
       await tester.pump();
       await tester.sendKeyEvent(LogicalKeyboardKey.escape);
-      await pumpWork(tester, rounds: 6);
+      await waitForClose(tester);
 
       expect(opened, isTrue);
       expect(result, isNull);
