@@ -48,6 +48,10 @@ class Ao3Browser implements Ao3BrowserChannel {
   /// Why the engine is not usable, in plain words. Null when it is fine.
   String? get unavailableReason => _reason;
 
+  /// True when the engine has an AO3 page. A blank area means it has none.
+  bool get showsPage =>
+      supported && _initialized && _reason == null && _currentUrl.isNotEmpty;
+
   /// The page the engine is on right now.
   String get currentUrl => _currentUrl;
   String _currentUrl = '';

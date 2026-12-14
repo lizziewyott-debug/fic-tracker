@@ -56,6 +56,9 @@ class _FakeCheckBrowser extends Ao3CheckBrowser {
   bool get supported => true;
 
   @override
+  bool get showsPage => true;
+
+  @override
   Future<bool> show() async {
     shown = true;
     return true;
@@ -205,6 +208,8 @@ void main() {
 
     await tester.tap(find.byKey(const ValueKey<String>('ao3-open-browser')));
     await settleAsync(tester, rounds: 20);
+    await tester.pump(const Duration(seconds: 2));
+    await settleAsync(tester, rounds: 5);
 
     expect(find.text('Finish the AO3 check'), findsOneWidget);
     expect(check.shown, isTrue);

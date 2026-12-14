@@ -4,6 +4,19 @@ Every release is listed here, newest first. Each entry says what you can do now
 that you could not do before, in plain words. The app is Fic Tracker; a story
 saved in it is called a fic.
 
+## 1.2.1 — 14 December 2026
+
+A small fix for the check window that 1.2.0 added. Your library, your AO3
+bookmarks and your settings are not changed.
+
+- **Open AO3** now shows the browser on Windows and on Android. 1.2.0 asked
+  for a second copy of the browser while the first copy was on screen, and a
+  web view cannot be moved like that, so the window stayed empty.
+- The app keeps one browser. It grows to full size for a check and goes back to
+  its small corner after it, so the page and the AO3 sign-in stay as they are.
+- If the area is still empty after the window opens, the app says "The browser
+  did not draw its page." instead of showing nothing.
+
 ## 1.2.0 — 13 December 2026
 
 This release is about keeping the library safe. Everything here works on this

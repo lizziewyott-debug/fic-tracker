@@ -42,6 +42,9 @@ class AndroidAo3Browser implements Ao3BrowserChannel {
   Completer<void>? _pageDone;
   Future<bool>? _starting;
 
+  /// True when the web view has an AO3 page. A blank area means it has none.
+  bool get showsPage => supported && _ready && _reason == null;
+
   /// Puts the hidden web view in the widget tree. The app shell calls this once.
   Widget buildHost() {
     if (!supported) {

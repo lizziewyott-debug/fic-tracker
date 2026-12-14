@@ -1162,6 +1162,7 @@
   "screen.settings.ao3.check.done_try_again": "Done, try again",
   "screen.settings.ao3.check.finish_the_check": "If AO3 shows a check in the window below, finish it. When your bookmarks appear, tap Done, try again.",
   "screen.settings.ao3.check.sign_in_in_the_window": "Sign in to AO3 in the window, then try again.",
+  "screen.settings.ao3.check.the_browser_did_not_draw": "The browser did not draw its page. Close this window and try again, or use Import page by page.",
   "screen.settings.ao3.check.the_browser_did_not_open": "The browser did not open: {value1}",
   "screen.settings.ao3.check.the_check_stopped_value1": "The check stopped: {value1}",
   "screen.settings.ao3.check.this_build_has_no_browser": "This build has no built-in browser.",

@@ -28,8 +28,14 @@ String _read(String name) =>
 class _FakeCheckBrowser extends Ao3CheckBrowser {
   bool shown = false;
 
+  /// A test that wants an empty area sets this to false.
+  bool drew = true;
+
   @override
   bool get supported => true;
+
+  @override
+  bool get showsPage => drew;
 
   @override
   Future<bool> show() async {
@@ -149,6 +155,9 @@ void main() {
     await settleAsync(tester, rounds: 10);
     unawaited(Ao3Check.open());
     await settleAsync(tester, rounds: 20);
+    // Past the short wait before the app says the browser drew nothing.
+    await tester.pump(const Duration(seconds: 2));
+    await settleAsync(tester, rounds: 5);
   }
 
   testWidgets('the browser is shown, and a check stops the retry',
@@ -193,6 +202,18 @@ void main() {
       findsOneWidget,
     );
     expect(source.gate.isBlocked, isFalse);
+  });
+
+  testWidgets('an empty browser area says the browser did not draw',
+      (WidgetTester tester) async {
+    final _FakeCheckBrowser browser = _FakeCheckBrowser()..drew = false;
+    await open(tester, browser);
+
+    expect(
+      find.text('The browser did not draw its page. Close this window and '
+          'try again, or use Import page by page.'),
+      findsOneWidget,
+    );
   });
 
   testWidgets('Close hides the bar and puts the browser back',

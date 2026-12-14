@@ -71,6 +71,17 @@ class Ao3CheckBrowser {
     return Future<bool>.value(false);
   }
 
+  /// True when the browser has a page. A blank area means it has none.
+  bool get showsPage {
+    if (Ao3Browser.supported) {
+      return Ao3Browser.instance.showsPage;
+    }
+    if (AndroidAo3Browser.supported) {
+      return AndroidAo3Browser.instance.showsPage;
+    }
+    return false;
+  }
+
   void hide() {
     Ao3Browser.instance.hide();
     AndroidAo3Browser.instance.hide();
@@ -160,6 +171,14 @@ class _Ao3CheckBarState extends State<Ao3CheckBar> {
     setState(() => _opening = false);
     if (!opened) {
       _say(tr('screen.settings.ao3.check.this_build_has_no_browser'),
+          ok: false);
+      return;
+    }
+    // A page can fail to draw. After a moment, say so instead of leaving an
+    // empty area with no explanation.
+    await Future<void>.delayed(const Duration(seconds: 1));
+    if (mounted && !_browser.showsPage) {
+      _say(tr('screen.settings.ao3.check.the_browser_did_not_draw'),
           ok: false);
     }
   }
