@@ -169,8 +169,8 @@ void main() {
 
     expect(browser.shown, isTrue);
     expect(find.text('Finish the AO3 check'), findsOneWidget);
-    expect(find.byKey(const ValueKey<String>('ao3-check-done')),
-        findsOneWidget);
+    expect(
+        find.byKey(const ValueKey<String>('ao3-check-done')), findsOneWidget);
 
     await tester.tap(find.byKey(const ValueKey<String>('ao3-check-done')));
     await settleAsync(tester, rounds: 10);
@@ -220,8 +220,7 @@ void main() {
       (WidgetTester tester) async {
     final _FakeCheckBrowser browser = _FakeCheckBrowser();
     await open(tester, browser);
-    expect(find.byKey(const ValueKey<String>('ao3-check-bar')),
-        findsOneWidget);
+    expect(find.byKey(const ValueKey<String>('ao3-check-bar')), findsOneWidget);
 
     await tester.tap(find.byKey(const ValueKey<String>('ao3-check-close')));
     await settleAsync(tester, rounds: 10);

@@ -178,8 +178,7 @@ class _Ao3CheckBarState extends State<Ao3CheckBar> {
     // empty area with no explanation.
     await Future<void>.delayed(const Duration(seconds: 1));
     if (mounted && !_browser.showsPage) {
-      _say(tr('screen.settings.ao3.check.the_browser_did_not_draw'),
-          ok: false);
+      _say(tr('screen.settings.ao3.check.the_browser_did_not_draw'), ok: false);
     }
   }
 
@@ -328,8 +327,8 @@ class _Ao3CheckBarState extends State<Ao3CheckBar> {
                               child: CircularProgressIndicator(strokeWidth: 2),
                             )
                           : const Icon(Icons.refresh, size: 18),
-                      label: Text(
-                          tr('screen.settings.ao3.check.done_try_again')),
+                      label:
+                          Text(tr('screen.settings.ao3.check.done_try_again')),
                     ),
                   ],
                 ),

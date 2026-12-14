@@ -213,8 +213,7 @@ void main() {
 
     expect(find.text('Finish the AO3 check'), findsOneWidget);
     expect(check.shown, isTrue);
-    expect(
-        find.byKey(const ValueKey<String>('ao3-check-bar')), findsOneWidget);
+    expect(find.byKey(const ValueKey<String>('ao3-check-bar')), findsOneWidget);
   });
 
   testWidgets('the check button makes exactly one request',
