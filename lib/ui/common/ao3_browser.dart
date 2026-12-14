@@ -52,9 +52,11 @@ class Ao3Browser implements Ao3BrowserChannel {
   String get currentUrl => _currentUrl;
   String _currentUrl = '';
 
-  /// Shows the engine on a screen, because a person must finish a check.
+  /// Makes the engine full size, because a person must finish a check.
   ///
   /// The same engine is used, so the check's cookie is there for the reader.
+  /// It is never copied to a second window: it only changes size. That way no
+  /// page is loaded twice and no cookie is lost.
   Future<bool> show() async {
     if (!supported) {
       return false;
@@ -63,20 +65,14 @@ class Ao3Browser implements Ao3BrowserChannel {
     final bool started = await ensureStarted();
     if (started) {
       await _goTo(Ao3Urls.bookmarkPage(1).toString());
+      return true;
     }
-    return started;
+    // Nothing to show: give the app its screen back.
+    presented.value = false;
+    return false;
   }
 
-  /// The engine itself, for the check screen.
-  Widget buildFullView() {
-    final WebviewController? controller = _controller;
-    if (!supported || controller == null) {
-      return const SizedBox.shrink();
-    }
-    return Webview(controller);
-  }
-
-  /// Puts the engine back in its hidden corner.
+  /// Puts the engine back in its small corner.
   void hide() {
     presented.value = false;
   }
@@ -289,14 +285,26 @@ class _Ao3BrowserHostState extends State<_Ao3BrowserHost> {
     if (controller == null) {
       return const SizedBox.shrink();
     }
-    // One pixel, no pointer, no screen-reader stop: the engine works unseen.
-    return IgnorePointer(
-      child: ExcludeSemantics(
-        child: SizedBox(
-          width: 1,
-          height: 1,
-          child: Webview(controller),
+    // One pixel, no pointer, no screen-reader stop while the reader works
+    // unseen. A check makes the same engine full size, in this same place: the
+    // widget is never moved to another screen.
+    return Align(
+      alignment: Alignment.topLeft,
+      child: ValueListenableBuilder<bool>(
+        valueListenable: widget.browser.presented,
+        builder: (BuildContext context, bool shown, Widget? child) =>
+            IgnorePointer(
+          ignoring: !shown,
+          child: ExcludeSemantics(
+            excluding: !shown,
+            child: SizedBox(
+              width: shown ? double.infinity : 1,
+              height: shown ? double.infinity : 1,
+              child: child,
+            ),
+          ),
         ),
+        child: Webview(controller),
       ),
     );
   }

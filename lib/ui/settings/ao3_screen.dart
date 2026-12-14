@@ -24,8 +24,8 @@ import '../../core/sync/sync_models.dart';
 import '../../core/sync/sync_service.dart';
 import '../auth/sign_in_screen.dart';
 import '../common/android_ao3_browser.dart';
+import '../common/ao3_check_overlay.dart';
 import '../library/gone_check_screen.dart';
-import 'ao3_check_screen.dart';
 import 'page_import_screen.dart';
 import 'settings_widgets.dart';
 import '../../core/i18n/strings.dart';
@@ -36,14 +36,10 @@ class Ao3Screen extends StatefulWidget {
     super.key,
     this.sessionStore,
     this.sampleService,
-    this.checkBrowser,
   });
 
   /// Where the session is kept. A test passes a fake.
   final SessionStore? sessionStore;
-
-  /// The visible AO3 browser for a check. A test passes a fake.
-  final Ao3CheckBrowser? checkBrowser;
 
   /// The one-request sample maker. A test passes a fake, so no test asks AO3.
   final Ao3SampleService? sampleService;
@@ -722,12 +718,9 @@ class _Ao3ScreenState extends State<Ao3Screen> {
             FilledButton.icon(
               key: const ValueKey<String>('ao3-open-browser'),
               onPressed: () async {
-                await Ao3CheckScreen.open(
-                  context,
-                  browser: widget.checkBrowser,
-                );
-                // The check screen may have ended the wait: show that here at
-                // once, not when the next timer tick comes.
+                await Ao3Check.open();
+                // The check may have ended the wait: show that here at once,
+                // not when the next timer tick comes.
                 if (mounted) {
                   setState(() {});
                 }

@@ -1,9 +1,10 @@
-/// The check screen shows the browser, and "Done, try again" makes one request.
+/// The check bar opens the browser, and "Done, try again" makes one request.
 ///
 /// No real browser and no network: the saved challenge and success pages stand
 /// in for AO3's answers.
 library;
 
+import 'dart:async';
 import 'dart:convert';
 import 'dart:io';
 
@@ -13,7 +14,7 @@ import 'package:fic_tracker/core/auth/session.dart';
 import 'package:fic_tracker/core/db/dao/sync_dao.dart';
 import 'package:fic_tracker/core/sync/sync_service.dart';
 import 'package:fic_tracker/theme/theme_controller.dart';
-import 'package:fic_tracker/ui/settings/ao3_check_screen.dart';
+import 'package:fic_tracker/ui/common/ao3_check_overlay.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:path/path.dart' as p;
@@ -35,12 +36,6 @@ class _FakeCheckBrowser extends Ao3CheckBrowser {
     shown = true;
     return true;
   }
-
-  @override
-  Widget view() => const ColoredBox(
-        key: ValueKey<String>('fake-check-view'),
-        color: Color(0xFFDDDDDD),
-      );
 
   @override
   void hide() {
@@ -121,10 +116,12 @@ void main() {
   });
 
   tearDown(() async {
+    Ao3Check.close();
     revision.dispose();
     await library.dispose();
   });
 
+  /// Opens the check over a plain background, the way the app shows it.
   Future<void> open(
     WidgetTester tester,
     _FakeCheckBrowser browser,
@@ -132,6 +129,7 @@ void main() {
     tester.view.physicalSize = const Size(900, 1600);
     tester.view.devicePixelRatio = 1;
     addTearDown(tester.view.reset);
+    addTearDown(Ao3Check.close);
     await tester.pumpWidget(testApp(
       database: library.database,
       workDao: library.workDao,
@@ -140,12 +138,20 @@ void main() {
       libraryRevision: revision,
       rootFolder: library.directory.path,
       syncService: service,
-      home: Ao3CheckScreen(browser: browser, source: source),
+      home: Stack(
+        fit: StackFit.expand,
+        children: <Widget>[
+          const Positioned.fill(child: ColoredBox(color: Color(0xFF202020))),
+          Ao3CheckBar(browser: browser, source: source),
+        ],
+      ),
     ));
-    await settleAsync(tester, rounds: 30);
+    await settleAsync(tester, rounds: 10);
+    unawaited(Ao3Check.open());
+    await settleAsync(tester, rounds: 20);
   }
 
-  testWidgets('the window is shown, and a check stops the retry',
+  testWidgets('the browser is shown, and a check stops the retry',
       (WidgetTester tester) async {
     final _FakeCheckBrowser browser = _FakeCheckBrowser();
     channel.answer = _answer(_read('challenge.html'), status: 403);
@@ -153,8 +159,9 @@ void main() {
     await open(tester, browser);
 
     expect(browser.shown, isTrue);
-    expect(
-        find.byKey(const ValueKey<String>('fake-check-view')), findsOneWidget);
+    expect(find.text('Finish the AO3 check'), findsOneWidget);
+    expect(find.byKey(const ValueKey<String>('ao3-check-done')),
+        findsOneWidget);
 
     await tester.tap(find.byKey(const ValueKey<String>('ao3-check-done')));
     await settleAsync(tester, rounds: 10);
@@ -186,5 +193,20 @@ void main() {
       findsOneWidget,
     );
     expect(source.gate.isBlocked, isFalse);
+  });
+
+  testWidgets('Close hides the bar and puts the browser back',
+      (WidgetTester tester) async {
+    final _FakeCheckBrowser browser = _FakeCheckBrowser();
+    await open(tester, browser);
+    expect(find.byKey(const ValueKey<String>('ao3-check-bar')),
+        findsOneWidget);
+
+    await tester.tap(find.byKey(const ValueKey<String>('ao3-check-close')));
+    await settleAsync(tester, rounds: 10);
+
+    expect(Ao3Check.visible.value, isFalse);
+    expect(browser.shown, isFalse);
+    expect(find.byKey(const ValueKey<String>('ao3-check-bar')), findsNothing);
   });
 }

@@ -10,7 +10,7 @@ import 'package:fic_tracker/core/auth/session.dart';
 import 'package:fic_tracker/core/db/dao/sync_dao.dart';
 import 'package:fic_tracker/core/sync/sync_service.dart';
 import 'package:fic_tracker/theme/theme_controller.dart';
-import 'package:fic_tracker/ui/settings/ao3_check_screen.dart';
+import 'package:fic_tracker/ui/common/ao3_check_overlay.dart';
 import 'package:fic_tracker/ui/settings/ao3_screen.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -60,12 +60,6 @@ class _FakeCheckBrowser extends Ao3CheckBrowser {
     shown = true;
     return true;
   }
-
-  @override
-  Widget view() => const ColoredBox(
-        key: ValueKey<String>('fake-check-view'),
-        color: Color(0xFFDDDDDD),
-      );
 
   @override
   void hide() {
@@ -199,9 +193,13 @@ void main() {
     tester.view.physicalSize = const Size(900, 1600);
     tester.view.devicePixelRatio = 1;
     addTearDown(tester.view.reset);
-    await tester.pumpWidget(app(Ao3Screen(
-      sessionStore: _SignedIn(),
-      checkBrowser: check,
+    addTearDown(Ao3Check.close);
+    await tester.pumpWidget(app(Stack(
+      fit: StackFit.expand,
+      children: <Widget>[
+        Positioned.fill(child: Ao3Screen(sessionStore: _SignedIn())),
+        Ao3CheckBar(browser: check),
+      ],
     )));
     await settleAsync(tester, rounds: 40);
 
@@ -211,7 +209,7 @@ void main() {
     expect(find.text('Finish the AO3 check'), findsOneWidget);
     expect(check.shown, isTrue);
     expect(
-        find.byKey(const ValueKey<String>('fake-check-view')), findsOneWidget);
+        find.byKey(const ValueKey<String>('ao3-check-bar')), findsOneWidget);
   });
 
   testWidgets('the check button makes exactly one request',

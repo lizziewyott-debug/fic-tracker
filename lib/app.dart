@@ -3,7 +3,6 @@ library;
 
 import 'dart:ui' show AppExitResponse;
 
-import 'package:flutter/foundation.dart' show ValueListenable;
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 
@@ -28,6 +27,7 @@ import 'ui/library/library_screen.dart';
 import 'ui/command/command_palette_screen.dart';
 import 'ui/common/android_ao3_browser.dart';
 import 'ui/common/ao3_browser.dart';
+import 'ui/common/ao3_check_overlay.dart';
 import 'ui/updates/update_prompt.dart';
 import 'ui/settings/settings_screen.dart';
 
@@ -289,7 +289,7 @@ class FicTrackerApp extends StatelessWidget {
                 child: Focus(
                   canRequestFocus: false,
                   skipTraversal: true,
-                  child: child ?? const SizedBox.shrink(),
+                  child: _TopLayer(child: child ?? const SizedBox.shrink()),
                 ),
               ),
               theme: buildAppTheme(themes.lightPalette),
@@ -508,25 +508,7 @@ class _HomeShellState extends State<HomeShell> {
       const SettingsScreen()
     ];
 
-    final Widget body = Stack(
-      children: <Widget>[
-        IndexedStack(index: _index, children: pages),
-        // The AO3 browser is invisible. It keeps the signed-in session and
-        // reads AO3 pages: the WebView2 engine on Windows, a hidden web view on
-        // Android. Both share their cookies with the sign-in screen. While a
-        // check screen shows the same browser, the tiny copy steps aside.
-        if (Ao3Browser.supported)
-          _HiddenBrowser(
-            presented: Ao3Browser.instance.presented,
-            builder: Ao3Browser.instance.buildHost,
-          ),
-        if (AndroidAo3Browser.supported)
-          _HiddenBrowser(
-            presented: AndroidAo3Browser.instance.presented,
-            builder: AndroidAo3Browser.instance.buildHost,
-          ),
-      ],
-    );
+    final Widget body = IndexedStack(index: _index, children: pages);
 
     if (wide) {
       return Scaffold(
@@ -623,20 +605,28 @@ class _AppMark extends StatelessWidget {
   }
 }
 
-/// Shows the one-pixel AO3 browser in the shell, unless a screen is showing the
-/// same browser so that a person can finish a check.
-class _HiddenBrowser extends StatelessWidget {
-  const _HiddenBrowser({required this.presented, required this.builder});
+/// The top layer: every screen, then the one AO3 browser, then the check bar.
+///
+/// The browser is above the screens, but it is always in the widget tree: one
+/// pixel square while it reads unseen, full size during a check. It is never
+/// moved or copied, so its page and its session stay as they are.
+class _TopLayer extends StatelessWidget {
+  const _TopLayer({required this.child});
 
-  final ValueListenable<bool> presented;
-  final Widget Function() builder;
+  final Widget child;
 
   @override
   Widget build(BuildContext context) {
-    return ValueListenableBuilder<bool>(
-      valueListenable: presented,
-      builder: (BuildContext context, bool shown, Widget? child) =>
-          shown ? const SizedBox.shrink() : builder(),
+    return Stack(
+      fit: StackFit.expand,
+      children: <Widget>[
+        child,
+        if (Ao3Browser.supported)
+          Positioned.fill(child: Ao3Browser.instance.buildHost()),
+        if (AndroidAo3Browser.supported)
+          Positioned.fill(child: AndroidAo3Browser.instance.buildHost()),
+        const Ao3CheckBar(),
+      ],
     );
   }
 }
