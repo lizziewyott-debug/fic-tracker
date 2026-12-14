@@ -110,8 +110,18 @@ void main() {
   }
 
   /// Lets real database work finish under the test clock.
-  Future<void> pumpWork(WidgetTester tester, {int rounds = 40}) async {
+  ///
+  /// With [until], it stops as soon as that is found: a busy machine gets more
+  /// rounds instead of a fixed number.
+  Future<void> pumpWork(
+    WidgetTester tester, {
+    int rounds = 40,
+    bool Function()? until,
+  }) async {
     for (int i = 0; i < rounds; i++) {
+      if (until != null && until()) {
+        return;
+      }
       await tester.pump(const Duration(milliseconds: 30));
       await tester.runAsync(
         () => Future<void>.delayed(const Duration(milliseconds: 20)),
@@ -197,7 +207,11 @@ void main() {
     await tester.tap(find.byKey(const ValueKey<String>('bulk2-action-picks')));
     await pumpWork(tester, rounds: 10);
     await tester.tap(find.text('Hide from the random pick'));
-    await pumpWork(tester, rounds: 14);
+    await pumpWork(
+      tester,
+      rounds: 120,
+      until: () => find.text('Done').evaluate().isNotEmpty,
+    );
 
     final Set<int> hidden = (await tester.runAsync(
       () => PickHideStore(settings).ids(),
@@ -206,6 +220,10 @@ void main() {
     expect(find.text('Done'), findsOneWidget);
     expect(find.byKey(const ValueKey<String>('bulk2-result-undo')),
         findsOneWidget);
+
+    // The list reloads after the action. Let that query finish before the
+    // database closes, or a busy machine fails the test on database_closed.
+    await pumpWork(tester, rounds: 60);
   });
 
   testWidgets('a shelf can tick its fics and show the bar',
