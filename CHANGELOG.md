@@ -4,6 +4,17 @@ Every release is listed here, newest first. Each entry says what you can do now
 that you could not do before, in plain words. The app is Fic Tracker; a story
 saved in it is called a fic.
 
+## 1.2.2 — 14 December 2026
+
+A small change to how fast the app talks to AO3. Your library, your AO3
+bookmarks and your settings are not changed.
+
+- **AO3 is asked more slowly.** The app now waits 10 seconds between two
+  requests, not 5. One request is still made at a time, and "retry later" is
+  still obeyed.
+- A big sync takes about twice as long. That is the only change you will see.
+- The text in the app, the health check and the help pages now say 10 seconds.
+
 ## 1.2.1 — 14 December 2026
 
 A small fix for the check window that 1.2.0 added. Your library, your AO3

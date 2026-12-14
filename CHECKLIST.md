@@ -12,7 +12,7 @@ Every requirement from [MASTER_PROMPT.md](MASTER_PROMPT.md), as a tick list.
 - [x] S1 Say clearly what cannot work on a device or was not tested; warn before changing a requirement
 
 ## AO3 rules (always apply)
-- [ ] S2 One request at a time across the whole app, 5+ seconds apart
+- [ ] S2 One request at a time across the whole app, 10+ seconds apart
 - [ ] S2 Honor "retry later" answers
 - [ ] S2 Import and sync are one way only: AO3 → app
 - [ ] S8 Only change to the account: bookmark tag edits I confirm

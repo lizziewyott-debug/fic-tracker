@@ -29,7 +29,7 @@ the idea is already in [MASTER_PROMPT.md](MASTER_PROMPT.md), say which part.
 
 These rules come from the master prompt and they are not optional:
 
-- One request to AO3 at a time, at least 5 seconds apart, for the whole app.
+- One request to AO3 at a time, at least 10 seconds apart, for the whole app.
 - Obey AO3's "retry later" answers. Wait the time it asks for.
 - Importing and syncing go one way only: AO3 to the app.
 - Never delete a bookmark, on AO3 or in the library. Do not add a delete or

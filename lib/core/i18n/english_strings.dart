@@ -78,7 +78,7 @@ const Map<String, String> kEnglishStrings = <String, String>{
   'help.select.title': 'Change many fics at once',
   'help.select.topic': 'Select',
   'help.start.body':
-      '1. Sign in to AO3 in the app. Use the AO3 button in Settings.\n2. Press Sync Now. Your bookmarks come in, one page at a time, at least 5 seconds apart.\n3. Your library works offline after that. Signing in again is only needed to read private bookmarks or to send a tag edit.',
+      '1. Sign in to AO3 in the app. Use the AO3 button in Settings.\n2. Press Sync Now. Your bookmarks come in, one page at a time, at least 10 seconds apart.\n3. Your library works offline after that. Signing in again is only needed to read private bookmarks or to send a tag edit.',
   'help.start.title': 'First steps',
   'help.start.topic': 'Start',
   'help.tags.body':
@@ -182,7 +182,7 @@ const Map<String, String> kEnglishStrings = <String, String>{
   'screen.author.author.catalog.screen.every_fic_on_this_page_is':
       'Every fic on this page is already in your library.',
   'screen.author.author.catalog.screen.fic_tracker_reads_this_page_only':
-      'Fic Tracker reads this page only when you open it, one request at a time, at least 5 seconds apart.',
+      'Fic Tracker reads this page only when you open it, one request at a time, at least 10 seconds apart.',
   'screen.author.author.catalog.screen.gone_from_ao3': 'Gone from AO3',
   'screen.author.author.catalog.screen.in_my_library': 'In my library',
   'screen.author.author.catalog.screen.more_fics_from_this_author':
@@ -932,7 +932,7 @@ const Map<String, String> kEnglishStrings = <String, String>{
       'Check fics that may be gone',
   'screen.library.gone.check.screen.continue_checking': 'Continue checking',
   'screen.library.gone.check.screen.fic_tracker_reads_each_fic_ao3':
-      'Fic Tracker reads each fic\'s AO3 page once, oldest check first. It waits at least 5 seconds between AO3 requests and obeys AO3 when it asks the app to wait. Nothing is posted. A fic that is gone is only flagged: your bookmark, notes and tags stay in your library.',
+      'Fic Tracker reads each fic\'s AO3 page once, oldest check first. It waits at least 10 seconds between AO3 requests and obeys AO3 when it asks the app to wait. Nothing is posted. A fic that is gone is only flagged: your bookmark, notes and tags stay in your library.',
   'screen.library.gone.check.screen.no_fic_has_been_checked_yet':
       'No fic has been checked yet.',
   'screen.library.gone.check.screen.reading_value1': 'Reading: {value1}',
@@ -1600,7 +1600,7 @@ const Map<String, String> kEnglishStrings = <String, String>{
   'screen.settings.about.screen.contributing': 'How to help the project',
   'screen.settings.about.screen.copy_link': 'Copy link',
   'screen.settings.about.screen.fic_tracker_is_unofficial_it_is':
-      'Fic Tracker is unofficial. It is not affiliated with AO3 or the Organization for Transformative Works. AO3 has no public API; the app reads and writes one request at a time, at least 5 seconds apart, and it never deletes a bookmark.',
+      'Fic Tracker is unofficial. It is not affiliated with AO3 or the Organization for Transformative Works. AO3 has no public API; the app reads and writes one request at a time, at least 10 seconds apart, and it never deletes a bookmark.',
   'screen.settings.about.screen.issue_forms':
       'Report a problem or ask for a feature',
   'screen.settings.about.screen.licence': 'Licence',
@@ -1685,7 +1685,7 @@ const Map<String, String> kEnglishStrings = <String, String>{
       'Answer: {value1} (status {value2})',
   'screen.settings.ao3.screen.ao3_account': 'AO3 account',
   'screen.settings.ao3.screen.ao3_allows_one_request_at_time':
-      'AO3 allows one request at a time and at least 5 seconds apart. Fic Tracker always waits, so a sync never floods AO3.',
+      'AO3 allows one request at a time and at least 10 seconds apart. Fic Tracker always waits, so a sync never floods AO3.',
   'screen.settings.ao3.screen.ao3_answered_normally': 'AO3 answered normally.',
   'screen.settings.ao3.screen.ao3_asked_for_a_browser':
       'AO3 asked for a browser check.',
@@ -1725,9 +1725,9 @@ const Map<String, String> kEnglishStrings = <String, String>{
   'screen.settings.ao3.screen.extra_lists': 'Extra lists',
   'screen.settings.ao3.screen.fake_the_app': 's fake, the app',
   'screen.settings.ao3.screen.fic_tracker_reads_each_fic_ao3':
-      'Fic Tracker reads each fic\'s AO3 page once, oldest check first, and says whether AO3 still shows it. It waits at least 5 seconds between AO3 requests and obeys AO3 when it asks the app to wait. A fic that is gone is only flagged: your bookmark, notes and tags stay.',
+      'Fic Tracker reads each fic\'s AO3 page once, oldest check first, and says whether AO3 still shows it. It waits at least 10 seconds between AO3 requests and obeys AO3 when it asks the app to wait. A fic that is gone is only flagged: your bookmark, notes and tags stay.',
   'screen.settings.ao3.screen.fic_tracker_reads_every_page_of':
-      'Fic Tracker reads every page of your bookmarks, then each fic page, one request at a time and at least 5 seconds apart. AO3 asks for that, so a big library takes a long time. You can pause or stop at any time.\n\nA backup of your library is made first. Nothing is sent to AO3.',
+      'Fic Tracker reads every page of your bookmarks, then each fic page, one request at a time and at least 10 seconds apart. AO3 asks for that, so a big library takes a long time. You can pause or stop at any time.\n\nA backup of your library is made first. Nothing is sent to AO3.',
   'screen.settings.ao3.screen.fic_tracker_reads_your_bookmarks_from':
       'Fic Tracker reads your bookmarks from AO3. It never changes them, never posts anything and never deletes a bookmark.',
   'screen.settings.ao3.screen.fics_that_may_be_gone': 'Fics that may be gone',
@@ -2050,7 +2050,7 @@ const Map<String, String> kEnglishStrings = <String, String>{
   'screen.settings.pages.settings.help.page.short_answers_inside_the_app_what':
       'Short answers inside the app, what is kept on this device, a self-test, hiding fics, and what this app never does.',
   'screen.settings.pages.settings.help.page.your_library_and_settings_stay_on':
-      'Your library and settings stay on this device. Fic Tracker reads AO3 only when you import or sync, one request at a time, at least 5 seconds apart, and never changes anything on AO3.',
+      'Your library and settings stay on this device. Fic Tracker reads AO3 only when you import or sync, one request at a time, at least 10 seconds apart, and never changes anything on AO3.',
   'screen.settings.pages.settings.look.page.dark_theme_value1':
       'Dark theme: {value1}',
   'screen.settings.pages.settings.look.page.light_theme_value1':
@@ -2414,7 +2414,7 @@ const Map<String, String> kEnglishStrings = <String, String>{
       'Already in your library',
   'screen.share.shelf.import.screen.and_value1_more': 'and {value1} more.',
   'screen.share.shelf.import.screen.ao3_asks_for_at_least_seconds':
-      'AO3 asks for at least 5 seconds between reads, so this takes a while. Stop keeps every fic already added.',
+      'AO3 asks for at least 10 seconds between reads, so this takes a while. Stop keeps every fic already added.',
   'screen.share.shelf.import.screen.before_shared_shelf_import':
       'Before a shared shelf import',
   'screen.share.shelf.import.screen.choose_the_recommendation_list':
@@ -2453,7 +2453,7 @@ const Map<String, String> kEnglishStrings = <String, String>{
       '{value1}: AO3 no longer shows this fic.',
   'screen.share.shelf.import.screen.value1_by_value2': '{value1} by {value2}',
   'screen.share.shelf.import.screen.value1_fics_are_added_and_marked':
-      '{value1} fics are added and marked To Be Read. The app reads each fic on AO3 first, one at a time, at least 5 seconds apart, so this takes a while.\n\nA backup is made first. Fics you already have are left alone. Nothing on AO3 changes, and no notes or ratings are imported.',
+      '{value1} fics are added and marked To Be Read. The app reads each fic on AO3 first, one at a time, at least 10 seconds apart, so this takes a while.\n\nA backup is made first. Fics you already have are left alone. Nothing on AO3 changes, and no notes or ratings are imported.',
   'screen.stats.fandom.stats.screen.all_fandoms': 'All fandoms',
   'screen.stats.fandom.stats.screen.crossover_counts_under_each_of_its':
       'A crossover counts under each of its fandoms.',
@@ -2621,7 +2621,7 @@ const Map<String, String> kEnglishStrings = <String, String>{
       'No tag changes yet.',
   'screen.tags.bookmark.tag.edit.screen.one_bookmark': 'One bookmark',
   'screen.tags.bookmark.tag.edit.screen.only_bookmark_tags_change_notes_collections':
-      'Only bookmark tags change. Notes, collections, private and rec stay as they are. AO3 is asked for one bookmark at a time, at least 5 seconds apart.',
+      'Only bookmark tags change. Notes, collections, private and rec stay as they are. AO3 is asked for one bookmark at a time, at least 10 seconds apart.',
   'screen.tags.bookmark.tag.edit.screen.only_my_bookmark_tags_change_ao3':
       'Only my bookmark tags change. AO3\'s own fic tags, my notes, my collections and the private and rec settings stay exactly as they are.',
   'screen.tags.bookmark.tag.edit.screen.pick_one_bookmark_for_live_test':
@@ -2968,7 +2968,7 @@ const Map<String, String> kEnglishStrings = <String, String>{
   'screen.work.related.works.card.find_related_fics': 'Find related fics',
   'screen.work.related.works.card.in_your_library': 'In your library',
   'screen.work.related.works.card.inspirations_sequels_translations_and_podfics_fic':
-      'Inspirations, sequels, translations and podfics. Fic Tracker reads the fic page only when you press the button, one request at a time, at least 5 seconds apart.',
+      'Inspirations, sequels, translations and podfics. Fic Tracker reads the fic page only when you press the button, one request at a time, at least 10 seconds apart.',
   'screen.work.related.works.card.link_copied_value1': 'Link copied: {value1}',
   'screen.work.related.works.card.read_again': 'Read again',
   'screen.work.related.works.card.reading_the_page': 'Reading the page…',
@@ -3141,7 +3141,7 @@ const Map<String, String> kEnglishStrings = <String, String>{
   'screen.work.work.extras.card.collections': 'Collections',
   'screen.work.work.extras.card.comments': 'Comments',
   'screen.work.work.extras.card.fic_tracker_reads_one_page_from':
-      'Fic Tracker reads one page from AO3 and keeps the numbers it shows. It waits at least 5 seconds between AO3 requests. Nothing is sent or changed on AO3.',
+      'Fic Tracker reads one page from AO3 and keeps the numbers it shows. It waits at least 10 seconds between AO3 requests. Nothing is sent or changed on AO3.',
   'screen.work.work.extras.card.for_example_mood': 'For example: Mood',
   'screen.work.work.extras.card.for_example_slow_and_quiet':
       'For example: Slow and quiet',
@@ -3211,7 +3211,7 @@ const Map<String, String> kEnglishStrings = <String, String>{
   'screen.work.work.gone.card.check_this_fic_on_ao3': 'Check this fic on AO3?',
   'screen.work.work.gone.card.checking': 'Checking…',
   'screen.work.work.gone.card.fic_tracker_reads_this_fic_page':
-      'Fic Tracker reads this fic\'s page once and says whether AO3 still shows it. It waits at least 5 seconds between AO3 requests. Nothing is posted. If the fic is gone, your bookmark, notes and tags stay in your library.',
+      'Fic Tracker reads this fic\'s page once and says whether AO3 still shows it. It waits at least 10 seconds between AO3 requests. Nothing is posted. If the fic is gone, your bookmark, notes and tags stay in your library.',
   'screen.work.work.gone.card.is_it_still_there': 'Is it still there?',
   'screen.work.work.gone.card.last_checked_value1': 'Last checked {value1}.',
   'screen.work.work.gone.card.reading_the_last_check':

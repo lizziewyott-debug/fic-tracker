@@ -2,7 +2,7 @@
 ///
 /// MASTER_PROMPT.md rules that live here:
 /// - one request at a time across the whole app;
-/// - at least 5 seconds between the start of one request and the next;
+/// - at least 10 seconds between the start of one request and the next;
 /// - obey "retry later": the gate can be told to hold every request for a while.
 ///
 /// The waiting is done inside the gate, so a caller only has to `await`.
@@ -52,8 +52,9 @@ class RequestGate {
   })  : _sleep = sleep ?? _realSleep,
         _clock = clock ?? DateTime.now;
 
-  /// The gap if Master Prompt did not say 5 seconds.
-  static const Duration kMinimumGap = Duration(seconds: 5);
+  /// The gap between two AO3 requests. AO3 asks for at least 5 seconds, and
+  /// the app waits twice that, so a big library is read slowly and safely.
+  static const Duration kMinimumGap = Duration(seconds: 10);
 
   /// The most requests one app session may make. A new session starts again.
   static const int kDefaultMaxRequests = 200;

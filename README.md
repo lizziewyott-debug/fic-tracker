@@ -95,7 +95,7 @@ files.
   History works are not marked Read without your answer.
 - Wi-Fi only switch.
 - A notice when a followed work gets a new chapter.
-- AO3 is asked for one page at a time, at least 5 seconds apart. When AO3 says
+- AO3 is asked for one page at a time, at least 10 seconds apart. When AO3 says
   "try again later", the app waits.
 
 **Downloads**
@@ -330,7 +330,7 @@ key lives in GitHub secrets, never in the repository.
   Windows encryption or Android secure storage.
 - A profile's PIN is never stored. The app keeps a salted, scrambled copy; the
   digits are not written down anywhere, and a backup and a sync file skip them.
-- AO3 is read one page at a time, at least 5 seconds apart. The app obeys
+- AO3 is read one page at a time, at least 10 seconds apart. The app obeys
   "retry later".
 - The app never deletes a bookmark, and never posts kudos or comments.
 

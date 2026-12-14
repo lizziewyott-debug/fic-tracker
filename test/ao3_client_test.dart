@@ -19,7 +19,7 @@ const String kSignInHtml =
 
 /// A gate that records each wait instead of waiting.
 class _RecordingGate {
-  _RecordingGate({Duration gap = const Duration(seconds: 5)}) {
+  _RecordingGate({Duration gap = RequestGate.kMinimumGap}) {
     gate = RequestGate(
       minimumGap: gap,
       sleep: (Duration d) async => waits.add(d),
@@ -50,7 +50,7 @@ http.Client _answering(
 }
 
 void main() {
-  test('the first request waits nothing and the second waits 5 seconds',
+  test('the first request waits nothing and the second waits 10 seconds',
       () async {
     final _RecordingGate recording = _RecordingGate();
     final Ao3Client client = _client(
@@ -64,8 +64,8 @@ void main() {
         Uri.parse('https://archiveofourown.org/users/me/bookmarks?page=2'));
 
     expect(recording.waits, hasLength(1));
-    expect(recording.waits.single.inMilliseconds, greaterThan(4800));
-    expect(recording.waits.single.inMilliseconds, lessThanOrEqualTo(5000));
+    expect(recording.waits.single.inMilliseconds, greaterThan(9800));
+    expect(recording.waits.single.inMilliseconds, lessThanOrEqualTo(10000));
   });
 
   test('only one request is in flight at a time', () async {

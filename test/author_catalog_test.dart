@@ -426,7 +426,7 @@ void main() {
       expect(find.text('Not in my library'), findsOneWidget);
       expect(
           find.byKey(const ValueKey<String>('author-add-444')), findsOneWidget);
-      expect(find.textContaining('at least 5 seconds apart'), findsOneWidget);
+      expect(find.textContaining('at least 10 seconds apart'), findsOneWidget);
 
       await tester.pageBack();
       await tester.pump();

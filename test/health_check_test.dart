@@ -37,7 +37,7 @@ void main() {
     expect(titles, contains('AO3 requests'));
     final HealthLine gap =
         report.lines.firstWhere((HealthLine l) => l.title == 'AO3 requests');
-    expect(gap.detail.contains('5 seconds'), isTrue);
+    expect(gap.detail.contains('10 seconds'), isTrue);
     expect(gap.state, CheckState.pass);
   });
 
