@@ -4,7 +4,7 @@ Every release is listed here, newest first. Each entry says what you can do now
 that you could not do before, in plain words. The app is Fic Tracker; a story
 saved in it is called a fic.
 
-## Unreleased
+## 1.3.0 — 16 December 2026
 
 Bookmark import fixes. Your library keeps every fic, note and tag it had.
 
