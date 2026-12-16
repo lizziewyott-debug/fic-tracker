@@ -151,6 +151,8 @@ class GlobalSearch {
         showBlocked ? const <String>[] : await org.blocked('author');
     final List<String> blockedTags =
         showBlocked ? const <String>[] : await org.blocked('tag');
+    final List<String> blockedBookmarkTags =
+        showBlocked ? const <String>[] : await org.blocked('bookmark_tag');
 
     final List<String> clauses = <String>[];
     final List<Object?> args = <Object?>[];
@@ -170,16 +172,30 @@ class GlobalSearch {
       clauses.add(
         'w.id NOT IN (SELECT wt.work_id FROM work_tags wt '
         'JOIN tags t ON t.id = wt.tag_id '
-        'WHERE LOWER(t.name) IN (${_marks(blockedTags.length)}))',
+        "WHERE t.kind != 'bookmark' "
+        'AND LOWER(t.name) IN (${_marks(blockedTags.length)}))',
       );
       args.addAll(blockedTags.map((String n) => n.trim().toLowerCase()));
     }
+    if (blockedBookmarkTags.isNotEmpty) {
+      clauses.add(
+        'w.id NOT IN (SELECT wt.work_id FROM work_tags wt '
+        'JOIN tags t ON t.id = wt.tag_id '
+        "WHERE t.kind = 'bookmark' "
+        'AND LOWER(t.name) IN (${_marks(blockedBookmarkTags.length)}))',
+      );
+      args.addAll(
+          blockedBookmarkTags.map((String n) => n.trim().toLowerCase()));
+    }
 
     final Map<int, _WorkMeta> works = await _readWorks();
-    if (blockedAuthors.isNotEmpty || blockedTags.isNotEmpty) {
+    if (blockedAuthors.isNotEmpty ||
+        blockedTags.isNotEmpty ||
+        blockedBookmarkTags.isNotEmpty) {
       final Set<int> blocked = await _blockedWorkIds(
         authors: blockedAuthors,
         tags: blockedTags,
+        bookmarkTags: blockedBookmarkTags,
       );
       if (blocked.isNotEmpty) {
         works.removeWhere((int id, _WorkMeta _) => blocked.contains(id));
@@ -241,6 +257,7 @@ class GlobalSearch {
   Future<Set<int>> _blockedWorkIds({
     required List<String> authors,
     required List<String> tags,
+    required List<String> bookmarkTags,
   }) async {
     final Set<int> ids = <int>{};
     if (authors.isNotEmpty) {
@@ -258,8 +275,23 @@ class GlobalSearch {
       final List<Map<String, Object?>> rows = await _app.db.rawQuery(
         'SELECT DISTINCT wt.work_id AS work_id FROM work_tags wt '
         'JOIN tags t ON t.id = wt.tag_id '
-        'WHERE LOWER(t.name) IN (${_marks(tags.length)})',
+        "WHERE t.kind != 'bookmark' "
+        'AND LOWER(t.name) IN (${_marks(tags.length)})',
         <Object?>[for (final String name in tags) name.trim().toLowerCase()],
+      );
+      ids.addAll(rows
+          .map((Map<String, Object?> row) => _int(row['work_id']))
+          .whereType<int>());
+    }
+    if (bookmarkTags.isNotEmpty) {
+      final List<Map<String, Object?>> rows = await _app.db.rawQuery(
+        'SELECT DISTINCT wt.work_id AS work_id FROM work_tags wt '
+        'JOIN tags t ON t.id = wt.tag_id '
+        "WHERE t.kind = 'bookmark' "
+        'AND LOWER(t.name) IN (${_marks(bookmarkTags.length)})',
+        <Object?>[
+          for (final String name in bookmarkTags) name.trim().toLowerCase()
+        ],
       );
       ids.addAll(rows
           .map((Map<String, Object?> row) => _int(row['work_id']))

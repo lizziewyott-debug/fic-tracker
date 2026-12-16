@@ -27,6 +27,8 @@ class WorkQuery {
     this.tags = const <String>{},
     this.allTags = const <String>{},
     this.excludedTags = const <String>{},
+    this.bookmarkTags = const <String>{},
+    this.excludedBookmarkTags = const <String>{},
     this.tagMatchAll = true,
     this.favoritesOnly = false,
     this.downloadedOnly = false,
@@ -56,6 +58,12 @@ class WorkQuery {
   /// Works with any of these tags are left out.
   final Set<String> excludedTags;
 
+  /// My bookmark tags. Kept apart from the work's own tags.
+  final Set<String> bookmarkTags;
+
+  /// Works with any of these bookmark tags are left out.
+  final Set<String> excludedBookmarkTags;
+
   /// True means "all of these"; false means "any of these", for [tags].
   final bool tagMatchAll;
 
@@ -80,6 +88,8 @@ class WorkQuery {
       tags.isNotEmpty ||
       allTags.isNotEmpty ||
       excludedTags.isNotEmpty ||
+      bookmarkTags.isNotEmpty ||
+      excludedBookmarkTags.isNotEmpty ||
       favoritesOnly ||
       downloadedOnly ||
       priority != null;
@@ -93,6 +103,8 @@ class WorkQuery {
     Set<String>? tags,
     Set<String>? allTags,
     Set<String>? excludedTags,
+    Set<String>? bookmarkTags,
+    Set<String>? excludedBookmarkTags,
     bool? tagMatchAll,
     bool? favoritesOnly,
     bool? downloadedOnly,
@@ -112,6 +124,8 @@ class WorkQuery {
       tags: tags ?? this.tags,
       allTags: allTags ?? this.allTags,
       excludedTags: excludedTags ?? this.excludedTags,
+      bookmarkTags: bookmarkTags ?? this.bookmarkTags,
+      excludedBookmarkTags: excludedBookmarkTags ?? this.excludedBookmarkTags,
       tagMatchAll: tagMatchAll ?? this.tagMatchAll,
       favoritesOnly: favoritesOnly ?? this.favoritesOnly,
       downloadedOnly: downloadedOnly ?? this.downloadedOnly,

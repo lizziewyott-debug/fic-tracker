@@ -19,8 +19,9 @@ abstract class PageImportBrowser {
   /// False when this platform has no browser to show.
   bool get supported => true;
 
-  /// Shows AO3's bookmarks page once. After that the person turns the pages.
-  Future<void> open();
+  /// Shows [start] in the browser once, for example my bookmarks page 1.
+  /// After that the person turns the pages.
+  Future<void> open(Uri start);
 
   /// The page on screen now, or null when the browser is not ready.
   Future<PageSnapshot?> snapshot();
@@ -75,15 +76,13 @@ class _AndroidPageImportBrowser implements PageImportBrowser {
   bool _opened = false;
 
   @override
-  Future<void> open() async {
+  Future<void> open(Uri start) async {
     if (_opened) {
       return;
     }
     _opened = true;
     await _controller.setJavaScriptMode(mobile.JavaScriptMode.unrestricted);
-    await _controller.loadRequest(Uri.parse(
-      'https://archiveofourown.org/users/me/bookmarks',
-    ));
+    await _controller.loadRequest(start);
   }
 
   @override
@@ -119,15 +118,13 @@ class _WindowsPageImportBrowser implements PageImportBrowser {
   bool _ready = false;
 
   @override
-  Future<void> open() async {
+  Future<void> open(Uri start) async {
     if (_ready) {
       return;
     }
     await _controller.initialize();
     _ready = true;
-    await _controller.loadUrl(
-      'https://archiveofourown.org/users/me/bookmarks',
-    );
+    await _controller.loadUrl(start.toString());
   }
 
   @override
@@ -162,7 +159,7 @@ class _UnsupportedPageImportBrowser implements PageImportBrowser {
   bool get supported => false;
 
   @override
-  Future<void> open() async {}
+  Future<void> open(Uri start) async {}
 
   @override
   Future<PageSnapshot?> snapshot() async => null;

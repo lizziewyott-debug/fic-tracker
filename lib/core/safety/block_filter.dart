@@ -5,24 +5,31 @@
 library;
 
 import '../models/enums.dart';
+import '../models/tag.dart';
 import '../models/work.dart';
 
 class BlockFilter {
   const BlockFilter({
     this.authors = const <String>{},
     this.tags = const <String>{},
+    this.bookmarkTags = const <String>{},
     this.showBlocked = false,
   });
 
   static const BlockFilter none = BlockFilter();
 
   final Set<String> authors;
+
+  /// Work tags I hid.
   final Set<String> tags;
+
+  /// My bookmark tags I hid. Kept apart from [tags].
+  final Set<String> bookmarkTags;
 
   /// True when I asked to see hidden works again.
   final bool showBlocked;
 
-  bool get isEmpty => authors.isEmpty && tags.isEmpty;
+  bool get isEmpty => authors.isEmpty && tags.isEmpty && bookmarkTags.isEmpty;
 
   String _lower(String value) => value.trim().toLowerCase();
 
@@ -40,8 +47,17 @@ class BlockFilter {
     }
     final Set<String> words = tags.map(_lower).toSet();
     if (words.isNotEmpty) {
-      for (final dynamic tag in work.tags) {
-        if (words.contains(_lower(tag.name as String))) {
+      for (final Tag tag in work.tags) {
+        if (tag.kind.isWorkTag && words.contains(_lower(tag.name))) {
+          return true;
+        }
+      }
+    }
+    final Set<String> bookmarkWords = bookmarkTags.map(_lower).toSet();
+    if (bookmarkWords.isNotEmpty) {
+      for (final Tag tag in work.tags) {
+        if (tag.kind == TagKind.bookmark &&
+            bookmarkWords.contains(_lower(tag.name))) {
           return true;
         }
       }
@@ -52,7 +68,7 @@ class BlockFilter {
   int countHidden(List<Work> works) => works.where(isBlocked).length;
 
   List<Work> apply(List<Work> works) {
-    if (authors.isEmpty && tags.isEmpty) {
+    if (authors.isEmpty && tags.isEmpty && bookmarkTags.isEmpty) {
       return works;
     }
     return <Work>[

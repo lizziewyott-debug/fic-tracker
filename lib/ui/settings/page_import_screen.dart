@@ -11,7 +11,7 @@ import 'dart:async';
 import 'package:flutter/material.dart';
 
 import '../../app.dart';
-import '../../core/ao3/fetch/ao3_answer.dart';
+import '../../core/ao3/ao3_urls.dart';
 import '../../core/ao3/fetch/page_source.dart';
 import '../../core/ao3/page_import/page_import_progress.dart';
 import '../../core/i18n/strings.dart';
@@ -102,7 +102,15 @@ class _PageImportScreenState extends State<PageImportScreen> {
       return;
     }
     try {
-      await _browser.open();
+      // AO3 needs my real user name in the address. The page-by-page import is
+      // a fallback, so it still opens the AO3 home page when the name is not
+      // known and I can open my bookmarks there myself.
+      final SyncService? sync = AppScope.of(context).syncService;
+      final String? username = await sync?.signedInUsername();
+      final Uri start = username == null
+          ? Uri.parse(Ao3Urls.site)
+          : Ao3Urls.bookmarkPage(username, 1);
+      await _browser.open(start);
       // The page already on screen is not imported by itself: I press Read this
       // page once. After that, each page I turn to is read automatically.
       final PageSnapshot? first = await _browser.snapshot();
@@ -144,23 +152,6 @@ class _PageImportScreenState extends State<PageImportScreen> {
       _say(tr('screen.settings.ao3.screen.demo_mode_is_on_so_ao3'), ok: false);
       return;
     }
-    // The window can be showing a check or a block page. Say so, instead of
-    // calling it a page that AO3 changed.
-    final Ao3AnswerKind kind = Ao3AnswerReader.kindOf(
-      status: 200,
-      headers: const <String, String>{},
-      body: page.html,
-      finalUrl: page.url,
-    );
-    if (kind == Ao3AnswerKind.challenge) {
-      _say(tr('screen.settings.page.import.finish_the_check_in_the_window'),
-          ok: false);
-      return;
-    }
-    if (kind == Ao3AnswerKind.blocked) {
-      _say(tr('screen.settings.page.import.ao3_refused_this_page'), ok: false);
-      return;
-    }
     final SyncService? sync = AppScope.of(context).syncService;
     if (sync == null) {
       _say(tr('screen.settings.ao3.screen.sync_is_not_switched_on_in'),
@@ -195,12 +186,26 @@ class _PageImportScreenState extends State<PageImportScreen> {
           'value1': '$pageNumber',
           'value2': '${result.added}',
           'value3': '${result.seen}',
+          'value4': '${result.withTags}',
         },
       ));
+    } on Ao3Challenge {
+      _pauseAuto();
+      _say(tr('screen.settings.page.import.finish_the_check_in_the_window'),
+          ok: false);
+    } on Ao3Blocked {
+      _pauseAuto();
+      _say(tr('screen.settings.page.import.ao3_refused_this_page'), ok: false);
+    } on Ao3RateLimited {
+      _pauseAuto();
+      _say(tr('screen.settings.page.import.ao3_asked_to_slow_down'), ok: false);
     } on Ao3NeedsSignIn {
+      _pauseAuto();
       _say(tr('screen.settings.page.import.sign_in_to_ao3_in_the_window'),
           ok: false);
     } on Object catch (error) {
+      // Do not read the same broken page again on the next timer tick.
+      _lastUrl = page.url;
       _say(
         tr('screen.settings.page.import.the_page_could_not_be_imported',
             <String, String>{'value1': '$error'}),
@@ -210,6 +215,13 @@ class _PageImportScreenState extends State<PageImportScreen> {
       if (mounted) {
         setState(() => _busy = false);
       }
+    }
+  }
+
+  /// Stops automatic reading until I press Continue or Read this page.
+  void _pauseAuto() {
+    if (_auto && mounted) {
+      setState(() => _auto = false);
     }
   }
 

@@ -30,11 +30,12 @@ enum Ao3AnswerKind {
   other,
 }
 
-/// How long every request waits after a Cloudflare check.
+/// The first wait after a Cloudflare check. Each block in a row doubles it,
+/// up to 8 hours, through the request gate.
 ///
 /// A check is not something the app can pass, and asking again in a loop only
 /// makes it worse. The app stops and tells me instead.
-const Duration kChallengeWait = Duration(minutes: 30);
+const Duration kChallengeWait = Duration(minutes: 15);
 
 class Ao3AnswerReader {
   const Ao3AnswerReader._();

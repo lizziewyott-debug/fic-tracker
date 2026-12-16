@@ -101,7 +101,7 @@ void main() {
             .page(Uri.parse('https://archiveofourown.org/users/me/bookmarks')),
         throwsA(isA<Ao3Challenge>()),
       );
-      expect(gate.waitNeeded(), greaterThan(const Duration(minutes: 25)));
+      expect(gate.waitNeeded(), greaterThan(const Duration(minutes: 10)));
     });
 
     test('does not call a 403 challenge a sign-in problem', () async {
@@ -151,7 +151,7 @@ void main() {
             .page(Uri.parse('https://archiveofourown.org/users/me/bookmarks')),
         throwsA(isA<Ao3Challenge>()),
       );
-      expect(gate.waitNeeded(), greaterThan(const Duration(minutes: 25)));
+      expect(gate.waitNeeded(), greaterThan(const Duration(minutes: 10)));
     });
 
     test('does not call a 403 challenge a sign-in problem', () async {

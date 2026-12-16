@@ -132,7 +132,11 @@ void main() {
           return http.Response(body, status, headers: headers);
         }),
       );
-      return Ao3SampleService(source: client, folder: folder);
+      return Ao3SampleService(
+        source: client,
+        folder: folder,
+        username: 'sample_reader',
+      );
     }
 
     test('a normal page is saved as one file, and only one page is read',
@@ -146,7 +150,7 @@ void main() {
       expect(outcome.saved, isTrue);
       expect(outcome.sample?.kind, Ao3AnswerKind.page);
       expect(asked.length, 1);
-      expect(asked.single.path, '/users/me/bookmarks');
+      expect(asked.single.path, '/users/sample_reader/bookmarks');
       expect(outcome.file!.existsSync(), isTrue);
 
       final Ao3Sample saved = await Ao3SampleRecorder.load(outcome.file!);
@@ -188,9 +192,11 @@ void main() {
           throw http.ClientException('offline');
         }),
       );
-      final Ao3SampleOutcome outcome =
-          await Ao3SampleService(source: client, folder: folder)
-              .captureBookmarks();
+      final Ao3SampleOutcome outcome = await Ao3SampleService(
+        source: client,
+        folder: folder,
+        username: 'sample_reader',
+      ).captureBookmarks();
 
       expect(outcome.saved, isFalse);
       expect(outcome.problem, contains('offline'));

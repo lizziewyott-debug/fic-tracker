@@ -36,6 +36,7 @@ class PageImportResult {
     required this.seen,
     required this.added,
     this.totalPages,
+    this.withTags = 0,
   });
 
   final int page;
@@ -44,6 +45,9 @@ class PageImportResult {
   /// Fics new to the library. Existing fics are merged, never replaced.
   final int added;
   final int? totalPages;
+
+  /// Bookmarks on this page that have at least one bookmark tag.
+  final int withTags;
 }
 
 /// Keeps the progress in the app's settings, so it survives a restart.

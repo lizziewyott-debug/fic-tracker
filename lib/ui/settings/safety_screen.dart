@@ -24,6 +24,7 @@ class _SafetyScreenState extends State<SafetyScreen> {
   OrgStore? _store;
   List<String> _authors = <String>[];
   List<String> _tags = <String>[];
+  List<String> _bookmarkTags = <String>[];
   bool _showBlocked = false;
   bool _spoilers = false;
   final TextEditingController _author = TextEditingController();
@@ -43,6 +44,7 @@ class _SafetyScreenState extends State<SafetyScreen> {
     final OrgStore store = _store!;
     final List<String> authors = await store.blocked('author');
     final List<String> tags = await store.blocked('tag');
+    final List<String> bookmarkTags = await store.blocked('bookmark_tag');
     final bool showBlocked = await store.showBlocked();
     final bool spoilers = await store.spoilersOn();
     if (!mounted) {
@@ -51,6 +53,7 @@ class _SafetyScreenState extends State<SafetyScreen> {
     setState(() {
       _authors = authors;
       _tags = tags;
+      _bookmarkTags = bookmarkTags;
       _showBlocked = showBlocked;
       _spoilers = spoilers;
     });
@@ -183,6 +186,23 @@ class _SafetyScreenState extends State<SafetyScreen> {
             ),
           if (_tags.isEmpty)
             Text(tr('screen.settings.safety.screen.no_tags_blocked'),
+                style: TextStyle(color: palette.mutedText)),
+          const Divider(height: 32),
+          Text(tr('screen.settings.safety.screen.blocked_bookmark_tags'),
+              style: theme.textTheme.titleSmall
+                  ?.copyWith(fontWeight: FontWeight.w700)),
+          for (final String name in _bookmarkTags)
+            ListTile(
+              key: ValueKey<String>('unblock-bookmark-tag-$name'),
+              contentPadding: EdgeInsets.zero,
+              title: Text(name),
+              trailing: TextButton(
+                onPressed: () => _remove('bookmark_tag', name),
+                child: Text(tr('screen.settings.safety.screen.unblock')),
+              ),
+            ),
+          if (_bookmarkTags.isEmpty)
+            Text(tr('screen.settings.safety.screen.no_bookmark_tags_blocked'),
                 style: TextStyle(color: palette.mutedText)),
         ],
       ),

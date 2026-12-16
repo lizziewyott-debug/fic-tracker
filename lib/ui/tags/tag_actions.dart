@@ -17,17 +17,22 @@ Future<void> openLibraryForTag(
   BuildContext context,
   String tag, {
   bool exclude = false,
+  bool bookmark = false,
 }) {
+  final WorkQuery query = bookmark
+      ? WorkQuery(
+          bookmarkTags: exclude ? const <String>{} : <String>{tag},
+          excludedBookmarkTags: exclude ? <String>{tag} : const <String>{},
+        )
+      : WorkQuery(
+          allTags: exclude ? const <String>{} : <String>{tag},
+          excludedTags: exclude ? <String>{tag} : const <String>{},
+        );
   return Navigator.of(context).push(
     MaterialPageRoute<void>(
       builder: (BuildContext _) => Scaffold(
         body: SafeArea(
-          child: LibraryScreen(
-            initialQuery: WorkQuery(
-              allTags: exclude ? const <String>{} : <String>{tag},
-              excludedTags: exclude ? <String>{tag} : const <String>{},
-            ),
-          ),
+          child: LibraryScreen(initialQuery: query),
         ),
       ),
     ),
@@ -36,10 +41,15 @@ Future<void> openLibraryForTag(
 
 /// A tag name with how many works have it.
 class TagSuggestion {
-  const TagSuggestion(this.name, this.count);
+  const TagSuggestion(this.name, this.count, {this.kind = 'tag'});
 
   final String name;
   final int count;
+
+  /// The tag's kind in the database, for example "bookmark".
+  final String kind;
+
+  bool get isBookmark => kind == 'bookmark';
 }
 
 /// Every tag name in the library, with the number of works that have it, most
@@ -49,17 +59,28 @@ Future<List<TagSuggestion>> tagSuggestions(AppDatabase database,
   // One tag row is shared by every work that has it, so the count comes from
   // the links between works and tags, not from the tags table.
   final List<Map<String, Object?>> rows = await database.db.rawQuery(
-    'SELECT t.name AS name, COUNT(DISTINCT wt.work_id) AS n FROM tags t LEFT JOIN work_tags wt ON wt.tag_id = t.id GROUP BY t.name COLLATE NOCASE ORDER BY n DESC, t.name COLLATE NOCASE LIMIT ?',
+    'SELECT t.name AS name, t.kind AS kind, COUNT(DISTINCT wt.work_id) AS n '
+    'FROM tags t LEFT JOIN work_tags wt ON wt.tag_id = t.id '
+    'GROUP BY t.name COLLATE NOCASE, t.kind '
+    'ORDER BY n DESC, t.name COLLATE NOCASE LIMIT ?',
     <Object?>[limit],
   );
   return <TagSuggestion>[
     for (final Map<String, Object?> row in rows)
-      TagSuggestion(row['name']! as String, (row['n'] as num).toInt()),
+      TagSuggestion(
+        row['name']! as String,
+        (row['n'] as num).toInt(),
+        kind: (row['kind'] as String?) ?? 'tag',
+      ),
   ];
 }
 
 /// Saves a smart shelf that shows every work with [tag].
-Future<String?> saveSmartShelfForTag(BuildContext context, String tag) async {
+Future<String?> saveSmartShelfForTag(
+  BuildContext context,
+  String tag, {
+  bool bookmark = false,
+}) async {
   final AppScope scope = AppScope.of(context);
   final String? name = await _askName(
       context, tr('screen.tags.tag.actions.name_the_shelf'), tag);
@@ -67,16 +88,23 @@ Future<String?> saveSmartShelfForTag(BuildContext context, String tag) async {
     return null;
   }
   final OrgStore org = OrgStore(scope.database, scope.workDao);
-  await org.createShelf(name.trim(), rules: ShelfRules(tag: tag));
+  await org.createShelf(
+    name.trim(),
+    rules: ShelfRules(tag: tag, bookmarkTag: bookmark),
+  );
   scope.libraryRevision.value++;
   return name.trim();
 }
 
 /// Hides a tag. It only hides works; nothing is deleted.
-Future<void> hideTag(BuildContext context, String tag) async {
+Future<void> hideTag(
+  BuildContext context,
+  String tag, {
+  bool bookmark = false,
+}) async {
   final AppScope scope = AppScope.of(context);
   final OrgStore org = OrgStore(scope.database, scope.workDao);
-  await org.block('tag', tag);
+  await org.block(bookmark ? 'bookmark_tag' : 'tag', tag);
   scope.libraryRevision.value++;
 }
 
@@ -85,6 +113,7 @@ Future<void> showTagMenu(
   BuildContext context,
   String tag, {
   bool onWorkPage = false,
+  bool bookmark = false,
 }) async {
   final ThemeData theme = Theme.of(context);
   final RenderBox box = context.findRenderObject()! as RenderBox;
@@ -115,9 +144,10 @@ Future<void> showTagMenu(
   }
   switch (choice) {
     case 'filter':
-      await openLibraryForTag(context, tag);
+      await openLibraryForTag(context, tag, bookmark: bookmark);
     case 'shelf':
-      final String? name = await saveSmartShelfForTag(context, tag);
+      final String? name =
+          await saveSmartShelfForTag(context, tag, bookmark: bookmark);
       if (context.mounted && name != null) {
         _say(
             context,
@@ -125,7 +155,7 @@ Future<void> showTagMenu(
                 <String, String>{'value1': name}));
       }
     case 'hide':
-      await hideTag(context, tag);
+      await hideTag(context, tag, bookmark: bookmark);
       if (context.mounted) {
         _say(
             context,

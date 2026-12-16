@@ -163,6 +163,7 @@ void main() {
         'file_text',
         'trash',
         'reading_plans',
+        'bookmark_conflicts',
       ]),
     );
     final Set<String> columns = (await upgraded.db.rawQuery(
@@ -176,6 +177,10 @@ void main() {
         'bookmark_id',
         'local_overrides',
         'sync_id',
+        'bookmark_notes',
+        'bookmark_created_at',
+        'bookmark_tags_ao3',
+        'bookmark_notes_ao3',
       ]),
     );
 

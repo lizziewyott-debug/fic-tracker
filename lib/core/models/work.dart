@@ -50,6 +50,10 @@ class Work {
     this.bookmarkPrivate = false,
     this.bookmarkRec = false,
     this.bookmarkCollections,
+    this.bookmarkNotes,
+    this.bookmarkedAt,
+    this.bookmarkTagsAo3,
+    this.bookmarkNotesAo3,
     this.isMarkedForLater = false,
     this.ao3SeriesId,
     this.hiddenAt,
@@ -130,6 +134,19 @@ class Work {
 
   /// Collection names on the bookmark, as one line of text.
   final String? bookmarkCollections;
+
+  /// The bookmark note from AO3. Kept apart from [notes], which is mine.
+  final String? bookmarkNotes;
+
+  /// The day I bookmarked the work on AO3.
+  final DateTime? bookmarkedAt;
+
+  /// AO3's bookmark tags when the app last read them, as a JSON list. Used to
+  /// tell my edit from a change on AO3.
+  final String? bookmarkTagsAo3;
+
+  /// AO3's bookmark note when the app last read it.
+  final String? bookmarkNotesAo3;
 
   /// True for a work I put in Marked for Later.
   final bool isMarkedForLater;
@@ -264,6 +281,13 @@ class Work {
     bool? bookmarkPrivate,
     bool? bookmarkRec,
     String? bookmarkCollections,
+    bool clearBookmarkCollections = false,
+    String? bookmarkNotes,
+    bool clearBookmarkNotes = false,
+    DateTime? bookmarkedAt,
+    String? bookmarkTagsAo3,
+    String? bookmarkNotesAo3,
+    bool clearBookmarkNotesAo3 = false,
     bool? isMarkedForLater,
     String? ao3SeriesId,
     DateTime? hiddenAt,
@@ -313,7 +337,16 @@ class Work {
       bookmarkId: bookmarkId ?? this.bookmarkId,
       bookmarkPrivate: bookmarkPrivate ?? this.bookmarkPrivate,
       bookmarkRec: bookmarkRec ?? this.bookmarkRec,
-      bookmarkCollections: bookmarkCollections ?? this.bookmarkCollections,
+      bookmarkCollections: clearBookmarkCollections
+          ? null
+          : (bookmarkCollections ?? this.bookmarkCollections),
+      bookmarkNotes:
+          clearBookmarkNotes ? null : (bookmarkNotes ?? this.bookmarkNotes),
+      bookmarkedAt: bookmarkedAt ?? this.bookmarkedAt,
+      bookmarkTagsAo3: bookmarkTagsAo3 ?? this.bookmarkTagsAo3,
+      bookmarkNotesAo3: clearBookmarkNotesAo3
+          ? null
+          : (bookmarkNotesAo3 ?? this.bookmarkNotesAo3),
       isMarkedForLater: isMarkedForLater ?? this.isMarkedForLater,
       ao3SeriesId: ao3SeriesId ?? this.ao3SeriesId,
       hiddenAt: hiddenAt ?? this.hiddenAt,
@@ -369,6 +402,10 @@ class Work {
       'bookmark_private': bookmarkPrivate ? 1 : 0,
       'bookmark_rec': bookmarkRec ? 1 : 0,
       'bookmark_collections': bookmarkCollections,
+      'bookmark_notes': bookmarkNotes,
+      'bookmark_created_at': bookmarkedAt?.toUtc().millisecondsSinceEpoch,
+      'bookmark_tags_ao3': bookmarkTagsAo3,
+      'bookmark_notes_ao3': bookmarkNotesAo3,
       'is_marked_for_later': isMarkedForLater ? 1 : 0,
       'ao3_series_id': ao3SeriesId,
       'hidden_at': hiddenAt?.toUtc().millisecondsSinceEpoch,
@@ -458,6 +495,10 @@ class Work {
       bookmarkPrivate: _bool(map['bookmark_private']),
       bookmarkRec: _bool(map['bookmark_rec']),
       bookmarkCollections: map['bookmark_collections'] as String?,
+      bookmarkNotes: map['bookmark_notes'] as String?,
+      bookmarkedAt: _date(map['bookmark_created_at']),
+      bookmarkTagsAo3: map['bookmark_tags_ao3'] as String?,
+      bookmarkNotesAo3: map['bookmark_notes_ao3'] as String?,
       isMarkedForLater: _bool(map['is_marked_for_later']),
       ao3SeriesId: map['ao3_series_id'] as String?,
       hiddenAt: _date(map['hidden_at']),

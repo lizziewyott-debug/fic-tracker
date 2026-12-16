@@ -39,8 +39,21 @@ abstract class Ao3BrowserChannel {
   Future<bool> ensureStarted() => isReady();
 }
 
+/// A browser channel that can load a page and show it, for the shown-page
+/// reader. Kept apart so a simple test channel needs no page loading.
+abstract class Ao3ShownPageChannel implements Ao3BrowserChannel {
+  /// Loads [uri] in the browser and waits until the page is shown. Returns
+  /// false when the page could not be loaded.
+  Future<bool> openPage(Uri uri);
+
+  /// Makes the current page visible for a person, without loading another
+  /// page. Used to show a check or a block page.
+  Future<void> present();
+}
+
 /// Reads AO3 pages inside the built-in browser.
-class WebViewPageSource implements Ao3QueueSource, Ao3FormPoster {
+class WebViewPageSource
+    implements Ao3QueueSource, Ao3FormPoster, Ao3ShownPageSource {
   WebViewPageSource({
     required this.channel,
     RequestGate? gate,
@@ -106,6 +119,158 @@ class WebViewPageSource implements Ao3QueueSource, Ao3FormPoster {
     }
     return gate.run<String>(() => _read(uri));
   }
+
+  /// Loads [uri] in the signed-in browser and reads the shown page.
+  ///
+  /// This is the automatic import path for bookmarks and history: the browser
+  /// itself navigates with its own session, exactly like the page-by-page
+  /// import, and the app reads the page on screen.
+  @override
+  Future<String> shownPage(Uri uri) async {
+    if (!isAo3Address(uri)) {
+      throw Ao3NetworkError('Not an AO3 address: $uri');
+    }
+    return gate.run<String>(() => _readShown(uri));
+  }
+
+  Future<String> _readShown(Uri uri) async {
+    if (!await channel.ensureStarted()) {
+      throw const Ao3NetworkError(
+        'The built-in browser is not ready yet. Open Fic Tracker again.',
+      );
+    }
+    final Object raw = channel;
+    if (raw is! Ao3ShownPageChannel) {
+      throw const Ao3NetworkError(
+        'This reader cannot show pages in the built-in browser.',
+      );
+    }
+    final Ao3ShownPageChannel shownChannel = raw;
+    final bool opened = await shownChannel.openPage(uri);
+    if (!opened) {
+      throw const Ao3NetworkError(
+        'The built-in browser could not open the page. Open Fic Tracker again.',
+      );
+    }
+    final Map<String, Object?> page = await _waitForShownPage();
+    final String finalUrl =
+        page['url'] is String ? page['url']! as String : uri.toString();
+    final String body = page['html'] is String ? page['html']! as String : '';
+    final Map<String, Object?> answer = <String, Object?>{
+      'status': 200,
+      'url': finalUrl,
+      'body': base64.encode(utf8.encode(body)),
+    };
+    // A shown bookmarks page has no HTTP status for the app to read, so a
+    // "retry later" page on the bookmarks address is the rate-limit sign.
+    // Other shown pages keep their normal text, which may contain those words.
+    final Uri? shownUri = Uri.tryParse(finalUrl);
+    // A challenge, block, sign-in page or missing-page page has its own clear
+    // answer. Any other page must be the exact page that was asked for.
+    final Ao3AnswerKind kind = Ao3AnswerReader.kindOf(
+      status: 200,
+      headers: const <String, String>{},
+      body: body,
+      finalUrl: finalUrl,
+    );
+    if (kind != Ao3AnswerKind.challenge &&
+        kind != Ao3AnswerKind.blocked &&
+        kind != Ao3AnswerKind.signIn &&
+        kind != Ao3AnswerKind.notFound &&
+        (shownUri == null || !_sameShownPage(uri, shownUri))) {
+      throw const Ao3NetworkError(
+        'AO3 showed a different page than the one the app asked for. '
+        'The import stopped. Nothing was changed.',
+      );
+    }
+    final bool bookmarksPage = uri.path.contains('/bookmarks') &&
+        shownUri != null &&
+        shownUri.path.contains('/bookmarks') &&
+        _sameShownPage(uri, shownUri);
+    return _understand(uri, answer, shownBookmarksPage: bookmarksPage);
+  }
+
+  /// True when the shown page has the same AO3 user path and page number as
+  /// the page the app asked for. A stale page from an earlier load is not
+  /// accepted as the next page.
+  static bool _sameShownPage(Uri requested, Uri shown) {
+    if (shown.host.toLowerCase() != requested.host.toLowerCase()) {
+      return false;
+    }
+    String cleanPath(String path) {
+      final String lower = path.toLowerCase();
+      return lower.length > 1 && lower.endsWith('/')
+          ? lower.substring(0, lower.length - 1)
+          : lower;
+    }
+
+    if (cleanPath(shown.path) != cleanPath(requested.path)) {
+      return false;
+    }
+    int pageOf(Uri uri) {
+      final int? page = int.tryParse(uri.queryParameters['page'] ?? '');
+      return page == null || page < 1 ? 1 : page;
+    }
+
+    return pageOf(shown) == pageOf(requested);
+  }
+
+  /// Waits until the browser shows a finished AO3 page. The browser load has
+  /// already finished; this also waits out a slow script or a redirect.
+  Future<Map<String, Object?>> _waitForShownPage() async {
+    final DateTime deadline = DateTime.now().add(timeout);
+    while (DateTime.now().isBefore(deadline)) {
+      final String? raw = await channel.runScript(_shownPageScript);
+      if (raw == null) {
+        throw const Ao3NetworkError('The built-in browser closed.');
+      }
+      final String text = raw.trim();
+      if (text.isNotEmpty && text != 'null' && text != 'undefined') {
+        Object? decoded;
+        try {
+          decoded = jsonDecode(text);
+        } on FormatException {
+          decoded = null;
+        }
+        if (decoded is Map) {
+          final Map<String, Object?> page = <String, Object?>{
+            for (final MapEntry<Object?, Object?> entry in decoded.entries)
+              '${entry.key}': entry.value,
+          };
+          final String url =
+              page['url'] is String ? page['url']! as String : '';
+          final String body =
+              page['html'] is String ? page['html']! as String : '';
+          final Uri? shown = Uri.tryParse(url);
+          final bool atAo3 = shown != null &&
+              (shown.host == 'archiveofourown.org' ||
+                  shown.host.endsWith('.archiveofourown.org'));
+          if (page['ready'] == true && atAo3 && body.isNotEmpty) {
+            return page;
+          }
+        }
+      }
+      await Future<void>.delayed(pollInterval);
+    }
+    throw const Ao3NetworkError('AO3 did not show the page in time.');
+  }
+
+  /// Reads the shown page's address and HTML without changing it.
+  static const String _shownPageScript = '''
+(function () {
+  try {
+    var h = document.documentElement;
+    if (!h) return null;
+    return JSON.stringify({
+      url: String(window.location.href),
+      ready: document.readyState === 'complete',
+      html: String(h.outerHTML)
+    });
+  } catch (e) {
+    return null;
+  }
+})();
+''';
 
   @override
   Future<String?> maybeMissingPage(Uri uri) async {
@@ -480,7 +645,11 @@ class WebViewPageSource implements Ao3QueueSource, Ao3FormPoster {
   }
 
   /// Turns the browser's answer into a page, or into the right problem.
-  String _understand(Uri uri, Map<String, Object?> answer) {
+  String _understand(
+    Uri uri,
+    Map<String, Object?> answer, {
+    bool shownBookmarksPage = false,
+  }) {
     final Object? error = answer['error'];
     if (error != null) {
       throw Ao3NetworkError('The request did not reach AO3: $error');
@@ -520,6 +689,25 @@ class WebViewPageSource implements Ao3QueueSource, Ao3FormPoster {
     if (kind == Ao3AnswerKind.blocked && status != 401) {
       gate.recordBlock(reason: 'AO3 refused the request');
       throw const Ao3Blocked();
+    }
+
+    // A normal page can contain the words "try again later" in its story text.
+    // Only a shown bookmarks page or a real rate-limit error answer counts.
+    final bool realRateLimit = status == 429 ||
+        status == 503 ||
+        (status == 403 && Ao3AnswerReader.saysRetryLater(body));
+    if (kind == Ao3AnswerKind.rateLimited &&
+        (shownBookmarksPage || realRateLimit)) {
+      final Duration wait =
+          _parseRetryAfter(retryAfter) ?? const Duration(seconds: 60);
+      gate.recordBlock(
+        reason: 'AO3 asked the app to try again later',
+        askedWait: wait,
+      );
+      throw Ao3RateLimited(
+        retryAfter: wait,
+        message: 'AO3 asked the app to try again later.',
+      );
     }
 
     if (status >= 200 && status < 300) {

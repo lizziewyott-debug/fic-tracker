@@ -35,6 +35,7 @@ class _OrganizeScreenState extends State<OrganizeScreen> {
   List<Work> _stale = const <Work>[];
   List<String> _blockedAuthors = const <String>[];
   List<String> _blockedTags = const <String>[];
+  List<String> _blockedBookmarkTags = const <String>[];
   int _months = 12;
   bool _loading = true;
 
@@ -56,6 +57,7 @@ class _OrganizeScreenState extends State<OrganizeScreen> {
     final List<Work> stale = await _store.staleInProgress(months: _months ~/ 2);
     final List<String> authors = await _store.blocked('author');
     final List<String> tags = await _store.blocked('tag');
+    final List<String> bookmarkTags = await _store.blocked('bookmark_tag');
     if (!mounted) {
       return;
     }
@@ -67,6 +69,7 @@ class _OrganizeScreenState extends State<OrganizeScreen> {
       _stale = stale;
       _blockedAuthors = authors;
       _blockedTags = tags;
+      _blockedBookmarkTags = bookmarkTags;
       _loading = false;
     });
   }
@@ -565,7 +568,9 @@ class _OrganizeScreenState extends State<OrganizeScreen> {
         child: Text(tr('screen.looking.rec.card.screen.change')),
       ),
       children: <Widget>[
-        if (_blockedAuthors.isEmpty && _blockedTags.isEmpty)
+        if (_blockedAuthors.isEmpty &&
+            _blockedTags.isEmpty &&
+            _blockedBookmarkTags.isEmpty)
           _empty(tr(
               'screen.org.organize.screen.nothing_blocked_blocking_hides_fic_here'))
         else ...<Widget>[
@@ -573,6 +578,9 @@ class _OrganizeScreenState extends State<OrganizeScreen> {
             Text(tr('screen.author.author.catalog.screen.author_value1',
                 <String, String>{'value1': name})),
           for (final String name in _blockedTags)
+            Text(tr('screen.org.organize.screen.tag_value1',
+                <String, String>{'value1': name})),
+          for (final String name in _blockedBookmarkTags)
             Text(tr('screen.org.organize.screen.tag_value1',
                 <String, String>{'value1': name})),
         ],
@@ -586,6 +594,7 @@ class _OrganizeScreenState extends State<OrganizeScreen> {
         builder: (BuildContext _) => _BlockedScreen(
           authors: _blockedAuthors,
           tags: _blockedTags,
+          bookmarkTags: _blockedBookmarkTags,
         ),
       ),
     );
@@ -1075,10 +1084,15 @@ class _AddWorksDialogState extends State<_AddWorksDialog> {
 
 /// Blocked authors and tags. Hiding only.
 class _BlockedScreen extends StatefulWidget {
-  const _BlockedScreen({required this.authors, required this.tags});
+  const _BlockedScreen({
+    required this.authors,
+    required this.tags,
+    this.bookmarkTags = const <String>[],
+  });
 
   final List<String> authors;
   final List<String> tags;
+  final List<String> bookmarkTags;
 
   @override
   State<_BlockedScreen> createState() => _BlockedScreenState();
@@ -1087,6 +1101,7 @@ class _BlockedScreen extends StatefulWidget {
 class _BlockedScreenState extends State<_BlockedScreen> {
   late List<String> _authors = widget.authors;
   late List<String> _tags = widget.tags;
+  late List<String> _bookmarkTags = widget.bookmarkTags;
 
   OrgStore get _store => OrgStore(
         AppScope.of(context).database,
@@ -1126,12 +1141,14 @@ class _BlockedScreenState extends State<_BlockedScreen> {
   Future<void> _reload() async {
     final List<String> authors = await _store.blocked('author');
     final List<String> tags = await _store.blocked('tag');
+    final List<String> bookmarkTags = await _store.blocked('bookmark_tag');
     if (!mounted) {
       return;
     }
     setState(() {
       _authors = authors;
       _tags = tags;
+      _bookmarkTags = bookmarkTags;
     });
   }
 
@@ -1183,6 +1200,26 @@ class _BlockedScreenState extends State<_BlockedScreen> {
                 },
               ),
             ),
+          if (_bookmarkTags.isNotEmpty) ...<Widget>[
+            const Divider(),
+            Padding(
+              padding: const EdgeInsets.fromLTRB(16, 8, 16, 4),
+              child: Text(
+                  tr('screen.settings.safety.screen.blocked_bookmark_tags')),
+            ),
+            for (final String name in _bookmarkTags)
+              ListTile(
+                title: Text(name),
+                trailing: IconButton(
+                  tooltip: tr('screen.org.organize.screen.stop_blocking'),
+                  icon: const Icon(Icons.close),
+                  onPressed: () async {
+                    await _store.unblock('bookmark_tag', name);
+                    await _reload();
+                  },
+                ),
+              ),
+          ],
         ],
       ),
     );

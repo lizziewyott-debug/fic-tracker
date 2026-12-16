@@ -94,6 +94,7 @@ class SyncOutcome {
     this.worksNew = 0,
     this.worksChanged = 0,
     this.worksFlagged = 0,
+    this.bookmarksWithTags = 0,
     this.noticesMade = 0,
     this.pagesRead = 0,
     this.startedAt,
@@ -120,6 +121,9 @@ class SyncOutcome {
   final int worksNew;
   final int worksChanged;
   final int worksFlagged;
+
+  /// Bookmarks read in this run that have at least one bookmark tag.
+  final int bookmarksWithTags;
   final int noticesMade;
   final int pagesRead;
   final DateTime? startedAt;
@@ -149,6 +153,11 @@ class SyncOutcome {
       if (worksChanged > 0) '$worksChanged changed',
       if (worksFlagged > 0) '$worksFlagged hidden or deleted',
       if (noticesMade > 0) '$noticesMade notice${noticesMade == 1 ? '' : 's'}',
+      if (worksSeen > 0 &&
+          (kind == SyncKind.importAll ||
+              kind == SyncKind.routine ||
+              kind == SyncKind.full))
+        '$worksSeen bookmarks read, $bookmarksWithTags with bookmark tags',
     ];
     if (parts.isEmpty) {
       return 'Up to date. Nothing new.';

@@ -295,6 +295,7 @@ class _WorkDetailScreenState extends State<WorkDetailScreen> {
           WorkGoneCard(work: work),
           WorkReviewCard(work: work, onChanged: _load),
           _readingSection(context, work, palette),
+          _bookmarkSection(context, work),
           WorkStage2Card(work: work, onChanged: _load),
           _notesSection(context, work),
           _planCard(context, work),
@@ -496,11 +497,66 @@ class _WorkDetailScreenState extends State<WorkDetailScreen> {
           _TagRow(
               label: tr('screen.reader.reader.details.panel.bookmark_tags'),
               tags: work.bookmarkTags,
-              emphasis: true),
+              emphasis: true,
+              bookmark: true),
         if (work.customLabels.isNotEmpty)
           _TagRow(
               label: tr('screen.reader.reader.details.panel.my_labels'),
               tags: work.customLabels),
+      ],
+    );
+  }
+
+  /// AO3's own bookmark details, kept separate from my notes and tags.
+  Widget _bookmarkSection(BuildContext context, Work work) {
+    final String? bookmarkNote = work.bookmarkNotes?.trim();
+    final bool hasNote = bookmarkNote != null && bookmarkNote.isNotEmpty;
+    final bool hasCollections = work.bookmarkCollections != null &&
+        work.bookmarkCollections!.trim().isNotEmpty;
+    if (!hasNote &&
+        work.bookmarkedAt == null &&
+        !hasCollections &&
+        !work.bookmarkPrivate &&
+        !work.bookmarkRec) {
+      return const SizedBox.shrink();
+    }
+    final String yes = tr('screen.work.work.detail.screen.yes');
+    return _Section(
+      title: tr('screen.work.work.detail.screen.ao3_bookmark'),
+      children: <Widget>[
+        if (hasNote) ...<Widget>[
+          Text(
+            tr('screen.work.work.detail.screen.ao3_bookmark_note'),
+            style: Theme.of(context).textTheme.bodySmall,
+          ),
+          const SizedBox(height: 4),
+          SelectableText(
+            bookmarkNote,
+            key: const ValueKey<String>('ao3-bookmark-note'),
+            style: Theme.of(context).textTheme.bodyMedium,
+          ),
+          const SizedBox(height: 8),
+        ],
+        if (work.bookmarkedAt != null)
+          _InfoRow(
+            label: tr('screen.work.work.detail.screen.bookmarked_on'),
+            value: formatDate(work.bookmarkedAt),
+          ),
+        if (hasCollections)
+          _InfoRow(
+            label: tr('screen.work.work.detail.screen.bookmark_collections'),
+            value: work.bookmarkCollections!,
+          ),
+        if (work.bookmarkPrivate)
+          _InfoRow(
+            label: tr('screen.work.work.detail.screen.private_bookmark'),
+            value: yes,
+          ),
+        if (work.bookmarkRec)
+          _InfoRow(
+            label: tr('screen.work.work.detail.screen.recommended_bookmark'),
+            value: yes,
+          ),
       ],
     );
   }
@@ -1106,6 +1162,7 @@ class _TagRow extends StatelessWidget {
     this.emphasis = false,
     this.mainPairing,
     this.kind,
+    this.bookmark = false,
   });
 
   final String label;
@@ -1115,6 +1172,9 @@ class _TagRow extends StatelessWidget {
 
   /// A fandom or a ship tag opens its own page. Other tags open the list.
   final TagKind? kind;
+
+  /// True for my bookmark tags, so a tap filters bookmark tags only.
+  final bool bookmark;
 
   @override
   Widget build(BuildContext context) {
@@ -1146,6 +1206,7 @@ class _TagRow extends StatelessWidget {
                     emphasis: emphasis,
                     name: tag.name,
                     kind: kind,
+                    bookmark: bookmark,
                   ),
                 )
                 .toList(),
@@ -1163,12 +1224,14 @@ class _TappableTag extends StatelessWidget {
     required this.name,
     this.emphasis = false,
     this.kind,
+    this.bookmark = false,
   });
 
   final String label;
   final String name;
   final bool emphasis;
   final TagKind? kind;
+  final bool bookmark;
 
   bool get _opensPage => kind == TagKind.fandom || kind == TagKind.relationship;
 
@@ -1198,9 +1261,9 @@ class _TappableTag extends StatelessWidget {
                   name,
                   isShip: kind == TagKind.relationship,
                 )
-              : openLibraryForTag(context, name),
-          onLongPress: () => showTagMenu(context, name),
-          onSecondaryTap: () => showTagMenu(context, name),
+              : openLibraryForTag(context, name, bookmark: bookmark),
+          onLongPress: () => showTagMenu(context, name, bookmark: bookmark),
+          onSecondaryTap: () => showTagMenu(context, name, bookmark: bookmark),
           child: MouseRegion(
             cursor: SystemMouseCursors.click,
             child: TagPill(label: label, emphasis: emphasis),

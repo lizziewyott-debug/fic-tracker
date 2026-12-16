@@ -66,7 +66,7 @@ class _FakeBrowser implements PageImportBrowser {
   bool get supported => true;
 
   @override
-  Future<void> open() async {
+  Future<void> open(Uri start) async {
     opened = true;
   }
 
@@ -175,6 +175,28 @@ void main() {
     await settleAsync(tester, rounds: 10);
 
     expect(find.text('Page 2 of 2 imported'), findsOneWidget);
+  });
+
+  testWidgets('a retry-later page stops automatic reading until I act',
+      (WidgetTester tester) async {
+    final _FakeBrowser browser = _FakeBrowser(
+      html: '<html><body><p>AO3 says: try again later.</p></body></html>',
+    );
+    await open(tester, browser);
+
+    await tester.tap(find.byKey(const ValueKey<String>('page-import-read')));
+    await settleAsync(tester, rounds: 10);
+
+    expect(find.textContaining('AO3 asked you to try again later'),
+        findsOneWidget);
+    expect(find.text('Continue'), findsOneWidget);
+    expect(find.text('Nothing imported yet'), findsOneWidget);
+
+    // Turning to another page does not auto-read while it is paused.
+    browser.turnTo(2);
+    await settleAsync(tester, rounds: 10);
+    expect(find.text('Nothing imported yet'), findsOneWidget);
+    expect(await library.workDao.all(), isEmpty);
   });
 
   testWidgets('saved progress is shown when I come back',

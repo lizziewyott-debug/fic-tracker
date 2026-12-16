@@ -108,7 +108,8 @@ class _PanelBody extends StatelessWidget {
         Icons.label_outline,
       ),
       _TagGroup(tr('screen.reader.reader.details.panel.bookmark_tags'),
-          work.bookmarkTags, Icons.bookmark_outline),
+          work.bookmarkTags, Icons.bookmark_outline,
+          bookmark: true),
       _TagGroup(tr('screen.reader.reader.details.panel.my_labels'),
           work.customLabels, Icons.sell_outlined),
       _TagGroup(
@@ -178,7 +179,11 @@ class _PanelBody extends StatelessWidget {
               runSpacing: 6,
               children: <Widget>[
                 for (final Tag tag in group.tags)
-                  _TagChip(tag: tag, label: tag.name),
+                  _TagChip(
+                    tag: tag,
+                    label: tag.name,
+                    bookmark: group.bookmark,
+                  ),
               ],
             ),
           ],
@@ -197,19 +202,25 @@ class _PanelBody extends StatelessWidget {
 }
 
 class _TagGroup {
-  const _TagGroup(this.label, this.tags, this.icon);
+  const _TagGroup(this.label, this.tags, this.icon, {this.bookmark = false});
 
   final String label;
   final List<Tag> tags;
   final IconData icon;
+  final bool bookmark;
 }
 
 /// One tappable tag. Tap filters, hold or right-click opens the menu.
 class _TagChip extends StatelessWidget {
-  const _TagChip({required this.tag, required this.label});
+  const _TagChip({
+    required this.tag,
+    required this.label,
+    this.bookmark = false,
+  });
 
   final Tag tag;
   final String label;
+  final bool bookmark;
 
   @override
   Widget build(BuildContext context) {
@@ -228,10 +239,10 @@ class _TagChip extends StatelessWidget {
           borderRadius: BorderRadius.circular(8),
           clipBehavior: Clip.antiAlias,
           child: InkWell(
-            onTap: () => openLibraryForTag(context, label),
-            onLongPress: () => showTagMenu(context, label),
+            onTap: () => openLibraryForTag(context, label, bookmark: bookmark),
+            onLongPress: () => showTagMenu(context, label, bookmark: bookmark),
             onSecondaryTapDown: (TapDownDetails details) =>
-                showTagMenu(context, label),
+                showTagMenu(context, label, bookmark: bookmark),
             child: Padding(
               padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 8),
               child: ConstrainedBox(

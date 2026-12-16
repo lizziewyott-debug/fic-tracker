@@ -19,6 +19,7 @@ import '../../core/ao3/fetch/page_source.dart';
 import '../../core/ao3/fetch/request_gate.dart';
 import '../../core/auth/secure_session_store.dart';
 import '../../core/auth/session.dart';
+import '../../core/db/dao/bookmark_conflict_dao.dart';
 import '../../core/models/work.dart';
 import '../../core/sync/sync_models.dart';
 import '../../core/sync/sync_service.dart';
@@ -26,6 +27,7 @@ import '../auth/sign_in_screen.dart';
 import '../common/android_ao3_browser.dart';
 import '../common/ao3_check_overlay.dart';
 import '../library/gone_check_screen.dart';
+import 'bookmark_conflict_screen.dart';
 import 'page_import_screen.dart';
 import 'settings_widgets.dart';
 import '../../core/i18n/strings.dart';
@@ -79,6 +81,7 @@ class _Ao3ScreenState extends State<Ao3Screen> {
   bool _messageOk = true;
   bool _sampleBusy = false;
   Ao3SampleOutcome? _sampleOutcome;
+  int _conflicts = 0;
   bool _checkBusy = false;
   Timer? _gateTimer;
 
@@ -111,6 +114,13 @@ class _Ao3ScreenState extends State<Ao3Screen> {
   Future<void> _load() async {
     try {
       await _read();
+      if (mounted) {
+        final int count =
+            await BookmarkConflictDao(AppScope.of(context).database).count();
+        if (mounted) {
+          setState(() => _conflicts = count);
+        }
+      }
     } on Object catch (error) {
       if (!mounted) {
         return;
@@ -404,7 +414,12 @@ class _Ao3ScreenState extends State<Ao3Screen> {
     setState(() => _checkBusy = true);
     try {
       clearCachedPages(sync.source);
-      await sync.source.page(Ao3Urls.bookmarkPage(1));
+      final String? username = await sync.signedInUsername();
+      if (username == null) {
+        _say(tr('screen.settings.ao3.check.sign_in_in_the_window'), ok: false);
+        return;
+      }
+      await sync.source.page(Ao3Urls.bookmarkPage(username, 1));
       _say(tr('screen.settings.ao3.screen.ao3_answered_normally'));
     } on Ao3Challenge {
       _say(
@@ -464,10 +479,15 @@ class _Ao3ScreenState extends State<Ao3Screen> {
           ok: false);
       return;
     }
+    final String? username = _username ?? await sync.signedInUsername();
+    if (!mounted) {
+      return;
+    }
     final Ao3SampleService service = widget.sampleService ??
         Ao3SampleService(
           source: sync.source,
           folder: Ao3SampleService.folderIn(AppScope.of(context).rootFolder),
+          username: username,
         );
     setState(() {
       _sampleBusy = true;
@@ -574,6 +594,10 @@ class _Ao3ScreenState extends State<Ao3Screen> {
               _accountCard(theme),
               const SizedBox(height: 16),
               _syncCard(theme, sync),
+              if (_conflicts > 0) ...<Widget>[
+                const SizedBox(height: 16),
+                _conflictCard(theme),
+              ],
               const SizedBox(height: 16),
               _sampleCard(theme),
               const SizedBox(height: 16),
@@ -606,6 +630,33 @@ class _Ao3ScreenState extends State<Ao3Screen> {
         Text(
           tr('screen.settings.ao3.screen.ao3_is_not_used_in_the'),
           style: theme.textTheme.bodyMedium,
+        ),
+      ],
+    );
+  }
+
+  /// Bookmark tag or note changes where my edit and AO3 differ.
+  Widget _conflictCard(ThemeData theme) {
+    return SettingsCard(
+      key: const ValueKey<String>('ao3-conflict-card'),
+      title: tr('screen.settings.ao3.screen.bookmark_changes_to_choose'),
+      children: <Widget>[
+        Text(
+          tr(
+            'screen.settings.ao3.screen.value1_bookmark_changes_need_my_choice',
+            <String, String>{'value1': '$_conflicts'},
+          ),
+          style: theme.textTheme.bodyMedium,
+        ),
+        const SizedBox(height: 8),
+        FilledButton.icon(
+          key: const ValueKey<String>('open-conflicts'),
+          onPressed: () async {
+            await BookmarkConflictScreen.open(context);
+            await _load();
+          },
+          icon: const Icon(Icons.compare_arrows, size: 18),
+          label: Text(tr('screen.settings.ao3.screen.review_changes')),
         ),
       ],
     );

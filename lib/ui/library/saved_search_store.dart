@@ -20,6 +20,8 @@ class SavedSearch {
     required this.allTags,
     required this.anyTags,
     required this.excludedTags,
+    this.bookmarkTags = const <String>{},
+    this.excludedBookmarkTags = const <String>{},
     required this.tagMatchAll,
     required this.sort,
     required this.ascending,
@@ -38,6 +40,12 @@ class SavedSearch {
   /// Tags a work must not have.
   final Set<String> excludedTags;
 
+  /// My bookmark tags that must all be present.
+  final Set<String> bookmarkTags;
+
+  /// My bookmark tags a work must not have.
+  final Set<String> excludedBookmarkTags;
+
   final bool tagMatchAll;
   final WorkSort sort;
   final bool ascending;
@@ -47,6 +55,8 @@ class SavedSearch {
         allTags: allTags,
         tags: anyTags,
         excludedTags: excludedTags,
+        bookmarkTags: bookmarkTags,
+        excludedBookmarkTags: excludedBookmarkTags,
         tagMatchAll: tagMatchAll,
         sort: sort,
         ascending: ascending,
@@ -64,6 +74,12 @@ class SavedSearch {
       if (excludedTags.isNotEmpty)
         tr('screen.library.saved.search.store.not_value1',
             <String, String>{'value1': _join(excludedTags)}),
+      if (bookmarkTags.isNotEmpty)
+        tr('screen.library.saved.search.store.bookmark_tags_value1',
+            <String, String>{'value1': _join(bookmarkTags)}),
+      if (excludedBookmarkTags.isNotEmpty)
+        tr('screen.library.saved.search.store.not_bookmark_tags_value1',
+            <String, String>{'value1': _join(excludedBookmarkTags)}),
       tr('screen.library.library.screen.sort_value1',
           <String, String>{'value1': sort.label}),
     ];
@@ -113,6 +129,8 @@ class SavedSearch {
       allTags: all,
       anyTags: any,
       excludedTags: _strings(map['excludedTags']),
+      bookmarkTags: _strings(map['bookmarkTags']),
+      excludedBookmarkTags: _strings(map['excludedBookmarkTags']),
       tagMatchAll: matchAll is bool ? matchAll : true,
       sort: sortName is String
           ? WorkSort.values.firstWhere(
@@ -163,6 +181,8 @@ class SavedSearchStore {
         'allTags': query.allTags.toList(),
         'tags': query.tags.toList(),
         'excludedTags': query.excludedTags.toList(),
+        'bookmarkTags': query.bookmarkTags.toList(),
+        'excludedBookmarkTags': query.excludedBookmarkTags.toList(),
         'tagMatchAll': query.tagMatchAll,
         'sort': query.sort.name,
         'ascending': query.ascending,

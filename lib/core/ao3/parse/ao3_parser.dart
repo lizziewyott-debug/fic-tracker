@@ -22,12 +22,14 @@ class Ao3Parser {
   ParsedBookmarkPage parseBookmarkPage(String html, {int page = 1}) {
     final Document doc = _document(html);
     final int? totalPages = _totalPages(doc, page);
+    final int? totalBookmarks = _totalBookmarks(doc);
 
     if (needsSignIn(html)) {
       return ParsedBookmarkPage(
         bookmarks: const <ParsedBookmark>[],
         page: page,
         totalPages: totalPages,
+        totalBookmarks: totalBookmarks,
         needsSignIn: true,
       );
     }
@@ -43,11 +45,13 @@ class Ao3Parser {
           notFound: true,
         );
       }
-      if (doc.querySelector('.bookmarks-index') != null) {
+      if (doc.querySelector('.bookmarks-index') != null ||
+          totalBookmarks != null) {
         return ParsedBookmarkPage(
           bookmarks: const <ParsedBookmark>[],
           page: page,
           totalPages: totalPages,
+          totalBookmarks: totalBookmarks,
         );
       }
       throw const Ao3ParseException(
@@ -59,6 +63,7 @@ class Ao3Parser {
       bookmarks: items.map(_bookmarkFrom).toList(),
       page: page,
       totalPages: totalPages,
+      totalBookmarks: totalBookmarks,
     );
   }
 
@@ -182,8 +187,12 @@ class Ao3Parser {
     final Element? workLink = _firstWorkLink(item, heading);
     final String href = workLink?.attributes['href'] ?? '';
     final String? ao3Id = Ao3Urls.workIdFromUrl(href);
-    final bool external =
-        ao3Id == null && href.isNotEmpty && !Ao3Urls.isAo3Url(href);
+    final String fullUrl = href.isEmpty ? '' : Ao3Urls.absolute(href);
+    // An external work links to /external_works/<id> or to a site outside AO3.
+    // A series link is not an external bookmark.
+    final bool external = ao3Id == null &&
+        href.isNotEmpty &&
+        (fullUrl.contains('/external_works/') || !Ao3Urls.isAo3Url(fullUrl));
     final Element? user =
         item.querySelector('.user.module') ?? item.querySelector('.user');
 
@@ -192,9 +201,18 @@ class Ao3Parser {
     final String status = _textOrNull(item.querySelector('dd.status')) ?? '';
     final Element? seriesBlock =
         item.querySelector('.series') ?? item.querySelector('h6');
+    final String userStatus = _text(
+        user?.querySelector('p.status') ?? user?.querySelector('.status'));
+    final bool isPrivate = item.classes.contains('private') ||
+        item.classes.contains('private-bookmark') ||
+        user?.querySelector('.private') != null ||
+        userStatus.contains('Private Bookmark');
+    final bool isRec = item.classes.contains('rec') ||
+        user?.querySelector('.rec') != null ||
+        userStatus.contains('Rec');
 
     return ParsedBookmark(
-      workUrl: href.isEmpty ? '' : Ao3Urls.absolute(href),
+      workUrl: fullUrl,
       ao3Id: ao3Id,
       title: _titleOf(workLink, heading),
       authors: _authorsFrom(item.querySelectorAll('a[rel=author]')),
@@ -205,19 +223,25 @@ class Ao3Parser {
       chaptersPosted: parts?.posted,
       chaptersTotal: parts?.total,
       workStatusText: status.isEmpty ? null : status,
+      // The work's own date is in the header. The bookmark date is a separate
+      // line in my bookmark block, so it must never stand in for this one.
       lastUpdated: _parseDateKeepOrder(
-        _textOrNull(item.querySelector('.header .datetime') ??
-            item.querySelector('.datetime')),
+        _textOrNull(item.querySelector('.header .datetime')),
       ),
       tags: _bookmarkTags(item),
       bookmarkTags: _bookmarkerTags(user),
-      bookmarkNotes: _textOrNull(user?.querySelector('blockquote.userstuff')),
+      bookmarkNotes: _notesText(
+        user?.querySelector('blockquote.userstuff.notes') ??
+            user?.querySelector('blockquote.userstuff'),
+      ),
       bookmarkId: _bookmarkId(item),
-      isPrivate: item.classes.contains('private') ||
-          item.classes.contains('private-bookmark') ||
-          _text(item).contains('Private Bookmark'),
-      isRec: item.classes.contains('rec') || _text(item).contains('Rec?'),
+      isPrivate: isPrivate,
+      isRec: isRec,
       bookmarkCollections: _collections(user),
+      bookmarkedAt: _parseDateKeepOrder(
+        _textOrNull(user?.querySelector('p.datetime') ??
+            user?.querySelector('.datetime')),
+      ),
       isExternal: external,
       isRestricted: _text(item).contains('only available to registered users'),
       seriesName: _seriesName(seriesBlock),
@@ -236,7 +260,12 @@ class Ao3Parser {
     if (anyWork != null) {
       return anyWork;
     }
-    // An external bookmark links away from AO3.
+    // An external bookmark links to /external_works/<id> or away from AO3.
+    final Element? externalWork =
+        item.querySelector('a[href*="/external_works/"]');
+    if (externalWork != null) {
+      return externalWork;
+    }
     return heading?.querySelector('a');
   }
 
@@ -252,29 +281,34 @@ class Ao3Parser {
 
   List<ParsedTag> _bookmarkTags(Element item) {
     final List<ParsedTag> tags = <ParsedTag>[];
-    final Element? fandoms = item.querySelector('h5.fandoms');
-    if (fandoms != null) {
-      for (final Element link in fandoms.querySelectorAll('a')) {
-        final String name = _text(link);
-        if (name.isNotEmpty) {
-          tags.add(ParsedTag(name, TagKind.fandom));
-        }
+    void add(ParsedTag tag) {
+      if (tag.name.isNotEmpty &&
+          !tags
+              .any((ParsedTag t) => t.name == tag.name && t.kind == tag.kind)) {
+        tags.add(tag);
       }
     }
-    // Bookmarker's tags live in their own block, which comes later.
-    final Element? list = item.querySelector('.header ul.tags.commas') ??
-        item.querySelector('ul.tags.commas');
-    if (list != null) {
+
+    // The work's own tags live in the header block. My bookmark tags live in
+    // the .user.module block, so never read tags outside the header here.
+    final Element? header = item.querySelector('.header');
+    if (header == null) {
+      return tags;
+    }
+    final Element? fandoms = header.querySelector('h5.fandoms');
+    if (fandoms != null) {
+      for (final Element link in fandoms.querySelectorAll('a')) {
+        add(ParsedTag(_text(link), TagKind.fandom));
+      }
+    }
+    for (final Element list in header.querySelectorAll('ul.tags')) {
       for (final Element entry in list.querySelectorAll('li')) {
         final TagKind? kind = _kindOf(entry.classes);
         if (kind == null) {
           continue;
         }
         for (final Element link in entry.querySelectorAll('a')) {
-          final String name = _text(link);
-          if (name.isNotEmpty && !tags.any((ParsedTag t) => t.name == name)) {
-            tags.add(ParsedTag(name, kind));
-          }
+          add(ParsedTag(_text(link), kind));
         }
       }
     }
@@ -286,10 +320,11 @@ class Ao3Parser {
       return const <String>[];
     }
     final List<String> names = <String>[];
+    final Set<String> seen = <String>{};
     for (final Element block in user.querySelectorAll('ul.tags')) {
       for (final Element link in block.querySelectorAll('a')) {
         final String name = _text(link);
-        if (name.isNotEmpty) {
+        if (name.isNotEmpty && seen.add(name.toLowerCase())) {
           names.add(name);
         }
       }
@@ -297,14 +332,110 @@ class Ao3Parser {
     return names;
   }
 
-  String? _collections(Element? user) {
-    final Element? line = user?.querySelector('.collections');
-    if (line == null) {
+  String? _notesText(Element? element) {
+    if (element == null) {
       return null;
     }
-    final String text = _text(line);
-    final String cleaned = text.replaceFirst(RegExp('^Collections?:?\\s*'), '');
-    return cleaned.isEmpty ? null : cleaned;
+    // `<br>` and separate paragraphs or list items are line breaks. Plain
+    // `element.text` joins them with no space.
+    final StringBuffer buffer = StringBuffer();
+    const Set<String> blocks = <String>{
+      'p',
+      'div',
+      'li',
+      'blockquote',
+      'h1',
+      'h2',
+      'h3',
+      'h4',
+      'h5',
+      'h6',
+    };
+    void addBreak() {
+      if (buffer.isNotEmpty && !buffer.toString().endsWith('\n')) {
+        buffer.write('\n');
+      }
+    }
+
+    void walk(Node node) {
+      if (node is Text) {
+        buffer.write(node.data);
+        return;
+      }
+      if (node is Element) {
+        final String tag = node.localName ?? '';
+        if (tag == 'br') {
+          buffer.write('\n');
+          return;
+        }
+        final bool block = blocks.contains(tag);
+        if (block) {
+          addBreak();
+        }
+        for (final Node child in node.nodes) {
+          walk(child);
+        }
+        if (block) {
+          addBreak();
+        }
+        return;
+      }
+      for (final Node child in node.nodes) {
+        walk(child);
+      }
+    }
+
+    for (final Node child in element.nodes) {
+      walk(child);
+    }
+    final String raw = buffer.toString().replaceAll('\r\n', '\n');
+    final List<String> lines = raw.split('\n').map((String line) {
+      return line.replaceAll(_spaces, ' ').trim();
+    }).toList();
+    while (lines.isNotEmpty && lines.first.isEmpty) {
+      lines.removeAt(0);
+    }
+    while (lines.isNotEmpty && lines.last.isEmpty) {
+      lines.removeAt(lines.length - 1);
+    }
+    final String text = lines.join('\n').trim();
+    return text.isEmpty ? null : text;
+  }
+
+  String? _collections(Element? user) {
+    if (user == null) {
+      return null;
+    }
+    // AO3 shows collections as a heading or dt "Bookmarker's Collections:"
+    // followed by a list of links.
+    final Element? line = user.querySelector('.collections');
+    if (line != null) {
+      final String cleaned =
+          _text(line).replaceFirst(RegExp('^Collections?:?\\s*'), '');
+      return cleaned.isEmpty ? null : cleaned;
+    }
+    final List<Element> labels = user.querySelectorAll('dt, h6.meta, h6');
+    for (final Element label in labels) {
+      if (!_text(label).toLowerCase().contains('collections')) {
+        continue;
+      }
+      final Element? list = label.nextElementSibling?.querySelector('ul') ??
+          label.nextElementSibling;
+      if (list == null) {
+        continue;
+      }
+      final List<String> names = <String>[];
+      for (final Element link in list.querySelectorAll('a')) {
+        final String name = _text(link);
+        if (name.isNotEmpty) {
+          names.add(name);
+        }
+      }
+      if (names.isNotEmpty) {
+        return names.join(', ');
+      }
+    }
+    return null;
   }
 
   String? _bookmarkId(Element item) {
@@ -425,6 +556,39 @@ class Ao3Parser {
 
   // ------------------------------------------------------------------ helpers
 
+  /// AO3's header count, for example "1 - 20 of 234 Bookmarks" or
+  /// "234 Bookmarks". Null when the page does not show a count.
+  int? _totalBookmarks(Document doc) {
+    final Iterable<Element> blocks = <Element>[
+      ...doc.querySelectorAll('h1, h2, h3, .bookmarks-index .heading'),
+    ];
+    int? fromText(String text) {
+      final RegExpMatch? of = RegExp(
+        r'of\s+([\d,]+)\s+Bookmarks?\b',
+        caseSensitive: false,
+      ).firstMatch(text);
+      if (of != null) {
+        return int.tryParse(of.group(1)!.replaceAll(',', ''));
+      }
+      final RegExpMatch? only = RegExp(
+        r'^\s*([\d,]+)\s+Bookmarks?\b',
+        caseSensitive: false,
+      ).firstMatch(text);
+      if (only != null) {
+        return int.tryParse(only.group(1)!.replaceAll(',', ''));
+      }
+      return null;
+    }
+
+    for (final Element block in blocks) {
+      final int? count = fromText(_text(block));
+      if (count != null) {
+        return count;
+      }
+    }
+    return null;
+  }
+
   int? _totalPages(Document doc, int page) {
     final Element? pagination =
         doc.querySelector('.pagination') ?? doc.querySelector('ol.pagination');
@@ -491,7 +655,7 @@ class Ao3Parser {
     if (classes.contains('warnings') || classes.contains('warning')) {
       return TagKind.warning;
     }
-    if (classes.contains('freeform')) {
+    if (classes.contains('freeforms') || classes.contains('freeform')) {
       return TagKind.freeform;
     }
     return null;

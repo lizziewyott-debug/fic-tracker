@@ -42,6 +42,7 @@ class _TagFilterBarState extends State<TagFilterBar> {
   /// The tags that must be present: all of them, or any of them.
   Set<String> get _included =>
       _query.tagMatchAll ? _query.allTags : _query.tags;
+  Set<String> get _tags => _query.tags;
 
   Future<void> _setIncluded(Set<String> next) {
     return widget.controller.setQuery(
@@ -73,11 +74,34 @@ class _TagFilterBarState extends State<TagFilterBar> {
         ),
       );
 
+  Future<void> _removeBookmark(String tag) => widget.controller.setQuery(
+        _query.copyWith(
+          bookmarkTags: <String>{..._query.bookmarkTags}..remove(tag),
+        ),
+      );
+
+  Future<void> _excludeBookmark(String tag) => widget.controller.setQuery(
+        _query.copyWith(
+          excludedBookmarkTags: <String>{..._query.excludedBookmarkTags, tag},
+          bookmarkTags: <String>{..._query.bookmarkTags}..remove(tag),
+        ),
+      );
+
+  Future<void> _includeBookmarkAgain(String tag) => widget.controller.setQuery(
+        _query.copyWith(
+          excludedBookmarkTags: <String>{..._query.excludedBookmarkTags}
+            ..remove(tag),
+          bookmarkTags: <String>{..._query.bookmarkTags, tag},
+        ),
+      );
+
   Future<void> _clearTags() => widget.controller.setQuery(
         _query.copyWith(
           tags: const <String>{},
           allTags: const <String>{},
           excludedTags: const <String>{},
+          bookmarkTags: const <String>{},
+          excludedBookmarkTags: const <String>{},
         ),
       );
 
@@ -181,12 +205,34 @@ class _TagFilterBarState extends State<TagFilterBar> {
       builder: (BuildContext context) => _AddTagDialog(
         suggestions: all,
         already: <String>{..._included, ..._query.excludedTags},
+        alreadyBookmarks: <String>{
+          ..._query.bookmarkTags,
+          ..._query.excludedBookmarkTags
+        },
       ),
     );
     if (picked == null || picked.isEmpty || !mounted) {
       return;
     }
-    await _setIncluded(<String>{..._included, ...picked});
+    final Set<String> workTags = <String>{};
+    final Set<String> bookmarkTags = <String>{};
+    for (final String key in picked) {
+      if (key.startsWith('b:')) {
+        bookmarkTags.add(key.substring(2));
+      } else {
+        workTags.add(key.substring(2));
+      }
+    }
+    await widget.controller.setQuery(
+      _query.copyWith(
+        allTags: _query.tagMatchAll
+            ? <String>{..._included, ...workTags}
+            : _query.allTags,
+        tags:
+            _query.tagMatchAll ? _query.tags : <String>{..._tags, ...workTags},
+        bookmarkTags: <String>{..._query.bookmarkTags, ...bookmarkTags},
+      ),
+    );
   }
 
   Future<void> _saveSearch() async {
@@ -273,7 +319,10 @@ class _TagFilterBarState extends State<TagFilterBar> {
         AppScope.of(context).themes.paletteFor(theme.brightness);
     final Set<String> included = _included;
     final bool any = !_query.tagMatchAll;
-    final bool empty = included.isEmpty && _query.excludedTags.isEmpty;
+    final bool empty = included.isEmpty &&
+        _query.excludedTags.isEmpty &&
+        _query.bookmarkTags.isEmpty &&
+        _query.excludedBookmarkTags.isEmpty;
 
     return Material(
       color: palette.surfaceAlt,
@@ -322,6 +371,24 @@ class _TagFilterBarState extends State<TagFilterBar> {
                     excluded: true,
                     onRemove: () => _includeAgain(tag),
                     onExclude: () => _remove(tag),
+                  ),
+                for (final String tag in _query.bookmarkTags)
+                  _TagChip(
+                    key: ValueKey<String>('bookmark-include-$tag'),
+                    label: tag,
+                    excluded: false,
+                    bookmark: true,
+                    onRemove: () => _removeBookmark(tag),
+                    onExclude: () => _excludeBookmark(tag),
+                  ),
+                for (final String tag in _query.excludedBookmarkTags)
+                  _TagChip(
+                    key: ValueKey<String>('bookmark-exclude-$tag'),
+                    label: tag,
+                    excluded: true,
+                    bookmark: true,
+                    onRemove: () => _includeBookmarkAgain(tag),
+                    onExclude: () => _removeBookmark(tag),
                   ),
                 ActionChip(
                   key: const Key('tag-add'),
@@ -413,10 +480,12 @@ class _TagChip extends StatefulWidget {
     required this.excluded,
     required this.onRemove,
     required this.onExclude,
+    this.bookmark = false,
   });
 
   final String label;
   final bool excluded;
+  final bool bookmark;
   final VoidCallback onRemove;
   final VoidCallback onExclude;
 
@@ -467,7 +536,11 @@ class _TagChipState extends State<_TagChip> {
                   )
                 : theme.textTheme.labelMedium,
           ),
-          avatar: widget.excluded ? const Icon(Icons.block, size: 16) : null,
+          avatar: widget.excluded
+              ? const Icon(Icons.block, size: 16)
+              : (widget.bookmark
+                  ? const Icon(Icons.bookmark_outline, size: 16)
+                  : null),
           onDeleted: widget.onRemove,
           deleteButtonTooltipMessage: widget.excluded
               ? tr('screen.library.tag.filter.bar.include_this_tag_again')
@@ -484,10 +557,15 @@ class _TagChipState extends State<_TagChip> {
 }
 
 class _AddTagDialog extends StatefulWidget {
-  const _AddTagDialog({required this.suggestions, required this.already});
+  const _AddTagDialog({
+    required this.suggestions,
+    required this.already,
+    this.alreadyBookmarks = const <String>{},
+  });
 
   final List<TagSuggestion> suggestions;
   final Set<String> already;
+  final Set<String> alreadyBookmarks;
 
   @override
   State<_AddTagDialog> createState() => _AddTagDialogState();
@@ -540,13 +618,25 @@ class _AddTagDialogState extends State<_AddTagDialog> {
                       itemCount: matches.length,
                       itemBuilder: (BuildContext context, int index) {
                         final TagSuggestion tag = matches[index];
-                        final bool on = _picked.contains(tag.name);
-                        final bool used = widget.already.contains(tag.name);
+                        final String key =
+                            '${tag.isBookmark ? 'b' : 't'}:${tag.name}';
+                        final bool on = _picked.contains(key);
+                        final bool used = tag.isBookmark
+                            ? widget.alreadyBookmarks.contains(tag.name)
+                            : widget.already.contains(tag.name);
                         return CheckboxListTile(
                           value: on,
                           enabled: !used,
                           dense: true,
-                          title: Text(tag.name),
+                          title: Row(
+                            children: <Widget>[
+                              if (tag.isBookmark) ...<Widget>[
+                                const Icon(Icons.bookmark_outline, size: 15),
+                                const SizedBox(width: 4),
+                              ],
+                              Expanded(child: Text(tag.name)),
+                            ],
+                          ),
                           subtitle: Text(used
                               ? tr(
                                   'screen.library.tag.filter.bar.already_in_this_filter')
@@ -556,9 +646,9 @@ class _AddTagDialogState extends State<_AddTagDialog> {
                           onChanged: (bool? value) {
                             setState(() {
                               if (value ?? false) {
-                                _picked.add(tag.name);
+                                _picked.add(key);
                               } else {
-                                _picked.remove(tag.name);
+                                _picked.remove(key);
                               }
                             });
                           },

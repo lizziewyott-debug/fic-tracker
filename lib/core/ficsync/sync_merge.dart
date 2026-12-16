@@ -101,7 +101,8 @@ class WorkMerge {
       patched[conflict.field] = conflict.mine;
     }
     final Work merged =
-        Work.fromMap(patched, authors: authors, tags: tags).copyWith(
+        Work.fromMap(patched, authors: authors, tags: _tagsKeepingMine())
+            .copyWith(
       id: local?.id,
       syncId: syncId,
       filePath: local?.filePath,
@@ -110,6 +111,22 @@ class WorkMerge {
       downloadedAt: local?.downloadedAt,
     );
     return merged;
+  }
+
+  /// Bookmark tags are a list, so they are kept from my local work directly.
+  List<Tag> _tagsKeepingMine() {
+    final Work? existing = local;
+    if (existing == null ||
+        !conflicts.any((FieldConflict c) => c.field == 'bookmark_tags')) {
+      return tags;
+    }
+    final List<Tag> all = <Tag>[
+      ...tags.where((Tag tag) => tag.kind != TagKind.bookmark),
+      ...existing.bookmarkTags,
+    ];
+    return <Tag>[
+      for (int i = 0; i < all.length; i++) all[i].copyWith(position: i),
+    ];
   }
 }
 
@@ -137,6 +154,7 @@ class SyncMerger {
     'series_name',
     'language',
     'bookmark_collections',
+    'bookmark_notes',
     'bookmark_tags',
   };
 
@@ -177,6 +195,10 @@ class SyncMerger {
     'bookmark_private',
     'bookmark_rec',
     'bookmark_collections',
+    'bookmark_notes',
+    'bookmark_created_at',
+    'bookmark_tags_ao3',
+    'bookmark_notes_ao3',
     'is_marked_for_later',
     'ao3_fetched_at',
     'local_overrides',
@@ -192,6 +214,7 @@ class SyncMerger {
     'series_name': 'Series',
     'language': 'Language',
     'bookmark_collections': 'Collections',
+    'bookmark_notes': 'AO3 bookmark note',
     'bookmark_tags': 'Bookmark tags',
   };
 
@@ -217,6 +240,11 @@ class SyncMerger {
     final List<FieldConflict> conflicts = <FieldConflict>[];
 
     for (final String field in mergedFields) {
+      // An older sync file has no value for a new column. Keep what I have.
+      if (mine != null && !theirsMap.containsKey(field)) {
+        merged[field] = mineMap[field];
+        continue;
+      }
       // A field I corrected by hand is mine, whatever the other device says.
       if (overrides.contains(field)) {
         merged[field] = mineMap[field];

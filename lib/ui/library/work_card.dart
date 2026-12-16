@@ -159,6 +159,20 @@ class WorkCard extends StatelessWidget {
                           label: DateFormat.yMMMd().format(work.lastUpdated!),
                           color: palette.mutedText,
                         ),
+                      if (work.bookmarkTags.isNotEmpty)
+                        _Meta(
+                          icon: Icons.bookmarks_outlined,
+                          label: tr(
+                            'screen.library.work.card.my_bookmark_tags_value1',
+                            <String, String>{
+                              'value1': work.bookmarkTags
+                                  .take(3)
+                                  .map((Tag t) => t.name)
+                                  .join(', '),
+                            },
+                          ),
+                          color: palette.primary,
+                        ),
                     ],
                   ),
                   if (work.isDeletedOnAo3 ||
@@ -242,7 +256,14 @@ class _Meta extends StatelessWidget {
       children: <Widget>[
         Icon(icon, size: 13, color: color),
         const SizedBox(width: 3),
-        Text(label, style: TextStyle(fontSize: 11.5, color: color)),
+        Flexible(
+          child: Text(
+            label,
+            maxLines: 1,
+            overflow: TextOverflow.ellipsis,
+            style: TextStyle(fontSize: 11.5, color: color),
+          ),
+        ),
       ],
     );
   }

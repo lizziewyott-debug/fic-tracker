@@ -37,12 +37,12 @@ void main() {
   group('AO3 addresses', () {
     test('bookmark, history and work addresses are built', () {
       expect(
-        Ao3Urls.bookmarkPage(3).toString(),
-        'https://archiveofourown.org/users/me/bookmarks?page=3',
+        Ao3Urls.bookmarkPage('tester', 3).toString(),
+        'https://archiveofourown.org/users/tester/bookmarks?page=3',
       );
       expect(
-        Ao3Urls.historyPage(2).toString(),
-        'https://archiveofourown.org/users/me/readings?page=2',
+        Ao3Urls.historyPage('tester', 2).toString(),
+        'https://archiveofourown.org/users/tester/readings?page=2',
       );
       expect(
         Ao3Urls.workPage('1234567').toString(),

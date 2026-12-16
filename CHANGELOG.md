@@ -4,6 +4,48 @@ Every release is listed here, newest first. Each entry says what you can do now
 that you could not do before, in plain words. The app is Fic Tracker; a story
 saved in it is called a fic.
 
+## Unreleased
+
+Bookmark import fixes. Your library keeps every fic, note and tag it had.
+
+- **Automatic import reads the real bookmarks address.** The app used
+  `/users/me/bookmarks`, which AO3 does not know, so it stopped without a word.
+  It now puts your real AO3 sign-in name in the address.
+- **Automatic import uses the signed-in browser page by page.** Each bookmarks
+  page is loaded in the built-in browser and the shown page is read, with the
+  same one-at-a-time rule and at least 10 seconds between requests.
+- The progress line shows the page number, for example "page 3 of 12", and the
+  counts: bookmarks read and how many have bookmark tags.
+- A stopped or failed import remembers the last finished page. The next import
+  continues from the next page. Pause, resume and stop still work.
+- **An empty page with a count now stops the import.** If AO3 says there are
+  bookmarks but the page shows none, the app says so, changes nothing, flags no
+  fic and keeps a copy of the page with personal data removed.
+- **Bookmark details are kept apart from my own notes.** AO3's bookmark note,
+  the date I bookmarked the work, private, rec, collections and bookmark tags
+  are saved separately from the work's tags and my notes.
+- **Bookmark tags stay bookmark tags everywhere.** Work tags, bookmark tags,
+  filters, tappable tags, the Library, work details, exports and sync files
+  keep the two apart. Extra work tags (`freeforms`) are now read too.
+- **Re-importing never overwrites my bookmark tag or note edits.** If AO3 also
+  changed the same bookmark, both values are shown in Settings so I can choose.
+- Page-by-page import uses the same parser, the real user name and the same
+  bookmark details. It shows counts for bookmarks read and with bookmark tags.
+- **A sync keeps my own tags.** Labels, mood tags and trope tags no longer drop
+  when a bookmarked fic is synced. A missing work date no longer erases the old
+  one.
+- **A stale page is not accepted as the next page.** The app checks that the
+  shown page has the right AO3 user and page number, and stops if the browser
+  did not finish loading.
+- **Bookmark notes keep line breaks.** Text with `<br>` or separate paragraphs
+  stays on separate lines. A note that says "Private Bookmark" does not make a
+  public bookmark private, and a count of one bookmark is read too.
+- **Page-by-page import obeys a "try again later" page.** It stops, pauses
+  automatic reading until I act, and keeps my saved progress.
+- **Bookmark tags stay apart in shelves, hide rules and search.** A smart shelf,
+  hide rule or search block for a bookmark tag no longer matches a work tag with
+  the same name. A sync-file "keep mine" choice now keeps my bookmark tags too.
+
 ## 1.2.2 — 14 December 2026
 
 A small change to how fast the app talks to AO3. Your library, your AO3

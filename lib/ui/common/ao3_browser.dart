@@ -21,7 +21,7 @@ import '../../core/ao3/ao3_urls.dart';
 import '../../core/ao3/fetch/webview_page_source.dart';
 import '../../core/i18n/strings.dart';
 
-class Ao3Browser implements Ao3BrowserChannel {
+class Ao3Browser implements Ao3ShownPageChannel {
   Ao3Browser._();
 
   /// The one engine.
@@ -68,12 +68,34 @@ class Ao3Browser implements Ao3BrowserChannel {
     presented.value = true;
     final bool started = await ensureStarted();
     if (started) {
-      await _goTo(Ao3Urls.bookmarkPage(1).toString());
+      // Show the page that is already there, for example a browser check.
+      // Loading a bookmarks address here would only ask AO3 again.
       return true;
     }
     // Nothing to show: give the app its screen back.
     presented.value = false;
     return false;
+  }
+
+  /// Loads one AO3 page in the signed-in browser and waits for it.
+  @override
+  Future<bool> openPage(Uri uri) async {
+    if (!supported || !Ao3Urls.isAo3Url(uri.toString())) {
+      return false;
+    }
+    final bool started = await ensureStarted();
+    if (!started) {
+      return false;
+    }
+    return _goTo(uri.toString());
+  }
+
+  /// Makes the current page visible for a person.
+  @override
+  Future<void> present() async {
+    if (supported) {
+      presented.value = true;
+    }
   }
 
   /// Puts the engine back in its small corner.
@@ -238,6 +260,10 @@ class Ao3Browser implements Ao3BrowserChannel {
     final DateTime deadline = DateTime.now().add(const Duration(seconds: 45));
     while (_loading && DateTime.now().isBefore(deadline)) {
       await Future<void>.delayed(const Duration(milliseconds: 120));
+    }
+    if (_loading) {
+      _reason = tr('screen.common.ao3.browser.the_page_did_not_load_in_time');
+      return false;
     }
     return true;
   }

@@ -23,6 +23,7 @@ class ShelfRules {
     this.fandom,
     this.status,
     this.tag,
+    this.bookmarkTag = false,
     this.tags = const <String>[],
     this.group,
     this.groups = const <String>[],
@@ -35,6 +36,9 @@ class ShelfRules {
 
   /// One tag, from shelves made before a shelf could hold several.
   final String? tag;
+
+  /// True when [tag] is one of my bookmark tags, not an AO3 work tag.
+  final bool bookmarkTag;
 
   /// Every one of these tags must be on the work.
   final List<String> tags;
@@ -77,6 +81,7 @@ class ShelfRules {
         'fandom': fandom,
         'status': status?.name,
         'tag': tag,
+        if (bookmarkTag) 'bookmarkTag': true,
         if (tags.isNotEmpty) 'tags': tags,
         'group': group,
         if (groups.isNotEmpty) 'groups': groups,
@@ -102,6 +107,7 @@ class ShelfRules {
             )
           : null,
       tag: decoded['tag'] as String?,
+      bookmarkTag: decoded['bookmarkTag'] == true,
       tags: _tags(decoded['tags']),
       group: decoded['group'] as String?,
       groups: _tags(decoded['groups']),
@@ -140,16 +146,17 @@ class ShelfRules {
     }
     if (tag != null) {
       final String want = tag!.toLowerCase().trim();
-      final bool found =
-          work.tags.any((Tag t) => t.name.toLowerCase().trim() == want);
+      final bool found = work.tags.any((Tag t) =>
+          t.name.toLowerCase().trim() == want &&
+          (bookmarkTag ? t.kind == TagKind.bookmark : t.kind.isWorkTag));
       if (!found) {
         return false;
       }
     }
     for (final String name in tags) {
       final String want = name.toLowerCase().trim();
-      final bool found =
-          work.tags.any((Tag t) => t.name.toLowerCase().trim() == want);
+      final bool found = work.tags.any(
+          (Tag t) => t.kind.isWorkTag && t.name.toLowerCase().trim() == want);
       if (!found) {
         return false;
       }
@@ -179,6 +186,9 @@ class ShelfRules {
     for (final String name in names) {
       final String want = TagRules.comparisonKey(name);
       for (final Tag tag in work.tags) {
+        if (!tag.kind.isWorkTag) {
+          continue;
+        }
         if (TagRules.comparisonKey(tag.name) == want) {
           return true;
         }
@@ -486,6 +496,7 @@ class OrgStore {
   Future<BlockFilter> blockFilter() async => BlockFilter(
         authors: (await blocked('author')).toSet(),
         tags: (await blocked('tag')).toSet(),
+        bookmarkTags: (await blocked('bookmark_tag')).toSet(),
         showBlocked: await showBlocked(),
       );
 
@@ -523,18 +534,29 @@ class OrgStore {
       );
 
   /// True when the work has a blocked author or a blocked tag. It only hides.
-  bool isBlocked(Work work,
-      {Set<String> authors = const <String>{},
-      Set<String> tags = const <String>{}}) {
+  bool isBlocked(
+    Work work, {
+    Set<String> authors = const <String>{},
+    Set<String> tags = const <String>{},
+    Set<String> bookmarkTags = const <String>{},
+  }) {
     final Set<String> authorsLower = authors.map(_lower).toSet();
     final Set<String> tagsLower = tags.map(_lower).toSet();
+    final Set<String> bookmarkLower = bookmarkTags.map(_lower).toSet();
     for (final String name in authorsLower) {
       if (work.authors.any((Author author) => _lower(author.name) == name)) {
         return true;
       }
     }
     for (final String name in tagsLower) {
-      if (work.tags.any((Tag tag) => _lower(tag.name) == name)) {
+      if (work.tags
+          .any((Tag tag) => tag.kind.isWorkTag && _lower(tag.name) == name)) {
+        return true;
+      }
+    }
+    for (final String name in bookmarkLower) {
+      if (work.tags.any((Tag tag) =>
+          tag.kind == TagKind.bookmark && _lower(tag.name) == name)) {
         return true;
       }
     }

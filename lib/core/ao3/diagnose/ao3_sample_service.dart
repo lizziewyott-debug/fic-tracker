@@ -35,9 +35,16 @@ class Ao3SampleOutcome {
 
 /// Takes one sample from AO3 and saves it.
 class Ao3SampleService {
-  Ao3SampleService({required this.source, required this.folder});
+  Ao3SampleService({
+    required this.source,
+    required this.folder,
+    this.username,
+  });
 
   final Ao3PageSource source;
+
+  /// The signed-in AO3 user name. AO3 needs the real name in the address.
+  final String? username;
 
   /// Where the sample file goes, for example `<app folder>/ao3-samples`.
   final Directory folder;
@@ -86,9 +93,17 @@ class Ao3SampleService {
       );
     }
 
+    final String name = username?.trim() ?? '';
+    if (name.isEmpty) {
+      return const Ao3SampleOutcome(
+        problem: 'The app does not know your AO3 user name. Sign in to AO3 '
+            'again.',
+      );
+    }
+
     String? problem;
     try {
-      await reader.page(Ao3Urls.bookmarkPage(1));
+      await reader.page(Ao3Urls.bookmarkPage(name, 1));
     } on Ao3RateLimited catch (error) {
       // The sample is already captured; the status says the rest.
       problem = error.message ?? 'AO3 asked the app to try again later.';

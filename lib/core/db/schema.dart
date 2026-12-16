@@ -16,7 +16,7 @@ class MigrationStep {
 }
 
 /// The version this build expects.
-const int kSchemaVersion = 12;
+const int kSchemaVersion = 13;
 
 /// Statements for a brand new database.
 const List<String> kCreateStatements = <String>[
@@ -558,6 +558,30 @@ const List<MigrationStep> kMigrationSteps = <MigrationStep>[
     ''',
       ],
       title: '1.2.0: my tag groups'),
+  //
+  // Version 13 (bookmark import fixes) keeps AO3's bookmark note separate from
+  // my own notes, stores the day I bookmarked the work, remembers what AO3's
+  // bookmark tags and note were when I last saw them, and holds any bookmark
+  // tag or note where my edit and AO3's differ so I can choose.
+  MigrationStep(
+      13,
+      <String>[
+        'ALTER TABLE works ADD COLUMN bookmark_notes TEXT',
+        'ALTER TABLE works ADD COLUMN bookmark_created_at INTEGER',
+        'ALTER TABLE works ADD COLUMN bookmark_tags_ao3 TEXT',
+        'ALTER TABLE works ADD COLUMN bookmark_notes_ao3 TEXT',
+        '''
+    CREATE TABLE bookmark_conflicts(
+      work_id INTEGER NOT NULL REFERENCES works(id) ON DELETE CASCADE,
+      field TEXT NOT NULL,
+      mine TEXT,
+      theirs TEXT,
+      created_at INTEGER NOT NULL,
+      PRIMARY KEY(work_id, field)
+    )
+    ''',
+      ],
+      title: 'Bookmark details and conflicts'),
 ];
 
 /// SQL for a new database: the create statements plus every version stamp.

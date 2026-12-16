@@ -78,7 +78,7 @@ const Map<String, String> kEnglishStrings = <String, String>{
   'help.select.title': 'Change many fics at once',
   'help.select.topic': 'Select',
   'help.start.body':
-      '1. Sign in to AO3 in the app. Use the AO3 button in Settings.\n2. Press Sync Now. Your bookmarks come in, one page at a time, at least 10 seconds apart.\n3. Your library works offline after that. Signing in again is only needed to read private bookmarks or to send a tag edit.',
+      '1. Sign in to AO3 in the app. Use the AO3 button in Settings.\n2. Press Sync Now. The app reads your bookmarks in the signed-in browser, one page at a time, at least 10 seconds apart. The page number and the counts show as it goes.\n3. Your bookmark tags, bookmark note and bookmark date stay apart from the work\'s tags and your own notes.\n4. If a page does not load, the sync stops. Finish any check in the app, or use Read page by page.\n5. Your library works offline after that. Signing in again is only needed to read private bookmarks or to send a tag edit.',
   'help.start.title': 'First steps',
   'help.start.topic': 'Start',
   'help.tags.body':
@@ -465,6 +465,8 @@ const Map<String, String> kEnglishStrings = <String, String>{
       'The built-in browser is not ready on this PC. Fic Tracker needs the free Microsoft WebView2 runtime.\n\n{value1}',
   'screen.common.ao3.browser.the_built_in_browser_is_used':
       'The built-in browser is used on Windows only.',
+  'screen.common.ao3.browser.the_page_did_not_load_in_time':
+      'The page did not load in time. Please try again.',
   'screen.common.quick.add.dialog.add': 'Add',
   'screen.common.quick.add.dialog.added_value1_to_your_library':
       'Added “{value1}” to your library.',
@@ -994,9 +996,13 @@ const Map<String, String> kEnglishStrings = <String, String>{
       'All of these: {value1}',
   'screen.library.saved.search.store.any_of_these_value1':
       'Any of these: {value1}',
+  'screen.library.saved.search.store.bookmark_tags_value1':
+      'Bookmark tags: {value1}',
   'screen.library.saved.search.store.created_at_desc_id_desc':
       'created_at DESC, id DESC',
   'screen.library.saved.search.store.id': 'id = ?',
+  'screen.library.saved.search.store.not_bookmark_tags_value1':
+      'Not bookmark tags: {value1}',
   'screen.library.saved.search.store.not_value1': 'Not: {value1}',
   'screen.library.saved.searches.sheet.delete_it': 'Delete it',
   'screen.library.saved.searches.sheet.delete_this_saved_search':
@@ -1052,6 +1058,8 @@ const Map<String, String> kEnglishStrings = <String, String>{
   'screen.library.work.card.hidden': 'Hidden',
   'screen.library.work.card.length_unknown': 'Length unknown',
   'screen.library.work.card.length_unknown_9': 'length unknown',
+  'screen.library.work.card.my_bookmark_tags_value1':
+      'My bookmark tags: {value1}',
   'screen.library.work.card.no_rating': 'no rating',
   'screen.library.work.card.rated_value1_of': 'rated {value1} of 5',
   'screen.library.work.card.removed_on_ao3': ', removed on AO3',
@@ -1675,6 +1683,18 @@ const Map<String, String> kEnglishStrings = <String, String>{
   'screen.settings.ao3.check.this_build_has_no_browser':
       'This build has no built-in browser.',
   'screen.settings.ao3.check.title': 'Finish the AO3 check',
+  'screen.settings.ao3.conflict.keep_mine': 'Keep mine',
+  'screen.settings.ao3.conflict.keep_theirs': 'Use AO3\'s',
+  'screen.settings.ao3.conflict.mine': 'Mine',
+  'screen.settings.ao3.conflict.note':
+      'A sync found that AO3 changed this bookmark too. Your value is kept for now. Choose which value to keep. Nothing on AO3 changes from this screen.',
+  'screen.settings.ao3.conflict.notes': 'Bookmark note',
+  'screen.settings.ao3.conflict.nothing': '(empty)',
+  'screen.settings.ao3.conflict.saved': 'Choice saved.',
+  'screen.settings.ao3.conflict.tags': 'Bookmark tags',
+  'screen.settings.ao3.conflict.theirs': 'AO3\'s',
+  'screen.settings.ao3.conflict.title': 'My bookmark or AO3\'s?',
+  'screen.settings.ao3.conflict.work_gone': 'This fic is not in the library.',
   'screen.settings.ao3.screen.add_fic': 'Add a fic',
   'screen.settings.ao3.screen.add_to_to_be_read': 'Add to To Be Read',
   'screen.settings.ao3.screen.added_value1_to_to_be_read':
@@ -1703,6 +1723,8 @@ const Map<String, String> kEnglishStrings = <String, String>{
   'screen.settings.ao3.screen.authors': 'Authors',
   'screen.settings.ao3.screen.blocked_value1_times_in_a_row':
       'Blocks in a row: {value1}. Each block waits longer than the one before.',
+  'screen.settings.ao3.screen.bookmark_changes_to_choose':
+      'Bookmark changes to choose',
   'screen.settings.ao3.screen.canceled_nothing_was_changed':
       'Canceled. Nothing was changed.',
   'screen.settings.ao3.screen.chapter_edited': 'Chapter edited:',
@@ -1774,6 +1796,7 @@ const Map<String, String> kEnglishStrings = <String, String>{
   'screen.settings.ao3.screen.read_my_history_now': 'Read my history now',
   'screen.settings.ao3.screen.recent_syncs': 'Recent syncs',
   'screen.settings.ao3.screen.removed_from_ao3': 'Removed from AO3:',
+  'screen.settings.ao3.screen.review_changes': 'Review changes',
   'screen.settings.ao3.screen.routine_sync': 'Routine sync',
   'screen.settings.ao3.screen.routine_sync_reads_your_bookmark_pages':
       'A routine sync reads your bookmark pages and a few fics. A full sync reads every fic page, so it finds edits, new chapters and fics AO3 no longer shows. It takes minutes.',
@@ -1822,6 +1845,8 @@ const Map<String, String> kEnglishStrings = <String, String>{
   'screen.settings.ao3.screen.this_session_reached_its_limit':
       'This session reached its AO3 request limit.',
   'screen.settings.ao3.screen.try_now': 'Try now',
+  'screen.settings.ao3.screen.value1_bookmark_changes_need_my_choice':
+      '{value1} bookmark changes need my choice.',
   'screen.settings.ao3.screen.value1_new_value2_changed_value3_pages':
       ' · {value1} new, {value2} changed, {value3} pages read',
   'screen.settings.ao3.screen.value1_value2_of_value3':
@@ -1963,13 +1988,15 @@ const Map<String, String> kEnglishStrings = <String, String>{
       '{value1} check(s) failed, {value2} need a look.',
   'screen.settings.health.check.screen.value1_what_to_do_value2':
       '{value1}\nWhat to do: {value2}',
+  'screen.settings.page.import.ao3_asked_to_slow_down':
+      'AO3 asked you to try again later. Wait a while, then read this page again.',
   'screen.settings.page.import.ao3_refused_this_page':
       'AO3 refused this page. Wait a while, then read it again.',
   'screen.settings.page.import.continue': 'Continue',
   'screen.settings.page.import.finish_the_check_in_the_window':
       'AO3 is asking for a browser check. Finish it in the window, then read the page again.',
   'screen.settings.page.import.imported_page_value1_value2_new':
-      'Imported page {value1}: {value2} new, {value3} read.',
+      'Imported page {value1}: {value2} new, {value3} read, {value4} with bookmark tags.',
   'screen.settings.page.import.nothing_imported_yet': 'Nothing imported yet',
   'screen.settings.page.import.open_page_by_page': 'Read page by page',
   'screen.settings.page.import.open_your_bookmarks':
@@ -2172,10 +2199,14 @@ const Map<String, String> kEnglishStrings = <String, String>{
   'screen.settings.safety.screen.blocked_author_or_tag_keeps_fic':
       'A blocked author or tag keeps a fic out of the library list. It does not delete the fic, and nothing changes on AO3.',
   'screen.settings.safety.screen.blocked_authors': 'Blocked authors',
+  'screen.settings.safety.screen.blocked_bookmark_tags':
+      'Blocked bookmark tags',
   'screen.settings.safety.screen.blocked_tags': 'Blocked tags',
   'screen.settings.safety.screen.hide_the_tags_and_the_summary':
       'Hide the tags and the summary of fics you have not started. You can show them on the fic page.',
   'screen.settings.safety.screen.no_authors_blocked': 'No authors blocked.',
+  'screen.settings.safety.screen.no_bookmark_tags_blocked':
+      'No bookmark tags blocked.',
   'screen.settings.safety.screen.no_tags_blocked': 'No tags blocked.',
   'screen.settings.safety.screen.show_the_fics_hid': 'Show the fics I hid',
   'screen.settings.safety.screen.spoiler_control': 'Spoiler control',
@@ -2981,10 +3012,14 @@ const Map<String, String> kEnglishStrings = <String, String>{
   'screen.work.related.works.card.value1_related_value2':
       '{value1} related {value2}',
   'screen.work.work.detail.screen.add_to_favourites': 'Add to favourites',
+  'screen.work.work.detail.screen.ao3_bookmark': 'AO3 bookmark',
+  'screen.work.work.detail.screen.ao3_bookmark_note': 'AO3 bookmark note',
   'screen.work.work.detail.screen.ao3_has_newer_version_of_this':
       'AO3 has a newer version of this fic. Download again to add the new copy; the older one is kept.',
   'screen.work.work.detail.screen.author': 'Author',
   'screen.work.work.detail.screen.back_to_the_library': 'Back to the library',
+  'screen.work.work.detail.screen.bookmark_collections': 'Bookmark collections',
+  'screen.work.work.detail.screen.bookmarked_on': 'Bookmarked on',
   'screen.work.work.detail.screen.both_are_optional_and_you_can':
       'Both are optional, and you can change them later.',
   'screen.work.work.detail.screen.change_reading_status':
@@ -3042,10 +3077,12 @@ const Map<String, String> kEnglishStrings = <String, String>{
   'screen.work.work.detail.screen.open_the_ship_page_for_value1':
       'Open the ship page for {value1}',
   'screen.work.work.detail.screen.optional': 'Optional',
+  'screen.work.work.detail.screen.private_bookmark': 'Private bookmark',
   'screen.work.work.detail.screen.read_now': 'Read now',
   'screen.work.work.detail.screen.read_this_story': 'Read this story',
   'screen.work.work.detail.screen.reading_plan_for_this_fic':
       'Reading plan for this fic',
+  'screen.work.work.detail.screen.recommended_bookmark': 'Recommended (rec)',
   'screen.work.work.detail.screen.recommended_by': 'Recommended by',
   'screen.work.work.detail.screen.remove_from_favourites':
       'Remove from favourites',
@@ -3081,6 +3118,7 @@ const Map<String, String> kEnglishStrings = <String, String>{
   'screen.work.work.detail.screen.value1_through': '{value1}% through',
   'screen.work.work.detail.screen.where_stopped': 'Where I stopped',
   'screen.work.work.detail.screen.why_stopped': 'Why I stopped',
+  'screen.work.work.detail.screen.yes': 'Yes',
   'screen.work.work.detail.screen.your_value1_file_is_already_up':
       'Your {value1} file is already up to date.',
   'screen.work.work.edit.screen.add_label': 'Add a label',
@@ -3669,6 +3707,7 @@ const Set<String> kStringKeys = <String>{
   'screen.common.ao3.browser.the_ao3_page_did_not_open',
   'screen.common.ao3.browser.the_built_in_browser_is_not',
   'screen.common.ao3.browser.the_built_in_browser_is_used',
+  'screen.common.ao3.browser.the_page_did_not_load_in_time',
   'screen.common.quick.add.dialog.add',
   'screen.common.quick.add.dialog.added_value1_to_your_library',
   'screen.common.quick.add.dialog.ao3_asked_the_app_to_wait',
@@ -4014,8 +4053,10 @@ const Set<String> kStringKeys = <String>{
   'screen.library.library.screen.your_library_is_empty',
   'screen.library.saved.search.store.all_of_these_value1',
   'screen.library.saved.search.store.any_of_these_value1',
+  'screen.library.saved.search.store.bookmark_tags_value1',
   'screen.library.saved.search.store.created_at_desc_id_desc',
   'screen.library.saved.search.store.id',
+  'screen.library.saved.search.store.not_bookmark_tags_value1',
   'screen.library.saved.search.store.not_value1',
   'screen.library.saved.searches.sheet.delete_it',
   'screen.library.saved.searches.sheet.delete_this_saved_search',
@@ -4056,6 +4097,7 @@ const Set<String> kStringKeys = <String>{
   'screen.library.work.card.hidden',
   'screen.library.work.card.length_unknown',
   'screen.library.work.card.length_unknown_9',
+  'screen.library.work.card.my_bookmark_tags_value1',
   'screen.library.work.card.no_rating',
   'screen.library.work.card.rated_value1_of',
   'screen.library.work.card.removed_on_ao3',
@@ -4499,6 +4541,17 @@ const Set<String> kStringKeys = <String>{
   'screen.settings.ao3.check.the_check_stopped_value1',
   'screen.settings.ao3.check.this_build_has_no_browser',
   'screen.settings.ao3.check.title',
+  'screen.settings.ao3.conflict.keep_mine',
+  'screen.settings.ao3.conflict.keep_theirs',
+  'screen.settings.ao3.conflict.mine',
+  'screen.settings.ao3.conflict.note',
+  'screen.settings.ao3.conflict.notes',
+  'screen.settings.ao3.conflict.nothing',
+  'screen.settings.ao3.conflict.saved',
+  'screen.settings.ao3.conflict.tags',
+  'screen.settings.ao3.conflict.theirs',
+  'screen.settings.ao3.conflict.title',
+  'screen.settings.ao3.conflict.work_gone',
   'screen.settings.ao3.screen.add_fic',
   'screen.settings.ao3.screen.add_to_to_be_read',
   'screen.settings.ao3.screen.added_value1_to_to_be_read',
@@ -4516,6 +4569,7 @@ const Set<String> kStringKeys = <String>{
   'screen.settings.ao3.screen.ao3_needs_you_to_sign_in',
   'screen.settings.ao3.screen.authors',
   'screen.settings.ao3.screen.blocked_value1_times_in_a_row',
+  'screen.settings.ao3.screen.bookmark_changes_to_choose',
   'screen.settings.ao3.screen.canceled_nothing_was_changed',
   'screen.settings.ao3.screen.chapter_edited',
   'screen.settings.ao3.screen.chapter_missing',
@@ -4566,6 +4620,7 @@ const Set<String> kStringKeys = <String>{
   'screen.settings.ao3.screen.read_my_history_now',
   'screen.settings.ao3.screen.recent_syncs',
   'screen.settings.ao3.screen.removed_from_ao3',
+  'screen.settings.ao3.screen.review_changes',
   'screen.settings.ao3.screen.routine_sync',
   'screen.settings.ao3.screen.routine_sync_reads_your_bookmark_pages',
   'screen.settings.ao3.screen.run_in_the_background',
@@ -4597,6 +4652,7 @@ const Set<String> kStringKeys = <String>{
   'screen.settings.ao3.screen.this_deletes_the_saved_ao3_session',
   'screen.settings.ao3.screen.this_session_reached_its_limit',
   'screen.settings.ao3.screen.try_now',
+  'screen.settings.ao3.screen.value1_bookmark_changes_need_my_choice',
   'screen.settings.ao3.screen.value1_new_value2_changed_value3_pages',
   'screen.settings.ao3.screen.value1_value2_of_value3',
   'screen.settings.ao3.screen.value1_value2_value3_new_value4_changed',
@@ -4683,6 +4739,7 @@ const Set<String> kStringKeys = <String>{
   'screen.settings.health.check.screen.this_reads_only_it_checks_the',
   'screen.settings.health.check.screen.value1_check_failed_value2_need_look',
   'screen.settings.health.check.screen.value1_what_to_do_value2',
+  'screen.settings.page.import.ao3_asked_to_slow_down',
   'screen.settings.page.import.ao3_refused_this_page',
   'screen.settings.page.import.continue',
   'screen.settings.page.import.finish_the_check_in_the_window',
@@ -4809,9 +4866,11 @@ const Set<String> kStringKeys = <String>{
   'screen.settings.safety.screen.author_name_as_on_ao3',
   'screen.settings.safety.screen.blocked_author_or_tag_keeps_fic',
   'screen.settings.safety.screen.blocked_authors',
+  'screen.settings.safety.screen.blocked_bookmark_tags',
   'screen.settings.safety.screen.blocked_tags',
   'screen.settings.safety.screen.hide_the_tags_and_the_summary',
   'screen.settings.safety.screen.no_authors_blocked',
+  'screen.settings.safety.screen.no_bookmark_tags_blocked',
   'screen.settings.safety.screen.no_tags_blocked',
   'screen.settings.safety.screen.show_the_fics_hid',
   'screen.settings.safety.screen.spoiler_control',
@@ -5327,9 +5386,13 @@ const Set<String> kStringKeys = <String>{
   'screen.work.related.works.card.this_fic_has_no_ao3_page',
   'screen.work.related.works.card.value1_related_value2',
   'screen.work.work.detail.screen.add_to_favourites',
+  'screen.work.work.detail.screen.ao3_bookmark',
+  'screen.work.work.detail.screen.ao3_bookmark_note',
   'screen.work.work.detail.screen.ao3_has_newer_version_of_this',
   'screen.work.work.detail.screen.author',
   'screen.work.work.detail.screen.back_to_the_library',
+  'screen.work.work.detail.screen.bookmark_collections',
+  'screen.work.work.detail.screen.bookmarked_on',
   'screen.work.work.detail.screen.both_are_optional_and_you_can',
   'screen.work.work.detail.screen.change_reading_status',
   'screen.work.work.detail.screen.chapters',
@@ -5369,9 +5432,11 @@ const Set<String> kStringKeys = <String>{
   'screen.work.work.detail.screen.open_the_file_yourself',
   'screen.work.work.detail.screen.open_the_ship_page_for_value1',
   'screen.work.work.detail.screen.optional',
+  'screen.work.work.detail.screen.private_bookmark',
   'screen.work.work.detail.screen.read_now',
   'screen.work.work.detail.screen.read_this_story',
   'screen.work.work.detail.screen.reading_plan_for_this_fic',
+  'screen.work.work.detail.screen.recommended_bookmark',
   'screen.work.work.detail.screen.recommended_by',
   'screen.work.work.detail.screen.remove_from_favourites',
   'screen.work.work.detail.screen.removed_on_ao3',
@@ -5395,6 +5460,7 @@ const Set<String> kStringKeys = <String>{
   'screen.work.work.detail.screen.value1_through',
   'screen.work.work.detail.screen.where_stopped',
   'screen.work.work.detail.screen.why_stopped',
+  'screen.work.work.detail.screen.yes',
   'screen.work.work.detail.screen.your_value1_file_is_already_up',
   'screen.work.work.edit.screen.add_label',
   'screen.work.work.edit.screen.ao3_rating',

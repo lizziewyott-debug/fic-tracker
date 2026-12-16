@@ -10,12 +10,23 @@ class Ao3Urls {
   static const String site = 'https://archiveofourown.org';
 
   /// My bookmarks, one page at a time.
-  static Uri bookmarkPage(int page) =>
-      Uri.parse('$site/users/me/bookmarks?page=$page');
+  ///
+  /// AO3 looks up the user name in the address. "me" is not a user name, so AO3
+  /// shows its "page not found" page. Always pass the real AO3 sign-in name.
+  static Uri bookmarkPage(String username, int page) =>
+      Uri.parse('$site/users/${_user(username)}/bookmarks?page=$page');
 
-  /// My reading history, one page at a time.
-  static Uri historyPage(int page) =>
-      Uri.parse('$site/users/me/readings?page=$page');
+  /// My reading history, one page at a time. Needs my real AO3 name too.
+  static Uri historyPage(String username, int page) =>
+      Uri.parse('$site/users/${_user(username)}/readings?page=$page');
+
+  static String _user(String username) {
+    final String clean = username.trim();
+    if (clean.isEmpty) {
+      throw ArgumentError('The AO3 user name is needed for this address.');
+    }
+    return Uri.encodeComponent(clean);
+  }
 
   /// A work's own page.
   ///

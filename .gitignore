@@ -36,3 +36,6 @@ key.properties
 /build/
 dist/
 .gradle/
+
+# My own saved AO3 pages, never part of the repository
+local_samples/

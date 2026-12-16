@@ -715,7 +715,9 @@ class _LibraryScreenState extends State<LibraryScreen> {
   static bool _hasTagFilter(WorkQuery query) =>
       query.allTags.isNotEmpty ||
       query.tags.isNotEmpty ||
-      query.excludedTags.isNotEmpty;
+      query.excludedTags.isNotEmpty ||
+      query.bookmarkTags.isNotEmpty ||
+      query.excludedBookmarkTags.isNotEmpty;
 
   Widget _buildBody(
     BuildContext context,

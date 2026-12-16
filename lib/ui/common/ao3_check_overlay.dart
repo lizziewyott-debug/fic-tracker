@@ -199,6 +199,12 @@ class _Ao3CheckBarState extends State<Ao3CheckBar> {
           ok: false);
       return;
     }
+    final String? username =
+        await AppScope.of(context).syncService?.signedInUsername();
+    if (username == null) {
+      _say(tr('screen.settings.ao3.check.sign_in_in_the_window'), ok: false);
+      return;
+    }
     final RequestGate? gate = gateOf(source);
     gate?.tryNow();
     clearCachedPages(source);
@@ -207,7 +213,7 @@ class _Ao3CheckBarState extends State<Ao3CheckBar> {
       _message = null;
     });
     try {
-      await source.page(Ao3Urls.bookmarkPage(1));
+      await source.page(Ao3Urls.bookmarkPage(username, 1));
       _say(tr('screen.settings.ao3.check.ao3_answered_normally'));
     } on Ao3Challenge {
       _say(tr('screen.settings.ao3.check.ao3_still_asks_for_a_check'),

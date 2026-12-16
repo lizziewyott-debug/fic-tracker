@@ -41,11 +41,14 @@ class SyncKeys {
 
 /// One work that the file would add or change on this device.
 class WorkChange {
-  const WorkChange(this.work, this.isNew, this.conflicts);
+  const WorkChange(this.work, this.isNew, this.conflicts, {this.before});
 
   final Work work;
   final bool isNew;
   final List<FieldConflict> conflicts;
+
+  /// The work on this device before the merge, when it already existed.
+  final Work? before;
 
   String get label => work.title;
 }
@@ -462,7 +465,9 @@ class SyncFileService {
         continue;
       }
       if (_wouldChange(mine!, merged)) {
-        changed.add(WorkChange(merged, false, merge.conflicts));
+        changed.add(
+          WorkChange(merged, false, merge.conflicts, before: mine),
+        );
       }
     }
 
@@ -694,7 +699,19 @@ class SyncFileService {
       }
       mine[conflict.field] = conflict.mine;
     }
-    return Work.fromMap(mine, tags: work.tags, authors: work.authors).copyWith(
+    List<Tag> tags = work.tags;
+    final Work? before = item.before;
+    if (before != null &&
+        item.conflicts.any((FieldConflict c) => c.field == 'bookmark_tags')) {
+      final List<Tag> all = <Tag>[
+        ...work.tags.where((Tag tag) => tag.kind != TagKind.bookmark),
+        ...before.bookmarkTags,
+      ];
+      tags = <Tag>[
+        for (int i = 0; i < all.length; i++) all[i].copyWith(position: i),
+      ];
+    }
+    return Work.fromMap(mine, tags: tags, authors: work.authors).copyWith(
       id: work.id,
       syncId: work.syncId,
       filePath: work.filePath,

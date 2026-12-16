@@ -123,6 +123,40 @@ void main() {
       expect(merge.isNew, isTrue);
       expect(merge.build().title, 'Only on my phone');
     });
+
+    test('keep mine keeps my bookmark tags too', () {
+      final Work mine = baseWork().copyWith(
+        updatedAt: DateTime(2026, 2, 1),
+        tags: const <Tag>[
+          Tag(name: 'Some Fandom', kind: TagKind.fandom, position: 0),
+          Tag(name: 'my bookmark tag', kind: TagKind.bookmark, position: 1),
+        ],
+      );
+      final Work theirsWork = baseWork().copyWith(
+        updatedAt: DateTime(2026, 3, 1),
+        tags: const <Tag>[
+          Tag(name: 'Some Fandom', kind: TagKind.fandom, position: 0),
+          Tag(name: 'their bookmark tag', kind: TagKind.bookmark, position: 1),
+        ],
+      );
+      final WorkMerge merge = merger.merge(
+        theirs: asFile(theirsWork),
+        mine: mine,
+      );
+
+      expect(merge.conflicts.map((FieldConflict c) => c.field),
+          contains('bookmark_tags'));
+      expect(merge.build().bookmarkTags.map((Tag t) => t.name),
+          <String>['their bookmark tag']);
+      final Work kept = merge.buildKeepingMine();
+      expect(kept.bookmarkTags.map((Tag t) => t.name),
+          <String>['my bookmark tag']);
+      expect(
+          kept.tags
+              .where((Tag t) => t.kind == TagKind.fandom)
+              .map((Tag t) => t.name),
+          <String>['Some Fandom']);
+    });
   });
 
   group('the file on disk', () {
@@ -251,6 +285,59 @@ void main() {
 
       final Work merged = (await library.workDao.findByAo3Id('102'))!;
       expect(merged.notes, 'A newer note from my phone');
+    });
+
+    test('keep mine on a sync file keeps my conflicting bookmark tags',
+        () async {
+      await library.workDao.insert(baseWork(title: 'Bookmark Tag Work'));
+      final SyncExportResult first =
+          await service.export(into: Directory(tempDir.path));
+
+      final TestLibrary other = await TestLibrary.open();
+      addTearDown(other.dispose);
+      final SyncFileService otherService = SyncFileService(
+        database: other.database,
+        workDao: other.workDao,
+        backups: BackupService(
+          database: other.database,
+          settings: other.settings,
+          defaultFolder: Directory(p.join(tempDir.path, 'backups2')),
+        ),
+        rootFolder: tempDir.path,
+        appVersion: '0.6.0-test',
+        deviceName: 'Other PC',
+      );
+      await otherService.apply(await otherService.preview(first.file),
+          makeBackup: false);
+
+      // Both devices change my bookmark tags; the other one is newer.
+      final Work local = (await library.workDao.findByAo3Id('101'))!;
+      await library.workDao.update(local.copyWith(
+        updatedAt: DateTime(2026, 2, 1),
+        tags: const <Tag>[
+          Tag(name: 'Some Fandom', kind: TagKind.fandom, position: 0),
+          Tag(name: 'my bookmark tag', kind: TagKind.bookmark, position: 1),
+        ],
+      ));
+      final Work onOther = (await other.workDao.findByAo3Id('101'))!;
+      await other.workDao.update(onOther.copyWith(
+        updatedAt: DateTime(2026, 3, 1),
+        tags: const <Tag>[
+          Tag(name: 'Some Fandom', kind: TagKind.fandom, position: 0),
+          Tag(name: 'their bookmark tag', kind: TagKind.bookmark, position: 1),
+        ],
+      ));
+      final SyncExportResult back = await otherService.export(
+          into: Directory(p.join(tempDir.path, 'back')));
+      final SyncPlan plan = await service.preview(back.file);
+      expect(plan.conflicts.map((FieldConflict c) => c.field),
+          contains('bookmark_tags'));
+
+      await service.apply(plan, keepMine: true, makeBackup: false);
+
+      final Work saved = (await library.workDao.findByAo3Id('101'))!;
+      expect(saved.bookmarkTags.map((Tag t) => t.name),
+          <String>['my bookmark tag']);
     });
 
     test('a damaged file is refused and nothing changes', () async {

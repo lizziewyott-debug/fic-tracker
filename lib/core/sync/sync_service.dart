@@ -10,10 +10,14 @@
 library;
 
 import 'dart:async';
+import 'dart:io';
 
 import 'package:flutter/foundation.dart';
+import 'package:path/path.dart' as p;
 
 import '../ao3/ao3_urls.dart';
+import '../ao3/diagnose/page_redactor.dart';
+import '../ao3/fetch/ao3_answer.dart';
 import '../ao3/fetch/page_source.dart';
 import '../ao3/fetch/ao3_source_status.dart';
 import '../ao3/fetch/request_gate.dart';
@@ -22,13 +26,16 @@ import '../ao3/parse/ao3_parser.dart';
 import '../ao3/parse/parsed.dart';
 import '../auth/session.dart';
 import '../backup/backup_service.dart';
+import '../db/dao/bookmark_conflict_dao.dart';
 import '../db/dao/settings_dao.dart';
 import '../db/dao/sync_dao.dart';
 import '../db/dao/work_dao.dart';
 import '../models/author.dart';
+import '../models/bookmark_conflict.dart';
 import '../models/enums.dart';
 import '../models/tag.dart';
 import '../models/work.dart';
+import 'bookmark_import_store.dart';
 import 'bookmark_mapper.dart';
 import 'sync_models.dart';
 
@@ -45,12 +52,15 @@ class SyncService extends ChangeNotifier {
     required SyncDao syncDao,
     required SettingsDao settings,
     BackupService? backupService,
+    BookmarkConflictDao? conflictDao,
+    this.diagnosticsFolder,
   })  : _source = source,
         _sessionStore = sessionStore,
         _workDao = workDao,
         _syncDao = syncDao,
         _settingsDao = settings,
-        _backupService = backupService;
+        _backupService = backupService,
+        _conflictDao = conflictDao;
 
   /// The settings table key. One line of JSON, so a backup keeps it.
   static const String settingsKey = 'sync.settings';
@@ -74,6 +84,11 @@ class SyncService extends ChangeNotifier {
   final SyncDao _syncDao;
   final SettingsDao _settingsDao;
   final BackupService? _backupService;
+  final BookmarkConflictDao? _conflictDao;
+
+  /// Where a saved problem page goes. Null uses a folder under the system
+  /// temporary folder.
+  final Directory? diagnosticsFolder;
 
   final Ao3Parser _parser = const Ao3Parser();
   final BookmarkMapper _mapper = const BookmarkMapper();
@@ -189,6 +204,24 @@ class SyncService extends ChangeNotifier {
   Future<bool> isSignedIn() async {
     final Ao3Session? session = await _sessionStore.load();
     return session?.isSignedIn ?? false;
+  }
+
+  /// The signed-in AO3 user name, or null when it is not known.
+  Future<String?> signedInUsername() async {
+    final Ao3Session? session = await _sessionStore.load();
+    final String name = session?.username?.trim() ?? '';
+    return name.isEmpty ? null : name;
+  }
+
+  /// The real AO3 name is needed: AO3 does not know a user called "me".
+  Future<String> _requireUsername() async {
+    final String? name = await signedInUsername();
+    if (name == null) {
+      throw const Ao3NeedsSignIn(
+        'The app does not know your AO3 user name. Sign in to AO3 again.',
+      );
+    }
+    return name;
   }
 
   Future<DateTime?> lastRunAt() async {
@@ -337,6 +370,11 @@ class SyncService extends ChangeNotifier {
                 '${error.message ?? ''}'
             .trim(),
       );
+    } on Ao3NotFound catch (error) {
+      outcome = run.toOutcome(
+        error: 'AO3 did not show the page the app asked for. Nothing was '
+            'changed.${error.url == null ? '' : ' (${error.url})'}',
+      );
     } on Ao3NetworkError catch (error) {
       outcome = run.toOutcome(error: error.message);
     } on Ao3ParseException catch (error) {
@@ -369,6 +407,7 @@ class SyncService extends ChangeNotifier {
             worksNew: outcome.worksNew,
             worksChanged: outcome.worksChanged,
             worksFlagged: outcome.worksFlagged,
+            bookmarksWithTags: outcome.bookmarksWithTags,
             noticesMade: outcome.noticesMade,
             pagesRead: outcome.pagesRead,
             startedAt: outcome.startedAt,
@@ -444,7 +483,7 @@ class SyncService extends ChangeNotifier {
 
   /// A full import: every bookmark page, then every work page.
   Future<void> _workImport(_Run run) async {
-    await _readBookmarkList(run, allPages: true);
+    await _readBookmarkList(run, allPages: true, resume: true);
     _setProgress(SyncPhase.readingWorks, 0, run.worksSeen,
         'Reading each work for its details');
     await _readWorkPages(run, limit: run.worksSeen + 1, wipOnly: false);
@@ -467,31 +506,91 @@ class SyncService extends ChangeNotifier {
     }
   }
 
+  /// Reads [uri] in the signed-in browser when the source can show pages.
+  Future<String> _readPage(Uri uri) {
+    final Ao3PageSource source = _source;
+    if (source is Ao3ShownPageSource) {
+      return (source as Ao3ShownPageSource).shownPage(uri);
+    }
+    return source.page(uri);
+  }
+
   Future<void> _readBookmarkList(
     _Run run, {
     required bool allPages,
     bool stopWhenNoNew = false,
     int? maxPages,
+    bool resume = false,
   }) async {
-    int page = 1;
-    int? totalPages;
+    final BookmarkImportStore store = BookmarkImportStore(_settingsDao);
+    BookmarkImportProgress saved = const BookmarkImportProgress();
+    if (resume) {
+      saved = await store.load();
+      if (saved.started &&
+          saved.totalPages != null &&
+          saved.page >= saved.totalPages!) {
+        // The saved run had already read the last page. Begin a new one.
+        await store.clear();
+        saved = const BookmarkImportProgress();
+      }
+    }
+    int page = resume && saved.started ? saved.page + 1 : 1;
+    int? totalPages = resume && saved.started ? saved.totalPages : null;
+    if (resume && saved.started) {
+      run.worksSeen += saved.seen;
+      run.bookmarksWithTags += saved.withTags;
+    }
+    final String username = await _requireUsername();
     while (true) {
       await _checkpoint();
+      final String progress = totalPages == null
+          ? 'Reading your bookmarks, page $page'
+          : 'Reading your bookmarks, page $page of $totalPages';
       _setProgress(
         SyncPhase.readingList,
         run.worksSeen,
         totalPages ?? 0,
-        'Reading your bookmarks, page $page',
+        '$progress · ${run.worksSeen} read, '
+        '${run.bookmarksWithTags} with bookmark tags',
       );
-      final String html = await _source.page(Ao3Urls.bookmarkPage(page));
+      final String html = await _readPage(Ao3Urls.bookmarkPage(username, page));
       run.pagesRead++;
       final ParsedBookmarkPage parsed =
           _parser.parseBookmarkPage(html, page: page);
       if (parsed.needsSignIn) {
+        await _saveProblemPage(
+          html,
+          page: page,
+          reason: 'sign-in',
+          username: username,
+        );
         throw const Ao3NeedsSignIn();
       }
       if (parsed.notFound) {
-        break;
+        final String? savedPath = await _saveProblemPage(
+          html,
+          page: page,
+          reason: 'not-found',
+          username: username,
+        );
+        throw Ao3ParseException(
+          'AO3 did not show your bookmarks page. It may have changed its '
+          'pages. Nothing was changed, and no fic was flagged or deleted.'
+          '${savedPath == null ? '' : ' The page was saved at $savedPath.'}',
+        );
+      }
+      if (parsed.unexpectedEmpty) {
+        final String? savedPath = await _saveProblemPage(
+          html,
+          page: page,
+          reason: 'empty-page',
+          username: username,
+        );
+        throw Ao3ParseException(
+          '${_emptyPageMessage(parsed, page)} The import stopped. '
+          'Nothing was changed, and no fic was flagged or deleted.'
+          '${savedPath == null ? '' : ' The page was saved at $savedPath.'}',
+        );
       }
       totalPages = parsed.totalPages ?? totalPages;
       bool sawProjected = false;
@@ -503,13 +602,40 @@ class SyncService extends ChangeNotifier {
           SyncPhase.readingList,
           run.worksSeen,
           totalPages ?? 0,
-          'Reading your bookmarks, page $page',
+          '${totalPages == null ? 'Reading your bookmarks, page $page' : 'Reading your bookmarks, page $page of $totalPages'}'
+          ' · ${run.worksSeen} read, '
+          '${run.bookmarksWithTags} with bookmark tags',
         );
       }
       if (parsed.bookmarks.isEmpty) {
+        if (resume && allPages) {
+          await store.clear();
+        }
         break;
       }
+      if (resume) {
+        await store.save(BookmarkImportProgress(
+          page: page,
+          totalPages: totalPages,
+          seen: run.worksSeen,
+          withTags: run.bookmarksWithTags,
+          updatedAt: DateTime.now(),
+        ));
+      }
       if (totalPages != null && page >= totalPages) {
+        if (resume) {
+          await store.clear();
+        }
+        break;
+      }
+      // A list with one page has no pager. The header count still tells the
+      // app when the last bookmark has been read.
+      if (totalPages == null &&
+          parsed.totalBookmarks != null &&
+          run.worksSeen >= parsed.totalBookmarks!) {
+        if (resume) {
+          await store.clear();
+        }
         break;
       }
       if (!allPages && maxPages != null && page >= maxPages) {
@@ -526,18 +652,69 @@ class SyncService extends ChangeNotifier {
   /// looking at in the built-in browser.
   ///
   /// It reads no address and makes no request. Parsing and merging are the same
-  /// as a sync, so notes, tags and reading status are kept.
+  /// as a sync, so notes, tags and reading status are kept. A page that shows
+  /// no bookmarks while AO3 says there are some fails loudly.
   Future<PageImportResult> importReadBookmarkPage(
     String html, {
     required int page,
   }) async {
+    // A page read from the browser has no HTTP status. Handle a check, a
+    // block, a sign-in page and "retry later" here, in one shared place, so
+    // the page-by-page import obeys the same rules as an automatic import.
+    final Ao3AnswerKind kind = Ao3AnswerReader.kindOf(
+      status: 200,
+      headers: const <String, String>{},
+      body: html,
+    );
+    if (kind == Ao3AnswerKind.challenge) {
+      throw const Ao3Challenge();
+    }
+    if (kind == Ao3AnswerKind.blocked) {
+      throw const Ao3Blocked();
+    }
+    if (kind == Ao3AnswerKind.rateLimited) {
+      gateOf(_source)?.recordBlock(
+        reason: 'AO3 asked the app to try again later',
+        askedWait: const Duration(seconds: 60),
+      );
+      throw const Ao3RateLimited(
+        message: 'AO3 asked the app to try again later.',
+      );
+    }
+    if (kind == Ao3AnswerKind.signIn) {
+      throw const Ao3NeedsSignIn();
+    }
     final ParsedBookmarkPage parsed =
         _parser.parseBookmarkPage(html, page: page);
+    final String username = await signedInUsername() ?? '';
     if (parsed.needsSignIn) {
       throw const Ao3NeedsSignIn();
     }
     if (parsed.notFound) {
-      throw const Ao3NotFound();
+      final String? savedPath = await _saveProblemPage(
+        html,
+        page: page,
+        reason: 'not-found',
+        username: username,
+      );
+      throw Ao3ParseException(
+        'AO3 did not show your bookmarks page. Nothing was changed, and no fic '
+        'was flagged or deleted.'
+        '${savedPath == null ? '' : ' The page was saved at $savedPath.'}',
+      );
+    }
+    if (parsed.unexpectedEmpty) {
+      final String? savedPath = await _saveProblemPage(
+        html,
+        page: page,
+        reason: 'empty-page',
+        username: username,
+      );
+      throw Ao3ParseException(
+        '${_emptyPageMessage(parsed, page)} Nothing was changed, and no fic '
+        'was flagged or deleted.'
+        '${savedPath == null ? '' : ' The page was saved at $savedPath.'}',
+      );
     }
     final _Run run = _Run(kind: SyncKind.importAll, startedAt: DateTime.now());
     for (final ParsedBookmark bookmark in parsed.bookmarks) {
@@ -548,11 +725,57 @@ class SyncService extends ChangeNotifier {
       seen: parsed.bookmarks.length,
       added: run.worksNew,
       totalPages: parsed.totalPages,
+      withTags: run.bookmarksWithTags,
     );
+  }
+
+  /// A clear error for an empty page, using the count AO3 did show.
+  static String _emptyPageMessage(ParsedBookmarkPage parsed, int page) {
+    if (parsed.totalBookmarks != null) {
+      return 'AO3 says your bookmarks list holds ${parsed.totalBookmarks} '
+          'bookmarks, but page $page showed none.';
+    }
+    if (parsed.totalPages != null) {
+      return 'AO3 says your bookmarks list has ${parsed.totalPages} pages, '
+          'but page $page showed none.';
+    }
+    return 'AO3 says there should be bookmarks, but page $page showed none.';
+  }
+
+  /// Saves the page that could not be read, with personal data removed.
+  Future<String?> _saveProblemPage(
+    String html, {
+    required int page,
+    required String reason,
+    required String username,
+  }) async {
+    try {
+      final Directory folder = diagnosticsFolder ??
+          Directory(
+              p.join(Directory.systemTemp.path, 'fic_tracker_diagnostics'));
+      await folder.create(recursive: true);
+      final DateTime now = DateTime.now();
+      String two(int value) => value.toString().padLeft(2, '0');
+      final String stamp = '${now.year}${two(now.month)}${two(now.day)}'
+          '-${two(now.hour)}${two(now.minute)}${two(now.second)}';
+      final File file = File(p.join(
+        folder.path,
+        'bookmarks-page$page-$reason-$stamp.html',
+      ));
+      await file.writeAsString(
+        PageRedactor.redact(html, username: username),
+      );
+      return file.path;
+    } on Object {
+      return null;
+    }
   }
 
   /// Saves one bookmark. True when the work is new to the library.
   Future<bool> _saveBookmark(_Run run, ParsedBookmark bookmark) async {
+    if (bookmark.bookmarkTags.any((String tag) => tag.trim().isNotEmpty)) {
+      run.bookmarksWithTags++;
+    }
     Work? existing;
     final String? ao3Id = bookmark.ao3Id;
     if (ao3Id != null && ao3Id.isNotEmpty) {
@@ -578,8 +801,13 @@ class SyncService extends ChangeNotifier {
       return true;
     }
 
-    final Work merged =
-        _mapper.merge(existing, bookmark, markedForLater: markedForLater);
+    final List<BookmarkConflict> conflicts = <BookmarkConflict>[];
+    final Work merged = _mapper.merge(
+      existing,
+      bookmark,
+      markedForLater: markedForLater,
+      conflicts: conflicts,
+    );
     final Work ready =
         markedForLater && merged.readingStatus == ReadingStatus.unread
             ? merged.copyWith(readingStatus: ReadingStatus.toBeRead)
@@ -588,8 +816,52 @@ class SyncService extends ChangeNotifier {
       await _workDao.update(ready);
       run.worksChanged++;
     }
+    await _saveConflicts(existing, bookmark, conflicts);
     await _chapterNotice(run, existing, ready);
     return false;
+  }
+
+  Future<void> _saveConflicts(
+    Work existing,
+    ParsedBookmark bookmark,
+    List<BookmarkConflict> conflicts,
+  ) async {
+    final BookmarkConflictDao? dao = _conflictDao;
+    final int? workId = existing.id;
+    if (dao == null || workId == null) {
+      return;
+    }
+    for (final BookmarkConflict conflict in conflicts) {
+      await dao.save(BookmarkConflict(
+        workId: workId,
+        field: conflict.field,
+        mine: conflict.mine,
+        theirs: conflict.theirs,
+        createdAt: conflict.createdAt,
+      ));
+    }
+    final Set<String> saved =
+        conflicts.map((BookmarkConflict c) => c.field).toSet();
+    // AO3 caught up with me: the old question is answered.
+    if (!saved.contains(BookmarkConflict.notesField)) {
+      final String? mine = existing.bookmarkNotes?.trim();
+      final String? theirs = bookmark.bookmarkNotes?.trim();
+      if ((mine ?? '') == (theirs ?? '')) {
+        await dao.remove(workId, BookmarkConflict.notesField);
+      }
+    }
+    if (!saved.contains(BookmarkConflict.tagsField)) {
+      final Set<String> mine = existing.bookmarkTags
+          .map((Tag tag) => tag.name.trim().toLowerCase())
+          .toSet();
+      final Set<String> theirs = bookmark.bookmarkTags
+          .map((String tag) => tag.trim().toLowerCase())
+          .where((String tag) => tag.isNotEmpty)
+          .toSet();
+      if (mine.length == theirs.length && mine.containsAll(theirs)) {
+        await dao.remove(workId, BookmarkConflict.tagsField);
+      }
+    }
   }
 
   Future<void> _readWorkPages(
@@ -733,6 +1005,7 @@ class SyncService extends ChangeNotifier {
   // ---------------------------------------------------------------- history
 
   Future<void> _workHistory(_Run run) async {
+    final String username = await _requireUsername();
     int page = 1;
     int? totalPages;
     int changed = 0;
@@ -740,7 +1013,7 @@ class SyncService extends ChangeNotifier {
       await _checkpoint();
       _setProgress(SyncPhase.history, page - 1, totalPages ?? 0,
           'Reading your history, page $page');
-      final String html = await _source.page(Ao3Urls.historyPage(page));
+      final String html = await _readPage(Ao3Urls.historyPage(username, page));
       run.pagesRead++;
       final ParsedHistoryPage parsed =
           _parser.parseHistoryPage(html, page: page);
@@ -994,8 +1267,10 @@ class SyncService extends ChangeNotifier {
       work.bookmarkRec,
       work.bookmarkCollections,
       work.bookmarkId,
-      // AO3's bookmark note only fills an empty note of mine, so a changed note
-      // is saved when I have none.
+      work.bookmarkNotes,
+      work.bookmarkedAt?.millisecondsSinceEpoch,
+      work.bookmarkTagsAo3,
+      work.bookmarkNotesAo3,
       work.notes,
       work.tags.map((Tag tag) => '${tag.kind.name}:${tag.name}').join('|'),
     ].join('\u0000');
@@ -1013,6 +1288,7 @@ class _Run {
   int worksNew = 0;
   int worksChanged = 0;
   int worksFlagged = 0;
+  int bookmarksWithTags = 0;
   int noticesMade = 0;
   int pagesRead = 0;
   String? message;
@@ -1034,6 +1310,7 @@ class _Run {
       worksNew: worksNew,
       worksChanged: worksChanged,
       worksFlagged: worksFlagged,
+      bookmarksWithTags: bookmarksWithTags,
       noticesMade: noticesMade,
       pagesRead: pagesRead,
       startedAt: startedAt,

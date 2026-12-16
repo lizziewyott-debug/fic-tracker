@@ -2,6 +2,7 @@
 /// with the old single-tag rule still works.
 library;
 
+import 'package:fic_tracker/core/models/enums.dart';
 import 'package:fic_tracker/core/models/tag.dart';
 import 'package:fic_tracker/core/models/work.dart';
 import 'package:fic_tracker/core/org/org_store.dart';
@@ -53,6 +54,26 @@ void main() {
     expect(rules.isEmpty, isFalse);
     expect(rules.describe(), contains(a));
     expect(ShelfRules.fromJson(rules.toJson())!.tags, <String>[b]);
+  });
+
+  test('a bookmark-tag shelf matches only bookmark tags', () {
+    const Work work = Work(
+      title: 'Two kinds of tag',
+      tags: <Tag>[
+        Tag(name: 'shared', kind: TagKind.freeform),
+        Tag(name: 'mine', kind: TagKind.bookmark),
+      ],
+    );
+    expect(const ShelfRules(tag: 'shared', bookmarkTag: true).matches(work),
+        isFalse);
+    expect(const ShelfRules(tag: 'shared').matches(work), isTrue);
+    expect(const ShelfRules(tags: <String>['mine']).matches(work), isFalse);
+    const ShelfRules bookmarkShelf = ShelfRules(tag: 'mine', bookmarkTag: true);
+    expect(bookmarkShelf.matches(work), isTrue);
+    final ShelfRules? back = ShelfRules.fromJson(bookmarkShelf.toJson());
+    expect(back, isNotNull);
+    expect(back!.bookmarkTag, isTrue);
+    expect(back.matches(work), isTrue);
   });
 
   test('rules from a damaged list drop the parts that are not text', () {

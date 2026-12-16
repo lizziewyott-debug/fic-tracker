@@ -22,7 +22,7 @@ import '../../core/ao3/ao3_urls.dart';
 import '../../core/ao3/fetch/webview_page_source.dart';
 import '../../core/i18n/strings.dart';
 
-class AndroidAo3Browser implements Ao3BrowserChannel {
+class AndroidAo3Browser implements Ao3ShownPageChannel {
   AndroidAo3Browser._();
 
   /// The one web view.
@@ -65,12 +65,35 @@ class AndroidAo3Browser implements Ao3BrowserChannel {
     presented.value = true;
     final bool started = await ensureStarted();
     if (started) {
-      await _load(Ao3Urls.bookmarkPage(1));
+      // Show the page that is already there, for example a browser check.
+      // Loading a bookmarks address here would only ask AO3 again.
       return true;
     }
     // Nothing to show: give the app its screen back.
     presented.value = false;
     return false;
+  }
+
+  /// Loads one AO3 page in the signed-in web view and waits for it.
+  @override
+  Future<bool> openPage(Uri uri) async {
+    if (!supported || !Ao3Urls.isAo3Url(uri.toString())) {
+      return false;
+    }
+    final bool started = await ensureStarted();
+    if (!started) {
+      return false;
+    }
+    await _load(uri);
+    return _ready;
+  }
+
+  /// Makes the current page visible for a person.
+  @override
+  Future<void> present() async {
+    if (supported) {
+      presented.value = true;
+    }
   }
 
   /// Puts the web view back in its small corner.

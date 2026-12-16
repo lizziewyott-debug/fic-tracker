@@ -48,6 +48,7 @@ class ParsedBookmark {
     this.isPrivate = false,
     this.isRec = false,
     this.bookmarkCollections,
+    this.bookmarkedAt,
     this.isExternal = false,
     this.isRestricted = false,
     this.seriesName,
@@ -96,6 +97,9 @@ class ParsedBookmark {
 
   final String? bookmarkCollections;
 
+  /// The day the bookmark was made on AO3, when the page shows it.
+  final DateTime? bookmarkedAt;
+
   /// True for a bookmark that points outside AO3.
   final bool isExternal;
 
@@ -119,6 +123,7 @@ class ParsedBookmarkPage {
     this.totalPages,
     this.needsSignIn = false,
     this.notFound = false,
+    this.totalBookmarks,
   });
 
   final List<ParsedBookmark> bookmarks;
@@ -126,6 +131,10 @@ class ParsedBookmarkPage {
 
   /// AO3 shows how many pages there are. Null when the page does not say.
   final int? totalPages;
+
+  /// How many bookmarks AO3 says the whole list holds (for example "of 234
+  /// Bookmarks"). Null when the page does not say.
+  final int? totalBookmarks;
 
   /// True when AO3 sent the public page instead of my bookmarks: the session
   /// has expired or I am not signed in.
@@ -135,6 +144,15 @@ class ParsedBookmarkPage {
   final bool notFound;
 
   bool get isEmpty => bookmarks.isEmpty;
+
+  /// True when AO3 says there are bookmarks, but the page showed none. This is
+  /// never a real empty page: the sync must stop and say so.
+  bool get unexpectedEmpty =>
+      bookmarks.isEmpty &&
+      !needsSignIn &&
+      !notFound &&
+      ((totalBookmarks ?? 0) > 0 ||
+          (totalPages != null && totalPages! > 0 && page <= totalPages!));
 }
 
 /// The details of one work, read from the work's own page.

@@ -209,7 +209,7 @@ Map<String, String> standardPages({
   bool includeSecondPage = true,
 }) {
   final Map<String, String> pages = <String, String>{
-    Ao3Urls.bookmarkPage(1).toString(): bookmarkListPage(
+    Ao3Urls.bookmarkPage('tester', 1).toString(): bookmarkListPage(
       <String>[
         bookmarkItem(posted: firstChapterCount, total: 5),
         bookmarkItem(
@@ -237,7 +237,7 @@ Map<String, String> standardPages({
     ),
   };
   if (includeSecondPage) {
-    pages[Ao3Urls.bookmarkPage(2).toString()] = bookmarkListPage(
+    pages[Ao3Urls.bookmarkPage('tester', 2).toString()] = bookmarkListPage(
       <String>[bookmarkItem(id: '103', title: 'Third Work')],
       page: 2,
       totalPages: 2,
@@ -343,7 +343,7 @@ void main() {
   test('a work AO3 no longer shows does not come first again', () async {
     // The bookmark page is there, but the work page is not: AO3 has removed it.
     await openWith(<String, String>{
-      Ao3Urls.bookmarkPage(1).toString(): bookmarkListPage(
+      Ao3Urls.bookmarkPage('tester', 1).toString(): bookmarkListPage(
         <String>[bookmarkItem()],
       ),
     });
@@ -367,7 +367,7 @@ void main() {
         '<p><a href="/works/101?view_adult=true">Proceed</a></p>'
         '</body></html>';
     await openWith(<String, String>{
-      Ao3Urls.bookmarkPage(1).toString():
+      Ao3Urls.bookmarkPage('tester', 1).toString():
           bookmarkListPage(<String>[bookmarkItem()]),
       Ao3Urls.workPage('101').toString(): warning,
     });
@@ -436,7 +436,8 @@ void main() {
     final Work? second = await library.workDao.findByAo3Id('102');
     expect(second!.bookmarkTags.map((dynamic t) => t.name),
         contains('comfort read'));
-    expect(second.notes, 'My own note from AO3.');
+    expect(second.bookmarkNotes, 'My own note from AO3.');
+    expect(second.notes, isNull, reason: 'AO3 note is not my own note');
   });
 
   test('a second import adds nothing new', () async {
@@ -475,7 +476,7 @@ void main() {
     expect(before.chaptersPosted, 1);
 
     // AO3 now shows chapter 4.
-    pages[Ao3Urls.bookmarkPage(1).toString()] = bookmarkListPage(
+    pages[Ao3Urls.bookmarkPage('tester', 1).toString()] = bookmarkListPage(
       <String>[bookmarkItem(posted: 4, total: 5), bookmarkItem(id: '102')],
       page: 1,
       totalPages: 1,
@@ -538,7 +539,7 @@ void main() {
 
   test('history import never marks a work as Read', () async {
     final Map<String, String> pages = standardPages(includeSecondPage: false);
-    pages[Ao3Urls.historyPage(1).toString()] = historyPage(
+    pages[Ao3Urls.historyPage('tester', 1).toString()] = historyPage(
       <String>[historyItem(chapter: 5)],
     );
     await openWith(pages);
@@ -557,7 +558,7 @@ void main() {
   test('history turned off in the account is reported, nothing is written',
       () async {
     final Map<String, String> pages = <String, String>{
-      Ao3Urls.historyPage(1).toString():
+      Ao3Urls.historyPage('tester', 1).toString():
           '<html><body><p>You have turned off your history.</p></body></html>',
     };
     await openWith(pages);

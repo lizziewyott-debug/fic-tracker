@@ -534,7 +534,9 @@ class WorkDao {
     final List<Object?> args = <Object?>[];
     final bool asksTags = query.tags.isNotEmpty ||
         query.allTags.isNotEmpty ||
-        query.excludedTags.isNotEmpty;
+        query.excludedTags.isNotEmpty ||
+        query.bookmarkTags.isNotEmpty ||
+        query.excludedBookmarkTags.isNotEmpty;
     final Map<String, String> tagGroups =
         asksTags ? await _tagGroups() : <String, String>{};
     // My own umbrella groups: a group name in a filter means "any of these
@@ -611,6 +613,20 @@ class WorkDao {
         parts.add('NOT $sql');
       }
     }
+    // My bookmark tags are their own kind, so a filter for a bookmark tag
+    // never matches a work tag with the same name, and the other way round.
+    for (final String tag in query.bookmarkTags) {
+      final String? sql = _hasBookmarkTag(tag, args);
+      if (sql != null) {
+        parts.add(sql);
+      }
+    }
+    for (final String tag in query.excludedBookmarkTags) {
+      final String? sql = _hasBookmarkTag(tag, args);
+      if (sql != null) {
+        parts.add('NOT $sql');
+      }
+    }
     if (query.favoritesOnly) {
       parts.add('w.is_favorite = 1');
     }
@@ -671,7 +687,21 @@ class WorkDao {
         List<String>.filled(names.length, '?').join(',');
     args.addAll(names.map((String n) => n.trim().toLowerCase()));
     return 'EXISTS(SELECT 1 FROM work_tags wt JOIN tags t ON t.id = wt.tag_id '
-        'WHERE wt.work_id = w.id AND LOWER(TRIM(t.name)) IN ($placeholders))';
+        'WHERE wt.work_id = w.id AND t.kind != \'bookmark\' '
+        'AND LOWER(TRIM(t.name)) IN ($placeholders))';
+  }
+
+  /// One "this fic has this bookmark tag" test. Bookmark tags only match
+  /// bookmark tags.
+  String? _hasBookmarkTag(String tag, List<Object?> args) {
+    final String clean = tag.trim();
+    if (clean.isEmpty) {
+      return null;
+    }
+    args.add(clean.toLowerCase());
+    return 'EXISTS(SELECT 1 FROM work_tags wt JOIN tags t ON t.id = wt.tag_id '
+        'WHERE wt.work_id = w.id AND t.kind = \'bookmark\' '
+        'AND LOWER(TRIM(t.name)) = ?)';
   }
 
   String _orderBy(WorkQuery query) {

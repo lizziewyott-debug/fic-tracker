@@ -80,9 +80,10 @@ Map<String, Object?> _answer(String body, {int status = 200}) {
   };
 }
 
-class _NoSession implements SessionStore {
+class _SignedInSession implements SessionStore {
   @override
-  Future<Ao3Session?> load() async => null;
+  Future<Ao3Session?> load() async =>
+      const Ao3Session(cookie: 'session=abc', username: 'tester');
 
   @override
   Future<void> save(Ao3Session session) async {}
@@ -114,7 +115,7 @@ void main() {
     );
     service = SyncService(
       source: source,
-      sessionStore: _NoSession(),
+      sessionStore: _SignedInSession(),
       workDao: library.workDao,
       syncDao: SyncDao(library.database),
       settings: library.settings,

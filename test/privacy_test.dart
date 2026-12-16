@@ -63,6 +63,46 @@ void main() {
         isFalse);
   });
 
+  test('a hidden bookmark tag stays apart from a work tag with the same name',
+      () async {
+    final TestLibrary library = await TestLibrary.open();
+    addTearDown(library.dispose);
+    final OrgStore org = OrgStore(library.database, library.workDao);
+
+    const Work workTagWork = Work(
+      title: 'Work tag fic',
+      tags: <Tag>[Tag(name: 'shared', kind: TagKind.freeform)],
+    );
+    const Work bookmarkTagWork = Work(
+      title: 'Bookmark tag fic',
+      tags: <Tag>[Tag(name: 'shared', kind: TagKind.bookmark)],
+    );
+
+    await org.block('bookmark_tag', 'shared');
+    expect((await org.blockFilter()).bookmarkTags, contains('shared'));
+    expect((await org.blockFilter()).tags, isEmpty);
+    expect(org.isBlocked(workTagWork, tags: <String>{'shared'}), isTrue);
+    expect(org.isBlocked(bookmarkTagWork, tags: <String>{'shared'}), isFalse);
+    expect(
+      org.isBlocked(bookmarkTagWork, bookmarkTags: <String>{'shared'}),
+      isTrue,
+    );
+    expect(
+      org.isBlocked(workTagWork, bookmarkTags: <String>{'shared'}),
+      isFalse,
+    );
+
+    const BlockFilter filter = BlockFilter(bookmarkTags: <String>{'shared'});
+    expect(filter.isBlocked(workTagWork), isFalse);
+    expect(filter.isBlocked(bookmarkTagWork), isTrue);
+    expect(
+        const BlockFilter(tags: <String>{'shared'}).isBlocked(bookmarkTagWork),
+        isFalse);
+
+    await org.unblock('bookmark_tag', 'shared');
+    expect((await org.blockFilter()).bookmarkTags, isEmpty);
+  });
+
   test('the switches are saved and the block list reads back', () async {
     final TestLibrary library = await TestLibrary.open();
     addTearDown(library.dispose);

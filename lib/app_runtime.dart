@@ -23,6 +23,7 @@ import 'core/auth/session.dart';
 import 'core/backup/backup_locations.dart';
 import 'core/backup/backup_service.dart';
 import 'core/db/app_database.dart';
+import 'core/db/dao/bookmark_conflict_dao.dart';
 import 'core/db/dao/settings_dao.dart';
 import 'core/db/dao/sync_dao.dart';
 import 'core/db/dao/work_dao.dart';
@@ -256,6 +257,8 @@ Future<AppRuntime> openAppRuntime({
     syncDao: syncDao,
     settings: settings,
     backupService: backups,
+    conflictDao: BookmarkConflictDao(database),
+    diagnosticsFolder: Directory(p.join(root, 'diagnostics')),
   );
   final Connectivity connectivity = Connectivity();
   Future<bool> onWifi() async {
