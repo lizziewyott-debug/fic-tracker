@@ -21,9 +21,12 @@ import '../ao3/fetch/ao3_answer.dart';
 import '../ao3/fetch/page_source.dart';
 import '../ao3/fetch/ao3_source_status.dart';
 import '../ao3/fetch/request_gate.dart';
+import '../ao3/fetch/webview_page_source.dart';
+import '../ao3/ao3_identity.dart';
 import '../ao3/page_import/page_import_progress.dart';
 import '../ao3/parse/ao3_parser.dart';
 import '../ao3/parse/parsed.dart';
+import '../ao3/saved_pages/saved_pages_import.dart';
 import '../auth/session.dart';
 import '../backup/backup_service.dart';
 import '../db/dao/bookmark_conflict_dao.dart';
@@ -35,6 +38,7 @@ import '../models/bookmark_conflict.dart';
 import '../models/enums.dart';
 import '../models/tag.dart';
 import '../models/work.dart';
+import '../library/sample_removal.dart';
 import 'bookmark_import_store.dart';
 import 'bookmark_mapper.dart';
 import 'sync_models.dart';
@@ -54,7 +58,9 @@ class SyncService extends ChangeNotifier {
     BackupService? backupService,
     BookmarkConflictDao? conflictDao,
     this.diagnosticsFolder,
-  })  : _source = source,
+    SampleRemovalService? removalService,
+  })  : _removal = removalService,
+        _source = source,
         _sessionStore = sessionStore,
         _workDao = workDao,
         _syncDao = syncDao,
@@ -89,6 +95,9 @@ class SyncService extends ChangeNotifier {
   /// Where a saved problem page goes. Null uses a folder under the system
   /// temporary folder.
   final Directory? diagnosticsFolder;
+
+  /// Records import batches and removes only chosen sample or batch fics.
+  final SampleRemovalService? _removal;
 
   final Ao3Parser _parser = const Ao3Parser();
   final BookmarkMapper _mapper = const BookmarkMapper();
@@ -207,10 +216,64 @@ class SyncService extends ChangeNotifier {
   }
 
   /// The signed-in AO3 user name, or null when it is not known.
+  ///
+  /// The signed-in page in the built-in browser is the first source. The
+  /// saved session name is the fallback. A name typed in a setting is never
+  /// trusted until a bookmarks page for it loads.
   Future<String?> signedInUsername() async {
+    final Ao3PageSource source = _source;
+    if (source is WebViewPageSource) {
+      final String? shown = await source.signedInUsername();
+      if (shown != null && shown.isNotEmpty) {
+        return shown;
+      }
+    }
     final Ao3Session? session = await _sessionStore.load();
     final String name = session?.username?.trim() ?? '';
     return name.isEmpty ? null : name;
+  }
+
+  /// Checks that a typed AO3 name opens a bookmarks page, then saves it to the
+  /// session so automatic import can use it. Returns false when it does not.
+  Future<bool> verifyAndSaveUsername(String typed) async {
+    final String name = typed.trim();
+    if (name.isEmpty) {
+      return false;
+    }
+    try {
+      final String html = await _readPage(Ao3Urls.bookmarkPage(name, 1));
+      final ParsedBookmarkPage parsed =
+          _parser.parseBookmarkPage(html, page: 1);
+      if (parsed.needsSignIn || parsed.notFound || parsed.isError) {
+        return false;
+      }
+      // The page header must show the typed name. This stops a typo that
+      // happens to be another real AO3 user from being saved as my name.
+      final String? shownName = Ao3Identity.usernameFromPage(html);
+      if (shownName != null && shownName.toLowerCase() != name.toLowerCase()) {
+        return false;
+      }
+      final Ao3Session? old = await _sessionStore.load();
+      await _sessionStore.save(Ao3Session(
+        cookie: (old?.cookie.trim().isNotEmpty ?? false)
+            ? old!.cookie
+            : 'built-in-browser',
+        username: name,
+        savedAt: old?.savedAt ?? DateTime.now(),
+        lastCheckedAt: DateTime.now(),
+      ));
+      return true;
+    } on Object {
+      return false;
+    }
+  }
+
+  /// Shows the signed-in browser when AO3 asks for a check, block or sign-in.
+  Future<void> _presentBrowser() async {
+    final Ao3PageSource source = _source;
+    if (source is WebViewPageSource) {
+      await source.presentBrowser();
+    }
   }
 
   /// The real AO3 name is needed: AO3 does not know a user called "me".
@@ -275,8 +338,9 @@ class SyncService extends ChangeNotifier {
 
   Future<SyncOutcome> _run(
     SyncKind kind,
-    Future<void> Function(_Run run) body,
-  ) async {
+    Future<void> Function(_Run run) body, {
+    bool obeysNetworkRules = true,
+  }) async {
     if (_running) {
       // A new outcome, never the last run's: the screen must not show the
       // earlier result as if this tap made it.
@@ -286,8 +350,9 @@ class SyncService extends ChangeNotifier {
     // start a second run while the Wi-Fi check is still going.
     _running = true;
     // A block is obeyed before anything is read. The app says when it may try
-    // again instead of holding this run for up to 8 hours.
-    final RequestGate? gate = gateOf(_source);
+    // again instead of holding this run for up to 8 hours. Saved pages use no
+    // network, so AO3 wait rules do not apply to them.
+    final RequestGate? gate = obeysNetworkRules ? gateOf(_source) : null;
     if (gate != null && (gate.isBlocked || gate.limitReached)) {
       _running = false;
       final String message;
@@ -308,7 +373,8 @@ class SyncService extends ChangeNotifier {
     }
     // The "Wi-Fi only" switch is a promise, so it is checked before any
     // request. It is skipped when no checker is set (for example in a test).
-    final Future<bool> Function()? wifiCheck = isOnWifi;
+    final Future<bool> Function()? wifiCheck =
+        obeysNetworkRules ? isOnWifi : null;
     if (_settings.wifiOnly && wifiCheck != null) {
       final bool onWifi = await wifiCheck();
       if (!onWifi) {
@@ -342,11 +408,13 @@ class SyncService extends ChangeNotifier {
       await body(run);
       outcome = run.toOutcome();
     } on Ao3NeedsSignIn {
+      await _presentBrowser();
       outcome = run.toOutcome(signIn: true);
     } on _Stopped {
       outcome = run.toOutcome(wasStopped: true);
     } on Ao3Challenge catch (error) {
       // Nothing was read, and nothing is flagged: the library stays as it is.
+      await _presentBrowser();
       outcome = run.toOutcome(
         error: 'AO3 asked for a browser check, so the app stopped. Open AO3 '
                 'in the app and finish the check. ${error.message ?? ''}'
@@ -354,6 +422,7 @@ class SyncService extends ChangeNotifier {
       );
     } on Ao3Blocked {
       // A block is not a missing fic: every work stays as it is.
+      await _presentBrowser();
       outcome = run.toOutcome(
         error: 'AO3 refused this request. The app will wait longer before it '
             'tries again. Nothing was changed.',
@@ -365,6 +434,7 @@ class SyncService extends ChangeNotifier {
             'new session.',
       );
     } on Ao3RateLimited catch (error) {
+      await _presentBrowser();
       outcome = run.toOutcome(
         error: 'AO3 asked the app to slow down. Try again later. '
                 '${error.message ?? ''}'
@@ -382,6 +452,7 @@ class SyncService extends ChangeNotifier {
     } on Object catch (error) {
       outcome = run.toOutcome(error: '$error');
     }
+    await _finishBatch(run);
     run.needsSignIn = outcome.needsSignIn;
     run.stopped = outcome.stopped;
 
@@ -481,8 +552,42 @@ class SyncService extends ChangeNotifier {
 
   // ---------------------------------------------------------------- imports
 
+  /// Starts a new import batch and remembers it on the run.
+  Future<void> _startBatch(
+    _Run run, {
+    required String source,
+    required String label,
+  }) async {
+    run.source = source;
+    run.label = label;
+    final SampleRemovalService? removal = _removal;
+    if (removal == null) {
+      return;
+    }
+    try {
+      run.batchId = await removal.startBatch(source: source, label: label);
+    } on Object {
+      run.batchId = null;
+    }
+  }
+
+  Future<void> _finishBatch(_Run run) async {
+    final int? id = run.batchId;
+    final SampleRemovalService? removal = _removal;
+    if (id == null || removal == null) {
+      return;
+    }
+    try {
+      await removal.finishBatch(id, total: run.worksNew);
+    } on Object {
+      // A missing finish stamp must not turn a finished import into an error.
+    }
+  }
+
   /// A full import: every bookmark page, then every work page.
   Future<void> _workImport(_Run run) async {
+    await _startBatch(run,
+        source: WorkSources.ao3Import, label: 'AO3 bookmarks');
     await _readBookmarkList(run, allPages: true, resume: true);
     _setProgress(SyncPhase.readingWorks, 0, run.worksSeen,
         'Reading each work for its details');
@@ -494,6 +599,7 @@ class SyncService extends ChangeNotifier {
 
   /// A routine sync: the first bookmark pages, then a small batch of WIPs.
   Future<void> _workRoutine(_Run run) async {
+    await _startBatch(run, source: WorkSources.ao3Import, label: 'AO3 sync');
     await _readBookmarkList(
       run,
       allPages: false,
@@ -504,6 +610,36 @@ class SyncService extends ChangeNotifier {
     if (_settings.checkFollowedAuthors) {
       await _workAuthors(run);
     }
+  }
+
+  /// Imports the public bookmarks of another AO3 user. The caller confirms
+  /// first, and the batch label says clearly whose bookmarks these are.
+  Future<SyncOutcome> importPublicBookmarks(
+    String username, {
+    String? pseud,
+  }) async {
+    final String cleanUser = username.trim();
+    final String? cleanPseud =
+        (pseud ?? '').trim().isEmpty ? null : pseud!.trim();
+    if (cleanUser.isEmpty) {
+      return const SyncOutcome(
+        kind: SyncKind.importAll,
+        error: 'Type the AO3 user name to import public bookmarks.',
+      );
+    }
+    return _run(SyncKind.importAll, (_Run run) async {
+      final String label = cleanPseud == null
+          ? 'Public bookmarks of $cleanUser (someone else)'
+          : 'Public bookmarks of $cleanUser / $cleanPseud (someone else)';
+      await _startBatch(run, source: WorkSources.ao3Import, label: label);
+      await _readBookmarkList(
+        run,
+        allPages: true,
+        asUser: cleanUser,
+        pseud: cleanPseud,
+        publicOnly: true,
+      );
+    });
   }
 
   /// Reads [uri] in the signed-in browser when the source can show pages.
@@ -521,6 +657,9 @@ class SyncService extends ChangeNotifier {
     bool stopWhenNoNew = false,
     int? maxPages,
     bool resume = false,
+    String? asUser,
+    String? pseud,
+    bool publicOnly = false,
   }) async {
     final BookmarkImportStore store = BookmarkImportStore(_settingsDao);
     BookmarkImportProgress saved = const BookmarkImportProgress();
@@ -540,12 +679,16 @@ class SyncService extends ChangeNotifier {
       run.worksSeen += saved.seen;
       run.bookmarksWithTags += saved.withTags;
     }
-    final String username = await _requireUsername();
+    final String username = asUser ?? await _requireUsername();
+    final String whose =
+        publicOnly ? "$username's public bookmarks" : 'your bookmarks';
+    int? ao3SaidTotal;
+    String lastHtml = '';
     while (true) {
       await _checkpoint();
       final String progress = totalPages == null
-          ? 'Reading your bookmarks, page $page'
-          : 'Reading your bookmarks, page $page of $totalPages';
+          ? 'Reading $whose, page $page'
+          : 'Reading $whose, page $page of $totalPages';
       _setProgress(
         SyncPhase.readingList,
         run.worksSeen,
@@ -553,10 +696,59 @@ class SyncService extends ChangeNotifier {
         '$progress · ${run.worksSeen} read, '
         '${run.bookmarksWithTags} with bookmark tags',
       );
-      final String html = await _readPage(Ao3Urls.bookmarkPage(username, page));
+      final String html = await _readPage(
+        Ao3Urls.bookmarkPage(username, page, pseud: pseud),
+      );
+      lastHtml = html;
       run.pagesRead++;
       final ParsedBookmarkPage parsed =
           _parser.parseBookmarkPage(html, page: page);
+      if (parsed.isChallenge) {
+        await _saveProblemPage(
+          html,
+          page: page,
+          reason: 'challenge',
+          username: username,
+        );
+        throw const Ao3Challenge();
+      }
+      if (parsed.isBlocked) {
+        await _saveProblemPage(
+          html,
+          page: page,
+          reason: 'blocked',
+          username: username,
+        );
+        throw const Ao3Blocked();
+      }
+      if (parsed.isRateLimited) {
+        await _saveProblemPage(
+          html,
+          page: page,
+          reason: 'rate-limit',
+          username: username,
+        );
+        gateOf(_source)?.recordBlock(
+          reason: 'AO3 asked the app to try again later',
+          askedWait: const Duration(seconds: 60),
+        );
+        throw const Ao3RateLimited(
+          message: 'AO3 asked the app to try again later.',
+        );
+      }
+      if (parsed.isAdultNotice || parsed.isError) {
+        await _saveProblemPage(
+          html,
+          page: page,
+          reason: 'special-page',
+          username: username,
+        );
+        throw const Ao3ParseException(
+          'AO3 showed a warning or problem page instead of bookmarks. The '
+          'import stopped. Nothing was changed, and no fic was flagged or '
+          'deleted.',
+        );
+      }
       if (parsed.needsSignIn) {
         await _saveProblemPage(
           html,
@@ -593,6 +785,12 @@ class SyncService extends ChangeNotifier {
         );
       }
       totalPages = parsed.totalPages ?? totalPages;
+      ao3SaidTotal = parsed.totalBookmarks ?? ao3SaidTotal;
+      final int foundOnPage = parsed.bookmarks.length;
+      final int tagsOnPage = parsed.bookmarks
+          .where((ParsedBookmark b) =>
+              b.bookmarkTags.any((String t) => t.trim().isNotEmpty))
+          .length;
       bool sawProjected = false;
       for (final ParsedBookmark bookmark in parsed.bookmarks) {
         await _checkpoint();
@@ -602,9 +800,12 @@ class SyncService extends ChangeNotifier {
           SyncPhase.readingList,
           run.worksSeen,
           totalPages ?? 0,
-          '${totalPages == null ? 'Reading your bookmarks, page $page' : 'Reading your bookmarks, page $page of $totalPages'}'
-          ' · ${run.worksSeen} read, '
-          '${run.bookmarksWithTags} with bookmark tags',
+          '${totalPages == null ? 'Reading $whose, page $page' : 'Reading $whose, page $page of $totalPages'}'
+          ' · $foundOnPage found on this page, '
+          '${run.worksSeen} read in total, '
+          '$tagsOnPage with bookmark tags on this page, '
+          '${run.bookmarksWithTags} with bookmark tags'
+          '${parsed.totalBookmarks == null ? '' : ', AO3 says ${parsed.totalBookmarks}'}',
         );
       }
       if (parsed.bookmarks.isEmpty) {
@@ -645,6 +846,23 @@ class SyncService extends ChangeNotifier {
         break;
       }
       page++;
+    }
+    // Compare what the app found with AO3's own count. A mismatch never
+    // removes or flags anything: it is told in plain words and the last page
+    // is saved locally (redacted) so it can be diagnosed.
+    // A routine sync reads only the first page or two, so its total is not
+    // comparable with AO3's count for the whole list.
+    if (allPages && ao3SaidTotal != null && run.worksSeen != ao3SaidTotal) {
+      run.message = 'Done: ${run.worksSeen} bookmarks read, '
+          '${run.bookmarksWithTags} with bookmark tags. Found '
+          '${run.worksSeen} bookmarks but AO3 says $ao3SaidTotal. Nothing was '
+          'removed or flagged. The last page was saved locally for diagnosis.';
+      await _saveProblemPage(
+        lastHtml,
+        page: totalPages ?? page,
+        reason: 'count-mismatch',
+        username: username,
+      );
     }
   }
 
@@ -687,6 +905,27 @@ class SyncService extends ChangeNotifier {
     final ParsedBookmarkPage parsed =
         _parser.parseBookmarkPage(html, page: page);
     final String username = await signedInUsername() ?? '';
+    if (parsed.isChallenge) {
+      throw const Ao3Challenge();
+    }
+    if (parsed.isBlocked) {
+      throw const Ao3Blocked();
+    }
+    if (parsed.isRateLimited) {
+      gateOf(_source)?.recordBlock(
+        reason: 'AO3 asked the app to try again later',
+        askedWait: const Duration(seconds: 60),
+      );
+      throw const Ao3RateLimited(
+        message: 'AO3 asked the app to try again later.',
+      );
+    }
+    if (parsed.isAdultNotice || parsed.isError) {
+      throw const Ao3ParseException(
+        'AO3 showed a warning or problem page instead of bookmarks. Nothing '
+        'was changed.',
+      );
+    }
     if (parsed.needsSignIn) {
       throw const Ao3NeedsSignIn();
     }
@@ -717,8 +956,18 @@ class SyncService extends ChangeNotifier {
       );
     }
     final _Run run = _Run(kind: SyncKind.importAll, startedAt: DateTime.now());
-    for (final ParsedBookmark bookmark in parsed.bookmarks) {
-      await _saveBookmark(run, bookmark);
+    await _startBatch(
+      run,
+      source: WorkSources.ao3Import,
+      label: 'Page-by-page import (page $page)',
+    );
+
+    try {
+      for (final ParsedBookmark bookmark in parsed.bookmarks) {
+        await _saveBookmark(run, bookmark);
+      }
+    } finally {
+      await _finishBatch(run);
     }
     return PageImportResult(
       page: page,
@@ -727,6 +976,64 @@ class SyncService extends ChangeNotifier {
       totalPages: parsed.totalPages,
       withTags: run.bookmarksWithTags,
     );
+  }
+
+  /// Imports checked saved HTML pages with the same parser and merge as live
+  /// import. The caller previews the plan first. Nothing on AO3 is requested.
+  Future<SyncOutcome> importSavedPages(SavedPagesPlan plan) async {
+    if (!plan.hasAccepted) {
+      return const SyncOutcome(
+        kind: SyncKind.importAll,
+        error: 'No AO3 bookmarks pages were chosen to import.',
+      );
+    }
+    return _run(SyncKind.importAll, (_Run run) async {
+      await _startBatch(
+        run,
+        source: WorkSources.savedPage,
+        label: 'Saved pages (${plan.accepted.length} pages)',
+      );
+      int index = 0;
+      for (final SavedPagePreview preview in plan.accepted) {
+        await _checkpoint();
+        index++;
+        _setProgress(
+          SyncPhase.readingList,
+          index - 1,
+          plan.accepted.length,
+          'Reading saved page ${preview.pageNumber} of '
+          '${plan.accepted.last.pageNumber} (${preview.bookmarkCount} found, '
+          '${preview.withTags} with bookmark tags)',
+        );
+        final ParsedBookmarkPage? parsed = preview.parsed;
+        if (parsed == null || parsed.isSpecialPage) {
+          continue;
+        }
+        for (final ParsedBookmark bookmark in parsed.bookmarks) {
+          await _checkpoint();
+          await _saveBookmark(
+            run,
+            bookmark,
+            source: WorkSources.savedPage,
+          );
+          run.worksSeen++;
+        }
+        run.pagesRead++;
+      }
+      final int found = run.worksSeen;
+      final int? said = plan.totalBookmarks;
+      final int? lastTotalPages = plan.accepted.last.totalPages;
+      final bool wholeList = plan.accepted.first.pageNumber == 1 &&
+          plan.missingPages.isEmpty &&
+          (lastTotalPages == null ||
+              plan.accepted.last.pageNumber >= lastTotalPages);
+      if (wholeList && said != null && found != said) {
+        run.message = 'Done: $found bookmarks read, '
+            '${run.bookmarksWithTags} with bookmark tags. Found $found '
+            'bookmarks in the saved pages but AO3 says $said. Nothing was '
+            'removed or flagged.';
+      }
+    }, obeysNetworkRules: false);
   }
 
   /// A clear error for an empty page, using the count AO3 did show.
@@ -772,7 +1079,11 @@ class SyncService extends ChangeNotifier {
   }
 
   /// Saves one bookmark. True when the work is new to the library.
-  Future<bool> _saveBookmark(_Run run, ParsedBookmark bookmark) async {
+  Future<bool> _saveBookmark(
+    _Run run,
+    ParsedBookmark bookmark, {
+    String? source,
+  }) async {
     if (bookmark.bookmarkTags.any((String tag) => tag.trim().isNotEmpty)) {
       run.bookmarksWithTags++;
     }
@@ -795,6 +1106,9 @@ class SyncService extends ChangeNotifier {
       final Work work = _mapper.newFromBookmark(
         bookmark,
         markedForLater: markedForLater,
+        source: source ?? run.source ?? WorkSources.ao3Import,
+        importBatchId: run.batchId,
+        importBatchAt: run.startedAt,
       );
       await _workDao.insert(work);
       run.worksNew++;
@@ -1079,6 +1393,7 @@ class SyncService extends ChangeNotifier {
       ],
       readingStatus: ReadingStatus.unread,
       currentChapter: chapter,
+      importSource: WorkSources.ao3Import,
       createdAt: now,
       lastSyncedAt: now,
     ));
@@ -1204,6 +1519,7 @@ class SyncService extends ChangeNotifier {
       ao3SeriesId: details.seriesId,
       seriesPosition: details.seriesPosition,
       readingStatus: ReadingStatus.toBeRead,
+      importSource: WorkSources.manual,
       authors: <Author>[
         for (final ParsedAuthor author in details.authors)
           if (author.name.trim().isNotEmpty)
@@ -1294,6 +1610,9 @@ class _Run {
   String? message;
   bool needsSignIn = false;
   bool stopped = false;
+  String? source;
+  String? label;
+  int? batchId;
 
   SyncOutcome toOutcome({
     bool signIn = false,

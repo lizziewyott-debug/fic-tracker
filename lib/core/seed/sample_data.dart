@@ -278,16 +278,43 @@ class SampleData {
   ];
 
   /// Builds [count] made-up works. The same seed always gives the same data.
-  static List<Work> generate(int count, {int randomSeed = 42}) {
+  static List<Work> generate(
+    int count, {
+    int randomSeed = 42,
+    String? source = WorkSources.sample,
+  }) {
     final Random random = Random(randomSeed);
     return List<Work>.generate(
       count,
-      (int index) => _buildWork(random, index),
+      (int index) => _buildWork(random, index, source: source),
       growable: false,
     );
   }
 
-  static Work _buildWork(Random random, int index) {
+  /// Author names used only by the made-up sample data.
+  static const List<String> sampleAuthorHandles = _handles;
+
+  /// Fandom names used only by the made-up sample data.
+  static const List<String> sampleFandoms = fandoms;
+
+  /// True when a title has one of the shapes the sample generator uses. Used
+  /// only as a supporting reason: a title alone never marks a fic as sample.
+  static bool looksLikeSampleTitle(String title) {
+    final String text = title.trim();
+    if (text.isEmpty) {
+      return false;
+    }
+    final String adjectives = _titleAdjectives.join('|');
+    final String nouns = _titleNouns.join('|');
+    final RegExp pattern = RegExp(
+      '^(?:The )?(?:$adjectives) (?:$nouns)(?:, (?:$adjectives) (?:$nouns))?\$'
+      '|^Notes on a (?:$adjectives) (?:$nouns) and a (?:$nouns)\$'
+      '|^All the (?:$adjectives) (?:$nouns)\$',
+    );
+    return pattern.hasMatch(text);
+  }
+
+  static Work _buildWork(Random random, int index, {String? source}) {
     final List<Tag> tags = <Tag>[];
     int position = 0;
 
@@ -516,6 +543,7 @@ class SampleData {
       createdAt: createdAt,
       updatedAt: lastUpdated,
       lastSyncedAt: now.subtract(Duration(hours: random.nextInt(48))),
+      importSource: source,
       authors: authors,
       tags: tags,
     );

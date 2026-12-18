@@ -37,11 +37,11 @@ const Map<String, String> kEnglishStrings = <String, String>{
   'help.finding.title': 'Search everything',
   'help.finding.topic': 'Finding',
   'help.import.body':
-      'Settings, then Import. Choose the .html file that AO3 gave you. Choose whether to update fics you already have. Nothing on AO3 changes.',
+      'Settings, then Import. To read your bookmarks automatically, sign in and press Import all bookmarks. Each bookmarks page opens in the built-in browser and is read one page at a time, at least 10 seconds apart. You can also save bookmarks pages from your regular browser with Ctrl+S, choose "Webpage, HTML only", then use Settings > Import from saved pages. Choose one or many files and check the preview first. Nothing on AO3 changes.',
   'help.import.title': 'Bring in an AO3 bookmark export',
   'help.import.topic': 'Import',
   'help.keys.body':
-      'On Windows: arrow keys move in a list, Enter opens, Esc closes a dialog, Ctrl+F searches the library, and Ctrl+T turns the page in the reader. Every button can be reached with Tab.',
+      'On Windows: arrow keys move in a list, Enter opens, Esc closes a dialog, Ctrl+F searches the library, and Ctrl+T turns the page in the reader. In the AO3 browser, Alt+Left is Back, Alt+Right is Forward, F5 reloads, and the mouse back and forward buttons work too. On Android the phone Back button and swipe go back in the browser first. Every button can be reached with Tab.',
   'help.keys.title': 'Keyboard',
   'help.keys.topic': 'Keys',
   'help.notes.body':
@@ -57,7 +57,7 @@ const Map<String, String> kEnglishStrings = <String, String>{
   'help.privacy.title': 'Where my data stays',
   'help.privacy.topic': 'Privacy',
   'help.problems.body':
-      'Settings, then Health check. It reads the library, the backup folder, the downloads and the AO3 request spacing, and tells you what to do next. If a check fails, restore a backup before you change anything else.',
+      'Settings, then Health check. It reads the library, the backup folder, the downloads and the AO3 request spacing, and tells you what to do next. If the built-in AO3 browser is blank, frozen or forgets your sign-in, open Settings > AO3 > Browser check. It shows the WebView2 runtime version, whether JavaScript and cookies work, and whether AO3 loads. If the check says the runtime is missing or old, use the button to get Microsoft WebView2. Reset browser data clears cookies only and never touches your library. If an automatic import stops on a check or error page, finish the check in the built-in browser, then press Import again. If automatic import still cannot run, save your bookmarks pages in your regular browser and use Import from saved pages.',
   'help.problems.title': 'If something looks wrong',
   'help.problems.topic': 'Problems',
   'help.reading.body':
@@ -69,7 +69,7 @@ const Map<String, String> kEnglishStrings = <String, String>{
   'help.related.title': 'Sequels, translations and podfics',
   'help.related.topic': 'Related',
   'help.safety.body':
-      'It never posts kudos or comments. It never deletes a bookmark, on AO3 or in the library, and it builds no action for that. It never stores your AO3 password. It sends nothing except AO3 requests and the sync file you make.',
+      'It never posts kudos or comments. It never deletes a bookmark on AO3, and it builds no action for that. Inside your own library, the only exception is Remove sample bookmarks and Undo an import in Settings: they move only chosen sample or test fics, or fics added by an import batch you choose, to the trash, after a preview, a backup and a confirmation. Real fics, notes, tags, shelves and reading history stay. Undo puts removed fics back. It never stores your AO3 password. It sends nothing except AO3 requests and the sync file you make.',
   'help.safety.title': 'What Fic Tracker never does',
   'help.safety.topic': 'Safety',
   'help.search': 'Search the help',

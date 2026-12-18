@@ -29,6 +29,9 @@ class BookmarkMapper {
     ParsedWorkDetails? details,
     bool markedForLater = false,
     DateTime? now,
+    String? source,
+    int? importBatchId,
+    DateTime? importBatchAt,
   }) {
     final DateTime stamp = now ?? DateTime.now();
     final String? ao3Note = _clean(bookmark.bookmarkNotes);
@@ -74,6 +77,9 @@ class BookmarkMapper {
       updatedAt: stamp,
       lastSyncedAt: stamp,
       ao3FetchedAt: details == null ? null : stamp,
+      importSource: source,
+      importBatchId: importBatchId,
+      importBatchAt: importBatchAt,
     );
   }
 

@@ -1,18 +1,21 @@
-/// The AO3 sign-in window.
+/// The AO3 sign-in flow.
 ///
-/// The app shows AO3's own login page. You type your name and password there,
-/// so Fic Tracker never sees or saves your password. When AO3 accepts the
-/// sign-in, the app keeps only the session cookie, in encrypted storage.
+/// The app shows AO3's own login page in the app's ONE shared browser. You
+/// type your name and password there, so Fic Tracker never sees or saves your
+/// password. When AO3 accepts the sign-in, the app reads your AO3 user name
+/// from the page and keeps the browser session. No second browser is made.
 library;
 
+import 'dart:async';
 import 'dart:io';
 
 import 'package:flutter/material.dart';
-import 'package:webview_flutter/webview_flutter.dart';
-import 'package:webview_windows/webview_windows.dart';
 
+import '../../core/ao3/fetch/webview_page_source.dart';
 import '../../core/auth/session.dart';
 import '../../core/i18n/strings.dart';
+import '../common/android_ao3_browser.dart';
+import '../common/ao3_browser.dart';
 
 /// What the sign-in window returns.
 class Ao3SignInResult {
@@ -27,7 +30,6 @@ class Ao3SignInResult {
         username = null;
 
   /// Signed in, but the session cannot be handed to the rest of the app.
-  /// Only a message and the AO3 user name come back.
   const Ao3SignInResult.signedInWithoutSession(
       String this.username, String this.problem)
       : session = null;
@@ -39,8 +41,167 @@ class Ao3SignInResult {
   bool get isSuccess => session != null;
 }
 
-/// The sign-in page and the cookie hand-over.
-class SignInScreen extends StatelessWidget {
+/// Runs one sign-in in the shared browser. The overlay bar calls [checkNow]
+/// and [cancel]; the SignInScreen waits for the answer.
+class SignInFlow {
+  SignInFlow._();
+
+  static final ValueNotifier<bool> active = ValueNotifier<bool>(false);
+  static final ValueNotifier<String?> message = ValueNotifier<String?>(null);
+
+  static Completer<Ao3SignInResult?>? _done;
+  static SessionStore? _store;
+  static Timer? _poll;
+  static bool _checking = false;
+
+  /// True when the shared browser is the Windows WebView2 engine.
+  static bool get _windows => Platform.isWindows;
+  static bool get _android => Platform.isAndroid;
+
+  static Future<Ao3SignInResult?> start(SessionStore store) {
+    _poll?.cancel();
+    _poll = null;
+    _checking = false;
+    _store = store;
+    message.value = null;
+    final Completer<Ao3SignInResult?> done = Completer<Ao3SignInResult?>();
+    _done = done;
+    active.value = true;
+    unawaited(_begin());
+    return done.future;
+  }
+
+  static Future<void> _begin() async {
+    if (_windows) {
+      final Ao3Browser browser = Ao3Browser.instance;
+      final bool shown = await browser.show();
+      if (!shown) {
+        _finish(Ao3SignInResult.failed(
+          browser.unavailableReason ??
+              tr('screen.common.ao3.browser.the_built_in_browser_is_not',
+                  <String, String>{'value1': 'WebView2'}),
+        ));
+        return;
+      }
+      await browser.openLogin();
+    } else if (_android) {
+      final AndroidAo3Browser browser = AndroidAo3Browser.instance;
+      final bool shown = await browser.show();
+      if (!shown) {
+        _finish(Ao3SignInResult.failed(
+          browser.unavailableReason ??
+              tr('screen.common.ao3.browser.the_built_in_browser_is_not',
+                  <String, String>{'value1': 'Android WebView'}),
+        ));
+        return;
+      }
+      await browser.openPage(Uri.parse(SignInScreen.loginUrl));
+    } else {
+      _finish(Ao3SignInResult.failed(
+        tr('screen.auth.sign.in.screen.the_sign_in_window_works_on'),
+      ));
+      return;
+    }
+    if (!active.value) {
+      return;
+    }
+    _poll = Timer.periodic(
+      const Duration(milliseconds: 900),
+      (Timer _) => unawaited(checkNow(auto: true)),
+    );
+  }
+
+  /// Reads the signed-in name from the page and saves the session.
+  static Future<void> checkNow({bool auto = false}) async {
+    if (_checking || !active.value) {
+      return;
+    }
+    _checking = true;
+    try {
+      String? name;
+      String? cookie;
+      if (_windows) {
+        name = await Ao3Browser.instance.signedInName();
+        if (name != null) {
+          cookie = await Ao3Browser.instance.sessionCookie() ??
+              Ao3BrowserSessionStore.marker;
+        }
+      } else if (_android) {
+        name = await AndroidAo3Browser.instance.signedInName();
+        cookie = await AndroidAo3Browser.instance.sessionCookie();
+        if (auto && (name == null || cookie == null)) {
+          // AO3 may still be setting the cookie. Look again next tick.
+          return;
+        }
+      }
+      if (name == null || name.trim().isEmpty) {
+        if (!auto) {
+          message.value =
+              'AO3 does not show a signed-in name yet. Finish signing in on '
+              'the page, then press "I have signed in".';
+        }
+        return;
+      }
+      if (cookie == null || cookie.trim().isEmpty) {
+        if (!auto) {
+          message.value =
+              'AO3 has not finished the sign-in yet. If the page shows you '
+              'are signed in, press the button once more.';
+        }
+        return;
+      }
+      final Ao3Session session = Ao3Session(
+        cookie: cookie,
+        username: name.trim(),
+        savedAt: DateTime.now(),
+      );
+      final SessionStore? store = _store;
+      if (store != null) {
+        try {
+          await store.save(session);
+        } on Object catch (error) {
+          _finish(Ao3SignInResult.failed(tr(
+              'screen.auth.sign.in.screen.the_session_could_not_be_saved',
+              <String, String>{'value1': '$error'})));
+          return;
+        }
+      }
+      _finish(Ao3SignInResult.signedIn(session));
+    } on Object catch (error) {
+      if (!auto) {
+        message.value = 'The sign-in could not be read: $error';
+      }
+    } finally {
+      _checking = false;
+    }
+  }
+
+  /// Closes the sign-in without saving anything.
+  static void cancel() {
+    _finish(null);
+  }
+
+  static void _finish(Ao3SignInResult? result) {
+    _poll?.cancel();
+    _poll = null;
+    if (_windows) {
+      Ao3Browser.instance.hide();
+    } else if (_android) {
+      AndroidAo3Browser.instance.hide();
+    }
+    active.value = false;
+    message.value = null;
+    _store = null;
+    final Completer<Ao3SignInResult?>? done = _done;
+    _done = null;
+    if (done != null && !done.isCompleted) {
+      done.complete(result);
+    }
+  }
+}
+
+/// The sign-in page and the hand-over.
+class SignInScreen extends StatefulWidget {
   const SignInScreen({super.key, required this.store});
 
   /// Where the session is saved when AO3 accepts the sign-in.
@@ -49,8 +210,26 @@ class SignInScreen extends StatelessWidget {
   static const String loginUrl = 'https://archiveofourown.org/users/login';
   static const String ao3Host = 'archiveofourown.org';
 
-  Future<void> _close(BuildContext context, Ao3SignInResult? result) async {
-    if (!context.mounted) {
+  @override
+  State<SignInScreen> createState() => _SignInScreenState();
+}
+
+class _SignInScreenState extends State<SignInScreen> {
+  bool _started = false;
+
+  @override
+  void initState() {
+    super.initState();
+    WidgetsBinding.instance.addPostFrameCallback((_) => _run());
+  }
+
+  Future<void> _run() async {
+    if (_started) {
+      return;
+    }
+    _started = true;
+    final Ao3SignInResult? result = await SignInFlow.start(widget.store);
+    if (!mounted) {
       return;
     }
     Navigator.of(context).pop(result);
@@ -58,379 +237,131 @@ class SignInScreen extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final ThemeData theme = Theme.of(context);
-    final Widget body;
-    if (Platform.isWindows) {
-      body = _WindowsSignIn(
-          store: store, onClose: (Ao3SignInResult? r) => _close(context, r));
-    } else if (Platform.isAndroid) {
-      body = _AndroidSignIn(
-          store: store, onClose: (Ao3SignInResult? r) => _close(context, r));
-    } else {
-      body = Center(
-        child: Padding(
-          padding: const EdgeInsets.all(24),
-          child: Text(
-            tr('screen.auth.sign.in.screen.the_sign_in_window_works_on'),
-            textAlign: TextAlign.center,
+    return PopScope(
+      canPop: false,
+      onPopInvokedWithResult: (bool didPop, Object? result) {
+        if (!didPop) {
+          SignInFlow.cancel();
+        }
+      },
+      child: Scaffold(
+        appBar: AppBar(
+          title: Text(tr('screen.auth.sign.in.screen.sign_in_to_ao3')),
+          leading: Semantics(
+            button: true,
+            label:
+                tr('screen.auth.sign.in.screen.close_sign_in_without_saving'),
+            child: IconButton(
+              icon: const Icon(Icons.close),
+              tooltip: tr('screen.auth.sign.in.screen.close_sign_in'),
+              onPressed: SignInFlow.cancel,
+            ),
           ),
         ),
-      );
-    }
-
-    return Scaffold(
-      appBar: AppBar(
-        title: Text(tr('screen.auth.sign.in.screen.sign_in_to_ao3')),
-        leading: Semantics(
-          button: true,
-          label: tr('screen.auth.sign.in.screen.close_sign_in_without_saving'),
-          child: IconButton(
-            icon: const Icon(Icons.close),
-            tooltip: tr('screen.auth.sign.in.screen.close_sign_in'),
-            onPressed: () => _close(context, null),
+        body: Center(
+          child: Padding(
+            padding: const EdgeInsets.all(24),
+            child: Text(
+              tr('screen.auth.sign.in.screen.type_your_ao3_name_and_password'),
+              textAlign: TextAlign.center,
+            ),
           ),
         ),
       ),
-      body: Column(
-        children: <Widget>[
-          Material(
-            color: theme.colorScheme.surfaceContainerHighest,
-            child: Padding(
-              padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 10),
-              child: Row(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: <Widget>[
-                  Icon(Icons.lock_outline,
-                      size: 18, color: theme.colorScheme.onSurfaceVariant),
-                  const SizedBox(width: 8),
-                  Expanded(
-                    child: Text(
-                      tr('screen.auth.sign.in.screen.type_your_ao3_name_and_password'),
-                      style: theme.textTheme.bodySmall,
+    );
+  }
+}
+
+/// The bar above the shared browser while sign-in is open.
+class Ao3SignInBar extends StatelessWidget {
+  const Ao3SignInBar({super.key});
+
+  @override
+  Widget build(BuildContext context) {
+    final ThemeData theme = Theme.of(context);
+    return ValueListenableBuilder<bool>(
+      valueListenable: SignInFlow.active,
+      builder: (BuildContext context, bool active, Widget? child) {
+        if (!active) {
+          return const SizedBox.shrink();
+        }
+        return Positioned.fill(
+          child: SafeArea(
+            minimum: const EdgeInsets.all(12),
+            child: Align(
+              alignment: Alignment.topCenter,
+              child: ConstrainedBox(
+                constraints: const BoxConstraints(maxWidth: 640),
+                child: Material(
+                  key: const ValueKey<String>('ao3-signin-bar'),
+                  color: theme.colorScheme.surface,
+                  elevation: 8,
+                  borderRadius: BorderRadius.circular(14),
+                  clipBehavior: Clip.antiAlias,
+                  child: Padding(
+                    padding: const EdgeInsets.fromLTRB(14, 8, 10, 12),
+                    child: ValueListenableBuilder<String?>(
+                      valueListenable: SignInFlow.message,
+                      builder: (BuildContext context, String? message,
+                          Widget? child) {
+                        return Column(
+                          mainAxisSize: MainAxisSize.min,
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: <Widget>[
+                            Row(
+                              children: <Widget>[
+                                Expanded(
+                                  child: Text(
+                                    'Sign in to AO3',
+                                    style: theme.textTheme.titleMedium,
+                                  ),
+                                ),
+                                const IconButton(
+                                  key: ValueKey<String>('ao3-signin-close'),
+                                  tooltip: 'Close sign-in',
+                                  onPressed: SignInFlow.cancel,
+                                  icon: Icon(Icons.close, size: 20),
+                                ),
+                              ],
+                            ),
+                            Padding(
+                              padding: const EdgeInsets.only(right: 6),
+                              child: Text(
+                                'Sign in on AO3\'s own page below. Fic Tracker '
+                                'never sees your password. Your session stays '
+                                'in this browser.',
+                                style: theme.textTheme.bodySmall,
+                              ),
+                            ),
+                            if (message != null) ...<Widget>[
+                              const SizedBox(height: 6),
+                              Text(
+                                message,
+                                key: const ValueKey<String>(
+                                    'ao3-signin-message'),
+                                style: theme.textTheme.bodySmall?.copyWith(
+                                  color: theme.colorScheme.error,
+                                ),
+                              ),
+                            ],
+                            const SizedBox(height: 8),
+                            FilledButton.icon(
+                              key: const ValueKey<String>('ao3-signin-check'),
+                              onPressed: () => SignInFlow.checkNow(),
+                              icon: const Icon(Icons.check, size: 18),
+                              label: const Text('I have signed in'),
+                            ),
+                          ],
+                        );
+                      },
                     ),
                   ),
-                ],
-              ),
-            ),
-          ),
-          Expanded(child: body),
-        ],
-      ),
-    );
-  }
-}
-
-/// Android: webview_flutter, with the cookie manager.
-class _AndroidSignIn extends StatefulWidget {
-  const _AndroidSignIn({required this.store, required this.onClose});
-
-  final SessionStore store;
-  final ValueChanged<Ao3SignInResult?> onClose;
-
-  @override
-  State<_AndroidSignIn> createState() => _AndroidSignInState();
-}
-
-class _AndroidSignInState extends State<_AndroidSignIn> {
-  late final WebViewController _controller;
-  bool _finished = false;
-  bool _checking = false;
-
-  @override
-  void initState() {
-    super.initState();
-    _controller = WebViewController()
-      ..setJavaScriptMode(JavaScriptMode.unrestricted)
-      ..setNavigationDelegate(
-        NavigationDelegate(
-          onPageFinished: _onPageFinished,
-        ),
-      )
-      ..loadRequest(Uri.parse(SignInScreen.loginUrl));
-  }
-
-  Future<void> _onPageFinished(String url) async {
-    if (_finished || _checking) {
-      return;
-    }
-    final Uri? uri = Uri.tryParse(url);
-    if (uri == null) {
-      return;
-    }
-    if (!uri.host.endsWith(SignInScreen.ao3Host)) {
-      return;
-    }
-    if (uri.path.startsWith('/users/login')) {
-      // Still on the form: nothing to do yet.
-      return;
-    }
-    await _tryFinish();
-  }
-
-  /// Reads the AO3 cookies and turns them into a session.
-  Future<void> _tryFinish() async {
-    if (_finished || _checking) {
-      return;
-    }
-    _checking = true;
-    try {
-      final List<WebViewCookie> cookies = await WebViewCookieManager()
-          .getCookies(domain: Uri.parse('https://${SignInScreen.ao3Host}'));
-      final String header = cookies
-          .where((WebViewCookie c) => c.value.trim().isNotEmpty)
-          .map((WebViewCookie c) => '${c.name}=${c.value}')
-          .join('; ');
-      final bool hasSession = header.contains('_otwarchive_session');
-      if (!hasSession) {
-        // AO3 may still be setting the cookie; try once more, then stop.
-        await Future<void>.delayed(const Duration(milliseconds: 800));
-        final List<WebViewCookie> again = await WebViewCookieManager()
-            .getCookies(domain: Uri.parse('https://${SignInScreen.ao3Host}'));
-        final String second = again
-            .where((WebViewCookie c) => c.value.trim().isNotEmpty)
-            .map((WebViewCookie c) => '${c.name}=${c.value}')
-            .join('; ');
-        if (!second.contains('_otwarchive_session')) {
-          _checking = false;
-          return;
-        }
-        await _save(second);
-        return;
-      }
-      await _save(header);
-    } on Object catch (error) {
-      _checking = false;
-      if (!mounted) {
-        return;
-      }
-      setState(() {});
-      _finishFail(tr('screen.auth.sign.in.screen.the_ao3_session_could_not_be',
-          <String, String>{'value1': '$error'}));
-    }
-  }
-
-  Future<void> _save(String cookie) async {
-    String? username;
-    try {
-      final Object raw = await _controller.runJavaScriptReturningResult(
-        '(document.querySelector("#greeting a")||{}).textContent||""',
-      );
-      username = _cleanName(raw);
-    } on Object {
-      username = null;
-    }
-    final Ao3Session session = Ao3Session(
-      cookie: cookie,
-      username: username,
-      savedAt: DateTime.now(),
-    );
-    try {
-      await widget.store.save(session);
-    } on Object catch (error) {
-      _finishFail(tr(
-          'screen.auth.sign.in.screen.the_session_could_not_be_saved',
-          <String, String>{'value1': '$error'}));
-      return;
-    }
-    _finish(Ao3SignInResult.signedIn(session));
-  }
-
-  static String? _cleanName(Object? raw) {
-    if (raw is! String) {
-      return null;
-    }
-    final String text = raw.replaceAll('"', '').trim();
-    if (text.isEmpty || text.toLowerCase() == 'null') {
-      return null;
-    }
-    return text;
-  }
-
-  void _finish(Ao3SignInResult result) {
-    if (_finished) {
-      return;
-    }
-    _finished = true;
-    widget.onClose(result);
-  }
-
-  void _finishFail(String problem) {
-    _finish(Ao3SignInResult.failed(problem));
-  }
-
-  @override
-  Widget build(BuildContext context) {
-    return WebViewWidget(controller: _controller);
-  }
-}
-
-/// Windows: WebView2 through webview_windows.
-class _WindowsSignIn extends StatefulWidget {
-  const _WindowsSignIn({required this.store, required this.onClose});
-
-  final SessionStore store;
-  final ValueChanged<Ao3SignInResult?> onClose;
-
-  @override
-  State<_WindowsSignIn> createState() => _WindowsSignInState();
-}
-
-class _WindowsSignInState extends State<_WindowsSignIn> {
-  final WebviewController _controller = WebviewController();
-  bool _ready = false;
-  bool _finished = false;
-  String? _problem;
-  String _lastUrl = '';
-
-  @override
-  void initState() {
-    super.initState();
-    _start();
-  }
-
-  Future<void> _start() async {
-    try {
-      await _controller.initialize();
-    } on Object catch (error) {
-      if (!mounted) {
-        return;
-      }
-      setState(() => _problem = tr(
-          'screen.common.ao3.browser.the_built_in_browser_is_not',
-          <String, String>{'value1': '$error'}));
-      return;
-    }
-    if (!mounted) {
-      return;
-    }
-    _controller.url.listen((String url) {
-      _lastUrl = url;
-    });
-    _controller.loadingState.listen((LoadingState state) {
-      if (state == LoadingState.navigationCompleted) {
-        _maybeFinish();
-      }
-    });
-    await _controller.loadUrl(SignInScreen.loginUrl);
-    if (mounted) {
-      setState(() => _ready = true);
-    }
-  }
-
-  /// Windows: AO3's session cookie is hidden from scripts, so the app can only
-  /// confirm the sign-in here. The cookie itself is not readable with this
-  /// browser control.
-  Future<void> _maybeFinish() async {
-    if (_finished) {
-      return;
-    }
-    final Uri? uri = Uri.tryParse(_lastUrl);
-    if (uri == null || !uri.host.endsWith(SignInScreen.ao3Host)) {
-      return;
-    }
-    if (uri.path.startsWith('/users/login')) {
-      return;
-    }
-    String? cookie;
-    try {
-      final Object? raw = await _controller.executeScript('document.cookie');
-      if (raw is String && raw.contains('_otwarchive_session')) {
-        cookie = raw.trim();
-      }
-    } on Object {
-      cookie = null;
-    }
-    String? username;
-    try {
-      final Object? name = await _controller.executeScript(
-          '(document.querySelector("#greeting a")||{}).textContent||""');
-      if (name is String && name.trim().isNotEmpty) {
-        username = name.replaceAll('"', '').trim();
-      }
-    } on Object {
-      username = null;
-    }
-    if (cookie != null) {
-      final Ao3Session session = Ao3Session(
-        cookie: cookie,
-        username: username,
-        savedAt: DateTime.now(),
-      );
-      try {
-        await widget.store.save(session);
-      } on Object catch (error) {
-        _finish(Ao3SignInResult.failed(tr(
-            'screen.auth.sign.in.screen.the_session_could_not_be_saved',
-            <String, String>{'value1': '$error'})));
-        return;
-      }
-      _finish(Ao3SignInResult.signedIn(session));
-      return;
-    }
-    _finish(Ao3SignInResult.signedInWithoutSession(
-      username ?? 'unknown',
-      tr('screen.auth.sign.in.screen.windows_cannot_read_the_ao3_session'),
-    ));
-  }
-
-  void _finish(Ao3SignInResult result) {
-    if (_finished) {
-      return;
-    }
-    _finished = true;
-    widget.onClose(result);
-  }
-
-  @override
-  void dispose() {
-    _controller.dispose();
-    super.dispose();
-  }
-
-  @override
-  Widget build(BuildContext context) {
-    if (_problem != null) {
-      return Center(
-        child: Padding(
-          padding: const EdgeInsets.all(24),
-          child: Column(
-            mainAxisAlignment: MainAxisAlignment.center,
-            children: <Widget>[
-              const Icon(Icons.error_outline, size: 40),
-              const SizedBox(height: 12),
-              Text(_problem!, textAlign: TextAlign.center),
-              const SizedBox(height: 16),
-              TextButton(
-                onPressed: () => widget.onClose(null),
-                child: Text(tr('common.close')),
-              ),
-            ],
-          ),
-        ),
-      );
-    }
-    if (!_ready) {
-      return const Center(child: CircularProgressIndicator());
-    }
-    return Column(
-      children: <Widget>[
-        Expanded(child: Webview(_controller)),
-        Material(
-          color: Theme.of(context).colorScheme.surface,
-          child: Padding(
-            padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
-            child: Row(
-              mainAxisAlignment: MainAxisAlignment.end,
-              children: <Widget>[
-                TextButton(
-                  onPressed: _maybeFinish,
-                  child: Text(tr('screen.auth.sign.in.screen.have_signed_in')),
                 ),
-              ],
+              ),
             ),
           ),
-        ),
-      ],
+        );
+      },
     );
   }
 }

@@ -9,12 +9,27 @@ class Ao3Urls {
 
   static const String site = 'https://archiveofourown.org';
 
-  /// My bookmarks, one page at a time.
+  /// Bookmarks for any AO3 user, one page at a time.
   ///
   /// AO3 looks up the user name in the address. "me" is not a user name, so AO3
-  /// shows its "page not found" page. Always pass the real AO3 sign-in name.
-  static Uri bookmarkPage(String username, int page) =>
-      Uri.parse('$site/users/${_user(username)}/bookmarks?page=$page');
+  /// shows its "page not found" page. Always pass the real AO3 name.
+  ///
+  /// A pseud bookmark list uses `/users/<user>/pseuds/<pseud>/bookmarks`.
+  /// Every part is percent-encoded, so underscores, periods, digits, spaces and
+  /// non-ASCII names all make a valid address.
+  static Uri bookmarkPage(String username, int page, {String? pseud}) {
+    final String user = _user(username);
+    final String cleanPseud = pseud?.trim() ?? '';
+    final int safePage = page < 1 ? 1 : page;
+    final String path = cleanPseud.isEmpty
+        ? '/users/$user/bookmarks'
+        : '/users/$user/pseuds/${_user(cleanPseud)}/bookmarks';
+    return Uri.parse('$site$path?page=$safePage');
+  }
+
+  /// The first page of a user's bookmarks (or a pseud's bookmarks).
+  static Uri homeBookmarkPage(String username, {String? pseud}) =>
+      bookmarkPage(username, 1, pseud: pseud);
 
   /// My reading history, one page at a time. Needs my real AO3 name too.
   static Uri historyPage(String username, int page) =>
@@ -26,6 +41,57 @@ class Ao3Urls {
       throw ArgumentError('The AO3 user name is needed for this address.');
     }
     return Uri.encodeComponent(clean);
+  }
+
+  /// A user or pseud bookmark address, broken into its parts.
+  static Ao3BookmarkAddress? parseBookmarkAddress(String url) {
+    final Uri? uri = Uri.tryParse(url.trim());
+    if (uri == null || !isAo3Url(url)) {
+      return null;
+    }
+    final List<String> segments =
+        uri.pathSegments.where((String part) => part.isNotEmpty).toList();
+    // /users/<user>/bookmarks
+    // /users/<user>/pseuds/<pseud>/bookmarks
+    String username;
+    String? pseud;
+    if (segments.length == 3 &&
+        segments[0].toLowerCase() == 'users' &&
+        segments[2].toLowerCase() == 'bookmarks') {
+      username = segments[1];
+    } else if (segments.length == 5 &&
+        segments[0].toLowerCase() == 'users' &&
+        segments[2].toLowerCase() == 'pseuds' &&
+        segments[4].toLowerCase() == 'bookmarks') {
+      username = segments[1];
+      pseud = segments[3];
+    } else {
+      return null;
+    }
+    if (username.trim().isEmpty) {
+      return null;
+    }
+    if (pseud != null && pseud.trim().isEmpty) {
+      pseud = null;
+    }
+    return Ao3BookmarkAddress(
+      username: username.trim(),
+      pseud: pseud?.trim(),
+      page: pageOf(uri),
+    );
+  }
+
+  /// True for an AO3 user or pseud bookmarks address.
+  static bool isBookmarkUrl(String url) => parseBookmarkAddress(url) != null;
+
+  /// The user name in a user or pseud bookmarks address, or null.
+  static String? userFromBookmarkUrl(String url) =>
+      parseBookmarkAddress(url)?.username;
+
+  /// The page number in a bookmark address. A missing or bad value means 1.
+  static int pageOf(Uri uri) {
+    final int? page = int.tryParse(uri.queryParameters['page'] ?? '');
+    return page == null || page < 1 ? 1 : page;
   }
 
   /// A work's own page.
@@ -95,4 +161,23 @@ class Ao3Urls {
     }
     return Uri.parse(site).resolve(link).toString();
   }
+}
+
+/// The parts of an AO3 user or pseud bookmarks address.
+class Ao3BookmarkAddress {
+  const Ao3BookmarkAddress({
+    required this.username,
+    this.pseud,
+    required this.page,
+  });
+
+  final String username;
+  final String? pseud;
+  final int page;
+
+  bool get isPseud => pseud != null && pseud!.isNotEmpty;
+
+  @override
+  String toString() =>
+      'Ao3BookmarkAddress($username, pseud: $pseud, page: $page)';
 }

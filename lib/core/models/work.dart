@@ -5,6 +5,93 @@ import 'author.dart';
 import 'enums.dart';
 import 'tag.dart';
 
+/// Where a fic came from. A null source is an older fic from before this was
+/// recorded: it is treated as real and sample removal never touches it.
+class WorkSources {
+  const WorkSources._();
+
+  static const String ao3Import = 'ao3_import';
+  static const String savedPage = 'saved_page';
+  static const String manual = 'manual';
+  static const String demo = 'demo';
+  static const String sample = 'sample';
+  static const String test = 'test';
+
+  static const Set<String> all = <String>{
+    ao3Import,
+    savedPage,
+    manual,
+    demo,
+    sample,
+    test,
+  };
+
+  /// True only for data the app marks as sample or test data.
+  static bool isSampleOrTest(String? source) =>
+      source == sample || source == test;
+}
+
+/// One import run. The date, source and number of fics let me pick a batch to
+/// undo without matching anything by title.
+class ImportBatch {
+  const ImportBatch({
+    required this.id,
+    required this.startedAt,
+    this.finishedAt,
+    this.source,
+    this.label,
+    this.total = 0,
+    this.addedCount = 0,
+  });
+
+  final int id;
+  final DateTime startedAt;
+  final DateTime? finishedAt;
+  final String? source;
+  final String? label;
+  final int total;
+  final int addedCount;
+}
+
+/// A fic shown in a removal preview, with why it is offered.
+class RemovalPreviewItem {
+  const RemovalPreviewItem({
+    required this.work,
+    required this.reason,
+    this.userChanged = false,
+    this.changeReasons = const <String>[],
+  });
+
+  final Work work;
+  final String reason;
+
+  /// True when I changed the fic after the import batch added it.
+  final bool userChanged;
+  final List<String> changeReasons;
+}
+
+/// The result of moving fics to the trash. The ids can be put back with Undo.
+class RemovalResult {
+  const RemovalResult({
+    required this.removedIds,
+    this.backupNote,
+  });
+
+  final List<int> removedIds;
+  final String? backupNote;
+
+  int get count => removedIds.length;
+}
+
+/// A possible old sample fic found in the real library. Nothing is selected
+/// and nothing is removed from this suggestion.
+class SampleSuggestion {
+  const SampleSuggestion({required this.work, required this.reasons});
+
+  final Work work;
+  final List<String> reasons;
+}
+
 class Work {
   const Work({
     this.id,
@@ -57,6 +144,11 @@ class Work {
     this.isMarkedForLater = false,
     this.ao3SeriesId,
     this.hiddenAt,
+    this.importSource,
+    this.importBatchId,
+    this.importBatchAt,
+    this.userEditedAt,
+    this.sampleRemoved = false,
     this.localOverrides = const <String>{},
     this.authors = const <Author>[],
     this.tags = const <Tag>[],
@@ -156,6 +248,25 @@ class Work {
 
   /// When AO3 stopped showing the work. The work stays in the library.
   final DateTime? hiddenAt;
+
+  /// Where this fic came from: an AO3 import, a saved page, by hand, demo,
+  /// sample or test data. Null means an older fic, treated as real.
+  final String? importSource;
+
+  /// The import batch that added this fic. Null for a fic that was already in
+  /// the library before a batch ran.
+  final int? importBatchId;
+  final DateTime? importBatchAt;
+
+  /// When I changed this fic myself, when known.
+  final DateTime? userEditedAt;
+
+  /// True when sample or test removal moved the fic out of the library. The
+  /// row stays in the trash, and this marker travels in sync files so another
+  /// device does not bring the removed sample back.
+  final bool sampleRemoved;
+
+  bool get isSampleOrTest => WorkSources.isSampleOrTest(importSource);
 
   /// When the app last read this work's own page on AO3.
   final DateTime? ao3FetchedAt;
@@ -291,6 +402,11 @@ class Work {
     bool? isMarkedForLater,
     String? ao3SeriesId,
     DateTime? hiddenAt,
+    String? importSource,
+    int? importBatchId,
+    DateTime? importBatchAt,
+    DateTime? userEditedAt,
+    bool? sampleRemoved,
     Set<String>? localOverrides,
     List<Author>? authors,
     List<Tag>? tags,
@@ -352,6 +468,11 @@ class Work {
       hiddenAt: hiddenAt ?? this.hiddenAt,
       localOverrides: localOverrides ?? this.localOverrides,
       ao3FetchedAt: ao3FetchedAt ?? this.ao3FetchedAt,
+      importSource: importSource ?? this.importSource,
+      importBatchId: importBatchId ?? this.importBatchId,
+      importBatchAt: importBatchAt ?? this.importBatchAt,
+      userEditedAt: userEditedAt ?? this.userEditedAt,
+      sampleRemoved: sampleRemoved ?? this.sampleRemoved,
       authors: authors ?? this.authors,
       tags: tags ?? this.tags,
     );
@@ -410,6 +531,11 @@ class Work {
       'ao3_series_id': ao3SeriesId,
       'hidden_at': hiddenAt?.toUtc().millisecondsSinceEpoch,
       'ao3_fetched_at': ao3FetchedAt?.toUtc().millisecondsSinceEpoch,
+      'import_source': importSource,
+      'import_batch_id': importBatchId,
+      'import_batch_at': importBatchAt?.toUtc().millisecondsSinceEpoch,
+      'user_edited_at': userEditedAt?.toUtc().millisecondsSinceEpoch,
+      'sample_removed': sampleRemoved ? 1 : 0,
       'local_overrides': localOverrides.isEmpty
           ? null
           : (localOverrides.toList()..sort()).join(','),
@@ -503,6 +629,11 @@ class Work {
       ao3SeriesId: map['ao3_series_id'] as String?,
       hiddenAt: _date(map['hidden_at']),
       ao3FetchedAt: _date(map['ao3_fetched_at']),
+      importSource: map['import_source'] as String?,
+      importBatchId: _int(map['import_batch_id']),
+      importBatchAt: _date(map['import_batch_at']),
+      userEditedAt: _date(map['user_edited_at']),
+      sampleRemoved: _bool(map['sample_removed']),
       localOverrides: _overrides(map['local_overrides']),
       authors: authors,
       tags: tags,

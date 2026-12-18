@@ -373,6 +373,7 @@ class SpreadsheetImporter {
             if (row.author != null) Author(name: row.author!),
           ],
           tags: tags,
+          importSource: WorkSources.manual,
         ));
         created++;
         continue;

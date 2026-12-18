@@ -66,7 +66,11 @@ class DemoLibrary {
   /// the same library. Nothing here reads or writes my own data.
   static Future<int> fill(AppDatabase database, {int count = workCount}) async {
     final WorkDao dao = WorkDao.fromAppDatabase(database);
-    final List<Work> works = SampleData.generate(count, randomSeed: 4242);
+    final List<Work> works = SampleData.generate(
+      count,
+      randomSeed: 4242,
+      source: WorkSources.demo,
+    );
     await dao.insertMany(works);
     return works.length;
   }

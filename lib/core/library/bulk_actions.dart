@@ -801,10 +801,19 @@ class BulkActions {
     if (ids.isEmpty) {
       return BulkRun(label: 'put them back');
     }
+    final int now = DateTime.now().millisecondsSinceEpoch;
     await _db.transaction<void>((Transaction txn) async {
       for (final int id in ids) {
         await txn
             .delete('trash', where: 'work_id = ?', whereArgs: <Object?>[id]);
+        // A removed sample carries a hidden marker. Clearing the trash entry
+        // must clear that marker too, or the fic stays hidden.
+        await txn.update(
+          'works',
+          <String, Object?>{'sample_removed': 0, 'updated_at': now},
+          where: 'id = ?',
+          whereArgs: <Object?>[id],
+        );
       }
     });
     return _finish(BulkRun(

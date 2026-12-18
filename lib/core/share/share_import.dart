@@ -246,6 +246,7 @@ class ShareImporter {
           final int id = await _dao.insert(Work(
             ao3Id: entry.ao3Id,
             title: title.isEmpty ? url : title,
+            importSource: WorkSources.manual,
             summary: entry.summary,
             workUrl: entry.url,
             personalRating: entry.rating,

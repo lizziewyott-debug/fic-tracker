@@ -10,6 +10,7 @@ import 'package:html/parser.dart' as html_parser;
 
 import '../../models/enums.dart';
 import '../ao3_urls.dart';
+import '../fetch/ao3_answer.dart';
 import 'parsed.dart';
 
 class Ao3Parser {
@@ -18,13 +19,51 @@ class Ao3Parser {
   static final RegExp _spaces = RegExp(r'\s+');
   static final RegExp _digits = RegExp(r'\d+');
 
-  /// One page of my bookmark list.
+  /// One page of a bookmark list, for any AO3 user or pseud.
   ParsedBookmarkPage parseBookmarkPage(String html, {int page = 1}) {
     final Document doc = _document(html);
     final int? totalPages = _totalPages(doc, page);
     final int? totalBookmarks = _totalBookmarks(doc);
+    final Ao3AnswerKind kind = Ao3AnswerReader.kindOf(
+      status: 200,
+      headers: const <String, String>{},
+      body: html,
+    );
 
-    if (needsSignIn(html)) {
+    // A check, a block or a rate limit is not a bookmark list. Report it with
+    // a clear flag so an import stops instead of treating it as empty.
+    if (kind == Ao3AnswerKind.challenge) {
+      return ParsedBookmarkPage(
+        bookmarks: const <ParsedBookmark>[],
+        page: page,
+        totalPages: totalPages,
+        totalBookmarks: totalBookmarks,
+        isChallenge: true,
+        isError: true,
+      );
+    }
+    if (kind == Ao3AnswerKind.blocked) {
+      return ParsedBookmarkPage(
+        bookmarks: const <ParsedBookmark>[],
+        page: page,
+        totalPages: totalPages,
+        totalBookmarks: totalBookmarks,
+        isBlocked: true,
+        isError: true,
+      );
+    }
+    if (kind == Ao3AnswerKind.rateLimited) {
+      return ParsedBookmarkPage(
+        bookmarks: const <ParsedBookmark>[],
+        page: page,
+        totalPages: totalPages,
+        totalBookmarks: totalBookmarks,
+        isRateLimited: true,
+        isError: true,
+      );
+    }
+
+    if (kind == Ao3AnswerKind.signIn || needsSignIn(html)) {
       return ParsedBookmarkPage(
         bookmarks: const <ParsedBookmark>[],
         page: page,
@@ -34,24 +73,43 @@ class Ao3Parser {
       );
     }
 
-    final List<Element> items = doc.querySelectorAll('li.bookmark');
+    final String text = _text(doc.body);
+    if (text.contains("couldn't find the page") ||
+        text.contains('could not find the page')) {
+      return ParsedBookmarkPage(
+        bookmarks: const <ParsedBookmark>[],
+        page: page,
+        notFound: true,
+      );
+    }
+    if (isAdultContentNotice(html)) {
+      return ParsedBookmarkPage(
+        bookmarks: const <ParsedBookmark>[],
+        page: page,
+        totalPages: totalPages,
+        totalBookmarks: totalBookmarks,
+        isAdultNotice: true,
+        isError: true,
+      );
+    }
+
+    final List<Element> items = _bookmarkItems(doc);
     if (items.isEmpty) {
-      final String text = _text(doc.body);
-      if (text.contains("couldn't find the page") ||
-          text.contains('could not find the page')) {
-        return ParsedBookmarkPage(
-          bookmarks: const <ParsedBookmark>[],
-          page: page,
-          notFound: true,
-        );
-      }
+      final bool hasList = _hasBookmarkList(doc);
+      final bool saysEmpty = _saysEmpty(doc, text, totalBookmarks);
       if (doc.querySelector('.bookmarks-index') != null ||
-          totalBookmarks != null) {
+          totalBookmarks != null ||
+          saysEmpty) {
         return ParsedBookmarkPage(
           bookmarks: const <ParsedBookmark>[],
           page: page,
           totalPages: totalPages,
           totalBookmarks: totalBookmarks,
+          // An empty list is confirmed only when AO3 shows zero (or says no
+          // bookmarks) or shows the real list with no count and no pager that
+          // promises bookmarks. A page with a count or pages is never empty.
+          isEmptyConfirmed: saysEmpty ||
+              (hasList && totalBookmarks == null && totalPages == null),
         );
       }
       throw const Ao3ParseException(
@@ -65,6 +123,35 @@ class Ao3Parser {
       totalPages: totalPages,
       totalBookmarks: totalBookmarks,
     );
+  }
+
+  /// True for AO3's adult-content notice page. The page asks a person to
+  /// confirm before showing a work; it is not a bookmark list or a missing
+  /// work.
+  bool isAdultContentNotice(String html) {
+    final Document doc = _document(html);
+    // A bookmark list often has links with view_adult=true. It is never the
+    // notice page itself.
+    if (doc.querySelector('li.bookmark, .bookmarks-index') != null) {
+      return false;
+    }
+    final String text = _text(doc.body).toLowerCase();
+    if (text.contains('this work could have adult content')) {
+      return true;
+    }
+    final List<Element> adultLinks =
+        doc.querySelectorAll('a[href*="view_adult=true"]');
+    bool proceedLink = false;
+    for (final Element link in adultLinks) {
+      final String label = _text(link).toLowerCase();
+      if (label.contains('proceed') || label.contains('continue')) {
+        proceedLink = true;
+        break;
+      }
+    }
+    return proceedLink &&
+        text.contains('adult content') &&
+        doc.querySelector('.landmark, .caution') != null;
   }
 
   /// The work's own page: every tag group, the rating and the series.
@@ -183,7 +270,9 @@ class Ao3Parser {
 
   ParsedBookmark _bookmarkFrom(Element item) {
     final Element? heading = item.querySelector('.header h4.heading') ??
-        item.querySelector('h4.heading');
+        item.querySelector('.header .heading') ??
+        item.querySelector('h4.heading') ??
+        item.querySelector('h3.heading');
     final Element? workLink = _firstWorkLink(item, heading);
     final String href = workLink?.attributes['href'] ?? '';
     final String? ao3Id = Ao3Urls.workIdFromUrl(href);
@@ -193,32 +282,55 @@ class Ao3Parser {
     final bool external = ao3Id == null &&
         href.isNotEmpty &&
         (fullUrl.contains('/external_works/') || !Ao3Urls.isAo3Url(fullUrl));
-    final Element? user =
-        item.querySelector('.user.module') ?? item.querySelector('.user');
+    final Element? user = item.querySelector(
+      '.user.module, .user, .bookmarker.module, .bookmarker',
+    );
 
     final String? chapters = _textOrNull(item.querySelector('dd.chapters'));
     final _Chapters? parts = _chapters(chapters);
     final String status = _textOrNull(item.querySelector('dd.status')) ?? '';
-    final Element? seriesBlock =
-        item.querySelector('.series') ?? item.querySelector('h6');
-    final String userStatus = _text(
-        user?.querySelector('p.status') ?? user?.querySelector('.status'));
+    final Element? seriesBlock = _seriesBlockFor(item);
+    final Element? userStatus = user?.querySelector('p.status, .status');
+    final String userStatusText = _text(userStatus);
     final bool isPrivate = item.classes.contains('private') ||
         item.classes.contains('private-bookmark') ||
-        user?.querySelector('.private') != null ||
-        userStatus.contains('Private Bookmark');
+        user?.querySelector('.private, [data-private], .private-bookmark') !=
+            null ||
+        item.querySelector('span.private, .status .private') != null ||
+        item.attributes['data-private'] == 'true' ||
+        userStatusText.contains('Private Bookmark');
     final bool isRec = item.classes.contains('rec') ||
-        user?.querySelector('.rec') != null ||
-        userStatus.contains('Rec');
+        user?.querySelector('.rec, [data-rec]') != null ||
+        item.querySelector('span.rec, .status .rec') != null ||
+        item.attributes['data-rec'] == 'true' ||
+        userStatusText.contains('Rec');
+    final String title = _titleOf(workLink, heading);
+    final String itemText = _text(item).toLowerCase();
+    final bool restricted =
+        itemText.contains('only available to registered users') ||
+            item.classes.contains('restricted') ||
+            item
+                    .querySelector('.restricted, .message')
+                    ?.text
+                    .toLowerCase()
+                    .contains('only available to registered users') ==
+                true;
+    final bool deleted = item.classes.contains('deleted') ||
+        item.querySelector('.deleted, .deleted-work') != null ||
+        _text(heading).toLowerCase().contains('deleted work') ||
+        _text(item.querySelector('.header .message'))
+            .toLowerCase()
+            .contains('has been deleted');
 
     return ParsedBookmark(
       workUrl: fullUrl,
       ao3Id: ao3Id,
-      title: _titleOf(workLink, heading),
-      authors: _authorsFrom(item.querySelectorAll('a[rel=author]')),
+      title: title.isEmpty ? 'Deleted work' : title,
+      authors: _bookmarkAuthors(item, user),
       summary: _textOrNull(item.querySelector('.summary .userstuff') ??
           item.querySelector('blockquote.summary') ??
-          item.querySelector('.blurb .summary')),
+          item.querySelector('.blurb .summary') ??
+          item.querySelector('.summary')),
       wordCount: _numberOf(_textOrNull(item.querySelector('dd.words'))),
       chaptersPosted: parts?.posted,
       chaptersTotal: parts?.total,
@@ -228,27 +340,111 @@ class Ao3Parser {
       lastUpdated: _parseDateKeepOrder(
         _textOrNull(item.querySelector('.header .datetime')),
       ),
-      tags: _bookmarkTags(item),
-      bookmarkTags: _bookmarkerTags(user),
-      bookmarkNotes: _notesText(
-        user?.querySelector('blockquote.userstuff.notes') ??
-            user?.querySelector('blockquote.userstuff'),
-      ),
+      tags: _bookmarkTags(item, user),
+      bookmarkTags: _bookmarkerTags(item, user),
+      bookmarkNotes: _bookmarkNotes(item, user),
       bookmarkId: _bookmarkId(item),
       isPrivate: isPrivate,
       isRec: isRec,
-      bookmarkCollections: _collections(user),
-      bookmarkedAt: _parseDateKeepOrder(
-        _textOrNull(user?.querySelector('p.datetime') ??
-            user?.querySelector('.datetime')),
-      ),
+      bookmarkCollections: _collections(item, user),
+      bookmarkedAt: _bookmarkDate(item, user),
       isExternal: external,
-      isRestricted: _text(item).contains('only available to registered users'),
+      isRestricted: restricted,
+      isDeleted: deleted,
       seriesName: _seriesName(seriesBlock),
       seriesUrl: _seriesUrl(seriesBlock),
       seriesId: _seriesId(seriesBlock),
       seriesPosition: _seriesPosition(seriesBlock),
     );
+  }
+
+  /// The bookmark info block that holds my tags, notes and dates.
+  Element? _seriesBlockFor(Element item) {
+    final Element? direct = item.querySelector('.series');
+    if (direct != null) {
+      return direct;
+    }
+    final Element? link = item.querySelector('a[href*="/series/"]');
+    if (link == null) {
+      return null;
+    }
+    Element? node = link.parent;
+    while (node != null && node != item) {
+      final String tag = node.localName ?? '';
+      if (tag == 'h6' || tag == 'h5' || tag == 'p' || tag == 'div') {
+        return node;
+      }
+      node = node.parent;
+    }
+    return link.parent;
+  }
+
+  /// Authors on a bookmark blurb. Never takes the bookmarker's account link
+  /// or a bookmark-tag link for an author.
+  List<ParsedAuthor> _bookmarkAuthors(Element item, Element? user) {
+    bool inUser(Element element) {
+      if (user == null) {
+        return false;
+      }
+      Element? node = element;
+      while (node != null) {
+        if (node == user) {
+          return true;
+        }
+        node = node.parent;
+      }
+      return false;
+    }
+
+    final List<Element> links = <Element>[];
+    for (final Element link in item.querySelectorAll('a[rel=author]')) {
+      if (!inUser(link)) {
+        links.add(link);
+      }
+    }
+    if (links.isEmpty) {
+      for (final Element link in item.querySelectorAll(
+          '.byline a[href*="/users/"], h3.byline a, h5.byline a')) {
+        if (!inUser(link)) {
+          links.add(link);
+        }
+      }
+    }
+    if (links.isEmpty) {
+      for (final Element link in item.querySelectorAll(
+        '.header .heading a[href*="/users/"], h4.heading a[href*="/users/"]',
+      )) {
+        final String href = link.attributes['href'] ?? '';
+        if (!inUser(link) &&
+            !href.contains('tag_id=') &&
+            !href.contains('/bookmarks')) {
+          links.add(link);
+        }
+      }
+    }
+    return _authorsFrom(links);
+  }
+
+  DateTime? _bookmarkDate(Element item, Element? user) {
+    final Element? own = user?.querySelector('p.datetime, .datetime');
+    if (own != null) {
+      return _parseDateKeepOrder(_textOrNull(own));
+    }
+    for (final Element date in item.querySelectorAll('.datetime')) {
+      Element? node = date;
+      bool inHeader = false;
+      while (node != null && node != item) {
+        if (node.classes.contains('header')) {
+          inHeader = true;
+          break;
+        }
+        node = node.parent;
+      }
+      if (!inHeader) {
+        return _parseDateKeepOrder(_textOrNull(date));
+      }
+    }
+    return null;
   }
 
   Element? _firstWorkLink(Element item, Element? heading) {
@@ -279,7 +475,28 @@ class Ao3Parser {
     return byAt > 0 ? headingText.substring(0, byAt).trim() : headingText;
   }
 
-  List<ParsedTag> _bookmarkTags(Element item) {
+  /// True when [element] is inside [container].
+  bool _inside(Element element, Element? container) {
+    if (container == null) {
+      return false;
+    }
+    Element? node = element;
+    while (node != null) {
+      if (node == container) {
+        return true;
+      }
+      node = node.parent;
+    }
+    return false;
+  }
+
+  /// Work tags on a bookmark blurb, read from the page structure.
+  ///
+  /// AO3 skins change colors and layout, not these classes, element types and
+  /// link patterns. Tags inside my bookmarker block (links with `tag_id=` or
+  /// `/users/.../bookmarks`) are never work tags here. Hidden elements (CSS
+  /// `display:none`, `hidden`, `<details>`) stay in the DOM and are read.
+  List<ParsedTag> _bookmarkTags(Element item, Element? user) {
     final List<ParsedTag> tags = <ParsedTag>[];
     void add(ParsedTag tag) {
       if (tag.name.isNotEmpty &&
@@ -289,47 +506,183 @@ class Ao3Parser {
       }
     }
 
-    // The work's own tags live in the header block. My bookmark tags live in
-    // the .user.module block, so never read tags outside the header here.
-    final Element? header = item.querySelector('.header');
-    if (header == null) {
-      return tags;
+    bool bookmarkerLink(Element link) {
+      final String href = link.attributes['href'] ?? '';
+      return href.contains('tag_id=') ||
+          href.contains('/bookmarks') ||
+          href.contains('/collections/');
     }
-    final Element? fandoms = header.querySelector('h5.fandoms');
-    if (fandoms != null) {
-      for (final Element link in fandoms.querySelectorAll('a')) {
-        add(ParsedTag(_text(link), TagKind.fandom));
+
+    // Fandoms often sit in their own heading, inside or outside .header.
+    final List<Element> fandomBlocks =
+        item.querySelectorAll('h5.fandoms, .fandoms');
+    for (final Element block in fandomBlocks) {
+      if (_inside(block, user)) {
+        continue;
+      }
+      for (final Element link in block.querySelectorAll('a')) {
+        if (!bookmarkerLink(link)) {
+          add(ParsedTag(_text(link), TagKind.fandom));
+        }
       }
     }
-    for (final Element list in header.querySelectorAll('ul.tags')) {
+    // The rest of the work's tags are lists with known AO3 tag classes.
+    final Set<Element> lists = <Element>{
+      ...item.querySelectorAll('ul.tags, ol.tags, .tag-list'),
+    };
+    for (final Element list in lists) {
+      if (_inside(list, user)) {
+        continue;
+      }
+      if (bookmarkerLink(list)) {
+        continue;
+      }
+      // A list whose links point at bookmark tags belongs to me, not the work.
+      final Element? firstLink = list.querySelector('a');
+      if (firstLink != null && bookmarkerLink(firstLink)) {
+        continue;
+      }
       for (final Element entry in list.querySelectorAll('li')) {
         final TagKind? kind = _kindOf(entry.classes);
         if (kind == null) {
           continue;
         }
-        for (final Element link in entry.querySelectorAll('a')) {
-          add(ParsedTag(_text(link), kind));
+        final List<Element> links = entry.querySelectorAll('a');
+        if (links.isEmpty) {
+          final String name = _text(entry);
+          if (name.isNotEmpty) {
+            add(ParsedTag(name, kind));
+          }
+        } else {
+          for (final Element link in links) {
+            add(ParsedTag(_text(link), kind));
+          }
         }
       }
     }
     return tags;
   }
 
-  List<String> _bookmarkerTags(Element? user) {
-    if (user == null) {
-      return const <String>[];
-    }
+  /// My bookmark tags, kept apart from the work's tags.
+  ///
+  /// The bookmarker block may use `ul.tags`, `.meta.tags`, `ul.commas` or another
+  /// wrapper, and a skin may hide it. The links to `/bookmarks?tag_id=` are the
+  /// reliable structure, with the tag lists inside the bookmarker block as a
+  /// second source. Collections are never bookmark tags.
+  List<String> _bookmarkerTags(Element item, Element? user) {
     final List<String> names = <String>[];
     final Set<String> seen = <String>{};
-    for (final Element block in user.querySelectorAll('ul.tags')) {
-      for (final Element link in block.querySelectorAll('a')) {
-        final String name = _text(link);
-        if (name.isNotEmpty && seen.add(name.toLowerCase())) {
-          names.add(name);
+    void add(Element link) {
+      final String href = link.attributes['href'] ?? '';
+      if (href.contains('/collections/') || href.contains('/works/')) {
+        return;
+      }
+      final String name = _text(link);
+      if (name.isNotEmpty && seen.add(name.toLowerCase())) {
+        names.add(name);
+      }
+    }
+
+    // First: bookmark-tag links in the bookmarker block. This covers layouts
+    // where the list has no `tags` class or is outside the usual block.
+    final Element scope = user ?? item;
+    for (final Element link in scope.querySelectorAll('a[href*="tag_id="]')) {
+      add(link);
+    }
+    if (user != null) {
+      for (final Element block
+          in user.querySelectorAll('ul.tags, ol.tags, .tags')) {
+        for (final Element link in block.querySelectorAll('a')) {
+          final String href = link.attributes['href'] ?? '';
+          // Skip collection, work and account links.
+          if (href.contains('/collections/') ||
+              href.contains('/works/') ||
+              href.contains('/users/logout')) {
+            continue;
+          }
+          add(link);
         }
       }
     }
+    // A tag list may be outside a recognised .user wrapper. Links with
+    // tag_id are unambiguous and safe to collect anywhere in the blurb.
+    for (final Element link in item.querySelectorAll('a[href*="tag_id="]')) {
+      add(link);
+    }
     return names;
+  }
+
+  /// Notes I wrote on the bookmark, kept apart from the work summary.
+  String? _bookmarkNotes(Element item, Element? user) {
+    final Element? own = user?.querySelector(
+      'blockquote.userstuff.notes, .userstuff.notes, blockquote.userstuff, .notes .userstuff, .notes',
+    );
+    if (own != null) {
+      return _notesText(own);
+    }
+    for (final Element block in item.querySelectorAll(
+        'blockquote.userstuff.notes, .userstuff.notes, blockquote.notes, .notes .userstuff')) {
+      if (_inside(block, user)) {
+        continue;
+      }
+      // Never take the work summary for my note.
+      if (block.classes.contains('summary') ||
+          (block.parent?.classes.contains('summary') ?? false)) {
+        continue;
+      }
+      return _notesText(block);
+    }
+    return null;
+  }
+
+  /// The real bookmark list on the page, including layouts that put the
+  /// blurb class before the bookmark class or use the bookmark id alone.
+  List<Element> _bookmarkItems(Document doc) {
+    final List<Element> items = <Element>[];
+    void add(Element element) {
+      if (element.localName != 'li') {
+        return;
+      }
+      if (!items.contains(element)) {
+        items.add(element);
+      }
+    }
+
+    for (final Element element in doc.querySelectorAll('li.bookmark')) {
+      add(element);
+    }
+    if (items.isEmpty) {
+      for (final Element element in doc.querySelectorAll(
+          '.bookmarks-index .bookmark, li[id^="bookmark_"]')) {
+        add(element);
+      }
+    }
+    return items;
+  }
+
+  bool _hasBookmarkList(Document doc) =>
+      doc.querySelector('ol.bookmark, .bookmarks-index ol, .bookmark.index') !=
+      null;
+
+  /// True when AO3 clearly shows an empty bookmark list, not a broken page.
+  bool _saysEmpty(Document doc, String text, int? totalBookmarks) {
+    if (totalBookmarks == 0) {
+      return true;
+    }
+    final String lower = text.toLowerCase();
+    if (doc.querySelector('.bookmarks-index') != null &&
+        (lower.contains('no bookmarks') ||
+            lower.contains("don't have any bookmarks") ||
+            lower.contains('0 bookmarks'))) {
+      return true;
+    }
+    final bool hasBookmarkListElement =
+        doc.querySelector('ol.bookmark, .bookmarks-index ol.bookmark') != null;
+    final bool noPromisedItems = totalBookmarks == null &&
+        doc.querySelector(
+                '.bookmarks-index .pagination, .bookmarks-index ol.pagy, .bookmarks-index nav.pagination') ==
+            null;
+    return hasBookmarkListElement && noPromisedItems;
   }
 
   String? _notesText(Element? element) {
@@ -402,49 +755,53 @@ class Ao3Parser {
     return text.isEmpty ? null : text;
   }
 
-  String? _collections(Element? user) {
-    if (user == null) {
-      return null;
+  String? _collections(Element item, Element? user) {
+    // Use the links to /collections/, not a label's visible words. A hidden
+    // list is still in the DOM and is read the same way.
+    final Element scope = user ?? item;
+    final List<String> names = <String>[];
+    final Set<String> seen = <String>{};
+    for (final Element link
+        in scope.querySelectorAll('a[href*="/collections/"]')) {
+      final String name = _text(link);
+      if (name.isNotEmpty && seen.add(name.toLowerCase())) {
+        names.add(name);
+      }
     }
-    // AO3 shows collections as a heading or dt "Bookmarker's Collections:"
-    // followed by a list of links.
-    final Element? line = user.querySelector('.collections');
+    if (names.isEmpty && user != null) {
+      for (final Element link
+          in item.querySelectorAll('a[href*="/collections/"]')) {
+        final String name = _text(link);
+        if (name.isNotEmpty && seen.add(name.toLowerCase())) {
+          names.add(name);
+        }
+      }
+    }
+    if (names.isNotEmpty) {
+      return names.join(', ');
+    }
+    // Fallback for a plain collections line with no links.
+    final Element? line = scope.querySelector('.collections');
     if (line != null) {
       final String cleaned =
           _text(line).replaceFirst(RegExp('^Collections?:?\\s*'), '');
       return cleaned.isEmpty ? null : cleaned;
     }
-    final List<Element> labels = user.querySelectorAll('dt, h6.meta, h6');
-    for (final Element label in labels) {
-      if (!_text(label).toLowerCase().contains('collections')) {
-        continue;
-      }
-      final Element? list = label.nextElementSibling?.querySelector('ul') ??
-          label.nextElementSibling;
-      if (list == null) {
-        continue;
-      }
-      final List<String> names = <String>[];
-      for (final Element link in list.querySelectorAll('a')) {
-        final String name = _text(link);
-        if (name.isNotEmpty) {
-          names.add(name);
-        }
-      }
-      if (names.isNotEmpty) {
-        return names.join(', ');
-      }
-    }
     return null;
   }
 
   String? _bookmarkId(Element item) {
-    final String? id = item.attributes['id'];
-    if (id == null) {
-      return null;
+    for (final String key in <String>['id', 'data-bookmark-id']) {
+      final String? id = item.attributes[key];
+      if (id == null) {
+        continue;
+      }
+      final RegExpMatch? match = _digits.firstMatch(id);
+      if (match != null) {
+        return match.group(0);
+      }
     }
-    final RegExpMatch? match = _digits.firstMatch(id);
-    return match?.group(0);
+    return null;
   }
 
   // ---------------------------------------------------------------- work page
@@ -590,20 +947,53 @@ class Ao3Parser {
   }
 
   int? _totalPages(Document doc, int page) {
-    final Element? pagination =
-        doc.querySelector('.pagination') ?? doc.querySelector('ol.pagination');
-    if (pagination == null) {
+    final Set<Element> pagers = <Element>{
+      ...doc.querySelectorAll(
+        '.pagination, ol.pagy, nav.pagination, [aria-label="pagination"], '
+        '[aria-label="Pagination"]',
+      ),
+    };
+    if (pagers.isEmpty) {
+      // Some skins or saved pages keep only the numbered pager list.
+      for (final Element link
+          in doc.querySelectorAll('a[rel="next"], a[rel="prev"]')) {
+        Element? node = link.parent;
+        while (node != null && node != doc.documentElement) {
+          if (node.localName == 'ol' ||
+              node.localName == 'ul' ||
+              node.localName == 'nav') {
+            pagers.add(node);
+            break;
+          }
+          node = node.parent;
+        }
+      }
+    }
+    if (pagers.isEmpty) {
       return null;
     }
     int highest = page;
-    for (final Element link in pagination.querySelectorAll('a, span')) {
-      final String text = _text(link);
-      final int? number = int.tryParse(text);
-      if (number != null && number > highest) {
-        highest = number;
+    bool found = false;
+    for (final Element pager in pagers) {
+      for (final Element link in pager.querySelectorAll('a, span')) {
+        final String text = _text(link);
+        final int? number = int.tryParse(text);
+        if (number != null && number > highest) {
+          highest = number;
+          found = true;
+        }
+        final String href = link.attributes['href'] ?? '';
+        final Uri? uri = Uri.tryParse(Ao3Urls.absolute(href));
+        final int? fromQuery = int.tryParse(uri?.queryParameters['page'] ?? '');
+        if (fromQuery != null && fromQuery > highest) {
+          highest = fromQuery;
+          found = true;
+        }
       }
     }
-    return highest;
+    return found || highest > page
+        ? highest
+        : (highest >= page ? highest : null);
   }
 
   List<ParsedAuthor> _authorsFrom(List<Element> elements) {

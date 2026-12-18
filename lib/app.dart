@@ -28,6 +28,7 @@ import 'ui/command/command_palette_screen.dart';
 import 'ui/common/android_ao3_browser.dart';
 import 'ui/common/ao3_browser.dart';
 import 'ui/common/ao3_check_overlay.dart';
+import 'ui/auth/sign_in_screen.dart';
 import 'ui/updates/update_prompt.dart';
 import 'ui/settings/settings_screen.dart';
 
@@ -626,6 +627,7 @@ class _TopLayer extends StatelessWidget {
         if (AndroidAo3Browser.supported)
           Positioned.fill(child: AndroidAo3Browser.instance.buildHost()),
         const Ao3CheckBar(),
+        const Ao3SignInBar(),
       ],
     );
   }

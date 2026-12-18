@@ -51,7 +51,7 @@ class _NoSession implements SessionStore {
 }
 
 /// A browser with a page I can swap, as if I turned to the next one.
-class _FakeBrowser implements PageImportBrowser {
+class _FakeBrowser extends PageImportBrowser {
   _FakeBrowser({required this.html});
 
   final String html;
@@ -128,7 +128,7 @@ void main() {
         pollInterval: const Duration(milliseconds: 50),
       )),
     );
-    await settleAsync(tester, rounds: 30);
+    await settleAsync(tester, rounds: 10);
   }
 
   testWidgets('the page on screen is read, then the next one too',
@@ -141,7 +141,7 @@ void main() {
 
     await tester.tap(find.byKey(const ValueKey<String>('page-import-read')));
     await settleAsync(tester, rounds: 10);
-    expect(find.text('Page 1 of 1 imported'), findsOneWidget);
+    expect(find.text('Page 1 of 2 imported'), findsOneWidget);
 
     browser.turnTo(2);
     await settleAsync(tester, rounds: 10);
@@ -169,7 +169,7 @@ void main() {
 
     browser.turnTo(2);
     await settleAsync(tester, rounds: 10);
-    expect(find.text('Page 1 of 1 imported'), findsOneWidget);
+    expect(find.text('Page 1 of 2 imported'), findsOneWidget);
 
     await tester.tap(find.byKey(const ValueKey<String>('page-import-pause')));
     await settleAsync(tester, rounds: 10);

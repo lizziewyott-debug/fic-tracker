@@ -15,8 +15,10 @@ import '../../core/ao3/fetch/ao3_source_status.dart';
 import '../../core/ao3/fetch/page_source.dart';
 import '../../core/ao3/fetch/request_gate.dart';
 import '../../core/i18n/strings.dart';
+import '../settings/page_import_browser.dart';
 import 'android_ao3_browser.dart';
 import 'ao3_browser.dart';
+import 'ao3_browser_controls.dart';
 
 /// Opens and closes the check, and tells the shell when it is on.
 class Ao3Check {
@@ -108,6 +110,9 @@ class _Ao3CheckBarState extends State<Ao3CheckBar> {
   late final Ao3CheckBrowser _browser = widget.browser ?? Ao3CheckBrowser();
   bool _opening = false;
   bool _busy = false;
+  bool _toolbar = false;
+  late final PageImportBrowser _importBrowser = createPageImportBrowser();
+  String? _username;
   String? _message;
   bool _messageOk = true;
 
@@ -150,7 +155,10 @@ class _Ao3CheckBarState extends State<Ao3CheckBar> {
     if (_opening) {
       return;
     }
-    setState(() => _opening = true);
+    setState(() {
+      _opening = true;
+      _toolbar = _browser.supported;
+    });
     bool opened = false;
     try {
       opened = await _browser.show();
@@ -173,6 +181,11 @@ class _Ao3CheckBarState extends State<Ao3CheckBar> {
       _say(tr('screen.settings.ao3.check.this_build_has_no_browser'),
           ok: false);
       return;
+    }
+    final String? name =
+        await AppScope.of(context).syncService?.signedInUsername();
+    if (mounted) {
+      setState(() => _username = name);
     }
     // A page can fail to draw. After a moment, say so instead of leaving an
     // empty area with no explanation.
@@ -279,6 +292,11 @@ class _Ao3CheckBarState extends State<Ao3CheckBar> {
                   mainAxisSize: MainAxisSize.min,
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: <Widget>[
+                    if (_toolbar)
+                      Ao3BrowserToolbar(
+                        browser: _importBrowser,
+                        username: _username,
+                      ),
                     Row(
                       children: <Widget>[
                         Expanded(

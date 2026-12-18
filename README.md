@@ -244,6 +244,63 @@ files.
 - Every backup is checked. The app warns you if one fails.
 - A backup is made before a sync or an import.
 
+**Bookmarks, browser and cleanup**
+- One built-in browser is shared by sign-in, automatic import, page-by-page
+  import and browser controls. Sign-in cookies stay between runs. A Browser
+  check screen shows the runtime version, JavaScript, cookies and whether AO3
+  loads. Reset browser data clears browser cookies only.
+- The browser has Back, Forward, Reload, Stop, Home, Save this page, Open in my
+  regular browser, and an address display. Links outside AO3 ask first.
+- Automatic import reads your bookmarks from the signed-in browser page by page,
+  at least 10 seconds apart. It finds your username from the signed-in page. It
+  also reads pseud pages and other users' public bookmarks, labelled as someone
+  else's, and stops safely on checks, limits and errors.
+- Bookmark pages are read from their structure, so any AO3 skin or custom work
+  skin gives the same result. Hidden sections, adult notices, restricted and
+  deleted works are handled.
+- Import from saved pages: save pages from a regular browser with Ctrl+S,
+  "Webpage, HTML only", choose one or many files, preview, and import with the
+  same reader.
+- Sample and import cleanup: each fic records its source and import batch.
+  Settings has Remove sample bookmarks, Undo an import and Find possible sample
+  fics. Every removal has a preview, confirmation, a backup first, the trash
+  and Undo. It never changes AO3 and never touches existing real fics.
+
+## Troubleshooting
+
+**Automatic import does not fetch my bookmarks**
+1. Open Settings > AO3 and sign in. Check that your AO3 name shows there.
+2. Open Settings > AO3 > Browser check. On Windows it shows the WebView2
+   runtime version. If the runtime is missing or old, use the button to get the
+   official Microsoft WebView2 runtime and open Fic Tracker again.
+3. Press Reset browser data only if the browser is blank, frozen or forgets your
+   sign-in. It clears browser cookies and does not touch your library. Sign in
+   again after it.
+4. If automatic import stops on a Cloudflare check, rate limit or sign-in page,
+   finish the check in the built-in browser, then press Import again. The app
+   obeys AO3's "try later" wait and never tries to bypass a check.
+5. If the username could not be found, type it when asked. The app loads the
+   bookmarks page to check it before saving it.
+6. If automatic import still does not work, save your bookmarks pages in your
+   regular browser with Ctrl+S and "Webpage, HTML only", then use Settings >
+   AO3 > Import from saved pages. Choose the files, check the preview and press
+   Import.
+
+**The built-in browser is blank, flickers or ignores typing**
+- Open Settings > AO3 > Browser check and read the plain result.
+- On Windows, install or update Microsoft WebView2 if the check asks for it.
+- Reset browser data clears cookies and browser storage only. Your library is
+  not changed.
+- Save this page saves what you see as an HTML file for diagnosis. The file can
+  contain your private bookmarks, so keep it on your device and do not share it
+  publicly.
+
+**I want to remove sample fics without touching real fics**
+- Use Settings > AO3 > Sample bookmarks and import undo. It shows a preview
+  and lets you untick fics. It backs up first, moves chosen fics to the trash
+  and offers Undo. Old sample fics can be found with Find possible sample fics;
+  nothing is selected for you. AO3 is never changed.
+
 ## What is not built yet
 
 - Read aloud, a reading speed estimate, a focus timer, a bedtime reminder,

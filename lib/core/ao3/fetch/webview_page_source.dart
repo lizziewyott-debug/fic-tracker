@@ -39,6 +39,11 @@ abstract class Ao3BrowserChannel {
   Future<bool> ensureStarted() => isReady();
 }
 
+/// A browser that can read the AO3 name shown in its signed-in page header.
+abstract class Ao3BrowserIdentity {
+  Future<String?> signedInName();
+}
+
 /// A browser channel that can load a page and show it, for the shown-page
 /// reader. Kept apart so a simple test channel needs no page loading.
 abstract class Ao3ShownPageChannel implements Ao3BrowserChannel {
@@ -131,6 +136,39 @@ class WebViewPageSource
       throw Ao3NetworkError('Not an AO3 address: $uri');
     }
     return gate.run<String>(() => _readShown(uri));
+  }
+
+  /// The AO3 name from the signed-in browser page, when it can be read.
+  ///
+  /// This is a local check of the page already in the browser, not an extra
+  /// AO3 request.
+  Future<String?> signedInUsername() async {
+    try {
+      if (!await channel.isReady()) {
+        return null;
+      }
+      final Object raw = channel;
+      if (raw is! Ao3BrowserIdentity) {
+        return null;
+      }
+      final String? name = await raw.signedInName();
+      final String clean = name?.trim() ?? '';
+      return clean.isEmpty ? null : clean;
+    } on Object {
+      return null;
+    }
+  }
+
+  /// Makes the signed-in browser visible so a person can finish a check.
+  Future<void> presentBrowser() async {
+    final Object raw = channel;
+    if (raw is Ao3ShownPageChannel) {
+      try {
+        await raw.present();
+      } on Object {
+        // Showing the page is a help, never a reason to fail the run.
+      }
+    }
   }
 
   Future<String> _readShown(Uri uri) async {

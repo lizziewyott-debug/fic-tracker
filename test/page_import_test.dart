@@ -90,7 +90,7 @@ void main() {
 
     expect(result.seen, 1);
     expect(result.added, 1);
-    expect(result.totalPages, 1);
+    expect(result.totalPages, 2);
     expect(source.requests, 0, reason: 'the screen already has the page');
 
     final List<Work> works = await library.workDao.list(const WorkQuery());

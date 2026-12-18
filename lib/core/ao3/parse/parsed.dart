@@ -55,6 +55,7 @@ class ParsedBookmark {
     this.seriesUrl,
     this.seriesId,
     this.seriesPosition,
+    this.isDeleted = false,
   });
 
   /// The link on AO3. For an external bookmark this is the outside address, and
@@ -111,6 +112,9 @@ class ParsedBookmark {
   final String? seriesId;
   final int? seriesPosition;
 
+  /// True when the bookmark says the work was deleted on AO3.
+  final bool isDeleted;
+
   @override
   String toString() => 'ParsedBookmark($ao3Id, $title)';
 }
@@ -124,6 +128,12 @@ class ParsedBookmarkPage {
     this.needsSignIn = false,
     this.notFound = false,
     this.totalBookmarks,
+    this.isChallenge = false,
+    this.isBlocked = false,
+    this.isRateLimited = false,
+    this.isAdultNotice = false,
+    this.isError = false,
+    this.isEmptyConfirmed = false,
   });
 
   final List<ParsedBookmark> bookmarks;
@@ -143,14 +153,36 @@ class ParsedBookmarkPage {
   /// True when the page was not a bookmark list at all.
   final bool notFound;
 
+  /// Special pages that are never a bookmark list. They must stop an import
+  /// and must never be read as "no bookmarks".
+  final bool isChallenge;
+  final bool isBlocked;
+  final bool isRateLimited;
+  final bool isAdultNotice;
+  final bool isError;
+
+  /// True when AO3's own page structure says the list really is empty (for
+  /// example an empty bookmark list with a zero count, or no bookmarks yet).
+  final bool isEmptyConfirmed;
+
   bool get isEmpty => bookmarks.isEmpty;
+
+  /// True when the page is not a normal bookmark list.
+  bool get isSpecialPage =>
+      needsSignIn ||
+      notFound ||
+      isChallenge ||
+      isBlocked ||
+      isRateLimited ||
+      isAdultNotice ||
+      isError;
 
   /// True when AO3 says there are bookmarks, but the page showed none. This is
   /// never a real empty page: the sync must stop and say so.
   bool get unexpectedEmpty =>
       bookmarks.isEmpty &&
-      !needsSignIn &&
-      !notFound &&
+      !isSpecialPage &&
+      !isEmptyConfirmed &&
       ((totalBookmarks ?? 0) > 0 ||
           (totalPages != null && totalPages! > 0 && page <= totalPages!));
 }

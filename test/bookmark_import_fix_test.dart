@@ -26,6 +26,7 @@ import 'package:fic_tracker/core/models/work.dart';
 import 'package:fic_tracker/core/models/work_query.dart';
 import 'package:fic_tracker/core/sync/bookmark_import_store.dart';
 import 'package:fic_tracker/core/sync/bookmark_mapper.dart';
+import 'package:fic_tracker/core/sync/sync_models.dart';
 import 'package:fic_tracker/core/sync/sync_service.dart';
 import 'package:flutter/widgets.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -340,6 +341,23 @@ void main() {
       final BookmarkImportProgress saved =
           await BookmarkImportStore(library.settings).load();
       expect(saved.started, isFalse, reason: 'a finished import is cleared');
+    });
+
+    test('a routine sync does not raise a false count mismatch', () async {
+      final Map<String, String> pages = <String, String>{
+        for (int page = 1; page <= SyncService.routineMaxPages; page++)
+          Ao3Urls.bookmarkPage('made_up_reader', page).toString(): _page(
+            <String>[_item(id: '${9010 + page}')],
+            count: '$page - $page of 50 Bookmarks',
+          ),
+      };
+      await open(pages);
+
+      final SyncOutcome outcome = await service.syncNow();
+
+      expect(outcome.error, isNull);
+      expect(outcome.worksSeen, SyncService.routineMaxPages);
+      expect(outcome.message ?? '', isNot(contains('AO3 says')));
     });
 
     test('continues from the saved stopped page', () async {

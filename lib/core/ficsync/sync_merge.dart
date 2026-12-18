@@ -202,6 +202,11 @@ class SyncMerger {
     'is_marked_for_later',
     'ao3_fetched_at',
     'local_overrides',
+    'import_source',
+    'import_batch_id',
+    'import_batch_at',
+    'user_edited_at',
+    'sample_removed',
   ];
 
   static const Map<String, String> labels = <String, String>{

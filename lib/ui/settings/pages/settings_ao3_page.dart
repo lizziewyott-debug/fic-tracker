@@ -10,6 +10,9 @@ import 'settings_page_context.dart';
 
 import '../../search/search_screen.dart';
 import '../../share/shelf_import_screen.dart';
+import '../saved_pages_screen.dart';
+import '../public_bookmarks_screen.dart';
+import '../sample_removal_screen.dart';
 import '../../../core/i18n/strings.dart';
 
 /// The AO3 and sync page of Settings.
@@ -38,11 +41,35 @@ List<Widget> settingsAo3Page(SettingsPageContext c) {
           style: theme.textTheme.bodyMedium,
         ),
         const SizedBox(height: 10),
-        OutlinedButton.icon(
-          key: const ValueKey<String>('open-ao3'),
-          onPressed: a.openAo3,
-          icon: const Icon(Icons.cloud_sync_outlined),
-          label: Text(tr('settings.ao3.open')),
+        Wrap(
+          spacing: 8,
+          runSpacing: 8,
+          children: <Widget>[
+            OutlinedButton.icon(
+              key: const ValueKey<String>('open-ao3'),
+              onPressed: a.openAo3,
+              icon: const Icon(Icons.cloud_sync_outlined),
+              label: Text(tr('settings.ao3.open')),
+            ),
+            OutlinedButton.icon(
+              key: const ValueKey<String>('open-saved-pages'),
+              onPressed: () => SavedPagesScreen.open(context),
+              icon: const Icon(Icons.file_upload_outlined, size: 18),
+              label: const Text('Import from saved pages'),
+            ),
+            OutlinedButton.icon(
+              key: const ValueKey<String>('open-public-bookmarks'),
+              onPressed: () => PublicBookmarksScreen.open(context),
+              icon: const Icon(Icons.public, size: 18),
+              label: const Text('Another user\'s bookmarks'),
+            ),
+            OutlinedButton.icon(
+              key: const ValueKey<String>('open-sample-removal'),
+              onPressed: () => SampleRemovalScreen.open(context),
+              icon: const Icon(Icons.delete_sweep_outlined, size: 18),
+              label: const Text('Sample bookmarks and import undo'),
+            ),
+          ],
         ),
       ],
     ),

@@ -32,10 +32,12 @@ import 'core/downloads/download_queue.dart';
 import 'core/downloads/download_service.dart';
 import 'core/downloads/download_store.dart';
 import 'core/i18n/strings.dart';
+import 'core/library/sample_removal.dart';
 import 'core/models/work.dart';
 import 'core/profiles/profile_store.dart';
 import 'core/reader/book_opener.dart';
 import 'core/reader/reader_store.dart';
+import 'core/safety/activity_log.dart';
 import 'core/sync/sync_models.dart';
 import 'core/sync/sync_scheduler.dart';
 import 'core/sync/sync_service.dart';
@@ -250,6 +252,13 @@ Future<AppRuntime> openAppRuntime({
   // so the one-at-a-time rule holds for a write too.
   Ao3WriteSource.shared = pageSource;
 
+  final SampleRemovalService removalService = SampleRemovalService(
+    database: database.db,
+    workDao: workDao,
+    backup: (String note) async =>
+        (await backups.createBackup(note: note)).isVerified,
+    activityLog: ActivityLog(rootFolder: root),
+  );
   final SyncService syncService = SyncService(
     source: pageSource,
     sessionStore: sessionStore,
@@ -259,6 +268,7 @@ Future<AppRuntime> openAppRuntime({
     backupService: backups,
     conflictDao: BookmarkConflictDao(database),
     diagnosticsFolder: Directory(p.join(root, 'diagnostics')),
+    removalService: removalService,
   );
   final Connectivity connectivity = Connectivity();
   Future<bool> onWifi() async {

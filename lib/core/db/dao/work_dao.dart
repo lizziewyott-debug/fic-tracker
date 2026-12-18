@@ -551,6 +551,8 @@ class WorkDao {
     // A fic in the trash leaves every list. The row stays, and I can put it
     // back from Settings. Nothing is deleted.
     parts.add('NOT EXISTS (SELECT 1 FROM trash tr WHERE tr.work_id = w.id)');
+    // A sample removed on another device carries a synced marker too.
+    parts.add('w.sample_removed = 0');
     final String? search = query.search?.trim();
     if (search != null && search.isNotEmpty) {
       final String like = '%${_escapeLike(search)}%';

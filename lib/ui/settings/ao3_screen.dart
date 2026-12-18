@@ -25,10 +25,13 @@ import '../../core/sync/sync_models.dart';
 import '../../core/sync/sync_service.dart';
 import '../auth/sign_in_screen.dart';
 import '../common/android_ao3_browser.dart';
+import '../common/ao3_browser.dart';
 import '../common/ao3_check_overlay.dart';
 import '../library/gone_check_screen.dart';
 import 'bookmark_conflict_screen.dart';
+import 'browser_check_screen.dart';
 import 'page_import_screen.dart';
+import 'saved_pages_screen.dart';
 import 'settings_widgets.dart';
 import '../../core/i18n/strings.dart';
 
@@ -242,10 +245,12 @@ class _Ao3ScreenState extends State<Ao3Screen> {
       return;
     }
     await _store.clear();
-    // On Android reads use the app's hidden web view, so signing out must clear
-    // its cookies too. Otherwise the next read would still be signed in.
+    // Reads use the shared browser, so signing out must clear its cookies on
+    // every platform. Otherwise the next read would still be signed in.
     if (AndroidAo3Browser.supported) {
       await AndroidAo3Browser.instance.clearCookies();
+    } else if (Ao3Browser.supported) {
+      await Ao3Browser.instance.clearCookies();
     }
     await _load();
   }
@@ -281,6 +286,9 @@ class _Ao3ScreenState extends State<Ao3Screen> {
     if (sync == null || !await _confirmImport() || !mounted) {
       return;
     }
+    if (!await _ensureUsername(sync)) {
+      return;
+    }
     final SyncOutcome outcome = await sync.importAll();
     _report(outcome);
     await _load();
@@ -303,6 +311,63 @@ class _Ao3ScreenState extends State<Ao3Screen> {
 
   /// True when the screen is gone, or demo mode is on (and has said so).
   bool _blockedByDemo() => !mounted || _demoBlocksAo3(context);
+
+  /// Asks for the AO3 name when the signed-in page did not show it, checks
+  /// the page loads, then saves it. Returns false when no name is ready.
+  Future<bool> _ensureUsername(SyncService sync) async {
+    String? name = await sync.signedInUsername();
+    if (!mounted) {
+      return false;
+    }
+    if (name != null && name.isNotEmpty) {
+      return true;
+    }
+    final TextEditingController typed = TextEditingController();
+    final String? entered = await showDialog<String>(
+      context: context,
+      builder: (BuildContext dialogContext) => AlertDialog(
+        title: const Text('What is your AO3 user name?'),
+        content: TextField(
+          key: const ValueKey<String>('ao3-typed-username'),
+          controller: typed,
+          autofocus: true,
+          decoration: const InputDecoration(
+            labelText: 'AO3 user name',
+            helperText: 'Underscores, periods and digits are fine.',
+            border: OutlineInputBorder(),
+          ),
+        ),
+        actions: <Widget>[
+          TextButton(
+            onPressed: () => Navigator.of(dialogContext).pop(),
+            child: Text(tr('common.cancel')),
+          ),
+          FilledButton(
+            key: const ValueKey<String>('ao3-typed-username-check'),
+            onPressed: () => Navigator.of(dialogContext).pop(typed.text.trim()),
+            child: const Text('Check and save'),
+          ),
+        ],
+      ),
+    );
+    typed.dispose();
+    if (entered == null || entered.isEmpty || !mounted) {
+      return false;
+    }
+    setState(() => _message = 'Checking your bookmarks page. One moment.');
+    final bool ok = await sync.verifyAndSaveUsername(entered);
+    if (!ok) {
+      _say(
+        'AO3 did not show a bookmarks page for that name. Check the spelling, '
+        'or sign in to AO3 again. Nothing was imported.',
+        ok: false,
+      );
+      return false;
+    }
+    _say('Saved your AO3 user name.');
+    await _load();
+    return true;
+  }
 
   Future<void> _runSync({required bool full}) async {
     if (_blockedByDemo()) {
@@ -593,6 +658,8 @@ class _Ao3ScreenState extends State<Ao3Screen> {
               const SizedBox(height: 16),
               _accountCard(theme),
               const SizedBox(height: 16),
+              _browserCard(theme),
+              const SizedBox(height: 16),
               _syncCard(theme, sync),
               if (_conflicts > 0) ...<Widget>[
                 const SizedBox(height: 16),
@@ -673,11 +740,23 @@ class _Ao3ScreenState extends State<Ao3Screen> {
           style: theme.textTheme.bodyMedium,
         ),
         const SizedBox(height: 10),
-        OutlinedButton.icon(
-          key: const ValueKey<String>('open-page-import'),
-          onPressed: () => PageImportScreen.open(context),
-          icon: const Icon(Icons.auto_stories_outlined, size: 18),
-          label: Text(tr('screen.settings.page.import.open_page_by_page')),
+        Wrap(
+          spacing: 8,
+          runSpacing: 8,
+          children: <Widget>[
+            OutlinedButton.icon(
+              key: const ValueKey<String>('open-page-import'),
+              onPressed: () => PageImportScreen.open(context),
+              icon: const Icon(Icons.auto_stories_outlined, size: 18),
+              label: Text(tr('screen.settings.page.import.open_page_by_page')),
+            ),
+            OutlinedButton.icon(
+              key: const ValueKey<String>('open-saved-pages-from-ao3'),
+              onPressed: () => SavedPagesScreen.open(context),
+              icon: const Icon(Icons.file_upload_outlined, size: 18),
+              label: const Text('Import from saved pages'),
+            ),
+          ],
         ),
       ],
     );
@@ -847,6 +926,88 @@ class _Ao3ScreenState extends State<Ao3Screen> {
         ),
       ],
     );
+  }
+
+  /// Browser check and Reset browser data. Neither touches the library.
+  Widget _browserCard(ThemeData theme) {
+    return SettingsCard(
+      key: const ValueKey<String>('ao3-browser-card'),
+      title: 'Built-in AO3 browser',
+      children: <Widget>[
+        Text(
+          'Check the browser, keep the sign-in between runs, or clear its '
+          'browser data. Clearing browser data does not touch your library.',
+          style: theme.textTheme.bodyMedium,
+        ),
+        const SizedBox(height: 10),
+        Wrap(
+          spacing: 8,
+          runSpacing: 8,
+          children: <Widget>[
+            FilledButton.icon(
+              key: const ValueKey<String>('open-browser-check'),
+              onPressed: () => Navigator.of(context).push<void>(
+                MaterialPageRoute<void>(
+                  builder: (BuildContext context) => const BrowserCheckScreen(),
+                ),
+              ),
+              icon: const Icon(Icons.travel_explore, size: 18),
+              label: const Text('Browser check'),
+            ),
+            OutlinedButton.icon(
+              key: const ValueKey<String>('reset-browser-data'),
+              onPressed: _resetBrowserData,
+              icon: const Icon(Icons.cleaning_services_outlined, size: 18),
+              label: const Text('Reset browser data'),
+            ),
+          ],
+        ),
+      ],
+    );
+  }
+
+  /// Clears cookies and browser storage only. The library stays untouched.
+  Future<void> _resetBrowserData() async {
+    final bool? go = await showDialog<bool>(
+      context: context,
+      builder: (BuildContext dialogContext) => AlertDialog(
+        title: const Text('Reset browser data?'),
+        content: const Text(
+          'This clears the built-in browser cookies and storage, and signs '
+          'you out of AO3 there. Your library, notes, tags and shelves stay. '
+          'Nothing on AO3 changes.',
+        ),
+        actions: <Widget>[
+          TextButton(
+            onPressed: () => Navigator.of(dialogContext).pop(false),
+            child: Text(tr('common.cancel')),
+          ),
+          FilledButton(
+            key: const ValueKey<String>('reset-browser-data-yes'),
+            onPressed: () => Navigator.of(dialogContext).pop(true),
+            child: const Text('Reset browser data'),
+          ),
+        ],
+      ),
+    );
+    if (go != true || !mounted) {
+      return;
+    }
+    final bool ok = await resetSharedBrowserData();
+    try {
+      await _store.clear();
+    } on Object {
+      // The browser data is already cleared.
+    }
+    await _load();
+    if (mounted) {
+      _say(
+        ok
+            ? 'Browser data was cleared. Your library is still here.'
+            : 'Browser data could not be cleared. Open Fic Tracker again.',
+        ok: ok,
+      );
+    }
   }
 
   /// One button that makes one signed-in request and keeps the answer.

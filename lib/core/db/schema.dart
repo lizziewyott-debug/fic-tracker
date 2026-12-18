@@ -16,7 +16,7 @@ class MigrationStep {
 }
 
 /// The version this build expects.
-const int kSchemaVersion = 13;
+const int kSchemaVersion = 14;
 
 /// Statements for a brand new database.
 const List<String> kCreateStatements = <String>[
@@ -582,6 +582,62 @@ const List<MigrationStep> kMigrationSteps = <MigrationStep>[
     ''',
       ],
       title: 'Bookmark details and conflicts'),
+  //
+  // Version 14 (sample removal and import batches) records where each fic
+  // came from, which import batch added it, when I changed it, and whether a
+  // sample or test fic was removed. A fic with no source is an older real fic
+  // and is never treated as sample data.
+  MigrationStep(
+      14,
+      <String>[
+        'ALTER TABLE works ADD COLUMN import_source TEXT',
+        'ALTER TABLE works ADD COLUMN import_batch_id INTEGER',
+        'ALTER TABLE works ADD COLUMN import_batch_at INTEGER',
+        'ALTER TABLE works ADD COLUMN user_edited_at INTEGER',
+        'ALTER TABLE works ADD COLUMN sample_removed INTEGER NOT NULL DEFAULT 0',
+        '''
+    CREATE TABLE import_batches(
+      id INTEGER PRIMARY KEY AUTOINCREMENT,
+      started_at INTEGER,
+      finished_at INTEGER,
+      source TEXT,
+      label TEXT,
+      total INTEGER NOT NULL DEFAULT 0
+    )
+    ''',
+        'CREATE INDEX idx_works_import_batch ON works(import_batch_id)',
+        // A removal marker can arrive in a sync file. These triggers put the
+        // same fic in the trash on this device, and clear it again on Undo.
+        '''
+    CREATE TRIGGER trg_sample_removed_after_insert
+    AFTER INSERT ON works
+    WHEN NEW.sample_removed = 1
+    BEGIN
+      INSERT OR IGNORE INTO trash(work_id, trashed_at, note)
+      VALUES(NEW.id, CAST(strftime('%s', 'now') AS INTEGER) * 1000,
+             'removed sample');
+    END
+    ''',
+        '''
+    CREATE TRIGGER trg_sample_removed_after_update
+    AFTER UPDATE OF sample_removed ON works
+    WHEN NEW.sample_removed = 1 AND OLD.sample_removed = 0
+    BEGIN
+      INSERT OR IGNORE INTO trash(work_id, trashed_at, note)
+      VALUES(NEW.id, CAST(strftime('%s', 'now') AS INTEGER) * 1000,
+             'removed sample');
+    END
+    ''',
+        '''
+    CREATE TRIGGER trg_sample_restored_after_update
+    AFTER UPDATE OF sample_removed ON works
+    WHEN NEW.sample_removed = 0 AND OLD.sample_removed = 1
+    BEGIN
+      DELETE FROM trash WHERE work_id = NEW.id;
+    END
+    ''',
+      ],
+      title: 'Import sources and sample removal'),
 ];
 
 /// SQL for a new database: the create statements plus every version stamp.

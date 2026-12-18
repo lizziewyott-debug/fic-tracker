@@ -4,6 +4,50 @@ Every release is listed here, newest first. Each entry says what you can do now
 that you could not do before, in plain words. The app is Fic Tracker; a story
 saved in it is called a fic.
 
+## 1.4.0 — 18 December 2026
+
+Browser, bookmark import and safe cleanup fixes.
+
+- **The built-in browser is one shared browser.** Sign-in, automatic import,
+  page-by-page import and browser controls use the same engine. Cookies stay
+  between runs, so sign-in lasts. Reset browser data clears cookies only and
+  does not touch the library.
+- **Browser check screen.** It shows the WebView2 runtime version on Windows,
+  whether JavaScript and cookies work, and whether AO3 loads, in plain words. If
+  the runtime is missing or old, the app says so and offers the official
+  Microsoft download.
+- **Browser controls.** Back, Forward, Reload, Stop, Home (my bookmarks page),
+  Save this page, Open in my regular browser, and an address display. Windows
+  also supports Alt+Left, Alt+Right, F5 and mouse back and forward. Android
+  system Back and swipe go back in history first. Links outside AO3 ask before
+  opening in the regular browser. Moving by hand during an import pauses it and
+  asks before continuing.
+- **Save this page** saves the current AO3 page as an HTML file on the device
+  and warns that it contains private bookmarks.
+- **Bookmarks for any AO3 user.** The username comes from the signed-in page,
+  not a typed setting. If it cannot be found, the app asks you to type it and
+  checks the page before saving. Pseud pages and other users' public bookmarks
+  are supported and labelled as someone else's. Every page is read until the
+  real last page from AO3's pagination.
+- **Bookmark pages work in any AO3 skin.** Reading uses page structure only,
+  including hidden sections. Bookmark tags, notes, private and rec flags stay
+  separate from work tags.
+- **Automatic import and safe stops.** Each page loads in the signed-in browser
+  and is read from that same browser, at least 10 seconds apart. Progress shows
+  the page and counts. Empty pages, Cloudflare checks, rate limits, blocks,
+  sign-in pages and errors stop the import and show the browser; nothing is
+  deleted, flagged or changed. A count mismatch is reported and the page is
+  kept locally for diagnosis.
+- **Import from saved pages.** Choose one or many pages saved with Ctrl+S,
+  "Webpage, HTML only" (including from Android storage), see a preview, and
+  import with the same reader. Handles page order, duplicates and non-AO3 files.
+- **Sample and import cleanup.** Every new fic records its source and import
+  batch. Settings has Remove sample bookmarks, Undo an import, and Find possible
+  sample fics. Each shows a preview, backs up first, moves chosen fics to the
+  trash with Undo, and never changes AO3. Real fics and existing fics without a
+  source are never offered. Demo mode keeps its own library and is marked as
+  sample data.
+
 ## 1.3.0 — 16 December 2026
 
 Bookmark import fixes. Your library keeps every fic, note and tag it had.
