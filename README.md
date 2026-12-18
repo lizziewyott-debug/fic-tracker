@@ -59,8 +59,24 @@ files.
 - Cards on a phone and a wider table on a PC.
 - A work page for each story: reading status, favourite, my rating, current
   chapter, dates, times read, notes, my own labels, and why I dropped it.
-- Seven reading statuses: Unread, To Be Read, Reading, Read, Re-reading, On
-  Hold, Dropped.
+- Eight reading statuses: Unread, To Be Read, Reading, Read, Re-reading, On
+  Hold, Dropped and Pending. Import and sync set the status from your AO3
+  bookmark tags when a tag names one, for example Reading, Reread, To Be Read,
+  On Hold or Dropped. A bookmark with no status tag and no choice from you in
+  the app becomes Pending. After a sync, when a sync pauses, and after a
+  bookmarks page is imported from the built-in browser, a pop-up asks you to
+  give every Pending fic a status. This also happens after a stopped or failed
+  sync that already saved some fics. You must choose a status for each fic, or
+  keep Pending, before the pop-up closes. You can set all of them at once.
+  A status you set by hand counts as your choice, so a later sync keeps it
+  and does not ask again. Older untagged fics whose status came from a removed
+  AO3 status tag or from Marked for Later become Pending and open the chooser.
+  It has an option to also add the
+  chosen status as a tag on the
+  original AO3 bookmark. That option is off by default. When it is on, you see
+  a before-and-after preview first, and for more than one bookmark you pick
+  one for a live test. Only bookmark tags change; notes, collections, private
+  and rec settings stay as they are.
 - Work status: Finished, WIP, Hiatus, Deleted.
 - Works that AO3 no longer shows stay in your library, with a flag.
 - A speed test with 10,000 made-up works, so you can see the list stays quick.
@@ -85,6 +101,9 @@ files.
 **Sync with AO3**
 - Sign in on AO3's own sign-in page inside the app. Your AO3 password is never
   stored.
+- **Open the AO3 browser in the app and go to your own bookmarks page before a
+  sync.** Fic Tracker reads the pages shown in that browser, so the sync needs
+  your bookmarks page open there to work.
 - Import all bookmarks, every page. Add one work by pasting its link.
 - Routine sync for new and changed works, and a full sync to catch edits and
   removals.
@@ -208,6 +227,9 @@ files.
 - A before-and-after preview. Nothing is sent until "Save to AO3".
 - Only the bookmark tags change. AO3's own work tags, my notes, collections,
   private and rec settings stay exactly as they are.
+- A bookmark tag that names a reading status (for example Reading, Read,
+  Reread, To Be Read, On Hold or Dropped) becomes the fic's reading status on
+  import and sync. Other bookmark tags do not change it.
 - AO3 is asked for the current bookmark first. If it changed since the last
   sync, I see both and choose.
 - For a bulk change I first try one bookmark, then decide about the rest.
@@ -269,6 +291,9 @@ files.
 ## Troubleshooting
 
 **Automatic import does not fetch my bookmarks**
+- Open the AO3 browser in the app and go to your own bookmarks page, then try
+  again. The sync reads the pages shown in that browser, so it needs your
+  bookmarks page open there to work.
 1. Open Settings > AO3 and sign in. Check that your AO3 name shows there.
 2. Open Settings > AO3 > Browser check. On Windows it shows the WebView2
    runtime version. If the runtime is missing or old, use the button to get the

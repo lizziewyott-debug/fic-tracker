@@ -14,6 +14,7 @@ import 'package:fic_tracker/core/db/dao/sync_dao.dart';
 import 'package:fic_tracker/core/models/enums.dart';
 import 'package:fic_tracker/core/models/work.dart';
 import 'package:fic_tracker/core/models/work_query.dart';
+import 'package:fic_tracker/core/sync/status_choice_store.dart';
 import 'package:fic_tracker/core/sync/sync_models.dart';
 import 'package:fic_tracker/core/sync/sync_service.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -29,6 +30,7 @@ class FakeSource implements Ao3PageSource {
   final Map<String, String> pages;
   final List<Uri> requested = <Uri>[];
   Completer<void>? gate;
+  Completer<void>? workGate;
   bool askForSignIn = false;
   Object? failWith;
 
@@ -38,6 +40,10 @@ class FakeSource implements Ao3PageSource {
     final Completer<void>? wait = gate;
     if (wait != null) {
       await wait.future;
+    }
+    final Completer<void>? works = workGate;
+    if (works != null && uri.path.contains('/works/')) {
+      await works.future;
     }
     if (askForSignIn) {
       throw const Ao3NeedsSignIn();
@@ -468,6 +474,358 @@ void main() {
     expect(after.personalRating, 5);
   });
 
+  test('AO3 bookmark tags set the reading status on import and sync', () async {
+    final Map<String, String> pages = <String, String>{
+      Ao3Urls.bookmarkPage('tester', 1).toString(): bookmarkListPage(
+        <String>[
+          bookmarkItem(id: '101', bookmarkTags: <String>['Reading']),
+          bookmarkItem(
+            id: '102',
+            title: 'Second Work',
+            bookmarkTags: <String>['Reread'],
+          ),
+          bookmarkItem(id: '103', title: 'Third Work'),
+        ],
+      ),
+      Ao3Urls.workPage('101').toString():
+          workPage(posted: 1, total: 5, status: 'Work in Progress'),
+      Ao3Urls.workPage('102').toString():
+          workPage(id: '102', title: 'Second Work'),
+      Ao3Urls.workPage('103').toString():
+          workPage(id: '103', title: 'Third Work'),
+    };
+    await openWith(pages);
+
+    await service.importAll();
+
+    expect((await library.workDao.findByAo3Id('101'))!.readingStatus,
+        ReadingStatus.reading);
+    expect((await library.workDao.findByAo3Id('102'))!.readingStatus,
+        ReadingStatus.rereading);
+    expect((await library.workDao.findByAo3Id('103'))!.readingStatus,
+        ReadingStatus.pending);
+
+    // I set work 101 to Dropped in the app. AO3 still has the Reading tag.
+    final Work before = (await library.workDao.findByAo3Id('101'))!;
+    await library.workDao.updateFields(
+      before.id!,
+      <String, Object?>{'reading_status': ReadingStatus.dropped.dbValue},
+    );
+    expect((await library.workDao.findByAo3Id('101'))!.readingStatus,
+        ReadingStatus.dropped);
+
+    await service.syncNow();
+
+    expect((await library.workDao.findByAo3Id('101'))!.readingStatus,
+        ReadingStatus.reading,
+        reason: 'the AO3 bookmark tag is the source of truth');
+
+    // AO3 changes the bookmark tag from Reading to Read.
+    pages[Ao3Urls.bookmarkPage('tester', 1).toString()] = bookmarkListPage(
+      <String>[
+        bookmarkItem(id: '101', bookmarkTags: <String>['Read']),
+        bookmarkItem(
+          id: '102',
+          title: 'Second Work',
+          bookmarkTags: <String>['Reread'],
+        ),
+        bookmarkItem(id: '103', title: 'Third Work'),
+      ],
+    );
+    await service.syncNow();
+    expect((await library.workDao.findByAo3Id('101'))!.readingStatus,
+        ReadingStatus.read);
+  });
+
+  test('a sync offers untagged fics for a status choice until answered',
+      () async {
+    final Map<String, String> pages = <String, String>{
+      Ao3Urls.bookmarkPage('tester', 1).toString(): bookmarkListPage(
+        <String>[
+          bookmarkItem(id: '101', bookmarkTags: <String>['Reading']),
+          bookmarkItem(id: '102', title: 'Second Work'),
+          bookmarkItem(
+              id: '103', title: 'Third Work', bookmarkTags: <String>['Reread']),
+        ],
+      ),
+      Ao3Urls.workPage('101').toString():
+          workPage(posted: 1, total: 5, status: 'Work in Progress'),
+      Ao3Urls.workPage('102').toString():
+          workPage(id: '102', title: 'Second Work'),
+      Ao3Urls.workPage('103').toString():
+          workPage(id: '103', title: 'Third Work'),
+    };
+    await openWith(pages);
+    SyncOutcome? offered;
+    service.onStatusChoice = (SyncOutcome outcome) => offered = outcome;
+
+    final SyncOutcome first = await service.importAll();
+
+    final Work untagged = (await library.workDao.findByAo3Id('102'))!;
+    expect(untagged.readingStatus, ReadingStatus.pending);
+    expect(first.untaggedWorkIds, <int>[untagged.id!]);
+    expect(offered?.untaggedWorkIds, first.untaggedWorkIds);
+
+    // A fic still Pending is offered again after each sync.
+    offered = null;
+    final SyncOutcome second = await service.syncNow();
+    expect(second.untaggedWorkIds, <int>[untagged.id!]);
+    expect(offered?.untaggedWorkIds, second.untaggedWorkIds);
+
+    // When I keep Pending, the fic stays Pending and is not offered again.
+    await StatusChoiceStore(library.settings).remember(<int>[untagged.id!]);
+    offered = null;
+    final SyncOutcome third = await service.syncNow();
+    expect(third.untaggedWorkIds, isEmpty);
+    expect(offered, isNull);
+    expect((await library.workDao.findById(untagged.id!))!.readingStatus,
+        ReadingStatus.pending);
+
+    // A status chosen in the app is kept, and the fic is not offered again.
+    await library.workDao.setReadingStatus(untagged.id!, ReadingStatus.reading);
+    offered = null;
+    final SyncOutcome fourth = await service.syncNow();
+    expect(fourth.untaggedWorkIds, isEmpty);
+    expect(offered, isNull);
+    expect((await library.workDao.findById(untagged.id!))!.readingStatus,
+        ReadingStatus.reading);
+  });
+
+  test('a by-hand Unread or Pending choice is kept and not offered again',
+      () async {
+    final Map<String, String> pages = <String, String>{
+      Ao3Urls.bookmarkPage('tester', 1).toString(): bookmarkListPage(
+        <String>[bookmarkItem(id: '102', title: 'Second Work')],
+      ),
+      Ao3Urls.workPage('102').toString():
+          workPage(id: '102', title: 'Second Work'),
+    };
+    await openWith(pages);
+    SyncOutcome? offered;
+    service.onStatusChoice = (SyncOutcome outcome) => offered = outcome;
+
+    await service.importAll();
+    final Work work = (await library.workDao.findByAo3Id('102'))!;
+    expect(work.readingStatus, ReadingStatus.pending);
+    expect(offered?.untaggedWorkIds, <int>[work.id!]);
+
+    // Pending set by hand is my choice.
+    await rememberManualChoice(library.settings, <int>[work.id!]);
+    offered = null;
+    await service.syncNow();
+    expect((await library.workDao.findById(work.id!))!.readingStatus,
+        ReadingStatus.pending);
+    expect(offered, isNull);
+
+    // Unread set by hand is kept, not changed to Pending, and not offered.
+    await library.workDao.setReadingStatus(work.id!, ReadingStatus.unread);
+    await rememberManualChoice(library.settings, <int>[work.id!]);
+    offered = null;
+    final SyncOutcome third = await service.syncNow();
+    expect((await library.workDao.findById(work.id!))!.readingStatus,
+        ReadingStatus.unread);
+    expect(third.untaggedWorkIds, isEmpty);
+    expect(offered, isNull);
+  });
+
+  test(
+      'an older untagged work that lost its AO3 status tag becomes Pending and is offered',
+      () async {
+    final Map<String, String> pages = <String, String>{
+      Ao3Urls.bookmarkPage('tester', 1).toString(): bookmarkListPage(
+        <String>[
+          bookmarkItem(id: '101', bookmarkTags: <String>['Reading']),
+        ],
+      ),
+      Ao3Urls.workPage('101').toString():
+          workPage(posted: 1, total: 5, status: 'Work in Progress'),
+    };
+    await openWith(pages);
+    await service.importAll();
+    final Work before = (await library.workDao.findByAo3Id('101'))!;
+    expect(before.readingStatus, ReadingStatus.reading);
+
+    // AO3 removes the status tag, keeping another bookmark tag.
+    pages[Ao3Urls.bookmarkPage('tester', 1).toString()] = bookmarkListPage(
+      <String>[
+        bookmarkItem(id: '101', bookmarkTags: <String>['comfort read']),
+      ],
+    );
+    SyncOutcome? offered;
+    service.onStatusChoice = (SyncOutcome outcome) => offered = outcome;
+
+    final SyncOutcome outcome = await service.syncNow();
+
+    final Work after = (await library.workDao.findByAo3Id('101'))!;
+    expect(after.readingStatus, ReadingStatus.pending);
+    expect(outcome.untaggedWorkIds, contains(after.id));
+    expect(offered?.untaggedWorkIds, contains(after.id));
+  });
+
+  test(
+      'a status set by hand survives a removed AO3 status tag and is not offered',
+      () async {
+    final Map<String, String> pages = <String, String>{
+      Ao3Urls.bookmarkPage('tester', 1).toString(): bookmarkListPage(
+        <String>[
+          bookmarkItem(id: '101', bookmarkTags: <String>['Reading']),
+        ],
+      ),
+      Ao3Urls.workPage('101').toString():
+          workPage(posted: 1, total: 5, status: 'Work in Progress'),
+    };
+    await openWith(pages);
+    await service.importAll();
+    final Work work = (await library.workDao.findByAo3Id('101'))!;
+    await library.workDao.setReadingStatus(work.id!, ReadingStatus.reading);
+    await rememberManualChoice(library.settings, <int>[work.id!]);
+
+    pages[Ao3Urls.bookmarkPage('tester', 1).toString()] = bookmarkListPage(
+      <String>[
+        bookmarkItem(id: '101', bookmarkTags: <String>['comfort read']),
+      ],
+    );
+    SyncOutcome? offered;
+    service.onStatusChoice = (SyncOutcome outcome) => offered = outcome;
+
+    await service.syncNow();
+
+    final Work after = (await library.workDao.findById(work.id!))!;
+    expect(after.readingStatus, ReadingStatus.reading);
+    expect(offered, isNull);
+  });
+
+  test('an older Marked for Later work becomes Pending and is offered',
+      () async {
+    await openWith(<String, String>{
+      Ao3Urls.bookmarkPage('tester', 1).toString(): bookmarkListPage(
+        <String>[
+          bookmarkItem(
+            id: '102',
+            title: 'Second Work',
+            bookmarkTags: <String>['Marked for Later'],
+          ),
+        ],
+      ),
+      Ao3Urls.workPage('102').toString():
+          workPage(id: '102', title: 'Second Work'),
+    });
+    final int older = await library.workDao.insert(const Work(
+      title: 'Second Work',
+      ao3Id: '102',
+      readingStatus: ReadingStatus.toBeRead,
+      isMarkedForLater: true,
+      importSource: WorkSources.ao3Import,
+    ));
+    SyncOutcome? offered;
+    service.onStatusChoice = (SyncOutcome outcome) => offered = outcome;
+
+    await service.syncNow();
+
+    expect((await library.workDao.findById(older))!.readingStatus,
+        ReadingStatus.pending);
+    expect(offered?.untaggedWorkIds, contains(older));
+
+    // To Be Read set by hand is kept and not offered.
+    await library.workDao.setReadingStatus(older, ReadingStatus.toBeRead);
+    await rememberManualChoice(library.settings, <int>[older]);
+    offered = null;
+    await service.syncNow();
+    expect((await library.workDao.findById(older))!.readingStatus,
+        ReadingStatus.toBeRead);
+    expect(offered, isNull);
+  });
+
+  test('a short sync still offers Pending fics it did not read', () async {
+    await openWith(<String, String>{
+      Ao3Urls.bookmarkPage('tester', 1).toString(): bookmarkListPage(
+        <String>[
+          bookmarkItem(id: '101', bookmarkTags: <String>['Reading']),
+        ],
+      ),
+      Ao3Urls.workPage('101').toString():
+          workPage(posted: 1, total: 5, status: 'Work in Progress'),
+      Ao3Urls.workPage('555').toString():
+          workPage(id: '555', title: 'Older Pending Work'),
+    });
+    final int older = await library.workDao.insert(const Work(
+      title: 'Older Pending Work',
+      ao3Id: '555',
+      readingStatus: ReadingStatus.pending,
+      importSource: WorkSources.ao3Import,
+    ));
+    expect((await library.workDao.findById(older))!.readingStatus,
+        ReadingStatus.pending);
+    expect(
+        await library.workDao.idsFor(
+            const WorkQuery(statuses: <ReadingStatus>{ReadingStatus.pending})),
+        contains(older));
+    SyncOutcome? offered;
+    service.onStatusChoice = (SyncOutcome outcome) => offered = outcome;
+
+    final SyncOutcome outcome = await service.syncNow();
+
+    expect(outcome.error, isNull);
+    expect(outcome.needsSignIn, isFalse);
+    expect(outcome.stopped, isFalse);
+    expect(outcome.paused, isFalse);
+    expect(outcome.untaggedWorkIds, isEmpty);
+    expect(offered?.untaggedWorkIds, contains(older));
+  });
+
+  test('a pause offers a status choice for fics read so far', () async {
+    await openWith(standardPages(includeSecondPage: false));
+    final List<SyncOutcome> offered = <SyncOutcome>[];
+    service.onStatusChoice = (SyncOutcome outcome) => offered.add(outcome);
+    final Completer<void> gate = Completer<void>();
+    source.workGate = gate;
+
+    final Future<SyncOutcome> running = service.importAll();
+    for (int tries = 0;
+        tries < 200 &&
+            !source.requested.any((Uri uri) => uri.path.contains('/works/'));
+        tries++) {
+      await Future<void>.delayed(const Duration(milliseconds: 5));
+    }
+    service.pause();
+    for (int tries = 0; tries < 20 && offered.isEmpty; tries++) {
+      await Future<void>.delayed(const Duration(milliseconds: 5));
+    }
+
+    expect(offered, isNotEmpty);
+    expect(offered.first.paused, isTrue);
+    expect(offered.first.untaggedWorkIds, isNotEmpty);
+
+    gate.complete();
+    service.resume();
+    await running;
+  });
+
+  test('a public bookmark import offers no status choice', () async {
+    await openWith(<String, String>{
+      Ao3Urls.bookmarkPage('someone_else', 1).toString(): bookmarkListPage(
+        <String>[
+          bookmarkItem(
+            id: '201',
+            title: 'Their Work',
+            author: 'someone_else',
+          ),
+        ],
+      ),
+    });
+    SyncOutcome? offered;
+    service.onStatusChoice = (SyncOutcome outcome) => offered = outcome;
+
+    final SyncOutcome outcome =
+        await service.importPublicBookmarks('someone_else');
+
+    expect(outcome.error, isNull);
+    expect(outcome.untaggedWorkIds, isEmpty);
+    expect(offered, isNull);
+    final Work work = (await library.workDao.findByAo3Id('201'))!;
+    expect(work.importSource, WorkSources.ao3Public);
+  });
+
   test('a new chapter makes a notice and moves the work on', () async {
     final Map<String, String> pages = standardPages();
     await openWith(pages);
@@ -545,12 +903,12 @@ void main() {
     await openWith(pages);
     await service.importAll();
     final Work before = (await library.workDao.findByAo3Id('101'))!;
-    expect(before.readingStatus, ReadingStatus.unread);
+    expect(before.readingStatus, ReadingStatus.pending);
 
     final SyncOutcome outcome = await service.importHistory();
 
     final Work after = (await library.workDao.findByAo3Id('101'))!;
-    expect(after.readingStatus, ReadingStatus.unread);
+    expect(after.readingStatus, ReadingStatus.pending);
     expect(after.currentChapter, 5);
     expect(outcome.message, contains('No reading status was changed'));
   });

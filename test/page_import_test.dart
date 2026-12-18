@@ -10,8 +10,11 @@ import 'package:fic_tracker/core/ao3/fetch/page_source.dart';
 import 'package:fic_tracker/core/ao3/page_import/page_import_progress.dart';
 import 'package:fic_tracker/core/auth/session.dart';
 import 'package:fic_tracker/core/db/dao/sync_dao.dart';
+import 'package:fic_tracker/core/models/enums.dart';
 import 'package:fic_tracker/core/models/work.dart';
 import 'package:fic_tracker/core/models/work_query.dart';
+import 'package:fic_tracker/core/sync/status_choice_store.dart';
+import 'package:fic_tracker/core/sync/sync_models.dart';
 import 'package:fic_tracker/core/sync/sync_service.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:path/path.dart' as p;
@@ -97,6 +100,32 @@ void main() {
     expect(works.length, 1);
     expect(works.single.title, 'A Lantern in the Rain');
     expect(works.single.isDeletedOnAo3, isFalse);
+  });
+
+  test('an untagged page offers the status chooser, until I choose', () async {
+    SyncOutcome? offered;
+    service.onStatusChoice = (SyncOutcome outcome) => offered = outcome;
+
+    await service.importReadBookmarkPage(_read('success.html'), page: 1);
+
+    final Work work = (await library.workDao.list(const WorkQuery())).single;
+    expect(work.readingStatus, ReadingStatus.pending);
+    expect(offered?.untaggedWorkIds, <int>[work.id!]);
+
+    // After I keep Pending, importing the page again does not offer it again.
+    await rememberManualChoice(library.settings, <int>[work.id!]);
+    offered = null;
+    await service.importReadBookmarkPage(_read('success.html'), page: 1);
+    expect(offered, isNull);
+
+    // Unread set by hand also stays, and the page import does not offer it.
+    await library.workDao.setReadingStatus(work.id!, ReadingStatus.unread);
+    await rememberManualChoice(library.settings, <int>[work.id!]);
+    offered = null;
+    await service.importReadBookmarkPage(_read('success.html'), page: 1);
+    expect((await library.workDao.findById(work.id!))!.readingStatus,
+        ReadingStatus.unread);
+    expect(offered, isNull);
   });
 
   test('the same page again keeps my note and adds nothing', () async {

@@ -8,6 +8,7 @@ import 'package:fic_tracker/core/models/enums.dart';
 import 'package:fic_tracker/core/models/tag.dart';
 import 'package:fic_tracker/core/models/work.dart';
 import 'package:fic_tracker/core/models/work_query.dart';
+import 'package:fic_tracker/core/sync/status_choice_store.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 import 'test_support.dart';
@@ -69,6 +70,31 @@ void main() {
     await run.undo!.apply();
     expect((await library.workDao.findById(a.id!))!.readingStatus,
         ReadingStatus.unread);
+  });
+
+  test('every by-hand status change counts as a choice, and Undo removes it',
+      () async {
+    final Work a = await add('A', status: ReadingStatus.reading);
+    final Work b = await add('B', status: ReadingStatus.read);
+    final Work c = await add('C', status: ReadingStatus.unread);
+
+    await actions.setReadingStatus(<Work>[a], ReadingStatus.unread);
+    final BulkRun pendingRun =
+        await actions.setReadingStatus(<Work>[b], ReadingStatus.pending);
+    await actions.setReadingStatus(<Work>[c], ReadingStatus.read);
+
+    final Set<int> answered =
+        await StatusChoiceStore(library.settings).answered();
+    expect(answered, containsAll(<int>[a.id!, b.id!, c.id!]));
+
+    // Undo puts the old status back and forgets the marker it added.
+    await pendingRun.undo!.apply();
+    expect((await library.workDao.findById(b.id!))!.readingStatus,
+        ReadingStatus.read);
+    final Set<int> afterUndo =
+        await StatusChoiceStore(library.settings).answered();
+    expect(afterUndo, isNot(contains(b.id)));
+    expect(afterUndo, containsAll(<int>[a.id!, c.id!]));
   });
 
   test('a value that is already there is skipped and not counted', () async {

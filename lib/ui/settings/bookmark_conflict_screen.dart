@@ -14,6 +14,7 @@ import '../../core/models/enums.dart';
 import '../../core/models/tag.dart';
 import '../../core/models/work.dart';
 import '../../core/sync/bookmark_mapper.dart';
+import '../../core/sync/bookmark_status.dart';
 
 class BookmarkConflictScreen extends StatefulWidget {
   const BookmarkConflictScreen({super.key});
@@ -79,10 +80,13 @@ class _BookmarkConflictScreenState extends State<BookmarkConflictScreen> {
                   Tag(name: name, kind: TagKind.bookmark),
               ];
         final List<Tag> all = <Tag>[...workTags, ...bookmarkTags];
+        final ReadingStatus? tagStatus =
+            keepMine ? null : readingStatusFromBookmarkTags(theirs);
         final Work updated = work.copyWith(
           tags: <Tag>[
             for (int i = 0; i < all.length; i++) all[i].copyWith(position: i),
           ],
+          readingStatus: tagStatus,
           bookmarkTagsAo3: conflict.theirs ?? '[]',
         );
         await scope.workDao.update(updated);

@@ -242,7 +242,7 @@ void main() {
   test('the sample library keeps the reading statuses the tests need', () {
     // Guards the fixtures, not the screen.
     expect(SampleData.fandoms, isNotEmpty);
-    expect(ReadingStatus.values.length, 7);
+    expect(ReadingStatus.values.length, 8);
     expect(visibleTotal, greaterThan(40));
   });
 }

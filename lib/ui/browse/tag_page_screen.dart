@@ -407,6 +407,8 @@ class _TagPageScreenState extends State<TagPageScreen> {
         return Icons.remove_circle_outline;
       case ReadingStatus.unread:
         return Icons.radio_button_unchecked;
+      case ReadingStatus.pending:
+        return Icons.hourglass_empty;
     }
   }
 }

@@ -12,7 +12,8 @@ enum ReadingStatus {
   read('Read'),
   rereading('Re-reading'),
   onHold('On Hold'),
-  dropped('Dropped');
+  dropped('Dropped'),
+  pending('Pending');
 
   const ReadingStatus(this.label);
 
@@ -38,6 +39,9 @@ enum ReadingStatus {
     ReadingStatus.rereading,
     ReadingStatus.onHold,
   };
+
+  /// True until I choose a status in the app for an untagged bookmark.
+  bool get isPending => this == ReadingStatus.pending;
 }
 
 /// Where the work itself stands on AO3.

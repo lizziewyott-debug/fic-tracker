@@ -7,9 +7,11 @@ library;
 import 'package:sqflite/sqflite.dart';
 
 import '../db/app_database.dart';
+import '../db/dao/settings_dao.dart';
 import '../db/dao/work_dao.dart';
 import '../models/enums.dart';
 import '../models/work.dart';
+import '../sync/status_choice_store.dart';
 import 'library_columns.dart';
 
 /// What an action changed, and how to change it back.
@@ -114,6 +116,13 @@ class BulkEditor {
     if (ids.isEmpty) {
       return null;
     }
+    final SettingsDao settings = SettingsDao.fromAppDatabase(_database);
+    Set<int> answeredBefore = <int>{};
+    try {
+      answeredBefore = await StatusChoiceStore(settings).answered();
+    } on Object {
+      // The status is still saved; Undo may leave a marker behind.
+    }
     final Map<int, Object?> before = await _before(ids, 'reading_status');
     final int now = DateTime.now().millisecondsSinceEpoch;
     await _db.transaction<void>((Transaction txn) async {
@@ -129,7 +138,25 @@ class BulkEditor {
         );
       }
     });
-    return _restore('reading_status', before, 'reading status');
+    final BulkUndo undo = _restore('reading_status', before, 'reading status');
+    await rememberManualChoice(settings, ids);
+    final List<int> added = ids
+        .where((int id) => !answeredBefore.contains(id))
+        .toList(growable: false);
+    if (added.isEmpty) {
+      return undo;
+    }
+    return BulkUndo(
+      label: undo.label,
+      apply: () async {
+        await undo.apply();
+        try {
+          await StatusChoiceStore(settings).forget(added);
+        } on Object {
+          // The status is back. A marker left behind is only a convenience.
+        }
+      },
+    );
   }
 
   Future<BulkUndo?> setWorkStatus(List<Work> works, WorkStatus status) =>

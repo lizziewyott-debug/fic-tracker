@@ -292,6 +292,7 @@ class _SampleRemovalScreenState extends State<SampleRemovalScreen> {
   String _batchSource(ImportBatch batch) {
     final String source = switch (batch.source) {
       WorkSources.ao3Import => 'AO3 import',
+      WorkSources.ao3Public => 'Public bookmarks (someone else)',
       WorkSources.savedPage => 'Saved pages',
       WorkSources.manual => 'Added by hand',
       WorkSources.demo => 'Demo',

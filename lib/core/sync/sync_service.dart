@@ -38,9 +38,12 @@ import '../models/bookmark_conflict.dart';
 import '../models/enums.dart';
 import '../models/tag.dart';
 import '../models/work.dart';
+import '../models/work_query.dart';
 import '../library/sample_removal.dart';
 import 'bookmark_import_store.dart';
 import 'bookmark_mapper.dart';
+import 'bookmark_status.dart';
+import 'status_choice_store.dart';
 import 'sync_models.dart';
 
 /// Sync stopped because I pressed Stop.
@@ -110,6 +113,10 @@ class SyncService extends ChangeNotifier {
   bool _cancelled = false;
   Completer<void>? _resume;
 
+  /// The run in progress, so a pause can offer status choices for what it has
+  /// read so far.
+  _Run? _activeRun;
+
   SyncSettings get settings => _settings;
   SyncProgress? get progress => _progress;
   bool get isRunning => _running;
@@ -174,6 +181,44 @@ class SyncService extends ChangeNotifier {
     _paused = true;
     _progress = _progress?.copyWith(message: 'Paused');
     notifyListeners();
+    unawaited(_offerStatusChoicesOnPause());
+  }
+
+  /// Offers a status choice for fics read so far when a sync pauses.
+  Future<void> _offerStatusChoicesOnPause() async {
+    final _Run? run = _activeRun;
+    if (onStatusChoice == null || run == null) {
+      return;
+    }
+    final SyncOutcome outcome = SyncOutcome(
+      kind: run.kind,
+      paused: true,
+      untaggedWorkIds: run.untaggedWorkIds.toList(growable: false),
+      startedAt: run.startedAt,
+      finishedAt: DateTime.now(),
+    );
+    await _offerStatusChoices(outcome, fromPause: true);
+  }
+
+  /// Loads the fics I already answered, so this run keeps their status.
+  Future<void> _loadAnswered(_Run run) async {
+    try {
+      run.answered.addAll(await StatusChoiceStore(_settingsDao).answered());
+    } on Object {
+      // A missing list only means a status choice may show again.
+    }
+  }
+
+  /// Clears the marker for fics whose AO3 bookmark has a status tag again.
+  Future<void> _forgetAnsweredRemoved(_Run run) async {
+    if (run.answeredRemoved.isEmpty) {
+      return;
+    }
+    try {
+      await StatusChoiceStore(_settingsDao).forget(run.answeredRemoved);
+    } on Object {
+      // The marker is a convenience, not part of the sync.
+    }
   }
 
   void resume() {
@@ -336,6 +381,12 @@ class SyncService extends ChangeNotifier {
   /// downloads.
   Future<void> Function(SyncOutcome outcome)? onFinished;
 
+  /// Called after a successful sync or a pause when fics still need my status
+  /// choice: untagged fics from this run and Pending fics already in the
+  /// library. Start-up uses this to offer a status choice for each fic. The
+  /// callback runs after the sync is recorded and must return quickly.
+  void Function(SyncOutcome outcome)? onStatusChoice;
+
   Future<SyncOutcome> _run(
     SyncKind kind,
     Future<void> Function(_Run run) body, {
@@ -398,6 +449,8 @@ class SyncService extends ChangeNotifier {
     notifyListeners();
 
     final _Run run = _Run(kind: kind, startedAt: DateTime.now());
+    _activeRun = run;
+    await _loadAnswered(run);
     int? runId;
     SyncOutcome outcome;
     try {
@@ -452,6 +505,7 @@ class SyncService extends ChangeNotifier {
     } on Object catch (error) {
       outcome = run.toOutcome(error: '$error');
     }
+    await _forgetAnsweredRemoved(run);
     await _finishBatch(run);
     run.needsSignIn = outcome.needsSignIn;
     run.stopped = outcome.stopped;
@@ -481,6 +535,7 @@ class SyncService extends ChangeNotifier {
             bookmarksWithTags: outcome.bookmarksWithTags,
             noticesMade: outcome.noticesMade,
             pagesRead: outcome.pagesRead,
+            untaggedWorkIds: outcome.untaggedWorkIds,
             startedAt: outcome.startedAt,
             finishedAt: outcome.finishedAt,
             message: outcome.message,
@@ -523,7 +578,86 @@ class SyncService extends ChangeNotifier {
         // must not turn a finished sync into an error.
       }
     }
+    // Offer a status choice after every run that may have left Pending fics,
+    // including a stopped or failed run that saved some fics first. Another
+    // user's public bookmarks are not my own, so they do not ask about mine.
+    if (run.source != WorkSources.ao3Public) {
+      await _offerStatusChoices(finalOutcome);
+    }
+    _activeRun = null;
     return finalOutcome;
+  }
+
+  /// Offers the status chooser for fics that still need a choice: the untagged
+  /// fics from [outcome] and every Pending fic in the library that has no
+  /// answer yet. Answered fics are left out.
+  Future<void> _offerStatusChoices(
+    SyncOutcome outcome, {
+    bool fromPause = false,
+  }) async {
+    final void Function(SyncOutcome)? statusChoice = onStatusChoice;
+    if (statusChoice == null) {
+      return;
+    }
+    // The sync may have resumed, finished or stopped while the pause offer was
+    // loading. In that case the end-of-run offer takes over.
+    if (fromPause && (!_running || !_paused || _activeRun == null)) {
+      return;
+    }
+    // A short sync or one page import does not read older pages, so it must
+    // not skip a Pending fic that still needs my choice.
+    final Set<int> candidates = <int>{...outcome.untaggedWorkIds};
+    try {
+      candidates.addAll(await _workDao.idsFor(
+        const WorkQuery(statuses: <ReadingStatus>{ReadingStatus.pending}),
+      ));
+    } on Object {
+      // The fics from this outcome are still offered.
+    }
+    List<int> open = candidates.toList(growable: false);
+    try {
+      final Set<int> answeredNow =
+          await StatusChoiceStore(_settingsDao).answered();
+      open = open
+          .where((int id) => !answeredNow.contains(id))
+          .toList(growable: false);
+    } on Object {
+      // Show the choice for every fic in the list.
+    }
+    if (open.isEmpty) {
+      return;
+    }
+    final List<int> before = outcome.untaggedWorkIds;
+    final bool same =
+        open.length == before.length && open.every(before.contains);
+    final SyncOutcome offered = same ? outcome : _withUntagged(outcome, open);
+    try {
+      statusChoice(offered);
+    } on Object {
+      // A problem showing the status choice does not change the sync.
+    }
+  }
+
+  /// A copy of [outcome] with only the still-open status choices.
+  static SyncOutcome _withUntagged(SyncOutcome outcome, List<int> ids) {
+    return SyncOutcome(
+      kind: outcome.kind,
+      needsSignIn: outcome.needsSignIn,
+      stopped: outcome.stopped,
+      paused: outcome.paused,
+      error: outcome.error,
+      message: outcome.message,
+      worksSeen: outcome.worksSeen,
+      worksNew: outcome.worksNew,
+      worksChanged: outcome.worksChanged,
+      worksFlagged: outcome.worksFlagged,
+      bookmarksWithTags: outcome.bookmarksWithTags,
+      noticesMade: outcome.noticesMade,
+      pagesRead: outcome.pagesRead,
+      untaggedWorkIds: ids,
+      startedAt: outcome.startedAt,
+      finishedAt: outcome.finishedAt,
+    );
   }
 
   Future<void> _backupBefore(_Run run) async {
@@ -631,7 +765,7 @@ class SyncService extends ChangeNotifier {
       final String label = cleanPseud == null
           ? 'Public bookmarks of $cleanUser (someone else)'
           : 'Public bookmarks of $cleanUser / $cleanPseud (someone else)';
-      await _startBatch(run, source: WorkSources.ao3Import, label: label);
+      await _startBatch(run, source: WorkSources.ao3Public, label: label);
       await _readBookmarkList(
         run,
         allPages: true,
@@ -956,6 +1090,7 @@ class SyncService extends ChangeNotifier {
       );
     }
     final _Run run = _Run(kind: SyncKind.importAll, startedAt: DateTime.now());
+    await _loadAnswered(run);
     await _startBatch(
       run,
       source: WorkSources.ao3Import,
@@ -969,6 +1104,10 @@ class SyncService extends ChangeNotifier {
     } finally {
       await _finishBatch(run);
     }
+    await _forgetAnsweredRemoved(run);
+    // Offer a status choice now, so these fics are not left Pending until the
+    // next full sync.
+    await _offerStatusChoices(run.toOutcome());
     return PageImportResult(
       page: page,
       seen: parsed.bookmarks.length,
@@ -1101,20 +1240,39 @@ class SyncService extends ChangeNotifier {
 
     final bool markedForLater =
         _settings.importMarkedForLater && _looksMarkedForLater(bookmark);
+    final bool hasStatusTag =
+        readingStatusFromBookmarkTags(bookmark.bookmarkTags) != null;
+    final String effectiveSource =
+        source ?? run.source ?? WorkSources.ao3Import;
+    final bool mineFromImport = WorkSources.isMyOwnBookmark(effectiveSource);
 
     if (existing == null) {
-      final Work work = _mapper.newFromBookmark(
+      Work work = _mapper.newFromBookmark(
         bookmark,
         markedForLater: markedForLater,
-        source: source ?? run.source ?? WorkSources.ao3Import,
+        source: effectiveSource,
         importBatchId: run.batchId,
         importBatchAt: run.startedAt,
       );
-      await _workDao.insert(work);
+      final bool needsStatus = mineFromImport && !hasStatusTag;
+      if (needsStatus) {
+        // No status tag on AO3 and no choice from me: Pending until I choose.
+        work = work.copyWith(readingStatus: ReadingStatus.pending);
+      }
+      final int newId = await _workDao.insert(work);
+      if (needsStatus) {
+        run.untaggedWorkIds.add(newId);
+      }
       run.worksNew++;
       return true;
     }
 
+    final int? existingId = existing.id;
+    final bool untaggedMine = mineFromImport &&
+        WorkSources.isMyOwnBookmark(existing.importSource) &&
+        !hasStatusTag;
+    final bool answered =
+        existingId != null && run.answered.contains(existingId);
     final List<BookmarkConflict> conflicts = <BookmarkConflict>[];
     final Work merged = _mapper.merge(
       existing,
@@ -1122,17 +1280,65 @@ class SyncService extends ChangeNotifier {
       markedForLater: markedForLater,
       conflicts: conflicts,
     );
-    final Work ready =
-        markedForLater && merged.readingStatus == ReadingStatus.unread
-            ? merged.copyWith(readingStatus: ReadingStatus.toBeRead)
-            : merged;
+    Work ready = merged;
+    if (untaggedMine) {
+      final bool oldAutoStatus =
+          existing.readingStatus == ReadingStatus.unread ||
+              existing.readingStatus == ReadingStatus.pending ||
+              _statusFromRemovedTag(existing, hasStatusTag) ||
+              _statusFromMarkedForLater(existing);
+      if (!answered && oldAutoStatus) {
+        // No status tag and no choice from me yet: Pending until I choose.
+        ready = merged.copyWith(readingStatus: ReadingStatus.pending);
+      }
+    } else if (markedForLater && merged.readingStatus == ReadingStatus.unread) {
+      ready = merged.copyWith(readingStatus: ReadingStatus.toBeRead);
+    }
     if (_signature(existing) != _signature(ready)) {
       await _workDao.update(ready);
       run.worksChanged++;
     }
+    if (existingId != null) {
+      if (hasStatusTag) {
+        // AO3 has a status tag again. Offer a choice if it is removed later.
+        if (run.answered.contains(existingId)) {
+          run.answeredRemoved.add(existingId);
+        }
+      } else if (untaggedMine &&
+          !answered &&
+          ready.readingStatus == ReadingStatus.pending) {
+        run.untaggedWorkIds.add(existingId);
+      }
+    }
     await _saveConflicts(existing, bookmark, conflicts);
     await _chapterNotice(run, existing, ready);
     return false;
+  }
+
+  /// The reading status named by an older work's bookmark tags, if any.
+  static ReadingStatus? _previousStatusFromTags(Work work) {
+    final List<String> names = <String>[
+      ...work.bookmarkTags.map((Tag tag) => tag.name),
+      ...BookmarkMapper.decodeTagNames(work.bookmarkTagsAo3 ?? ''),
+    ];
+    return readingStatusFromBookmarkTags(names);
+  }
+
+  /// True when an older work's status likely came from an AO3 status tag that
+  /// is no longer on AO3. If the status differs from the old tag status, I set
+  /// it by hand, so keep it.
+  static bool _statusFromRemovedTag(Work existing, bool hasStatusTag) {
+    if (hasStatusTag) {
+      return false;
+    }
+    final ReadingStatus? oldTagStatus = _previousStatusFromTags(existing);
+    return oldTagStatus != null && oldTagStatus == existing.readingStatus;
+  }
+
+  /// True when an older work's status likely came from Marked for Later.
+  static bool _statusFromMarkedForLater(Work existing) {
+    return existing.isMarkedForLater &&
+        existing.readingStatus == ReadingStatus.toBeRead;
   }
 
   Future<void> _saveConflicts(
@@ -1587,6 +1793,7 @@ class SyncService extends ChangeNotifier {
       work.bookmarkedAt?.millisecondsSinceEpoch,
       work.bookmarkTagsAo3,
       work.bookmarkNotesAo3,
+      work.readingStatus.name,
       work.notes,
       work.tags.map((Tag tag) => '${tag.kind.name}:${tag.name}').join('|'),
     ].join('\u0000');
@@ -1613,6 +1820,13 @@ class _Run {
   String? source;
   String? label;
   int? batchId;
+  final Set<int> untaggedWorkIds = <int>{};
+
+  /// Fics that already had a status choice last time.
+  final Set<int> answered = <int>{};
+
+  /// Fics whose AO3 bookmark gained a status tag again.
+  final Set<int> answeredRemoved = <int>{};
 
   SyncOutcome toOutcome({
     bool signIn = false,
@@ -1632,6 +1846,7 @@ class _Run {
       bookmarksWithTags: bookmarksWithTags,
       noticesMade: noticesMade,
       pagesRead: pagesRead,
+      untaggedWorkIds: List<int>.unmodifiable(untaggedWorkIds),
       startedAt: startedAt,
       finishedAt: DateTime.now(),
     );

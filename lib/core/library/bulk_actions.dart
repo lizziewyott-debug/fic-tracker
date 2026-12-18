@@ -28,6 +28,7 @@ import '../safety/activity_log.dart';
 import '../models/enums.dart';
 import '../models/work.dart';
 import '../org/org_store.dart';
+import '../sync/status_choice_store.dart';
 import 'bulk_edit.dart';
 import 'library_columns.dart';
 import 'pick_hide.dart';
@@ -318,13 +319,48 @@ class BulkActions {
 
   // ---------------------------------------------------------------- fields
 
-  Future<BulkRun> setReadingStatus(List<Work> works, ReadingStatus value) {
-    return _writeColumn(
+  Future<BulkRun> setReadingStatus(
+      List<Work> works, ReadingStatus value) async {
+    Set<int> answeredBefore = <int>{};
+    try {
+      answeredBefore = await StatusChoiceStore(_settings).answered();
+    } on Object {
+      // The status is still saved; Undo may leave a marker behind.
+    }
+    final BulkRun run = await _writeColumn(
       'set the reading status to ${value.label}',
       works,
       'reading_status',
       value.dbValue,
       current: (Work work) => work.readingStatus.dbValue,
+    );
+    if (!run.changed) {
+      return run;
+    }
+    await rememberManualChoice(_settings, run.applied);
+    final BulkUndo? undo = run.undo;
+    final List<int> added = run.applied
+        .where((int id) => !answeredBefore.contains(id))
+        .toList(growable: false);
+    if (undo == null || added.isEmpty) {
+      return run;
+    }
+    return BulkRun(
+      label: run.label,
+      applied: run.applied,
+      skipped: run.skipped,
+      failed: run.failed,
+      undo: BulkUndo(
+        label: undo.label,
+        apply: () async {
+          await undo.apply();
+          try {
+            await StatusChoiceStore(_settings).forget(added);
+          } on Object {
+            // The status is back. A marker left behind is only a convenience.
+          }
+        },
+      ),
     );
   }
 

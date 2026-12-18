@@ -4,6 +4,7 @@
 /// first, and the library is not opened until the PIN is right.
 library;
 
+import 'dart:async';
 import 'dart:io';
 
 import 'package:flutter/material.dart';
@@ -16,10 +17,13 @@ import 'core/db/app_database.dart';
 import 'core/demo/demo_library.dart';
 import 'core/profiles/profile_store.dart';
 import 'core/safety/safe_mode.dart';
+import 'core/sync/status_choice_queue.dart';
+import 'core/sync/status_choice_store.dart';
 import 'core/sync/sync_models.dart';
 import 'core/windows/windows_extras.dart';
 import 'core/windows/windows_platform.dart';
 import 'ui/common/quick_add_dialog.dart';
+import 'ui/settings/status_choice_screen.dart';
 
 /// The whole app: one profile at a time, with a way to switch.
 class ProfileGate extends StatefulWidget {
@@ -58,6 +62,18 @@ class _ProfileGateState extends State<ProfileGate> {
   /// The profile to go back to when demo mode ends.
   Profile? _returnTo;
 
+  /// The library that owns the queued status-choice offers.
+  AppRuntime? _statusOfferRuntime;
+
+  late final StatusChoiceQueue<NavigatorState> _statusOffers =
+      StatusChoiceQueue<NavigatorState>(
+    isActive: _canOfferStatusChoices,
+    navigatorReady: appNavigatorReady,
+    navigator: _readyNavigator,
+    answered: _answeredStatusChoiceIds,
+    show: _pushStatusChoice,
+  );
+
   @override
   void initState() {
     super.initState();
@@ -66,7 +82,11 @@ class _ProfileGateState extends State<ProfileGate> {
 
   @override
   void dispose() {
-    _runtime?.close();
+    final AppRuntime? runtime = _runtime;
+    _runtime = null;
+    _statusOfferRuntime = null;
+    _statusOffers.dispose();
+    runtime?.close();
     super.dispose();
   }
 
@@ -174,6 +194,8 @@ class _ProfileGateState extends State<ProfileGate> {
         _locked = false;
         _busy = false;
       });
+      runtime.syncService.onStatusChoice =
+          (SyncOutcome outcome) => _offerStatusChoices(runtime, outcome);
     } on NewerDatabaseVersion catch (error) {
       setState(() {
         _busy = false;
@@ -213,6 +235,63 @@ class _ProfileGateState extends State<ProfileGate> {
     }
   }
 
+  /// Offers a reading status for fics whose AO3 bookmark has no status tag.
+  ///
+  /// A sync can finish before the first screen is ready, so wait for the
+  /// navigator. A problem here never changes what the sync did.
+  void _offerStatusChoices(AppRuntime runtime, SyncOutcome outcome) {
+    if (_demo ||
+        _safeMode ||
+        outcome.untaggedWorkIds.isEmpty ||
+        !identical(_runtime, runtime)) {
+      return;
+    }
+    _statusOfferRuntime = runtime;
+    unawaited(_statusOffers.offer(outcome.untaggedWorkIds));
+  }
+
+  /// True while the status-choice offers belong to the open library.
+  bool _canOfferStatusChoices() {
+    final AppRuntime? runtime = _statusOfferRuntime;
+    return mounted &&
+        !_demo &&
+        !_safeMode &&
+        runtime != null &&
+        identical(_runtime, runtime);
+  }
+
+  /// The navigator, or null while the first screen is not ready.
+  NavigatorState? _readyNavigator() {
+    final BuildContext? context = appNavigatorKey.currentContext;
+    final NavigatorState? found = appNavigatorKey.currentState;
+    if (context != null && context.mounted && found != null) {
+      return found;
+    }
+    return null;
+  }
+
+  Future<Set<int>> _answeredStatusChoiceIds() async {
+    final AppRuntime? runtime = _statusOfferRuntime;
+    if (runtime == null) {
+      return <int>{};
+    }
+    return StatusChoiceStore(runtime.settings).answered();
+  }
+
+  Future<void> _pushStatusChoice(
+    NavigatorState navigator,
+    List<int> workIds,
+  ) {
+    return navigator.push<void>(MaterialPageRoute<void>(
+      builder: (BuildContext context) => StatusChoiceScreen(workIds: workIds),
+    ));
+  }
+
+  void _clearStatusOffers() {
+    _statusOfferRuntime = null;
+    _statusOffers.clear();
+  }
+
   /// The hotkey and the tray menu both open the same small box.
   void _quickAdd() {
     final AppRuntime? runtime = _runtime;
@@ -244,6 +323,7 @@ class _ProfileGateState extends State<ProfileGate> {
       _runtime = null;
       _busy = true;
     });
+    _clearStatusOffers();
     await old?.close();
     await widget.store.switchTo(id);
     final List<Profile> all = await widget.store.list();
@@ -276,6 +356,7 @@ class _ProfileGateState extends State<ProfileGate> {
       _busy = true;
       _problem = null;
     });
+    _clearStatusOffers();
     await old?.close();
     try {
       await DemoLibrary.freshRoot(widget.store.rootFolder);
@@ -331,6 +412,7 @@ class _ProfileGateState extends State<ProfileGate> {
       _busy = true;
       _problem = null;
     });
+    _clearStatusOffers();
     await old?.close();
     if (!mounted) {
       return;

@@ -3,9 +3,11 @@
 /// The rules from MASTER_PROMPT.md:
 /// - AO3's own details update: title, summary, rating, language, words,
 ///   chapters, work status, last updated, series and the work's tags.
-/// - My details never change from a sync: reading status, my rating, dates,
-///   times read, drop reasons, priority, my labels, my notes, favourite and
-///   hidden flags.
+/// - AO3 bookmark tags set my reading status when a tag names one, for example
+///   "Reading", "Reread" or "To Be Read". A bookmark with no status tag
+///   leaves my reading status alone.
+/// - My other details never change from a sync: my rating, dates, times read,
+///   drop reasons, priority, my labels, my notes, favourite and hidden flags.
 /// - AO3's bookmark note is kept apart from my own notes. My bookmark tags,
 ///   bookmark note and collections are never overwritten by a sync. When AO3's
 ///   bookmark tags or note changed too, both values are shown so I can choose.
@@ -19,6 +21,7 @@ import '../models/bookmark_conflict.dart';
 import '../models/enums.dart';
 import '../models/tag.dart';
 import '../models/work.dart';
+import 'bookmark_status.dart';
 
 class BookmarkMapper {
   const BookmarkMapper();
@@ -36,6 +39,8 @@ class BookmarkMapper {
     final DateTime stamp = now ?? DateTime.now();
     final String? ao3Note = _clean(bookmark.bookmarkNotes);
     final List<String> bookmarkTags = _cleanNames(bookmark.bookmarkTags);
+    final ReadingStatus? tagStatus =
+        readingStatusFromBookmarkTags(bookmarkTags);
     return Work(
       ao3Id: bookmark.ao3Id,
       title: _titleOf(bookmark, details),
@@ -59,8 +64,8 @@ class BookmarkMapper {
       seriesPosition: details?.seriesPosition ?? bookmark.seriesPosition,
       isExternal: bookmark.isExternal,
       isMarkedForLater: markedForLater,
-      readingStatus:
-          markedForLater ? ReadingStatus.toBeRead : ReadingStatus.unread,
+      readingStatus: tagStatus ??
+          (markedForLater ? ReadingStatus.toBeRead : ReadingStatus.unread),
       // AO3's bookmark note goes in its own field. My notes stay empty.
       notes: null,
       bookmarkNotes: ao3Note,
@@ -138,6 +143,9 @@ class BookmarkMapper {
       ));
     }
 
+    // The status comes from the bookmark tags the app will keep, so my own
+    // status tag still counts when a conflict keeps my tags.
+    final ReadingStatus? tagStatus = readingStatusFromBookmarkTags(nextTags);
     final String? ao3Note = _clean(bookmark.bookmarkNotes);
     final String? mineNote = _clean(existing.bookmarkNotes);
     final String? baselineNote = _clean(existing.bookmarkNotesAo3);
@@ -220,6 +228,9 @@ class BookmarkMapper {
           details?.seriesPosition ?? bookmark.seriesPosition),
       isExternal: bookmark.isExternal,
       isMarkedForLater: existing.isMarkedForLater || markedForLater,
+      // An AO3 bookmark tag that names a status sets it. With no status tag,
+      // the status I set in the app stays.
+      readingStatus: tagStatus ?? existing.readingStatus,
       // My own notes are never touched by a sync.
       notes: existing.notes,
       bookmarkNotes: nextNote,

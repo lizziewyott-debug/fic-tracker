@@ -4,6 +4,30 @@ Every release is listed here, newest first. Each entry says what you can do now
 that you could not do before, in plain words. The app is Fic Tracker; a story
 saved in it is called a fic.
 
+## Unreleased
+
+Reading status from AO3 bookmark tags.
+
+- New Pending reading status. Import and sync set the reading status from
+  your AO3 bookmark tags when a tag names one, for example Reading, Reread, To
+  Be Read, On Hold, Dropped or Pending. A bookmark with no status tag and no
+  choice from you in the app becomes Pending. A status from an AO3 tag wins
+  over the app. A status you set by hand is kept when AO3 has no status tag.
+  Older untagged fics whose status came from a removed AO3 status tag or from
+  Marked for Later become Pending and open the chooser.
+- After a sync, when a sync pauses, and after a bookmarks page is imported
+  from the built-in browser, a pop-up asks for a status for every Pending fic.
+  This also happens after a stopped or failed sync that already saved some
+  fics. You must choose a status for each fic, or keep Pending, before the
+  pop-up closes. You can set all of them at once. A fic you already answered
+  is not asked about again.
+- The status chooser has an off-by-default option to also add the chosen
+  status as a tag on the original AO3 bookmark. It shows a preview first, and
+  for more than one bookmark you pick one for a live test. A bookmark that
+  already has a status tag on AO3 is not changed. A failed tag save stays
+  Pending in Bookmark tags. Bulk Undo also puts back the status and forgets a
+  status choice it made.
+
 ## 1.4.0 — 18 December 2026
 
 Browser, bookmark import and safe cleanup fixes.

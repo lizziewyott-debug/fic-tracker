@@ -463,6 +463,7 @@ class SampleData {
         dateStarted = now.subtract(Duration(days: 40 + random.nextInt(300)));
       case ReadingStatus.unread:
       case ReadingStatus.toBeRead:
+      case ReadingStatus.pending:
         break;
     }
 

@@ -11,6 +11,10 @@ class WorkSources {
   const WorkSources._();
 
   static const String ao3Import = 'ao3_import';
+
+  /// Public bookmarks of another AO3 user. They are not mine, so the app
+  /// never changes them on AO3.
+  static const String ao3Public = 'ao3_public';
   static const String savedPage = 'saved_page';
   static const String manual = 'manual';
   static const String demo = 'demo';
@@ -19,6 +23,7 @@ class WorkSources {
 
   static const Set<String> all = <String>{
     ao3Import,
+    ao3Public,
     savedPage,
     manual,
     demo,
@@ -29,6 +34,12 @@ class WorkSources {
   /// True only for data the app marks as sample or test data.
   static bool isSampleOrTest(String? source) =>
       source == sample || source == test;
+
+  /// True when the fic came from my own AO3 bookmarks (or from an older
+  /// library that did not record a source). False for public bookmarks of
+  /// another user, so the app never offers to change those on AO3.
+  static bool isMyOwnBookmark(String? source) =>
+      source == null || source == ao3Import || source == savedPage;
 }
 
 /// One import run. The date, source and number of fics let me pick a batch to

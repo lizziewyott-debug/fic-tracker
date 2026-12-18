@@ -97,6 +97,7 @@ class SyncOutcome {
     this.bookmarksWithTags = 0,
     this.noticesMade = 0,
     this.pagesRead = 0,
+    this.untaggedWorkIds = const <int>[],
     this.startedAt,
     this.finishedAt,
   });
@@ -126,6 +127,11 @@ class SyncOutcome {
   final int bookmarksWithTags;
   final int noticesMade;
   final int pagesRead;
+
+  /// Fics that still need my status choice. A run fills this with the
+  /// untagged fics it read. The choice offered to me can also include Pending
+  /// fics already in the library.
+  final List<int> untaggedWorkIds;
   final DateTime? startedAt;
   final DateTime? finishedAt;
 

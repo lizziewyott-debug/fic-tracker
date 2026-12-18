@@ -707,6 +707,7 @@ class OrgStore {
   static ReadingStatus _furtherStatus(Work a, Work b) {
     int rank(ReadingStatus s) => switch (s) {
           ReadingStatus.unread => 0,
+          ReadingStatus.pending => 0,
           ReadingStatus.toBeRead => 1,
           ReadingStatus.reading => 2,
           ReadingStatus.read => 3,

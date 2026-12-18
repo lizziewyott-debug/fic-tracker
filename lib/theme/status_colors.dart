@@ -20,6 +20,7 @@ class StatusColors {
     required this.rereading,
     required this.onHold,
     required this.dropped,
+    required this.pending,
     required this.priorityHigh,
     required this.priorityMedium,
     required this.priorityLow,
@@ -36,6 +37,7 @@ class StatusColors {
   final Color rereading;
   final Color onHold;
   final Color dropped;
+  final Color pending;
 
   final Color priorityHigh;
   final Color priorityMedium;
@@ -64,6 +66,8 @@ class StatusColors {
         return onHold;
       case ReadingStatus.dropped:
         return dropped;
+      case ReadingStatus.pending:
+        return pending;
     }
   }
 
@@ -112,6 +116,7 @@ const StatusColors _lightStatusColors = StatusColors(
   rereading: Color(0xFF994599),
   onHold: Color(0xFFA8551E),
   dropped: Color(0xFF752126),
+  pending: Color(0xFF007A66),
   priorityHigh: Color(0xFF752126),
   priorityMedium: Color(0xFF9A6508),
   priorityLow: Color(0xFF1E5B34),
@@ -130,6 +135,7 @@ const StatusColors _darkStatusColors = StatusColors(
   rereading: Color(0xFFB853B8),
   onHold: Color(0xFFCC6825),
   dropped: Color(0xFFA82F37),
+  pending: Color(0xFF00A594),
   priorityHigh: Color(0xFFD05A64),
   priorityMedium: Color(0xFFE0B447),
   priorityLow: Color(0xFF5FBF87),

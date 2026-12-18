@@ -7,6 +7,7 @@ import 'package:fic_tracker/core/models/enums.dart';
 import 'package:fic_tracker/core/models/tag.dart';
 import 'package:fic_tracker/core/models/author.dart';
 import 'package:fic_tracker/core/models/work.dart';
+import 'package:fic_tracker/core/sync/status_choice_store.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 import 'test_support.dart';
@@ -113,6 +114,25 @@ void main() {
     await undo!.apply();
     final List<Work> back = await library.workDao.all();
     expect(back.every((Work w) => w.readingStatus == ReadingStatus.unread),
+        isTrue);
+  });
+
+  test('setting Pending in the bulk edit bar counts as a status choice',
+      () async {
+    final List<Work> works = await seed(2);
+    final BulkEditor editor =
+        BulkEditor(library.database, library.workDao, columns);
+    final BulkUndo? undo =
+        await editor.setReadingStatus(works, ReadingStatus.pending);
+    final Set<int> answered =
+        await StatusChoiceStore(library.settings).answered();
+    expect(answered, containsAll(works.map((Work w) => w.id!)));
+
+    await undo!.apply();
+    expect(await StatusChoiceStore(library.settings).answered(), isEmpty);
+    expect(
+        (await library.workDao.all())
+            .every((Work w) => w.readingStatus == ReadingStatus.unread),
         isTrue);
   });
 

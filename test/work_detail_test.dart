@@ -12,6 +12,7 @@ import 'package:fic_tracker/core/models/author.dart';
 import 'package:fic_tracker/core/models/enums.dart';
 import 'package:fic_tracker/core/models/tag.dart';
 import 'package:fic_tracker/core/models/work.dart';
+import 'package:fic_tracker/core/sync/status_choice_store.dart';
 import 'package:fic_tracker/theme/app_theme.dart';
 import 'package:fic_tracker/theme/palettes.dart';
 import 'package:fic_tracker/theme/theme_controller.dart';
@@ -201,6 +202,33 @@ void main() {
     expect(updated?.readingStatus, ReadingStatus.read);
     expect(updated?.dateFinished, isNotNull);
     expect(find.text('Read'), findsWidgets);
+  });
+
+  testWidgets('setting Pending by hand counts as a status choice',
+      (WidgetTester tester) async {
+    useTallSurface(tester);
+    final int id = await workDao.insert(makeWork());
+
+    await tester.pumpWidget(harness(id));
+    await pumpUntil(tester, find.byTooltip('Change reading status'));
+
+    await tester.tap(find.byTooltip('Change reading status'));
+    await pumpUntil(tester, find.text('Pending'));
+    await tester.pumpAndSettle();
+
+    await tester.tap(
+      find.descendant(
+        of: find.byType(CheckedPopupMenuItem<ReadingStatus>),
+        matching: find.text('Pending'),
+      ),
+      warnIfMissed: false,
+    );
+    await breathe(tester, rounds: 30);
+    await tester.pumpAndSettle();
+
+    final Work? updated = await workDao.findById(id);
+    expect(updated?.readingStatus, ReadingStatus.pending);
+    expect(await StatusChoiceStore(settingsDao).answered(), contains(id));
   });
 
   testWidgets('has no delete or remove-bookmark control',

@@ -13,6 +13,7 @@ import '../../app.dart';
 import '../../core/models/enums.dart';
 import '../../core/models/tag.dart';
 import '../../core/models/work.dart';
+import '../../core/sync/status_choice_store.dart';
 import '../../theme/palettes.dart';
 import '../common/status_chip.dart';
 import 'work_format.dart';
@@ -307,6 +308,10 @@ class _WorkEditScreenState extends State<WorkEditScreen> {
     setState(() => _saving = true);
     try {
       await scope.workDao.update(_compose());
+      final int? id = widget.work.id;
+      if (id != null && _readingStatus != widget.work.readingStatus) {
+        await rememberManualChoice(scope.settingsDao, <int>[id]);
+      }
       _dirty = false;
       messenger.showSnackBar(
         SnackBar(

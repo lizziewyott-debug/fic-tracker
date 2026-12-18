@@ -139,6 +139,7 @@ class TagPageData {
         case ReadingStatus.toBeRead:
         case ReadingStatus.onHold:
         case ReadingStatus.dropped:
+        case ReadingStatus.pending:
           unread++;
       }
     }
@@ -322,6 +323,8 @@ class TagPageData {
         return 5;
       case ReadingStatus.read:
         return 6;
+      case ReadingStatus.pending:
+        return 7;
     }
   }
 }

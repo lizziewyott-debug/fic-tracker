@@ -32,6 +32,7 @@ import '../tags/bookmark_tag_edit_screen.dart';
 import '../tags/tag_actions.dart';
 import '../../core/org/org_store.dart';
 import '../../core/safety/block_filter.dart';
+import '../../core/sync/status_choice_store.dart';
 import 'work_edit_screen.dart';
 import 'work_extras_card.dart';
 import 'work_gone_card.dart';
@@ -163,6 +164,8 @@ class _WorkDetailScreenState extends State<WorkDetailScreen> {
     } else {
       await scope.workDao.setReadingStatus(id, status);
     }
+    // A status set by hand is my choice: keep it in a later sync.
+    await rememberManualChoice(scope.settingsDao, <int>[id]);
 
     await _load();
     if (!mounted) {

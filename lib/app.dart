@@ -272,33 +272,36 @@ class FicTrackerApp extends StatelessWidget {
                 ],
               );
             }
-            return MaterialApp(
-              navigatorKey: appNavigatorKey,
-              title: tr('screen.app.fic_tracker'),
-              debugShowCheckedModeBanner: false,
-              // Ctrl+K (or Cmd+K) opens the command palette from any screen.
-              // The Focus does not take the keyboard: it only lets the key
-              // travel up from whatever has focus.
-              builder: (BuildContext context, Widget? child) =>
-                  CallbackShortcuts(
-                bindings: <ShortcutActivator, VoidCallback>{
-                  const SingleActivator(LogicalKeyboardKey.keyK, control: true):
-                      () => CommandPaletteScreen.open(context),
-                  const SingleActivator(LogicalKeyboardKey.keyK, meta: true):
-                      () => CommandPaletteScreen.open(context),
-                },
-                child: Focus(
-                  canRequestFocus: false,
-                  skipTraversal: true,
-                  child: _TopLayer(child: child ?? const SizedBox.shrink()),
+            return _NavigatorReadyWatcher(
+              child: MaterialApp(
+                navigatorKey: appNavigatorKey,
+                title: tr('screen.app.fic_tracker'),
+                debugShowCheckedModeBanner: false,
+                // Ctrl+K (or Cmd+K) opens the command palette from any screen.
+                // The Focus does not take the keyboard: it only lets the key
+                // travel up from whatever has focus.
+                builder: (BuildContext context, Widget? child) =>
+                    CallbackShortcuts(
+                  bindings: <ShortcutActivator, VoidCallback>{
+                    const SingleActivator(LogicalKeyboardKey.keyK,
+                            control: true):
+                        () => CommandPaletteScreen.open(context),
+                    const SingleActivator(LogicalKeyboardKey.keyK, meta: true):
+                        () => CommandPaletteScreen.open(context),
+                  },
+                  child: Focus(
+                    canRequestFocus: false,
+                    skipTraversal: true,
+                    child: _TopLayer(child: child ?? const SizedBox.shrink()),
+                  ),
                 ),
+                theme: buildAppTheme(themes.lightPalette),
+                darkTheme: buildAppTheme(themes.darkPalette),
+                themeMode: themes.themeMode,
+                // The update question sits inside the navigator, so it can open
+                // a dialog over whatever screen I am on.
+                home: home,
               ),
-              theme: buildAppTheme(themes.lightPalette),
-              darkTheme: buildAppTheme(themes.darkPalette),
-              themeMode: themes.themeMode,
-              // The update question sits inside the navigator, so it can open
-              // a dialog over whatever screen I am on.
-              home: home,
             );
           },
         ),
@@ -397,6 +400,44 @@ class SafeModeBanner extends StatelessWidget {
 /// no screen is asking.
 final GlobalKey<NavigatorState> appNavigatorKey =
     GlobalKey<NavigatorState>(debugLabel: 'app-navigator');
+
+/// Tells start-up screens when the app navigator can open a new screen.
+final ValueNotifier<int> appNavigatorReady = ValueNotifier<int>(0);
+
+/// Notifies [appNavigatorReady] after the navigator mounts.
+class _NavigatorReadyWatcher extends StatefulWidget {
+  const _NavigatorReadyWatcher({required this.child});
+
+  final Widget child;
+
+  @override
+  State<_NavigatorReadyWatcher> createState() => _NavigatorReadyWatcherState();
+}
+
+class _NavigatorReadyWatcherState extends State<_NavigatorReadyWatcher> {
+  @override
+  void initState() {
+    super.initState();
+    WidgetsBinding.instance.addPostFrameCallback(_check);
+  }
+
+  void _check(Duration _) {
+    if (!mounted) {
+      return;
+    }
+    final BuildContext? context = appNavigatorKey.currentContext;
+    if (context != null &&
+        context.mounted &&
+        appNavigatorKey.currentState != null) {
+      appNavigatorReady.value++;
+    } else {
+      WidgetsBinding.instance.addPostFrameCallback(_check);
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) => widget.child;
+}
 
 /// The two places in stage 1: the library and the settings.
 class HomeShell extends StatefulWidget {

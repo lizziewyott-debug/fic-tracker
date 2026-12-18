@@ -799,6 +799,7 @@ void main() {
         (WidgetTester tester) async {
       final int keepId = await library.workDao.insert(Work(
         title: 'Keep My Tags',
+        readingStatus: ReadingStatus.dropped,
         bookmarkTagsAo3: BookmarkMapper.encodeTagNames(<String>['old tag']),
         tags: const <Tag>[
           Tag(name: 'Fluff', kind: TagKind.freeform),
@@ -824,7 +825,8 @@ void main() {
         workId: useId,
         field: BookmarkConflict.tagsField,
         mine: BookmarkMapper.encodeTagNames(<String>['my other tag']),
-        theirs: BookmarkMapper.encodeTagNames(<String>['AO3 other tag']),
+        theirs:
+            BookmarkMapper.encodeTagNames(<String>['AO3 other tag', 'Reading']),
       ));
       final ThemeController themes = ThemeController(library.settings);
       await themes.load();
@@ -847,6 +849,8 @@ void main() {
       await settleAsync(tester, rounds: 10);
       final Work? kept = await library.workDao.findById(keepId);
       expect(kept?.bookmarkTags.map((Tag t) => t.name), <String>['my tag']);
+      expect(kept?.readingStatus, ReadingStatus.dropped,
+          reason: 'keeping my tags keeps my reading status');
       expect(
         kept?.workTags.map((Tag t) => t.name),
         contains('Fluff'),
@@ -858,11 +862,13 @@ void main() {
           'keep-theirs-$useId-${BookmarkConflict.tagsField}')));
       await settleAsync(tester, rounds: 10);
       final Work? used = await library.workDao.findById(useId);
-      expect(
-          used?.bookmarkTags.map((Tag t) => t.name), <String>['AO3 other tag']);
+      expect(used?.bookmarkTags.map((Tag t) => t.name),
+          <String>['AO3 other tag', 'Reading']);
+      expect(used?.readingStatus, ReadingStatus.reading,
+          reason: 'using AO3 tags uses the status named by those tags');
       expect(used?.workTags.map((Tag t) => t.name), contains('Fluff'));
       expect(used?.bookmarkTagsAo3,
-          BookmarkMapper.encodeTagNames(<String>['AO3 other tag']));
+          BookmarkMapper.encodeTagNames(<String>['AO3 other tag', 'Reading']));
       expect(await dao.count(), 0);
     });
   });
