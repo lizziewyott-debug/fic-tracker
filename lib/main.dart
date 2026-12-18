@@ -13,7 +13,7 @@ import 'package:path_provider/path_provider.dart';
 import 'core/profiles/profile_store.dart';
 import 'startup.dart';
 
-const String kAppVersion = '1.3.0';
+const String kAppVersion = '1.4.0';
 
 Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
