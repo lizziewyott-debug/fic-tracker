@@ -21,6 +21,7 @@ class UpdateController extends ChangeNotifier {
     required SettingsDao settings,
     required Directory folder,
     this.backupBeforeUpdate,
+    this.exitForInstall,
   })  : _settings = settings,
         _folder = folder;
 
@@ -41,6 +42,10 @@ class UpdateController extends ChangeNotifier {
   /// Makes a backup before an installer starts and returns its path. Null in
   /// small tests that do not need a backup.
   final Future<String?> Function()? backupBeforeUpdate;
+
+  /// Closes the app after a Windows installer starts. Null exits the process;
+  /// tests pass an empty function so the test runner keeps running.
+  final void Function()? exitForInstall;
 
   bool _autoCheck = true;
   bool _beta = false;
@@ -291,7 +296,7 @@ class UpdateController extends ChangeNotifier {
         _message = tr('updates.closing_for_install');
         notifyListeners();
         await Future<void>.delayed(const Duration(seconds: 1));
-        exit(0);
+        (exitForInstall ?? () => exit(0))();
       }
       _message = tr('updates.phone_opened_installer');
       notifyListeners();

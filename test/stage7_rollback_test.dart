@@ -182,6 +182,7 @@ void main() {
       service: service,
       settings: library.settings,
       folder: folder,
+      exitForInstall: () {},
       backupBeforeUpdate: () async {
         backupCalls++;
         return backupPath;
@@ -222,6 +223,7 @@ void main() {
       service: service,
       settings: library.settings,
       folder: folder,
+      exitForInstall: () {},
       backupBeforeUpdate: () async {
         throw const BackupException('The backup did not pass its check.');
       },

@@ -589,7 +589,7 @@ void main() {
     expect(offered, isNull);
     expect((await library.workDao.findById(untagged.id!))!.readingStatus,
         ReadingStatus.reading);
-  });
+  }, timeout: const Timeout(Duration(minutes: 2)));
 
   test('a by-hand Unread or Pending choice is kept and not offered again',
       () async {

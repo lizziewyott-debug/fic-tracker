@@ -219,7 +219,9 @@ void main() {
         findsOneWidget);
     await tester
         .tap(find.byKey(const ValueKey<String>('tag-rename-local-save')));
-    await settleAsync(tester, rounds: 50);
+    await _waitFor(
+        tester, find.byKey(const ValueKey<String>('tag-rename-undo-local')));
+    await settleAsync(tester, rounds: 20);
 
     final List<String> oneTags =
         await tester.runAsync(() => _tagsOf(library, one.id!)) ?? <String>[];
