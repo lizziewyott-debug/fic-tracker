@@ -781,15 +781,16 @@ void main() {
     source.workGate = gate;
 
     final Future<SyncOutcome> running = service.importAll();
-    for (int tries = 0;
-        tries < 200 &&
-            !source.requested.any((Uri uri) => uri.path.contains('/works/'));
-        tries++) {
-      await Future<void>.delayed(const Duration(milliseconds: 5));
+    final Stopwatch clock = Stopwatch()..start();
+    while (!source.requested.any((Uri uri) => uri.path.contains('/works/')) &&
+        clock.elapsed < const Duration(seconds: 20)) {
+      await Future<void>.delayed(const Duration(milliseconds: 10));
     }
     service.pause();
-    for (int tries = 0; tries < 20 && offered.isEmpty; tries++) {
-      await Future<void>.delayed(const Duration(milliseconds: 5));
+    final Stopwatch offerClock = Stopwatch()..start();
+    while (
+        offered.isEmpty && offerClock.elapsed < const Duration(seconds: 20)) {
+      await Future<void>.delayed(const Duration(milliseconds: 10));
     }
 
     expect(offered, isNotEmpty);

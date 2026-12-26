@@ -57,8 +57,17 @@ void main() {
   });
 
   tearDown(() async {
-    if (root.existsSync()) {
-      await root.delete(recursive: true);
+    // Windows can keep the closed library file locked for a moment while the
+    // gate finishes closing, so try the folder again for a few seconds.
+    for (int i = 0; i < 100; i++) {
+      try {
+        if (root.existsSync()) {
+          await root.delete(recursive: true);
+        }
+        return;
+      } on FileSystemException {
+        await Future<void>.delayed(const Duration(milliseconds: 50));
+      }
     }
   });
 

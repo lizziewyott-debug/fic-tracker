@@ -27,6 +27,17 @@ import 'sync_test.dart'
         workPage;
 import 'test_support.dart';
 
+/// Waits for [check] with real time, so a slow machine only makes it later.
+Future<void> waitUntil(
+  bool Function() check, {
+  Duration timeout = const Duration(seconds: 20),
+}) async {
+  final Stopwatch clock = Stopwatch()..start();
+  while (!check() && clock.elapsed < timeout) {
+    await Future<void>.delayed(const Duration(milliseconds: 10));
+  }
+}
+
 /// A fake source that can ask for a sign-in once on one work page, or fail a
 /// bookmark page request once with a temporary network error.
 class ControlledSource extends FakeSource {
@@ -225,9 +236,7 @@ void main() {
     source.signInOnceWorkId = '102';
 
     final Future<SyncOutcome> running = service.importAll();
-    for (int i = 0; i < 100 && !service.needsFix; i++) {
-      await Future<void>.delayed(const Duration(milliseconds: 5));
-    }
+    await waitUntil(() => service.needsFix);
     expect(service.needsFix, isTrue);
     expect(service.fixKind, 'signIn');
     expect(service.isRunning, isTrue);
@@ -256,9 +265,7 @@ void main() {
     source.signInOnceBookmarkPage = 2;
 
     final Future<SyncOutcome> running = service.importAll();
-    for (int i = 0; i < 100 && !service.needsFix; i++) {
-      await Future<void>.delayed(const Duration(milliseconds: 5));
-    }
+    await waitUntil(() => service.needsFix);
     expect(service.needsFix, isTrue);
     expect(source.bookmarkSignInFired, isTrue);
 
@@ -289,9 +296,7 @@ void main() {
     source.failWith = const Ao3Challenge();
 
     final Future<SyncOutcome> running = service.syncNow();
-    for (int i = 0; i < 100 && !service.needsFix; i++) {
-      await Future<void>.delayed(const Duration(milliseconds: 5));
-    }
+    await waitUntil(() => service.needsFix);
     expect(service.needsFix, isTrue);
     expect(service.fixKind, 'check');
 
@@ -308,9 +313,7 @@ void main() {
     source.failWith = const Ao3Challenge();
 
     final Future<SyncOutcome> running = service.importAll();
-    for (int i = 0; i < 100 && !service.needsFix; i++) {
-      await Future<void>.delayed(const Duration(milliseconds: 5));
-    }
+    await waitUntil(() => service.needsFix);
     expect(service.needsFix, isTrue);
     service.cancel();
     final SyncOutcome outcome = await running;
@@ -394,7 +397,8 @@ void main() {
     await service.loadSettings();
     final SyncScheduler scheduler =
         SyncScheduler(service, checkEvery: const Duration(hours: 1))..start();
-    for (int i = 0; i < 200; i++) {
+    final Stopwatch clock = Stopwatch()..start();
+    while (clock.elapsed < const Duration(seconds: 20)) {
       final List<SyncRunRecord> runs = await service.recentRuns(limit: 5);
       if (runs.any((SyncRunRecord r) => r.state == 'done')) {
         break;
