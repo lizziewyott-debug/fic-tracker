@@ -4,6 +4,8 @@
 /// helpers keep the address shapes in one file instead of in every screen.
 library;
 
+import '../sync/page_import_position.dart';
+
 class Ao3Urls {
   const Ao3Urls._();
 
@@ -24,7 +26,13 @@ class Ao3Urls {
     final String path = cleanPseud.isEmpty
         ? '/users/$user/bookmarks'
         : '/users/$user/pseuds/${_user(cleanPseud)}/bookmarks';
-    return Uri.parse('$site$path?page=$safePage');
+    // One fixed sort order for every import: newest bookmark first. Without
+    // an explicit order AO3 may reorder pages between runs.
+    return Uri.parse('$site$path').replace(queryParameters: <String, String>{
+      'page': '$safePage',
+      'bookmark_search[sort_column]': kImportSortColumn,
+      'bookmark_search[sort_direction]': kImportSortDirection,
+    });
   }
 
   /// The first page of a user's bookmarks (or a pseud's bookmarks).

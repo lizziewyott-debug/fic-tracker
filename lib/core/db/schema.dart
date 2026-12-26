@@ -16,7 +16,7 @@ class MigrationStep {
 }
 
 /// The version this build expects.
-const int kSchemaVersion = 14;
+const int kSchemaVersion = 15;
 
 /// Statements for a brand new database.
 const List<String> kCreateStatements = <String>[
@@ -638,6 +638,15 @@ const List<MigrationStep> kMigrationSteps = <MigrationStep>[
     ''',
       ],
       title: 'Import sources and sample removal'),
+  //
+  // Version 15 (page-limited imports) remembers how many bookmarks were
+  // skipped as duplicates in a run, so the run history can show it.
+  MigrationStep(
+      15,
+      <String>[
+        'ALTER TABLE sync_runs ADD COLUMN works_skipped INTEGER NOT NULL DEFAULT 0',
+      ],
+      title: 'Page-limited imports'),
 ];
 
 /// SQL for a new database: the create statements plus every version stamp.

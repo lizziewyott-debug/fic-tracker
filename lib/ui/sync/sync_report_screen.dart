@@ -213,6 +213,23 @@ class _SyncReportScreenState extends State<SyncReportScreen> {
                           'value4': '${report.worksChanged}',
                           'value5': '${report.worksFlagged}',
                         })),
+                        if (report.worksSkipped > 0)
+                          Padding(
+                            padding: const EdgeInsets.only(top: 4),
+                            child:
+                                Text(tr('sync.report.skipped', <String, String>{
+                              'value1': '${report.worksSkipped}',
+                            })),
+                          ),
+                        if (report.health.positionText != null &&
+                            report.health.positionText!.trim().isNotEmpty)
+                          Padding(
+                            padding: const EdgeInsets.only(top: 4),
+                            child: Text(
+                              report.health.positionText!,
+                              key: const ValueKey<String>('report-position'),
+                            ),
+                          ),
                       ],
                     ),
                   ),
@@ -325,6 +342,20 @@ class _SyncReportScreenState extends State<SyncReportScreen> {
                             'value1':
                                 '${report.health.unreadablePages + report.health.unreadableWorkPages}',
                           })),
+                          if (report.health.positionText != null &&
+                              report.health.positionText!.trim().isNotEmpty)
+                            Padding(
+                              padding: const EdgeInsets.only(top: 4),
+                              child: Text(
+                                tr(
+                                    'sync.report.health_position',
+                                    <String, String>{
+                                      'value1': report.health.positionText!,
+                                    }),
+                                key: const ValueKey<String>(
+                                    'report-health-position'),
+                              ),
+                            ),
                           if (report.health.countMismatch)
                             Padding(
                               padding: const EdgeInsets.only(top: 6),

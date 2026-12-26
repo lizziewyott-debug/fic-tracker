@@ -133,6 +133,7 @@ class SyncHealthReport {
     this.unreadableWorkPages = 0,
     this.problems = const <String>[],
     this.wholeList = false,
+    this.positionText,
   });
 
   final List<SyncHealthPage> pages;
@@ -146,6 +147,9 @@ class SyncHealthReport {
   /// True when the whole bookmark list was read, so AO3's count is comparable.
   final bool wholeList;
 
+  /// Where a page-limited import is now, in plain words. No AO3 name.
+  final String? positionText;
+
   bool get countMismatch =>
       wholeList && ao3Count != null && totalFound > 0 && totalFound != ao3Count;
 
@@ -155,7 +159,8 @@ class SyncHealthReport {
       ao3Count != null ||
       unreadablePages > 0 ||
       unreadableWorkPages > 0 ||
-      problems.isNotEmpty;
+      problems.isNotEmpty ||
+      (positionText != null && positionText!.trim().isNotEmpty);
 
   Map<String, Object?> toJson() => <String, Object?>{
         'pages': <Map<String, Object?>>[
@@ -168,6 +173,8 @@ class SyncHealthReport {
         'unreadableWorkPages': unreadableWorkPages,
         'problems': problems,
         'wholeList': wholeList,
+        if (positionText != null && positionText!.trim().isNotEmpty)
+          'positionText': positionText,
       };
 
   static SyncHealthReport fromJson(Object? raw) {
@@ -198,6 +205,7 @@ class SyncHealthReport {
             if (item is String) item,
       ],
       wholeList: map['wholeList'] == true,
+      positionText: map['positionText'] as String?,
     );
   }
 
@@ -212,6 +220,9 @@ class SyncHealthReport {
       ..writeln('Bookmark tags found: $totalWithTags')
       ..writeln('Pages the app could not read: $unreadablePages')
       ..writeln('Fic pages the app could not read: $unreadableWorkPages');
+    if (positionText != null && positionText!.trim().isNotEmpty) {
+      out.writeln('Import position: $positionText');
+    }
     if (countMismatch) {
       out.writeln('The count AO3 showed does not match the bookmarks found.');
     }
@@ -237,6 +248,7 @@ class SyncReport {
     this.worksNew = 0,
     this.worksChanged = 0,
     this.worksFlagged = 0,
+    this.worksSkipped = 0,
     this.pagesRead = 0,
     this.changes = const <SyncFicChange>[],
     this.health = const SyncHealthReport(),
@@ -250,6 +262,7 @@ class SyncReport {
   final int worksNew;
   final int worksChanged;
   final int worksFlagged;
+  final int worksSkipped;
   final int pagesRead;
   final List<SyncFicChange> changes;
   final SyncHealthReport health;
@@ -272,6 +285,7 @@ class SyncReport {
         'worksNew': worksNew,
         'worksChanged': worksChanged,
         'worksFlagged': worksFlagged,
+        'worksSkipped': worksSkipped,
         'pagesRead': pagesRead,
         'state': state,
         'changes': <Map<String, Object?>>[
@@ -304,6 +318,7 @@ class SyncReport {
       worksNew: (raw['worksNew'] as num?)?.toInt() ?? 0,
       worksChanged: (raw['worksChanged'] as num?)?.toInt() ?? 0,
       worksFlagged: (raw['worksFlagged'] as num?)?.toInt() ?? 0,
+      worksSkipped: (raw['worksSkipped'] as num?)?.toInt() ?? 0,
       pagesRead: (raw['pagesRead'] as num?)?.toInt() ?? 0,
       state: (raw['state'] as String?) ?? 'done',
       changes: <SyncFicChange>[
@@ -397,6 +412,7 @@ SyncReport buildSyncReport({
   required List<SyncFicChange> changes,
   required SyncHealthReport health,
   required String state,
+  int worksSkipped = 0,
 }) {
   return SyncReport(
     kind: kind,
@@ -406,6 +422,7 @@ SyncReport buildSyncReport({
     worksNew: worksNew,
     worksChanged: worksChanged,
     worksFlagged: worksFlagged,
+    worksSkipped: worksSkipped,
     pagesRead: pagesRead,
     changes:
         changes.take(SyncReportStore.maxFicChanges).toList(growable: false),

@@ -29,7 +29,10 @@ import '../safety/block_filter.dart';
 import '../safety/health_check.dart';
 import '../settings/json_map_store.dart';
 import '../shell/shell_state.dart';
+import '../sync/import_page_math.dart';
+import '../sync/page_import_position.dart';
 import '../sync/sync_models.dart';
+import '../sync/sync_service.dart' show SyncService;
 import '../tags/canonical_tag.dart';
 import '../tags/tag_edit_store.dart';
 import '../tags/tag_group_store.dart';
@@ -45,16 +48,20 @@ enum AttentionKind {
   healthProblems,
   overdueBackup,
   signInRenew,
+  continueImport,
 }
 
 class AttentionItem {
-  const AttentionItem(this.kind, this.count, {this.extra = 0});
+  const AttentionItem(this.kind, this.count, {this.extra = 0, this.label});
 
   final AttentionKind kind;
   final int count;
 
   /// Optional second number, for example health warnings.
   final int extra;
+
+  /// A ready-made label, for example "Continue import (10 pages)".
+  final String? label;
 }
 
 class BackupPlaceStatus {
@@ -251,6 +258,10 @@ class HomeSnapshot {
   late List<CollectionProgress> collections;
   late List<SeriesProgress> series;
   late HealthReport? healthReport;
+
+  /// True while my own bookmark import has pages (or a top check) left.
+  bool importPending = false;
+  String? importContinueLabel;
 
   /// The Undo for the newest bulk action in this session, when there is one.
   BulkUndo? get bulkUndo => LastBulkUndo.current;
@@ -758,6 +769,27 @@ class HomeSnapshot {
       unreadNotices: unreadNotices,
     );
 
+    // Page-limited bookmark import: follow the chosen pages-per-import
+    // setting on Home and in Needs attention.
+    try {
+      final ImportPosition? importPos =
+          await ImportPositionStore(scope.settingsDao).load('own');
+      if (importPos != null && importPos.hasRemaining) {
+        final SyncSettings importSettings = SyncSettings.decode(
+          await scope.settingsDao.read(SyncService.settingsKey),
+        );
+        snap.importPending = true;
+        snap.importContinueLabel = continueImportLabel(
+          pagesPerImport: importSettings.pagesPerImport,
+          pagesLeft: importPos.pagesLeft,
+          topPending: importPos.topPending,
+        );
+      }
+    } on Object {
+      snap.importPending = false;
+      snap.importContinueLabel = null;
+    }
+
     // Needs attention.
     final List<AttentionItem> items = <AttentionItem>[];
     if (newChapters > 0) {
@@ -815,6 +847,13 @@ class HomeSnapshot {
     }
     if (snap.syncStatus.needsSignIn) {
       items.add(const AttentionItem(AttentionKind.signInRenew, 1));
+    }
+    if (snap.importPending && snap.importContinueLabel != null) {
+      items.add(AttentionItem(
+        AttentionKind.continueImport,
+        1,
+        label: snap.importContinueLabel,
+      ));
     }
     snap.attention = items;
 

@@ -10,8 +10,10 @@ import 'package:flutter/material.dart';
 import '../../app.dart';
 import '../../core/ao3/saved_pages/saved_pages_import.dart';
 import '../../core/errors/plain_problem.dart';
+import '../../core/sync/import_page_math.dart';
 import '../../core/sync/sync_models.dart';
 import '../../core/sync/sync_service.dart';
+import 'import_pages_widgets.dart';
 
 class SavedPagesScreen extends StatefulWidget {
   const SavedPagesScreen({super.key});
@@ -27,8 +29,28 @@ class SavedPagesScreen extends StatefulWidget {
 class _SavedPagesScreenState extends State<SavedPagesScreen> {
   SavedPagesPlan? _plan;
   bool _busy = false;
+  bool _loadedImport = false;
   String? _message;
   bool _messageOk = true;
+  SyncSettings _settings = const SyncSettings();
+
+  @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    if (!_loadedImport) {
+      _loadedImport = true;
+      _settings =
+          AppScope.of(context).syncService?.settings ?? const SyncSettings();
+    }
+  }
+
+  Future<void> _savePagesSetting(SyncSettings next) async {
+    setState(() => _settings = next);
+    final SyncService? sync = AppScope.of(context).syncService;
+    if (sync != null) {
+      await sync.saveSettings(next);
+    }
+  }
 
   Future<void> _pickAndPreview() async {
     if (_busy) {
@@ -228,6 +250,22 @@ class _SavedPagesScreenState extends State<SavedPagesScreen> {
                       : preview.message),
                 ),
               ),
+            const SizedBox(height: 8),
+            PagesPerImportControl(
+              settings: _settings,
+              onChanged: _savePagesSetting,
+              keyPrefix: 'saved',
+              totalPages: plan.accepted.length,
+              lastPage: 0,
+            ),
+            Text(
+              importEstimateText(
+                _settings.pagesPerImport,
+                totalPages: plan.accepted.length,
+                lastPage: 0,
+              ),
+              key: const ValueKey<String>('saved-pages-estimate'),
+            ),
             const SizedBox(height: 8),
             FilledButton.icon(
               key: const ValueKey<String>('saved-pages-import'),

@@ -60,6 +60,7 @@ class SyncDao {
     int worksNew = 0,
     int worksChanged = 0,
     int worksFlagged = 0,
+    int worksSkipped = 0,
     int noticesMade = 0,
     String? error,
   }) {
@@ -72,6 +73,7 @@ class SyncDao {
         'works_new': worksNew,
         'works_changed': worksChanged,
         'works_flagged': worksFlagged,
+        'works_skipped': worksSkipped,
         'notices_made': noticesMade,
         'state': state,
         'error': error,

@@ -136,6 +136,33 @@ files.
   sync.** Fic Tracker reads the pages shown in that browser, so the sync needs
   your bookmarks page open there to work.
 - Import all bookmarks, every page. Add one work by pasting its link.
+- **Pages per import:** choose 1, 2, 3, 5, 10, 20, a custom number, or All in
+  AO3 settings, Import settings or Sync settings. The choice is remembered and
+  can be changed before any run. Before starting, the app shows the page size
+  and a time estimate from the number of requests and the 5-second spacing.
+- A page-limited run reads at most that many bookmark pages, then stops
+  cleanly. It saves its place after every page: the last AO3 bookmark reached
+  and its date, the page number, the list size, the fixed date-bookmarked sort
+  order and the run date. Resuming checks the saved page and the pages around
+  it, overlaps one page and skips bookmarks already in the library by AO3
+  bookmark ID. New bookmarks at the top of the list are read first, and that
+  check counts toward the page amount.
+- When pages remain, the side rail Sync button and the Home Needs attention
+  widget show **Continue import (10 pages)** using the chosen amount. The AO3
+  import screen adds **Import next 10 pages**, **Import all remaining**, **Start
+  over from page 1** and **Jump to page N**, with a warning that a jump may
+  skip bookmarks. Starting over never deletes anything.
+- The progress line says, for example, "Pages 11 to 20 of 62 imported. 42
+  pages left. 1,000 bookmarks in your library." with a progress bar, and "Import
+  finished" at the end. The sync report and import health report keep the
+  position, and run history keeps the date, pages read, bookmarks added,
+  changed and skipped.
+- **A partial import never marks a fic as deleted, hidden, missing from your
+  bookmarks or possibly deleted.** Missing bookmarks are checked only after a
+  complete pass through every page. Each source keeps its own saved position:
+  your own bookmarks, another user name, a pseud, and each saved-pages import,
+  per profile. Positions are included in backups, left out of sync files, and
+  checked against the library before a restored backup uses them.
 - Routine sync for new and changed works, and a full sync to catch edits and
   removals.
 - **One Sync action** reads your bookmarks, checks followed WIPs, finds hidden

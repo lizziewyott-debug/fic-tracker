@@ -5,8 +5,11 @@ library;
 import 'package:flutter/material.dart';
 
 import '../../app.dart';
+import '../../core/sync/import_page_math.dart';
+import '../../core/sync/page_import_position.dart';
 import '../../core/sync/sync_models.dart';
 import '../../core/sync/sync_service.dart';
+import 'import_pages_widgets.dart';
 
 class PublicBookmarksScreen extends StatefulWidget {
   const PublicBookmarksScreen({super.key});
@@ -23,8 +26,62 @@ class _PublicBookmarksScreenState extends State<PublicBookmarksScreen> {
   final TextEditingController _user = TextEditingController();
   final TextEditingController _pseud = TextEditingController();
   bool _busy = false;
+  bool _loadedImport = false;
   String? _message;
   bool _messageOk = true;
+  SyncSettings _settings = const SyncSettings();
+  ImportPosition? _position;
+  int _libraryCount = 0;
+
+  @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    if (!_loadedImport) {
+      _loadedImport = true;
+      final SyncService? sync = AppScope.of(context).syncService;
+      _settings = sync?.settings ?? const SyncSettings();
+      WidgetsBinding.instance.addPostFrameCallback((_) => _loadImportState(''));
+    }
+  }
+
+  Future<void> _loadImportState(String user, {String? pseud}) async {
+    if (!mounted) {
+      return;
+    }
+    final AppScope scope = AppScope.of(context);
+    final SyncService? sync = scope.syncService;
+    if (sync == null) {
+      return;
+    }
+    ImportPosition? position;
+    int count = 0;
+    try {
+      if (user.trim().isNotEmpty) {
+        final String key = pseud == null || pseud.trim().isEmpty
+            ? 'user:${user.trim().toLowerCase()}'
+            : 'pseud:${user.trim().toLowerCase()}/${pseud.trim().toLowerCase()}';
+        position = await ImportPositionStore(scope.settingsDao).load(key);
+      }
+      count = (await scope.workDao.all()).length;
+    } on Object {
+      position = null;
+    }
+    if (!mounted) {
+      return;
+    }
+    setState(() {
+      _position = position;
+      _libraryCount = count;
+    });
+  }
+
+  Future<void> _savePagesSetting(SyncSettings next) async {
+    setState(() => _settings = next);
+    final SyncService? sync = AppScope.of(context).syncService;
+    if (sync != null) {
+      await sync.saveSettings(next);
+    }
+  }
 
   @override
   void dispose() {
@@ -98,6 +155,7 @@ class _PublicBookmarksScreenState extends State<PublicBookmarksScreen> {
       _messageOk = outcome.error == null && !outcome.needsSignIn;
       _message = outcome.error ?? outcome.summary;
     });
+    await _loadImportState(user, pseud: pseud.isEmpty ? null : pseud);
   }
 
   void _say(String text, {bool ok = true}) {
@@ -151,6 +209,20 @@ class _PublicBookmarksScreenState extends State<PublicBookmarksScreen> {
                       border: OutlineInputBorder(),
                     ),
                   ),
+                  const SizedBox(height: 10),
+                  PagesPerImportControl(
+                    settings: _settings,
+                    onChanged: _savePagesSetting,
+                    keyPrefix: 'public',
+                    position: _position,
+                  ),
+                  const SizedBox(height: 6),
+                  if (_position != null && _position!.started)
+                    Text(
+                      importProgressText(_position!,
+                          libraryCount: _libraryCount),
+                      key: const ValueKey<String>('public-progress-text'),
+                    ),
                   const SizedBox(height: 10),
                   FilledButton.icon(
                     key: const ValueKey<String>('public-bookmarks-start'),

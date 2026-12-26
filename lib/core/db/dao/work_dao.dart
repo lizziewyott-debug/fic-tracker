@@ -127,6 +127,33 @@ class WorkDao {
     return works.isEmpty ? null : works.first;
   }
 
+  /// Finds the fic that owns a given AO3 bookmark ID, when one exists.
+  Future<Work?> findByBookmarkId(String bookmarkId) async {
+    final List<Map<String, Object?>> rows = await _database.query(
+      'works',
+      where: 'bookmark_id = ?',
+      whereArgs: <Object?>[bookmarkId],
+      limit: 1,
+    );
+    if (rows.isEmpty) {
+      return null;
+    }
+    final List<Work> works = await _withRelations(rows);
+    return works.isEmpty ? null : works.first;
+  }
+
+  /// True when this AO3 bookmark ID is already in the library.
+  Future<bool> hasBookmarkId(String bookmarkId) async {
+    final List<Map<String, Object?>> rows = await _database.query(
+      'works',
+      columns: <String>['id'],
+      where: 'bookmark_id = ?',
+      whereArgs: <Object?>[bookmarkId],
+      limit: 1,
+    );
+    return rows.isNotEmpty;
+  }
+
   Future<Work?> findByAo3Id(String ao3Id) async {
     final List<Map<String, Object?>> rows = await _database.query(
       'works',

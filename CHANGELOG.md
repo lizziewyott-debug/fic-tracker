@@ -4,6 +4,57 @@ Every release is listed here, newest first. Each entry says what you can do now
 that you could not do before, in plain words. The app is Fic Tracker; a story
 saved in it is called a fic.
 
+## 1.6.0 — unreleased (next release)
+
+Bookmark imports can now run a set number of pages at a time. The library
+schema moves to version 15 by adding a skipped count to sync history; existing
+libraries upgrade in place and old backups and sync files still import.
+
+**Page-limited bookmark import**
+- New **Pages per import** setting on the AO3 import screen and in Sync
+  settings: 1, 2, 3, 5, 10, 20, a custom number, or All. The choice is
+  remembered, can be changed before any run, and shows the page size and a
+  time estimate from the number of requests and the 5-second spacing.
+- A run does the normal import work (bookmark tags, notes, private and rec
+  flags, work details, WIP checks; AO3 tag edits stay separate) and reads at
+  most the chosen number of bookmark pages in the fixed date-bookmarked order.
+  It uses the same browser, one request at a time, the same spacing, backoff
+  and handling of challenge, rate-limit and sign-in pages.
+- The position is saved after every page: the last AO3 bookmark reached and
+  its date, the page number, the list size, the fixed sort order and the run
+  date. Resuming finds the saved bookmark by ID on the saved page or the pages
+  around it, overlaps one page and skips bookmarks already in the library.
+- New bookmarks at the top of the list are read first and count toward the
+  page amount; if the amount runs out, the unfinished top check is remembered
+  and finished first next time. Removed bookmarks or a position that cannot be
+  found are reported, and the app steps back without silent skips.
+- Each source keeps its own saved position per profile: own bookmarks,
+  another user name, a pseud, and each saved-pages import. Positions are
+  included in backups, left out of sync files, and checked against the library
+  after a backup restore before they are used.
+- Progress shows "Pages 11 to 20 of 62 imported. 42 pages left. 1,000
+  bookmarks in your library." with a progress bar, and "Import finished" at
+  the end. The AO3 import screen adds **Import next 10 pages**, **Import all
+  remaining**, **Start over from page 1** and **Jump to page N** with a
+  warning that a jump may skip bookmarks. Starting over never deletes
+  anything.
+- The side rail Sync button and the Home Needs attention widget follow the
+  chosen amount and show **Continue import (10 pages)** while pages remain.
+- The sync report and import health keep the position, and run history keeps
+  the date, pages read, bookmarks added, changed and skipped.
+- **Safety:** a partial import never marks a fic as deleted, hidden, missing
+  from bookmarks or possibly deleted. Missing bookmarks are checked only
+  after a complete pass through every page. Partial runs do not replace a
+  periodic full sync, and existing "my edits win" rules are unchanged.
+- AO3 rules are unchanged: no bypassing AO3 protection, honest identification
+  as Fic Tracker, the only AO3 change allowed is a confirmed bookmark tag edit,
+  and bookmarks are never deleted.
+- Help text, README and automated tests with made-up pages cover stopping and
+  resuming, closing the app mid-run, a challenge page mid-run, shifted pages
+  after new bookmarks, removed bookmarks, an amount larger than what remains,
+  changing the amount, jump and start over, duplicates, private bookmarks,
+  per-source positions, and that a partial run flags nothing as deleted.
+
 ## 1.5.0 — 26 December 2026
 
 Home, simpler sync, bookmark tag tools, library layouts, reviews, reliability

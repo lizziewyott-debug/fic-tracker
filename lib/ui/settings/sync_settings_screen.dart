@@ -13,11 +13,13 @@ import '../../app.dart';
 import '../../core/ao3/diagnose/ao3_sample_service.dart';
 import '../../core/downloads/download_models.dart';
 import '../../core/i18n/strings.dart';
+import '../../core/sync/page_import_position.dart';
 import '../../core/sync/sync_models.dart';
 import '../../core/sync/sync_service.dart';
 import '../common/ao3_check_overlay.dart';
 import '../library/gone_check_screen.dart';
 import 'backup_screen.dart';
+import 'import_pages_widgets.dart';
 import 'page_import_screen.dart';
 import 'saved_pages_screen.dart';
 import '../sync/sync_report_screen.dart';
@@ -34,6 +36,8 @@ class _SyncSettingsScreenState extends State<SyncSettingsScreen> {
   bool _advanced = false;
   SyncSettings _sync = const SyncSettings();
   DownloadSettings _download = const DownloadSettings();
+  ImportPosition? _position;
+  int _libraryCount = 0;
 
   bool get _isAndroid => defaultTargetPlatform == TargetPlatform.android;
 
@@ -47,6 +51,33 @@ class _SyncSettingsScreenState extends State<SyncSettingsScreen> {
     final AppScope scope = AppScope.of(context);
     _sync = scope.syncService?.settings ?? const SyncSettings();
     _download = scope.downloads.settings;
+    WidgetsBinding.instance.addPostFrameCallback((_) => _loadImportState());
+  }
+
+  Future<void> _loadImportState() async {
+    if (!mounted) {
+      return;
+    }
+    final AppScope scope = AppScope.of(context);
+    final SyncService? sync = scope.syncService;
+    if (sync == null) {
+      return;
+    }
+    ImportPosition? position;
+    int count = 0;
+    try {
+      position = await sync.refreshImportPosition();
+      count = (await scope.workDao.all()).length;
+    } on Object {
+      position = null;
+    }
+    if (!mounted) {
+      return;
+    }
+    setState(() {
+      _position = position;
+      _libraryCount = count;
+    });
   }
 
   Future<void> _saveSync(SyncSettings next) async {
@@ -79,6 +110,36 @@ class _SyncSettingsScreenState extends State<SyncSettingsScreen> {
       text = outcome.summary;
     }
     ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(text)));
+    await _loadImportState();
+  }
+
+  Widget _importProgressPanel(SyncService? sync, bool off) {
+    if (_position == null || !_position!.started) {
+      return const SizedBox.shrink();
+    }
+    return ImportProgressPanel(
+      position: _position,
+      libraryCount: _libraryCount,
+      pagesPerImport: _sync.pagesPerImport,
+      busy: off || (sync?.isRunning ?? false),
+      keyPrefix: 'sync',
+      onImportNext: () async {
+        if (sync == null) return;
+        await _run(() => sync.importNextPages());
+      },
+      onImportAllRemaining: () async {
+        if (sync == null) return;
+        await _run(() => sync.importAllRemaining());
+      },
+      onStartOver: () async {
+        if (sync == null) return;
+        await _run(() => sync.startImportOver());
+      },
+      onJump: (int page) async {
+        if (sync == null) return;
+        await _run(() => sync.jumpImportToPage(page));
+      },
+    );
   }
 
   Future<void> _saveSample() async {
@@ -176,6 +237,9 @@ class _SyncSettingsScreenState extends State<SyncSettingsScreen> {
   }
 
   List<Widget> _simpleRows() {
+    final AppScope scope = AppScope.of(context);
+    final SyncService? sync = scope.syncService;
+    final bool off = scope.demoMode || scope.safeMode;
     final String hoursText =
         _sync.everyHours == 0 ? '0' : '${_sync.everyHours}';
     const List<int> choices = <int>[24, 12, 6, 1];
@@ -231,6 +295,14 @@ class _SyncSettingsScreenState extends State<SyncSettingsScreen> {
           ],
         ),
       ),
+      const Divider(),
+      PagesPerImportControl(
+        settings: _sync,
+        onChanged: _saveSync,
+        keyPrefix: 'sync',
+        position: _position,
+      ),
+      _importProgressPanel(sync, off),
       if (_isAndroid)
         SwitchListTile(
           key: const ValueKey<String>('simple-wifi'),
@@ -393,6 +465,14 @@ class _SyncSettingsScreenState extends State<SyncSettingsScreen> {
           ],
         ),
       ),
+      const Divider(),
+      PagesPerImportControl(
+        settings: _sync,
+        onChanged: _saveSync,
+        keyPrefix: 'sync',
+        position: _position,
+      ),
+      _importProgressPanel(sync, off),
       const Divider(),
       Text(tr('sync.settings.more_tools'),
           style: Theme.of(context).textTheme.titleMedium),

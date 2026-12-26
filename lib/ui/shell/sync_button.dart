@@ -18,6 +18,8 @@ import '../../core/ao3/diagnose/ao3_sample_service.dart';
 import '../../core/ao3/fetch/ao3_source_status.dart';
 import '../../core/auth/session.dart';
 import '../../core/i18n/strings.dart';
+import '../../core/sync/import_page_math.dart';
+import '../../core/sync/page_import_position.dart';
 import '../../core/sync/sync_models.dart';
 import '../../core/sync/sync_service.dart';
 import '../../core/tags/tag_edit_store.dart';
@@ -62,6 +64,8 @@ class SyncButtonState extends State<SyncButton> {
   int _failedDownloads = 0;
   bool _wasRunning = false;
   bool _tryAnotherWay = false;
+  ImportPosition? _importPosition;
+  int _importCount = 0;
 
   @override
   void didChangeDependencies() {
@@ -124,6 +128,8 @@ class SyncButtonState extends State<SyncButton> {
     int unread = 0;
     int pending = 0;
     int failedDownloads = 0;
+    ImportPosition? importPosition;
+    int importCount = 0;
     if (service != null) {
       try {
         signedIn = await service.isSignedIn();
@@ -155,6 +161,14 @@ class SyncButtonState extends State<SyncButton> {
       } on Object {
         unread = 0;
       }
+      try {
+        importPosition = await service.refreshImportPosition();
+        if (importPosition != null && importPosition.hasRemaining) {
+          importCount = (await scope.workDao.all()).length;
+        }
+      } on Object {
+        importPosition = null;
+      }
     }
     try {
       pending =
@@ -180,6 +194,8 @@ class SyncButtonState extends State<SyncButton> {
       _unreadNotices = unread;
       _pendingEdits = pending;
       _failedDownloads = failedDownloads;
+      _importPosition = importPosition;
+      _importCount = importCount;
     });
   }
 
@@ -262,6 +278,14 @@ class SyncButtonState extends State<SyncButton> {
     if (service.isRunning) {
       await _showPanel();
       return;
+    }
+    if (!full) {
+      final ImportPosition? pos = await service.refreshImportPosition();
+      if (pos != null && pos.hasRemaining) {
+        _announce(tr('shell.sync.start_announce'));
+        unawaited(_runOutcome(service, service.continueImport()));
+        return;
+      }
     }
     _announce(tr('shell.sync.start_announce'));
     unawaited(_runSync(service, full: full));
@@ -504,6 +528,17 @@ class SyncButtonState extends State<SyncButton> {
                   child: Text(tr('shell.sync.more_title'),
                       style: Theme.of(sheet).textTheme.titleMedium),
                 ),
+                if (_importPosition != null && _importPosition!.hasRemaining)
+                  item(
+                    'continue-import',
+                    Icons.download_outlined,
+                    continueImportLabel(
+                      pagesPerImport: service?.settings.pagesPerImport ?? 0,
+                      pagesLeft: _importPosition!.pagesLeft,
+                      topPending: _importPosition!.topPending,
+                    ),
+                    enabled: !off && !running,
+                  ),
                 item('import-all', Icons.download_outlined,
                     tr('sync.settings.tool_import_all'),
                     enabled: !off && !running),
@@ -554,6 +589,12 @@ class SyncButtonState extends State<SyncButton> {
   Future<void> _handleMore(String picked) async {
     final SyncService? service = _service;
     switch (picked) {
+      case 'continue-import':
+        if (service == null) {
+          return;
+        }
+        _announce(tr('shell.sync.start_announce'));
+        unawaited(_runOutcome(service, service.continueImport()));
       case 'import-all':
         if (service == null) {
           return;
@@ -719,6 +760,36 @@ class SyncButtonState extends State<SyncButton> {
               await _completeAo3Check();
             },
             child: Text(tr('shell.sync.complete_check_button')),
+          ),
+        ),
+      ));
+      rows.add(const SizedBox(height: 10));
+    }
+    final ImportPosition? pendingPos =
+        service.importPosition ?? _importPosition;
+    if (!service.isRunning && pendingPos != null && pendingPos.hasRemaining) {
+      rows.add(Card(
+        child: Padding(
+          padding: const EdgeInsets.all(12),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: <Widget>[
+              Text(importProgressText(pendingPos, libraryCount: _importCount)),
+              const SizedBox(height: 8),
+              FilledButton.icon(
+                key: const ValueKey<String>('sync-panel-continue'),
+                onPressed: () {
+                  Navigator.of(context).pop();
+                  unawaited(_runOutcome(service, service.continueImport()));
+                },
+                icon: const Icon(Icons.download_outlined),
+                label: Text(continueImportLabel(
+                  pagesPerImport: service.settings.pagesPerImport,
+                  pagesLeft: pendingPos.pagesLeft,
+                  topPending: pendingPos.topPending,
+                )),
+              ),
+            ],
           ),
         ),
       ));
@@ -1034,6 +1105,9 @@ class SyncButtonState extends State<SyncButton> {
     if (!_signedIn) {
       return tr('shell.sync.sign_in_to_sync');
     }
+    if (_importPosition != null && _importPosition!.hasRemaining) {
+      return importProgressText(_importPosition!, libraryCount: _importCount);
+    }
     return _ago(_lastRun?.finishedAt ?? _lastRun?.startedAt);
   }
 
@@ -1055,6 +1129,13 @@ class SyncButtonState extends State<SyncButton> {
     }
     if (!_signedIn) {
       return tr('shell.sync.sign_in');
+    }
+    if (_importPosition != null && _importPosition!.hasRemaining) {
+      return continueImportLabel(
+        pagesPerImport: _service!.settings.pagesPerImport,
+        pagesLeft: _importPosition!.pagesLeft,
+        topPending: _importPosition!.topPending,
+      );
     }
     return tr('shell.sync.button');
   }

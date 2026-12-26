@@ -38,7 +38,9 @@ void main() {
     test('bookmark, history and work addresses are built', () {
       expect(
         Ao3Urls.bookmarkPage('tester', 3).toString(),
-        'https://archiveofourown.org/users/tester/bookmarks?page=3',
+        'https://archiveofourown.org/users/tester/bookmarks?page=3'
+        '&bookmark_search%5Bsort_column%5D=created_at'
+        '&bookmark_search%5Bsort_direction%5D=desc',
       );
       expect(
         Ao3Urls.historyPage('tester', 2).toString(),

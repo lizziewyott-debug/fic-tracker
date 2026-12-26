@@ -20,6 +20,7 @@ import '../../core/models/enums.dart';
 import '../../core/models/work.dart';
 import '../../core/models/work_query.dart';
 import '../../core/reading/up_next_store.dart';
+import '../../core/sync/sync_service.dart';
 import '../bulk/bulk_history_screen.dart';
 import '../downloads/downloads_screen.dart';
 import '../goals/goals_screen.dart';
@@ -369,6 +370,8 @@ class _AttentionRow extends StatelessWidget {
         return Icons.backup_outlined;
       case AttentionKind.signInRenew:
         return Icons.login_outlined;
+      case AttentionKind.continueImport:
+        return Icons.download_outlined;
     }
   }
 
@@ -393,6 +396,8 @@ class _AttentionRow extends StatelessWidget {
         return tr('home.attention.overdue_backup');
       case AttentionKind.signInRenew:
         return tr('home.attention.sign_in_renew');
+      case AttentionKind.continueImport:
+        return tr('home.attention.continue_import_title');
     }
   }
 
@@ -412,6 +417,8 @@ class _AttentionRow extends StatelessWidget {
         return tr('home.attention.back_up_now');
       case AttentionKind.signInRenew:
         return tr('home.attention.sign_in');
+      case AttentionKind.continueImport:
+        return item.label ?? tr('home.attention.continue_import');
     }
   }
 
@@ -453,6 +460,12 @@ class _AttentionRow extends StatelessWidget {
         if (ok) {
           await view.onChanged();
         }
+      case AttentionKind.continueImport:
+        final SyncService? service = scope.syncService;
+        if (service != null) {
+          await service.continueImport();
+        }
+        await view.onChanged();
     }
   }
 

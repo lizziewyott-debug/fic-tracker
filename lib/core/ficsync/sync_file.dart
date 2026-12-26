@@ -101,6 +101,9 @@ const List<String> kPrivateSettingWords = <String>[
   'device',
   'updates.',
   'sync.last',
+  // Import positions belong to this device: each device imports separately.
+  'import.position.',
+  'import.history',
 ];
 
 /// One work, as the file carries it.

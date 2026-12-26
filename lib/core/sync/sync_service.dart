@@ -45,6 +45,8 @@ import 'bookmark_import_store.dart';
 import 'bookmark_mapper.dart';
 import 'bookmark_status.dart';
 import 'status_choice_store.dart';
+import 'import_page_math.dart';
+import 'page_import_position.dart';
 import 'sync_checkpoint.dart';
 import 'sync_models.dart';
 import 'sync_report.dart';
@@ -124,6 +126,7 @@ class SyncService extends ChangeNotifier {
   final BookmarkMapper _mapper = const BookmarkMapper();
 
   SyncSettings _settings = const SyncSettings();
+  ImportPosition? _importPosition;
   SyncProgress? _progress;
   SyncOutcome? _lastOutcome;
   bool _running = false;
@@ -148,6 +151,13 @@ class SyncService extends ChangeNotifier {
   _Run? _activeRun;
 
   SyncSettings get settings => _settings;
+
+  /// The saved position for my own bookmarks, when one exists.
+  ImportPosition? get importPosition => _importPosition;
+
+  /// True while my own bookmark import has pages (or a top check) left.
+  bool get hasPendingImport => _importPosition?.hasRemaining ?? false;
+
   SyncProgress? get progress => _progress;
   bool get isRunning => _running;
   bool get isPaused => _paused;
@@ -193,7 +203,15 @@ class SyncService extends ChangeNotifier {
 
   Future<void> loadSettings() async {
     _settings = SyncSettings.decode(await _settingsDao.read(settingsKey));
+    _importPosition = await ImportPositionStore(_settingsDao).load('own');
     notifyListeners();
+  }
+
+  /// Reads the newest saved position for my own bookmarks again.
+  Future<ImportPosition?> refreshImportPosition() async {
+    _importPosition = await ImportPositionStore(_settingsDao).load('own');
+    notifyListeners();
+    return _importPosition;
   }
 
   Future<void> saveSettings(SyncSettings value) async {
@@ -429,14 +447,120 @@ class SyncService extends ChangeNotifier {
 
   // --------------------------------------------------------------- the runs
 
-  /// Reads every bookmark page and every work page. A long job, saved as it
-  /// goes.
-  Future<SyncOutcome> importAll() => _run(SyncKind.importAll, _workImport);
+  /// Reads bookmark pages and work pages, using the chosen pages-per-import
+  /// amount. A saved position is continued from its bookmark.
+  Future<SyncOutcome> importAll() async {
+    final ImportPositionStore positions = ImportPositionStore(_settingsDao);
+    final ImportPosition? own = await positions.load('own');
+    final bool legacyStarted =
+        (await BookmarkImportStore(_settingsDao).load()).started;
+    if (_settings.pagesPerImport > 0 || (own != null && !legacyStarted)) {
+      return _run(
+        SyncKind.importAll,
+        (_Run run) => _workPagedImport(
+          run,
+          sourceKey: 'own',
+          maxPages:
+              _settings.pagesPerImport <= 0 ? null : _settings.pagesPerImport,
+          startOver: own?.finished ?? false,
+        ),
+      );
+    }
+    return _run(SyncKind.importAll, _workImport);
+  }
 
-  /// Imports every bookmark page, and no fic detail pages. The first-time
-  /// guide uses this when I choose "Only bookmarks".
-  Future<SyncOutcome> importBookmarksOnly() =>
-      _run(SyncKind.bookmarksOnly, _workBookmarksOnly);
+  /// Imports bookmark pages and no fic detail pages. The first-time guide
+  /// uses this when I choose "Only bookmarks".
+  Future<SyncOutcome> importBookmarksOnly() async {
+    final ImportPositionStore positions = ImportPositionStore(_settingsDao);
+    final ImportPosition? own = await positions.load('own');
+    final bool legacyStarted =
+        (await BookmarkImportStore(_settingsDao).load()).started;
+    if (_settings.pagesPerImport > 0 || (own != null && !legacyStarted)) {
+      return _run(
+        SyncKind.bookmarksOnly,
+        (_Run run) => _workPagedImport(
+          run,
+          sourceKey: 'own',
+          maxPages:
+              _settings.pagesPerImport <= 0 ? null : _settings.pagesPerImport,
+          startOver: own?.finished ?? false,
+          readWorkPages: false,
+        ),
+      );
+    }
+    return _run(SyncKind.bookmarksOnly, _workBookmarksOnly);
+  }
+
+  /// The side rail and Home button use this while my import has pages left.
+  Future<SyncOutcome> continueImport() async {
+    final ImportPosition? own =
+        await ImportPositionStore(_settingsDao).loadOwnPending();
+    return _run(
+      SyncKind.importAll,
+      (_Run run) => _workPagedImport(
+        run,
+        sourceKey: 'own',
+        maxPages:
+            _settings.pagesPerImport <= 0 ? null : _settings.pagesPerImport,
+        startOver: own == null,
+      ),
+    );
+  }
+
+  /// Imports the chosen number of new bookmark pages, or all remaining pages
+  /// when the setting is All.
+  Future<SyncOutcome> importNextPages() {
+    final int amount = _settings.pagesPerImport;
+    return _run(
+      SyncKind.importAll,
+      (_Run run) => _workPagedImport(
+        run,
+        sourceKey: 'own',
+        maxPages: amount <= 0 ? null : amount,
+      ),
+    );
+  }
+
+  /// Imports every remaining bookmark page, whatever the chosen amount is.
+  Future<SyncOutcome> importAllRemaining() => _run(
+        SyncKind.importAll,
+        (_Run run) => _workPagedImport(run, sourceKey: 'own'),
+      );
+
+  /// Starts at page 1 again. Nothing already imported is deleted.
+  Future<SyncOutcome> startImportOver() {
+    final int amount = _settings.pagesPerImport;
+    return _run(
+      SyncKind.importAll,
+      (_Run run) => _workPagedImport(
+        run,
+        sourceKey: 'own',
+        maxPages: amount <= 0 ? null : amount,
+        startOver: true,
+      ),
+    );
+  }
+
+  /// Jumps to [page] and imports from there. Pages before it may be skipped.
+  Future<SyncOutcome> jumpImportToPage(int page) async {
+    if (page < 1) {
+      return const SyncOutcome(
+        kind: SyncKind.importAll,
+        error: 'Choose a page number of 1 or more.',
+      );
+    }
+    final int amount = _settings.pagesPerImport;
+    return _run(
+      SyncKind.importAll,
+      (_Run run) => _workPagedImport(
+        run,
+        sourceKey: 'own',
+        maxPages: amount <= 0 ? null : amount,
+        jumpToPage: page,
+      ),
+    );
+  }
 
   /// A short sync, or a full one that also catches edits and removals.
   Future<SyncOutcome> syncNow({bool full = false}) {
@@ -662,11 +786,11 @@ class SyncService extends ChangeNotifier {
             unreadablePages: run.unreadablePages,
             unreadableWorkPages: run.unreadableWorkPages,
             problems: run.problems,
-            wholeList: kind == SyncKind.importAll ||
-                kind == SyncKind.bookmarksOnly ||
-                kind == SyncKind.full,
+            wholeList: run.wholeList,
+            positionText: run.positionText,
           ),
           state: runState,
+          worksSkipped: outcome.worksSkipped,
         ));
       } on Object {
         // A report is a record. A failure to write it does not change the run.
@@ -700,6 +824,7 @@ class SyncService extends ChangeNotifier {
             worksNew: outcome.worksNew,
             worksChanged: outcome.worksChanged,
             worksFlagged: outcome.worksFlagged,
+            worksSkipped: outcome.worksSkipped,
             bookmarksWithTags: outcome.bookmarksWithTags,
             noticesMade: outcome.noticesMade,
             pagesRead: outcome.pagesRead,
@@ -737,6 +862,7 @@ class SyncService extends ChangeNotifier {
           worksNew: finalOutcome.worksNew,
           worksChanged: finalOutcome.worksChanged,
           worksFlagged: finalOutcome.worksFlagged,
+          worksSkipped: finalOutcome.worksSkipped,
           noticesMade: finalOutcome.noticesMade,
           error: finalOutcome.error,
         );
@@ -818,6 +944,7 @@ class SyncService extends ChangeNotifier {
       worksNew: outcome.worksNew,
       worksChanged: outcome.worksChanged,
       worksFlagged: outcome.worksFlagged,
+      worksSkipped: outcome.worksSkipped,
       bookmarksWithTags: outcome.bookmarksWithTags,
       noticesMade: outcome.noticesMade,
       pagesRead: outcome.pagesRead,
@@ -898,9 +1025,14 @@ class SyncService extends ChangeNotifier {
       if (saved == null) {
         await checkpoints.save(const SyncCheckpoint(phase: 'bookmarks'));
       }
-      await _readBookmarkList(run, allPages: true, resume: true);
+      await _readBookmarkList(run,
+          allPages: true, resume: true, trackPosition: true);
+      run.wholeList = true;
+      await ImportPositionStore(_settingsDao).clear('own');
+      _importPosition = null;
       await checkpoints.save(const SyncCheckpoint(phase: 'works'));
     }
+    run.wholeList = true;
     _setProgressEta(SyncPhase.readingWorks, 0, 0, 'Checking fic details');
     await _readWorkPages(run,
         limit: run.worksSeen + 1, wipOnly: false, resume: true);
@@ -945,7 +1077,11 @@ class SyncService extends ChangeNotifier {
   Future<void> _workBookmarksOnly(_Run run) async {
     await _startBatch(run,
         source: WorkSources.ao3Import, label: 'AO3 bookmarks');
-    await _readBookmarkList(run, allPages: true, resume: true);
+    await _readBookmarkList(run,
+        allPages: true, resume: true, trackPosition: true);
+    run.wholeList = true;
+    await ImportPositionStore(_settingsDao).clear('own');
+    _importPosition = null;
   }
 
   /// Imports the public bookmarks of another AO3 user. The caller confirms
@@ -961,6 +1097,27 @@ class SyncService extends ChangeNotifier {
       return const SyncOutcome(
         kind: SyncKind.importAll,
         error: 'Type the AO3 user name to import public bookmarks.',
+      );
+    }
+    final String sourceKey = cleanPseud == null
+        ? 'user:${cleanUser.toLowerCase()}'
+        : 'pseud:${cleanUser.toLowerCase()}/${cleanPseud.toLowerCase()}';
+    final ImportPosition? saved =
+        await ImportPositionStore(_settingsDao).load(sourceKey);
+    if (_settings.pagesPerImport > 0 || saved != null) {
+      return _run(
+        SyncKind.importAll,
+        (_Run run) => _workPagedImport(
+          run,
+          sourceKey: sourceKey,
+          maxPages:
+              _settings.pagesPerImport <= 0 ? null : _settings.pagesPerImport,
+          startOver: saved?.finished ?? false,
+          asUser: cleanUser,
+          pseud: cleanPseud,
+          publicOnly: true,
+          readWorkPages: false,
+        ),
       );
     }
     return _run(SyncKind.importAll, (_Run run) async {
@@ -1032,8 +1189,10 @@ class SyncService extends ChangeNotifier {
     String? pseud,
     bool publicOnly = false,
     bool smartStop = false,
+    bool trackPosition = false,
   }) async {
     final BookmarkImportStore store = BookmarkImportStore(_settingsDao);
+    final ImportPositionStore positionStore = ImportPositionStore(_settingsDao);
     BookmarkImportProgress saved = const BookmarkImportProgress();
     if (resume) {
       saved = await store.load();
@@ -1046,6 +1205,7 @@ class SyncService extends ChangeNotifier {
       }
     }
     int page = resume && saved.started ? saved.page + 1 : 1;
+    final int firstTrackedPage = page;
     int? totalPages = resume && saved.started ? saved.totalPages : null;
     if (resume && saved.started) {
       // In the same run (after Fix it) these pages are already counted. A new
@@ -1225,6 +1385,27 @@ class SyncService extends ChangeNotifier {
           withTags: run.bookmarksWithTags,
           updatedAt: DateTime.now(),
         ));
+      }
+      if (trackPosition && parsed.bookmarks.isNotEmpty) {
+        final ParsedBookmark lastBookmark = parsed.bookmarks.last;
+        final String? bookmarkId =
+            (lastBookmark.bookmarkId ?? '').trim().isNotEmpty
+                ? lastBookmark.bookmarkId!.trim()
+                : lastBookmark.ao3Id;
+        if (bookmarkId != null && bookmarkId.isNotEmpty) {
+          final ImportPosition tracked = ImportPosition(
+            sourceKey: 'own',
+            lastBookmarkId: bookmarkId,
+            lastBookmarkDate: lastBookmark.bookmarkedAt,
+            lastPage: page,
+            totalPages: totalPages,
+            runDate: DateTime.now(),
+            chunkStartPage: firstTrackedPage,
+            pagesImported: page,
+          );
+          await positionStore.save(tracked);
+          _importPosition = tracked;
+        }
       }
       if (totalPages != null && page >= totalPages) {
         if (resume) {
@@ -1407,19 +1588,50 @@ class SyncService extends ChangeNotifier {
       );
     }
     return _run(SyncKind.importAll, (_Run run) async {
+      final SavedPagePreview first = plan.accepted.first;
+      final SavedPagePreview last = plan.accepted.last;
+      final String? userName = first.username ?? last.username;
+      final String? pseud = first.pseud ?? last.pseud;
+      final String pagesPart = '${first.pageNumber}-${last.pageNumber}-'
+          '${plan.accepted.length}-${plan.totalBookmarks ?? ''}';
+      final String sourceKey = userName == null
+          ? 'saved:local:$pagesPart'
+          : 'saved:${userName.toLowerCase()}'
+              '${pseud == null ? '' : '/${pseud.toLowerCase()}'}:$pagesPart';
+      final ImportPositionStore positions = ImportPositionStore(_settingsDao);
+      final int amount = _settings.pagesPerImport;
+      ImportPosition? saved = await positions.load(sourceKey);
+      if (saved != null && saved.finished) {
+        await positions.clear(sourceKey);
+        saved = null;
+      }
       await _startBatch(
         run,
         source: WorkSources.savedPage,
         label: 'Saved pages (${plan.accepted.length} pages)',
       );
-      int index = 0;
-      for (final SavedPagePreview preview in plan.accepted) {
+      final int lastSavedPage = saved?.lastPage ?? 0;
+      final List<SavedPagePreview> pages = <SavedPagePreview>[
+        for (final SavedPagePreview preview in plan.accepted)
+          if (preview.pageNumber > lastSavedPage) preview,
+      ];
+      int processed = 0;
+      String? lastBookmarkId = saved?.lastBookmarkId;
+      DateTime? lastBookmarkDate = saved?.lastBookmarkDate;
+      int lastPage = lastSavedPage;
+      int? chunkStart;
+      int pagesImported = saved?.pagesImported ?? 0;
+      bool finished = false;
+      for (final SavedPagePreview preview in pages) {
+        if (amount > 0 && processed >= amount) {
+          break;
+        }
         await _checkpoint();
-        index++;
+        final int index = processed + 1;
         _setProgress(
           SyncPhase.readingList,
           index - 1,
-          plan.accepted.length,
+          pages.length,
           'Reading saved page ${preview.pageNumber} of '
           '${plan.accepted.last.pageNumber} (${preview.bookmarkCount} found, '
           '${preview.withTags} with bookmark tags)',
@@ -1430,14 +1642,54 @@ class SyncService extends ChangeNotifier {
         }
         for (final ParsedBookmark bookmark in parsed.bookmarks) {
           await _checkpoint();
-          await _saveBookmark(
-            run,
-            bookmark,
-            source: WorkSources.savedPage,
-          );
-          run.worksSeen++;
+          if (await _isBookmarkKnown(bookmark)) {
+            run.worksSkipped++;
+          } else {
+            await _saveBookmark(
+              run,
+              bookmark,
+              source: WorkSources.savedPage,
+            );
+            run.worksSeen++;
+          }
+          final String? key = _bookmarkKey(bookmark);
+          if (key != null) {
+            lastBookmarkId = key;
+            lastBookmarkDate = bookmark.bookmarkedAt ?? lastBookmarkDate;
+          }
         }
+        processed++;
         run.pagesRead++;
+        pagesImported++;
+        lastPage = preview.pageNumber;
+        chunkStart ??= preview.pageNumber;
+        final ImportPosition next = ImportPosition(
+          sourceKey: sourceKey,
+          lastBookmarkId: lastBookmarkId,
+          lastBookmarkDate: lastBookmarkDate,
+          lastPage: lastPage,
+          totalPages: last.totalPages ?? last.pageNumber,
+          runDate: DateTime.now(),
+          chunkStartPage: chunkStart,
+          pagesImported: pagesImported,
+        );
+        await positions.save(next);
+      }
+      finished = pages.isEmpty ||
+          processed >= pages.length ||
+          lastPage >= (last.totalPages ?? last.pageNumber);
+      if (finished) {
+        await positions.save(ImportPosition(
+          sourceKey: sourceKey,
+          lastBookmarkId: lastBookmarkId,
+          lastBookmarkDate: lastBookmarkDate,
+          lastPage: lastPage,
+          totalPages: last.totalPages ?? last.pageNumber,
+          runDate: DateTime.now(),
+          chunkStartPage: chunkStart ?? lastPage,
+          finished: true,
+          pagesImported: pagesImported,
+        ));
       }
       final int found = run.worksSeen;
       final int? said = plan.totalBookmarks;
@@ -1446,13 +1698,610 @@ class SyncService extends ChangeNotifier {
           plan.missingPages.isEmpty &&
           (lastTotalPages == null ||
               plan.accepted.last.pageNumber >= lastTotalPages);
-      if (wholeList && said != null && found != said) {
+      run.wholeList = wholeList && finished;
+      run.allowMissingCheck = run.wholeList;
+      if (finished) {
+        run.message = 'Import finished.';
+      } else {
+        run.message = importProgressText(
+          ImportPosition(
+            sourceKey: sourceKey,
+            lastBookmarkId: lastBookmarkId,
+            lastPage: lastPage,
+            totalPages: last.totalPages ?? last.pageNumber,
+            chunkStartPage: chunkStart ?? lastPage,
+            pagesImported: pagesImported,
+          ),
+          libraryCount: await _workDao.count(const WorkQuery()),
+        );
+      }
+      run.positionText = run.message;
+      if (run.wholeList && said != null && found != said) {
         run.message = 'Done: $found bookmarks read, '
             '${run.bookmarksWithTags} with bookmark tags. Found $found '
             'bookmarks in the saved pages but AO3 says $said. Nothing was '
             'removed or flagged.';
       }
     }, obeysNetworkRules: false);
+  }
+
+  /// Imports bookmark pages in the fixed date-bookmarked order, at most
+  /// [maxPages] new pages (null means all remaining pages).
+  Future<void> _workPagedImport(
+    _Run run, {
+    required String sourceKey,
+    int? maxPages,
+    bool startOver = false,
+    int? jumpToPage,
+    String? asUser,
+    String? pseud,
+    bool publicOnly = false,
+    bool readWorkPages = true,
+  }) async {
+    final String username = asUser ?? await _requireUsername();
+    final String label = publicOnly
+        ? (pseud == null
+            ? 'Public bookmarks of $username (someone else)'
+            : 'Public bookmarks of $username / $pseud (someone else)')
+        : 'AO3 bookmarks';
+    await _startBatch(
+      run,
+      source: publicOnly ? WorkSources.ao3Public : WorkSources.ao3Import,
+      label: label,
+    );
+    final ImportPositionStore positions = ImportPositionStore(_settingsDao);
+    ImportPosition? pos = (startOver || jumpToPage != null)
+        ? null
+        : await positions.load(sourceKey);
+    if (startOver || jumpToPage != null) {
+      await positions.clear(sourceKey);
+    }
+    String? recoveryNote;
+    if (pos != null && !await _positionMatchesLibrary(pos)) {
+      await positions.clear(sourceKey);
+      pos = null;
+      recoveryNote = 'The saved import position could not be checked against '
+          'your library. The app started again from page 1 so nothing is '
+          'skipped.';
+    }
+    if (pos != null && pos.finished) {
+      await positions.clear(sourceKey);
+      pos = null;
+    }
+    final bool resuming = pos != null && pos.started;
+    final String? targetSavedId = resuming ? pos.lastBookmarkId : null;
+    int? totalPages = resuming ? pos.totalPages : null;
+    String? lastBookmarkId = resuming ? pos.lastBookmarkId : null;
+    DateTime? lastBookmarkDate = resuming ? pos.lastBookmarkDate : null;
+    int lastPage = resuming ? pos.lastPage : 0;
+    bool completePass = jumpToPage == null || jumpToPage <= 1;
+    if (resuming) {
+      completePass = pos.completePass;
+    }
+    bool topPending = resuming && pos.topPending;
+    int topPage = resuming ? pos.topPage : 0;
+    String? topLastBookmarkId = resuming ? pos.topLastBookmarkId : null;
+    final List<String> topSeenIds = <String>[
+      if (resuming) ...pos.topSeenIds,
+    ];
+    int pagesImported = resuming ? pos.pagesImported : 0;
+    int? chunkStartPage;
+    int charged = 0;
+    bool finished = false;
+    bool stopForBudget = false;
+    final Map<int, ParsedBookmarkPage> cache = <int, ParsedBookmarkPage>{};
+
+    Future<ParsedBookmarkPage> fetch(int page) async {
+      final ParsedBookmarkPage? cached = cache[page];
+      if (cached != null) {
+        return cached;
+      }
+      final ParsedBookmarkPage parsed = await _fetchPagedBookmarkPage(
+        run,
+        username: username,
+        page: page,
+        pseud: pseud,
+      );
+      cache[page] = parsed;
+      return parsed;
+    }
+
+    Future<void> saveCurrent({required bool isFinished}) async {
+      final ImportPosition next = ImportPosition(
+        sourceKey: sourceKey,
+        lastBookmarkId: lastBookmarkId,
+        lastBookmarkDate: lastBookmarkDate,
+        lastPage: lastPage,
+        totalPages: totalPages,
+        runDate: DateTime.now(),
+        chunkStartPage: chunkStartPage,
+        finished: isFinished,
+        completePass: completePass,
+        topPending: topPending,
+        topPage: topPage,
+        topLastBookmarkId: topLastBookmarkId,
+        topSeenIds: List<String>.unmodifiable(topSeenIds),
+        pagesImported: pagesImported,
+      );
+      await positions.save(next);
+      if (sourceKey == 'own') {
+        _importPosition = next;
+        notifyListeners();
+      }
+    }
+
+    _setProgress(
+      SyncPhase.readingList,
+      0,
+      totalPages ?? (maxPages ?? 0),
+      'Reading $label, page ${lastPage > 0 ? lastPage + 1 : 1}',
+    );
+
+    // First check the top of the list for bookmarks added since the last run.
+    if (resuming && targetSavedId != null) {
+      int top = 1;
+      while (!finished && !stopForBudget) {
+        await _checkpoint();
+        final ParsedBookmarkPage parsed = await fetch(top);
+        totalPages = parsed.totalPages ?? totalPages;
+        bool sawNew = false;
+        bool reachedOld = false;
+        String? topLastId;
+        DateTime? topLastDate;
+        for (final ParsedBookmark bookmark in parsed.bookmarks) {
+          await _checkpoint();
+          final String? key = _bookmarkKey(bookmark);
+          final bool known = await _isBookmarkKnown(bookmark);
+          if (known) {
+            if (key != null && topSeenIds.contains(key)) {
+              run.worksSkipped++;
+              continue;
+            }
+            if (key != null && key == targetSavedId) {
+              topSeenIds.clear();
+              run.worksSkipped++;
+              continue;
+            }
+            reachedOld = true;
+            run.worksSkipped++;
+            break;
+          }
+          // Remember the new bookmark ID before saving it, so a crash or
+          // cancel between saving a bookmark and saving the page can never
+          // make the next top check stop early at a known new bookmark.
+          if (key != null && !topSeenIds.contains(key)) {
+            topSeenIds.add(key);
+            topPending = true;
+            await saveCurrent(isFinished: false);
+          }
+          await _saveBookmark(run, bookmark);
+          run.worksSeen++;
+          sawNew = true;
+          if (key != null) {
+            if (!topSeenIds.contains(key)) {
+              topSeenIds.add(key);
+            }
+            topLastId = key;
+            topLastDate = bookmark.bookmarkedAt ?? topLastDate;
+          }
+        }
+        if (sawNew) {
+          charged++;
+          run.pagesRead++;
+          pagesImported++;
+          run.healthPages.add(SyncHealthPage(
+            page: top,
+            found: parsed.bookmarks.length,
+            withTags: parsed.bookmarks
+                .where((ParsedBookmark b) =>
+                    b.bookmarkTags.any((String t) => t.trim().isNotEmpty))
+                .length,
+          ));
+          topPage = top;
+          topLastBookmarkId = topLastId;
+        }
+        if (reachedOld) {
+          topPending = false;
+          topPage = 0;
+          topLastBookmarkId = null;
+          topSeenIds.clear();
+          break;
+        }
+        if (parsed.bookmarks.isEmpty ||
+            (totalPages != null && top >= totalPages)) {
+          topPending = false;
+          topPage = 0;
+          topLastBookmarkId = null;
+          topSeenIds.clear();
+          finished = true;
+          break;
+        }
+        topPending = true;
+        if (maxPages != null && charged >= maxPages) {
+          await saveCurrent(isFinished: false);
+          stopForBudget = true;
+          break;
+        }
+        await saveCurrent(isFinished: false);
+        top++;
+      }
+    }
+
+    // Find the saved bookmark on the saved page or the pages around it.
+    int? foundSavedPage;
+    int? recoveryStart;
+    if (!finished && !stopForBudget && resuming && targetSavedId != null) {
+      final int savedPage = pos.lastPage > 0 ? pos.lastPage : 1;
+      Future<bool> hasSavedOn(int page) async {
+        final int? max = totalPages;
+        if (page < 1 || (max != null && max > 0 && page > max)) {
+          return false;
+        }
+        final ParsedBookmarkPage parsed = await fetch(page);
+        totalPages = parsed.totalPages ?? totalPages;
+        return parsed.bookmarks.any(
+          (ParsedBookmark b) => _bookmarkKey(b) == targetSavedId,
+        );
+      }
+
+      if (await hasSavedOn(savedPage)) {
+        foundSavedPage = savedPage;
+      } else {
+        for (final int nearby in <int>[savedPage - 1, savedPage + 1]) {
+          if (await hasSavedOn(nearby)) {
+            foundSavedPage = nearby;
+            break;
+          }
+        }
+      }
+      bool moved = foundSavedPage != null && foundSavedPage != savedPage;
+      if (foundSavedPage == null) {
+        final int nowTotal = totalPages ?? savedPage;
+        final int? oldTotal = pos.totalPages;
+        int shift = 2;
+        if (oldTotal != null) {
+          final int diff = (nowTotal - oldTotal).abs();
+          if (diff > shift) {
+            shift = diff;
+          }
+        }
+        final List<int> candidates = <int>[];
+        if (oldTotal != null && nowTotal > oldTotal) {
+          final int end = (savedPage + shift + 2) < nowTotal
+              ? savedPage + shift + 2
+              : nowTotal;
+          for (int q = savedPage + 2; q <= end; q++) {
+            candidates.add(q);
+          }
+        } else if (oldTotal != null && nowTotal < oldTotal) {
+          final int start =
+              (savedPage - shift - 2) < 1 ? 1 : savedPage - shift - 2;
+          for (int q = savedPage - 2; q >= start; q--) {
+            candidates.add(q);
+          }
+        } else {
+          for (int d = 2; d <= shift + 2; d++) {
+            if (savedPage - d >= 1) {
+              candidates.add(savedPage - d);
+            }
+            if (savedPage + d <= nowTotal) {
+              candidates.add(savedPage + d);
+            }
+          }
+        }
+        for (final int q in candidates) {
+          if (await hasSavedOn(q)) {
+            foundSavedPage = q;
+            moved = true;
+            break;
+          }
+        }
+        if (foundSavedPage == null) {
+          recoveryStart = savedPage - shift - 1 < 1 ? 1 : savedPage - shift - 1;
+          recoveryNote = 'The bookmark list changed or a bookmark was removed, '
+              'so the app stepped back to page $recoveryStart to recover. '
+              'No pages were skipped.';
+        }
+      }
+      if (moved && foundSavedPage != null) {
+        recoveryNote =
+            'The bookmark list moved on AO3, so the app stepped back '
+            'to page ${foundSavedPage > 1 ? foundSavedPage - 1 : 1} to '
+            'recover. No pages were skipped.';
+      }
+    }
+
+    final int forwardBoundary = foundSavedPage != null
+        ? foundSavedPage + 1
+        : (recoveryStart != null && resuming
+            ? (pos.lastPage > 0 ? pos.lastPage : 1)
+            : (jumpToPage ?? 1));
+    if (!finished && !stopForBudget) {
+      int page = jumpToPage ??
+          (foundSavedPage != null
+              ? (foundSavedPage > 1 ? foundSavedPage - 1 : 1)
+              : (recoveryStart ?? 1));
+      if (jumpToPage != null) {
+        chunkStartPage = jumpToPage;
+      }
+      while (!finished && !stopForBudget) {
+        await _checkpoint();
+        final ParsedBookmarkPage parsed = await fetch(page);
+        totalPages = parsed.totalPages ?? totalPages;
+        if (parsed.bookmarks.isEmpty) {
+          finished = true;
+          break;
+        }
+        bool newOnPage = false;
+        String? pageLastId;
+        DateTime? pageLastDate;
+        for (final ParsedBookmark bookmark in parsed.bookmarks) {
+          await _checkpoint();
+          final String? key = _bookmarkKey(bookmark);
+          if (await _isBookmarkKnown(bookmark)) {
+            run.worksSkipped++;
+          } else {
+            await _saveBookmark(run, bookmark);
+            run.worksSeen++;
+            newOnPage = true;
+          }
+          if (key != null) {
+            pageLastId = key;
+            pageLastDate = bookmark.bookmarkedAt ?? pageLastDate;
+          }
+        }
+        final bool charge = !resuming || newOnPage || page >= forwardBoundary;
+        if (charge) {
+          if (pageLastId != null) {
+            lastBookmarkId = pageLastId;
+            lastBookmarkDate = pageLastDate ?? lastBookmarkDate;
+          }
+          lastPage = page;
+          charged++;
+          run.pagesRead++;
+          pagesImported++;
+          chunkStartPage ??= page;
+          run.healthPages.add(SyncHealthPage(
+            page: page,
+            found: parsed.bookmarks.length,
+            withTags: parsed.bookmarks
+                .where((ParsedBookmark b) =>
+                    b.bookmarkTags.any((String t) => t.trim().isNotEmpty))
+                .length,
+          ));
+          final int? total = totalPages;
+          if (total != null && page >= total) {
+            finished = true;
+          } else if (maxPages != null && charged >= maxPages) {
+            stopForBudget = true;
+          }
+          await saveCurrent(isFinished: finished);
+        } else {
+          final int? total = totalPages;
+          if (total != null && page >= total) {
+            finished = true;
+            await saveCurrent(isFinished: true);
+          }
+        }
+        if (finished || stopForBudget) {
+          break;
+        }
+        page++;
+      }
+    }
+
+    if (finished) {
+      run.wholeList = completePass;
+      run.allowMissingCheck = completePass;
+      await saveCurrent(isFinished: true);
+      await BookmarkImportStore(_settingsDao).clear();
+    } else {
+      run.wholeList = false;
+      run.allowMissingCheck = false;
+      await saveCurrent(isFinished: false);
+    }
+
+    if (readWorkPages) {
+      _setProgressEta(SyncPhase.readingWorks, 0, 0, 'Checking fic details');
+      await _readWorkPages(run,
+          limit: run.worksSeen + 1, wipOnly: false, resume: true);
+      if (_settings.checkFollowedAuthors) {
+        await _workAuthors(run);
+      }
+    }
+
+    final ImportPosition finalPosition = ImportPosition(
+      sourceKey: sourceKey,
+      lastBookmarkId: lastBookmarkId,
+      lastBookmarkDate: lastBookmarkDate,
+      lastPage: lastPage,
+      totalPages: totalPages,
+      runDate: DateTime.now(),
+      chunkStartPage: chunkStartPage,
+      finished: finished,
+      completePass: completePass,
+      topPending: topPending,
+      topPage: topPage,
+      topLastBookmarkId: topLastBookmarkId,
+      topSeenIds: List<String>.unmodifiable(topSeenIds),
+      pagesImported: pagesImported,
+    );
+    await saveCurrent(isFinished: finished);
+    final String text = importProgressText(
+      finalPosition,
+      libraryCount: await _workDao.count(const WorkQuery()),
+    );
+    run.positionText = text;
+    String message = text;
+    if (finished && !completePass) {
+      message = 'Import finished, but pages before ${jumpToPage ?? 1} were '
+          'skipped by Jump to page. $text';
+    }
+    if (recoveryNote != null && recoveryNote.isNotEmpty) {
+      message = '$recoveryNote $message';
+    }
+    run.message = message;
+  }
+
+  /// Reads one bookmarks page for a page-limited import, with the same special
+  /// page handling as a normal import.
+  Future<ParsedBookmarkPage> _fetchPagedBookmarkPage(
+    _Run run, {
+    required String username,
+    required int page,
+    String? pseud,
+  }) async {
+    final String html = await _readPage(
+      Ao3Urls.bookmarkPage(username, page, pseud: pseud),
+    );
+    final ParsedBookmarkPage parsed =
+        _parser.parseBookmarkPage(html, page: page);
+    if (parsed.isChallenge) {
+      _noteUnreadable(run, page, 'browser check');
+      await _saveProblemPage(
+        html,
+        page: page,
+        reason: 'challenge',
+        username: username,
+      );
+      throw const Ao3Challenge();
+    }
+    if (parsed.isBlocked) {
+      _noteUnreadable(run, page, 'AO3 refused the page');
+      await _saveProblemPage(
+        html,
+        page: page,
+        reason: 'blocked',
+        username: username,
+      );
+      throw const Ao3Blocked();
+    }
+    if (parsed.isRateLimited) {
+      _noteUnreadable(run, page, 'AO3 asked to slow down');
+      await _saveProblemPage(
+        html,
+        page: page,
+        reason: 'rate-limit',
+        username: username,
+      );
+      gateOf(_source)?.recordBlock(
+        reason: 'AO3 asked the app to try again later',
+        askedWait: const Duration(seconds: 60),
+      );
+      throw const Ao3RateLimited(
+        message: 'AO3 asked the app to try again later.',
+      );
+    }
+    if (parsed.isAdultNotice || parsed.isError) {
+      _noteUnreadable(run, page, 'warning or problem page');
+      await _saveProblemPage(
+        html,
+        page: page,
+        reason: 'special-page',
+        username: username,
+      );
+      throw const Ao3ParseException(
+        'AO3 showed a warning or problem page instead of bookmarks. The '
+        'import stopped. Nothing was changed, and no fic was flagged or '
+        'deleted.',
+      );
+    }
+    if (parsed.needsSignIn) {
+      _noteUnreadable(run, page, 'sign-in page');
+      await _saveProblemPage(
+        html,
+        page: page,
+        reason: 'sign-in',
+        username: username,
+      );
+      throw const Ao3NeedsSignIn();
+    }
+    if (parsed.notFound) {
+      _noteUnreadable(run, page, 'bookmarks page not found');
+      final String? savedPath = await _saveProblemPage(
+        html,
+        page: page,
+        reason: 'not-found',
+        username: username,
+      );
+      throw Ao3ParseException(
+        'AO3 did not show your bookmarks page. It may have changed its '
+        'pages. Nothing was changed, and no fic was flagged or deleted.'
+        '${savedPath == null ? '' : ' The page was saved at $savedPath.'}',
+      );
+    }
+    if (parsed.unexpectedEmpty) {
+      _noteUnreadable(run, page, 'empty page with bookmarks expected');
+      final String? savedPath = await _saveProblemPage(
+        html,
+        page: page,
+        reason: 'empty-page',
+        username: username,
+      );
+      throw Ao3ParseException(
+        '${_emptyPageMessage(parsed, page)} The import stopped. '
+        'Nothing was changed, and no fic was flagged or deleted.'
+        '${savedPath == null ? '' : ' The page was saved at $savedPath.'}',
+      );
+    }
+    return parsed;
+  }
+
+  /// The key used to compare bookmarks: the AO3 bookmark ID when AO3 gives
+  /// one, otherwise the work itself.
+  static String? _bookmarkKey(ParsedBookmark bookmark) {
+    final String id = (bookmark.bookmarkId ?? '').trim();
+    if (id.isNotEmpty) {
+      return id;
+    }
+    final String? ao3Id = bookmark.ao3Id;
+    if (ao3Id != null && ao3Id.trim().isNotEmpty) {
+      return 'work:${ao3Id.trim()}';
+    }
+    if (bookmark.workUrl.trim().isNotEmpty) {
+      return 'work:${bookmark.workUrl.trim()}';
+    }
+    return null;
+  }
+
+  /// True when this bookmark is already in the library, matched by its AO3
+  /// bookmark ID so a repeated or overlapping page does not duplicate it.
+  Future<bool> _isBookmarkKnown(ParsedBookmark bookmark) async {
+    final String id = (bookmark.bookmarkId ?? '').trim();
+    if (id.isNotEmpty) {
+      return _workDao.hasBookmarkId(id);
+    }
+    final String? ao3Id = bookmark.ao3Id;
+    if (ao3Id != null && ao3Id.trim().isNotEmpty) {
+      final Work? work = await _workDao.findByAo3Id(ao3Id.trim());
+      if (work != null) {
+        return true;
+      }
+    }
+    if (bookmark.workUrl.trim().isNotEmpty) {
+      return await _syncDao.workIdForUrl(bookmark.workUrl) != null;
+    }
+    return false;
+  }
+
+  /// Checks that a saved position still fits the library, for example after a
+  /// backup was restored.
+  Future<bool> _positionMatchesLibrary(ImportPosition position) async {
+    if (position.totalPages != null &&
+        position.lastPage > position.totalPages! + 1000) {
+      return false;
+    }
+    if (position.topPending && position.topPage < 1) {
+      return false;
+    }
+    final String? id = position.lastBookmarkId;
+    if (id == null || id.isEmpty) {
+      return position.lastPage == 0;
+    }
+    if (id.startsWith('work:')) {
+      return true;
+    }
+    return _workDao.hasBookmarkId(id);
   }
 
   /// A clear error for an empty page, using the count AO3 did show.
@@ -1766,10 +2615,20 @@ class SyncService extends ChangeNotifier {
       html = await _retryNet<String?>(
           () => _source.maybeMissingPage(Ao3Urls.workPage(ref.ao3Id)));
     } on Ao3NotFound {
+      if (!run.allowMissingCheck) {
+        run.problems.add('A fic page was not shown during a partial import. '
+            'Nothing was flagged.');
+        return;
+      }
       await _flagMissing(run, ref);
       return;
     }
     if (html == null) {
+      if (!run.allowMissingCheck) {
+        run.problems.add('A fic page was not shown during a partial import. '
+            'Nothing was flagged.');
+        return;
+      }
       await _flagMissing(run, ref);
       return;
     }
@@ -1792,6 +2651,11 @@ class SyncService extends ChangeNotifier {
       return;
     }
     if (details.isDeleted) {
+      if (!run.allowMissingCheck) {
+        run.problems.add('A fic page looked missing during a partial import. '
+            'Nothing was flagged.');
+        return;
+      }
       await _flagMissing(run, ref);
       return;
     }
@@ -2340,11 +3204,15 @@ class _Run {
   int worksNew = 0;
   int worksChanged = 0;
   int worksFlagged = 0;
+  int worksSkipped = 0;
   int bookmarksWithTags = 0;
   int noticesMade = 0;
   int pagesRead = 0;
   int unreadablePages = 0;
   int unreadableWorkPages = 0;
+  bool wholeList = false;
+  bool allowMissingCheck = true;
+  String? positionText;
   int? healthAo3Count;
   final List<SyncHealthPage> healthPages = <SyncHealthPage>[];
   final List<String> problems = <String>[];
@@ -2378,6 +3246,7 @@ class _Run {
       worksNew: worksNew,
       worksChanged: worksChanged,
       worksFlagged: worksFlagged,
+      worksSkipped: worksSkipped,
       bookmarksWithTags: bookmarksWithTags,
       noticesMade: noticesMade,
       pagesRead: pagesRead,

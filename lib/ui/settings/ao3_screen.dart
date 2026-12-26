@@ -21,6 +21,8 @@ import '../../core/auth/secure_session_store.dart';
 import '../../core/auth/session.dart';
 import '../../core/db/dao/bookmark_conflict_dao.dart';
 import '../../core/models/work.dart';
+import '../../core/sync/import_page_math.dart';
+import '../../core/sync/page_import_position.dart';
 import '../../core/sync/sync_models.dart';
 import '../../core/sync/sync_service.dart';
 import '../auth/sign_in_screen.dart';
@@ -30,6 +32,7 @@ import '../common/ao3_check_overlay.dart';
 import '../library/gone_check_screen.dart';
 import 'bookmark_conflict_screen.dart';
 import 'browser_check_screen.dart';
+import 'import_pages_widgets.dart';
 import 'page_import_screen.dart';
 import 'saved_pages_screen.dart';
 import 'settings_widgets.dart';
@@ -80,6 +83,8 @@ class _Ao3ScreenState extends State<Ao3Screen> {
   SyncSettings? _settings;
   List<SyncRunRecord> _runs = const <SyncRunRecord>[];
   List<Notice> _notices = const <Notice>[];
+  ImportPosition? _position;
+  int _libraryCount = 0;
   String? _message;
   bool _messageOk = true;
   bool _sampleBusy = false;
@@ -143,6 +148,7 @@ class _Ao3ScreenState extends State<Ao3Screen> {
     if (!mounted) {
       return;
     }
+    final workDao = AppScope.of(context).workDao;
     final Ao3Session? session = await _store.load();
     if (!mounted) {
       return;
@@ -160,13 +166,22 @@ class _Ao3ScreenState extends State<Ao3Screen> {
       return;
     }
     await sync.loadSettings();
+    final ImportPosition? position = await sync.refreshImportPosition();
     final List<SyncRunRecord> runs = await sync.recentRuns(limit: 5);
     final List<Notice> notices = await sync.notices();
+    int libraryCount = 0;
+    try {
+      libraryCount = (await workDao.all()).length;
+    } on Object {
+      libraryCount = 0;
+    }
     if (!mounted) {
       return;
     }
     setState(() {
       _settings = sync.settings;
+      _position = position;
+      _libraryCount = libraryCount;
       _runs = runs;
       _notices = notices;
       _loaded = true;
@@ -255,13 +270,47 @@ class _Ao3ScreenState extends State<Ao3Screen> {
     await _load();
   }
 
-  Future<bool> _confirmImport() async {
+  Future<bool> _confirmImport({int? pages}) async {
+    final SyncSettings settings = _settings ?? const SyncSettings();
+    final int amount = pages ?? settings.pagesPerImport;
+    final ImportPosition? pos = _position;
+    final String estimate = importEstimateText(
+      amount,
+      totalPages: pos?.totalPages,
+      lastPage: pos?.lastPage,
+    );
+    final String body = amount <= 0
+        ? tr('screen.settings.ao3.screen.fic_tracker_reads_every_page_of')
+        : 'Fic Tracker reads your bookmarks in the fixed date-bookmarked order, '
+            'one request at a time and at least 5 seconds apart. This run reads '
+            'at most $amount bookmark page${amount == 1 ? '' : 's'}, then '
+            'stops cleanly and saves its place. You can pause or stop at any '
+            'time.\n\nA backup of your library is made first. Nothing is sent '
+            'to AO3.';
     final bool? go = await showDialog<bool>(
       context: context,
       builder: (BuildContext dialogContext) => AlertDialog(
-        title: Text(tr('screen.settings.ao3.screen.import_all_my_bookmarks')),
-        content: Text(
-          tr('screen.settings.ao3.screen.fic_tracker_reads_every_page_of'),
+        title: Text(amount <= 0
+            ? tr('screen.settings.ao3.screen.import_all_my_bookmarks')
+            : 'Import next $amount bookmark pages?'),
+        content: Column(
+          mainAxisSize: MainAxisSize.min,
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: <Widget>[
+            Text(body),
+            const SizedBox(height: 10),
+            Text(
+              estimate,
+              key: const ValueKey<String>('import-confirm-estimate'),
+            ),
+            const SizedBox(height: 6),
+            Text(
+              'A partial import never marks a fic as deleted, hidden or '
+              'missing. Missing bookmarks are checked only after a complete '
+              'pass through every page.',
+              style: Theme.of(context).textTheme.bodySmall,
+            ),
+          ],
         ),
         actions: <Widget>[
           TextButton(
@@ -278,21 +327,51 @@ class _Ao3ScreenState extends State<Ao3Screen> {
     return go == true;
   }
 
-  Future<void> _runImport() async {
+  Future<void> _runImportAction(
+    Future<SyncOutcome> Function(SyncService sync) action, {
+    int? pages,
+    bool confirm = true,
+  }) async {
     if (_blockedByDemo()) {
       return;
     }
     final SyncService? sync = _sync;
-    if (sync == null || !await _confirmImport() || !mounted) {
+    if (sync == null ||
+        (confirm && !await _confirmImport(pages: pages)) ||
+        !mounted) {
       return;
     }
     if (!await _ensureUsername(sync)) {
       return;
     }
-    final SyncOutcome outcome = await sync.importAll();
+    final SyncOutcome outcome = await action(sync);
     _report(outcome);
     await _load();
   }
+
+  Future<void> _runImport() => _runImportAction(
+        (SyncService sync) => sync.importAll(),
+      );
+
+  Future<void> _runImportNext() => _runImportAction(
+        (SyncService sync) => sync.importNextPages(),
+        pages: _settings?.pagesPerImport ?? 0,
+      );
+
+  Future<void> _runImportAllRemaining() => _runImportAction(
+        (SyncService sync) => sync.importAllRemaining(),
+        confirm: false,
+      );
+
+  Future<void> _startImportOver() => _runImportAction(
+        (SyncService sync) => sync.startImportOver(),
+        confirm: false,
+      );
+
+  Future<void> _jumpImportTo(int page) => _runImportAction(
+        (SyncService sync) => sync.jumpImportToPage(page),
+        confirm: false,
+      );
 
   /// True when this screen must stop before an AO3 request: it is gone, or
   /// demo mode is on. Every action that would send a request calls
@@ -1116,7 +1195,17 @@ class _Ao3ScreenState extends State<Ao3Screen> {
               return Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: <Widget>[
-                  if (progress != null) ...<Widget>[
+                  if (!sync.isRunning)
+                    PagesPerImportControl(
+                      settings: _settings ?? sync.settings,
+                      onChanged: _saveSettings,
+                      keyPrefix: 'import',
+                      position: sync.importPosition ?? _position,
+                      totalPages:
+                          (sync.importPosition ?? _position)?.totalPages,
+                      lastPage: (sync.importPosition ?? _position)?.lastPage,
+                    ),
+                  if (sync.isRunning && progress != null) ...<Widget>[
                     const SizedBox(height: 4),
                     LinearProgressIndicator(
                       value: progress.total > 0
@@ -1168,16 +1257,39 @@ class _Ao3ScreenState extends State<Ao3Screen> {
                       ],
                     )
                   else ...<Widget>[
+                    if ((sync.importPosition ?? _position) != null &&
+                        !sync.isRunning)
+                      ImportProgressPanel(
+                        position: sync.importPosition ?? _position,
+                        libraryCount: _libraryCount,
+                        pagesPerImport:
+                            (_settings ?? sync.settings).pagesPerImport,
+                        busy: sync.isRunning,
+                        keyPrefix: 'import',
+                        onImportNext: _runImportNext,
+                        onImportAllRemaining: _runImportAllRemaining,
+                        onStartOver: _startImportOver,
+                        onJump: _jumpImportTo,
+                      ),
                     Wrap(
                       spacing: 8,
                       runSpacing: 8,
                       children: <Widget>[
                         FilledButton.icon(
                           key: const ValueKey<String>('import-all'),
-                          onPressed: _runImport,
+                          onPressed:
+                              (_settings ?? sync.settings).pagesPerImport > 0
+                                  ? _runImportNext
+                                  : _runImport,
                           icon: const Icon(Icons.download),
-                          label: Text(tr(
-                              'screen.settings.ao3.screen.import_all_my_bookmarks_32')),
+                          label: (_settings ?? sync.settings).pagesPerImport > 0
+                              ? Text(tr(
+                                  'import.pages.next_button', <String, String>{
+                                  'value1':
+                                      '${(_settings ?? sync.settings).pagesPerImport}',
+                                }))
+                              : Text(tr(
+                                  'screen.settings.ao3.screen.import_all_my_bookmarks_32')),
                         ),
                         OutlinedButton.icon(
                           key: const ValueKey<String>('sync-now'),
@@ -1495,13 +1607,15 @@ class _Ao3ScreenState extends State<Ao3Screen> {
               padding: const EdgeInsets.symmetric(vertical: 3),
               child: Text(
                 tr(
-                    'screen.settings.ao3.screen.value1_value2_value3_new_value4_changed',
+                    'screen.settings.ao3.screen.run_history_line',
                     <String, String>{
                       'value1': _dateText(run.startedAt),
                       'value2': _kindLabel(run.kind),
-                      'value3': '${run.worksNew}',
-                      'value4': '${run.worksChanged}',
-                      'value5': run.error == null || run.error!.isEmpty
+                      'value3': '${run.pagesRead}',
+                      'value4': '${run.worksNew}',
+                      'value5': '${run.worksChanged}',
+                      'value6': '${run.worksSkipped}',
+                      'value7': run.error == null || run.error!.isEmpty
                           ? ''
                           : tr('screen.export.import.screen.value1',
                               <String, String>{'value1': '${run.error}'})

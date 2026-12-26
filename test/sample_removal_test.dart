@@ -453,7 +453,8 @@ void main() {
     expect(WorkSources.isSampleOrTest(WorkSources.test), isTrue);
   });
 
-  test('a version 13 library upgrades to version 14 and keeps every row',
+  test(
+      'a version 13 library upgrades to the current version and keeps every row',
       () async {
     sqfliteFfiInit();
     final Directory dir =
@@ -488,7 +489,12 @@ void main() {
     addTearDown(upgraded.close);
     final List<Map<String, Object?>> versionRows =
         await upgraded.db.rawQuery('PRAGMA user_version');
-    expect(versionRows.first.values.first, 14);
+    expect(versionRows.first.values.first, kSchemaVersion);
+    final Set<String> runColumns =
+        (await upgraded.db.rawQuery('PRAGMA table_info(sync_runs)'))
+            .map((Map<String, Object?> r) => r['name']! as String)
+            .toSet();
+    expect(runColumns, contains('works_skipped'));
     final Set<String> columns =
         (await upgraded.db.rawQuery('PRAGMA table_info(works)'))
             .map((Map<String, Object?> r) => r['name']! as String)

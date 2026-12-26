@@ -95,6 +95,7 @@ class SyncOutcome {
     this.worksNew = 0,
     this.worksChanged = 0,
     this.worksFlagged = 0,
+    this.worksSkipped = 0,
     this.bookmarksWithTags = 0,
     this.noticesMade = 0,
     this.pagesRead = 0,
@@ -123,6 +124,7 @@ class SyncOutcome {
   final int worksNew;
   final int worksChanged;
   final int worksFlagged;
+  final int worksSkipped;
 
   /// Bookmarks read in this run that have at least one bookmark tag.
   final int bookmarksWithTags;
@@ -186,6 +188,7 @@ class SyncRunRecord {
     this.worksNew = 0,
     this.worksChanged = 0,
     this.worksFlagged = 0,
+    this.worksSkipped = 0,
     this.noticesMade = 0,
     this.state = 'running',
     this.error,
@@ -200,6 +203,7 @@ class SyncRunRecord {
   final int worksNew;
   final int worksChanged;
   final int worksFlagged;
+  final int worksSkipped;
   final int noticesMade;
 
   /// "running", "done", "stopped", "paused" or "failed".
@@ -224,6 +228,7 @@ class SyncRunRecord {
       worksNew: (map['works_new'] as int?) ?? 0,
       worksChanged: (map['works_changed'] as int?) ?? 0,
       worksFlagged: (map['works_flagged'] as int?) ?? 0,
+      worksSkipped: (map['works_skipped'] as int?) ?? 0,
       noticesMade: (map['notices_made'] as int?) ?? 0,
       state: (map['state'] as String?) ?? 'running',
       error: map['error'] as String?,
@@ -318,6 +323,7 @@ class SyncSettings {
     this.importMarkedForLater = false,
     this.checkFollowedAuthors = false,
     this.weeklyFull = true,
+    this.pagesPerImport = 0,
   });
 
   /// 0 turns automatic sync off.
@@ -337,6 +343,9 @@ class SyncSettings {
   /// Run a full check once a week, even when routine syncs are light.
   final bool weeklyFull;
 
+  /// Bookmark pages read in one import run. Zero means All.
+  final int pagesPerImport;
+
   SyncSettings copyWith({
     int? everyHours,
     bool? syncOnOpen,
@@ -347,6 +356,7 @@ class SyncSettings {
     bool? importMarkedForLater,
     bool? checkFollowedAuthors,
     bool? weeklyFull,
+    int? pagesPerImport,
   }) {
     return SyncSettings(
       everyHours: everyHours ?? this.everyHours,
@@ -358,6 +368,7 @@ class SyncSettings {
       importMarkedForLater: importMarkedForLater ?? this.importMarkedForLater,
       checkFollowedAuthors: checkFollowedAuthors ?? this.checkFollowedAuthors,
       weeklyFull: weeklyFull ?? this.weeklyFull,
+      pagesPerImport: pagesPerImport ?? this.pagesPerImport,
     );
   }
 
@@ -372,6 +383,7 @@ class SyncSettings {
       'importMarkedForLater': importMarkedForLater,
       'checkFollowedAuthors': checkFollowedAuthors,
       'weeklyFull': weeklyFull,
+      'pagesPerImport': pagesPerImport,
     };
   }
 
@@ -390,6 +402,11 @@ class SyncSettings {
     }
 
     const SyncSettings defaults = SyncSettings();
+    int pagesPerImport = defaults.pagesPerImport;
+    final Object? storedPages = map['pagesPerImport'];
+    if (storedPages is int && storedPages >= 0) {
+      pagesPerImport = storedPages;
+    }
     return SyncSettings(
       everyHours: hours,
       syncOnOpen: flag('syncOnOpen', defaults.syncOnOpen),
@@ -402,6 +419,7 @@ class SyncSettings {
       checkFollowedAuthors:
           flag('checkFollowedAuthors', defaults.checkFollowedAuthors),
       weeklyFull: flag('weeklyFull', defaults.weeklyFull),
+      pagesPerImport: pagesPerImport,
     );
   }
 

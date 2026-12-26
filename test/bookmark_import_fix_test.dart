@@ -311,8 +311,8 @@ void main() {
       expect(
         source.shown.map((Uri uri) => uri.toString()).toList(),
         <String>[
-          'https://archiveofourown.org/users/made_up_reader/bookmarks?page=1',
-          'https://archiveofourown.org/users/made_up_reader/bookmarks?page=2',
+          Ao3Urls.bookmarkPage('made_up_reader', 1).toString(),
+          Ao3Urls.bookmarkPage('made_up_reader', 2).toString(),
         ],
       );
       expect(source.fetched, 0);
@@ -381,7 +381,7 @@ void main() {
 
       expect(result.error, isNull);
       expect(source.shown.single.toString(),
-          'https://archiveofourown.org/users/made_up_reader/bookmarks?page=2');
+          Ao3Urls.bookmarkPage('made_up_reader', 2).toString());
       expect(result.worksSeen, 2);
       expect(result.bookmarksWithTags, 2);
       expect((await store.load()).started, isFalse);
