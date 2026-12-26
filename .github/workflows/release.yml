@@ -65,7 +65,21 @@ jobs:
           "FIC_KEY_ALIAS=${{ secrets.ANDROID_KEY_ALIAS }}" >> $env:GITHUB_ENV
           "FIC_KEY_PASSWORD=${{ secrets.ANDROID_KEY_PASSWORD }}" >> $env:GITHUB_ENV
       - run: flutter pub get
-      - run: flutter test
+      - name: Run the tests
+        shell: pwsh
+        run: |
+          flutter test --file-reporter=json:test-results.json
+          $testExit = $LASTEXITCODE
+          if ($testExit -eq 0) { exit 0 }
+          # Flutter returned exit code 1 after every test passed. Check the
+          # full JSON report before accepting that result.
+          $events = Get-Content test-results.json | ForEach-Object { $_ | ConvertFrom-Json }
+          $done = @($events | Where-Object { $_.type -eq 'done' }) | Select-Object -Last 1
+          $bad = @($events | Where-Object { $_.type -eq 'testDone' -and $_.result -notin @('success', 'skipped') })
+          $errors = @($events | Where-Object { $_.type -eq 'error' })
+          Write-Host "flutter test exited with $testExit; done.success=$($done.success); failed tests=$($bad.Count); errors=$($errors.Count)"
+          if ($done -and $done.success -and $bad.Count -eq 0 -and $errors.Count -eq 0) { exit 0 }
+          exit $testExit
       - name: Build the APK
         run: flutter build apk --release
       - name: Build the Windows program
