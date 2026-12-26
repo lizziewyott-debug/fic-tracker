@@ -19,6 +19,7 @@ import 'package:fic_tracker/core/sync/sync_service.dart';
 import 'package:fic_tracker/theme/app_theme.dart';
 import 'package:fic_tracker/theme/theme_controller.dart';
 import 'package:fic_tracker/ui/auth/sign_in_screen.dart';
+import 'package:fic_tracker/ui/common/ao3_check_overlay.dart';
 import 'package:fic_tracker/ui/settings/sync_settings_screen.dart';
 import 'package:fic_tracker/ui/shell/sync_button.dart';
 import 'package:fic_tracker/ui/sync/connect_ao3_guide.dart';
@@ -471,10 +472,16 @@ void main() {
 
     // Fix it lets the run continue by itself. The challenge is cleared first.
     source.failWith = null;
+    addTearDown(Ao3Check.close);
     await tester.tap(find.byKey(const ValueKey<String>('sync-fix-it')));
-    for (int i = 0; i < 150 && (service.needsFix || service.isRunning); i++) {
+    for (int i = 0; i < 500 && (service.needsFix || service.isRunning); i++) {
       await tester.runAsync(
           () => Future<void>.delayed(const Duration(milliseconds: 10)));
+      // On Windows the check browser opens. Close it, as a person would, so
+      // the waiting sync carries on. Other platforms do not open it.
+      if (Ao3Check.visible.value) {
+        Ao3Check.close();
+      }
       await tester.pump();
     }
     expect(service.needsFix, isFalse);

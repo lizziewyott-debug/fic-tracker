@@ -67,7 +67,9 @@ void main() {
     final Stopwatch clock = Stopwatch()..start();
     for (int i = 0; i < 1500; i++) {
       if (until.evaluate().isNotEmpty) {
-        await settleAsync(tester, rounds: 15);
+        // Let the route change finish, so an old chooser is gone before the
+        // next assertion counts the new one.
+        await settleAsync(tester, rounds: 50);
         return;
       }
       await tester.runAsync(
