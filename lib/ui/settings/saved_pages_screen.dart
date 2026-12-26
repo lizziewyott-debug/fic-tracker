@@ -9,6 +9,7 @@ import 'package:flutter/material.dart';
 
 import '../../app.dart';
 import '../../core/ao3/saved_pages/saved_pages_import.dart';
+import '../../core/errors/plain_problem.dart';
 import '../../core/sync/sync_models.dart';
 import '../../core/sync/sync_service.dart';
 
@@ -82,7 +83,11 @@ class _SavedPagesScreenState extends State<SavedPagesScreen> {
     } on Object catch (error) {
       if (mounted) {
         setState(() => _busy = false);
-        _say('The files could not be opened: $error', ok: false);
+        _say(
+            'The files could not be opened. '
+            '${describeProblem(error).whatIsSafe} '
+            '${describeProblem(error).whatToTry}',
+            ok: false);
       }
     }
   }

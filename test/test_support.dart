@@ -16,6 +16,7 @@ import 'package:fic_tracker/core/db/dao/settings_dao.dart';
 import 'package:fic_tracker/core/db/dao/work_dao.dart';
 import 'package:fic_tracker/core/db/schema.dart';
 import 'package:fic_tracker/core/sync/sync_service.dart';
+import 'package:fic_tracker/core/updates/update_controller.dart';
 import 'package:fic_tracker/theme/app_theme.dart';
 import 'package:fic_tracker/theme/theme_controller.dart';
 import 'package:flutter/material.dart';
@@ -162,11 +163,14 @@ Widget testApp({
   String appVersion = '1.1.0-test',
   BackupService? backupService,
   SyncService? syncService,
+  UpdateController? updates,
   bool demoMode = false,
+  bool portable = false,
   Future<void> Function()? onEnterDemo,
   Future<void> Function()? onLeaveDemo,
   ThemeData? theme,
   ThemeData? darkTheme,
+  double textScale = 1.0,
 }) {
   final TestDownloads parts = TestDownloads.forAppDatabase(
     database: database,
@@ -189,7 +193,9 @@ Widget testApp({
     appVersion: appVersion,
     libraryRevision: libraryRevision,
     demoMode: demoMode,
+    portable: portable,
     syncService: syncService,
+    updates: updates,
     onEnterDemo: onEnterDemo,
     onLeaveDemo: onLeaveDemo,
     downloads: parts.downloads,
@@ -199,6 +205,11 @@ Widget testApp({
     child: MaterialApp(
       theme: theme ?? buildAppTheme(themes.lightPalette),
       darkTheme: darkTheme,
+      builder: (BuildContext context, Widget? child) => MediaQuery(
+        data: MediaQuery.of(context)
+            .copyWith(textScaler: TextScaler.linear(textScale)),
+        child: child ?? const SizedBox.shrink(),
+      ),
       home: home,
     ),
   );

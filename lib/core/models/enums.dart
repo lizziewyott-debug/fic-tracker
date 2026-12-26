@@ -104,6 +104,7 @@ enum TagKind {
   fandom('Fandom'),
   relationship('Relationship'),
   character('Character'),
+  category('Category'),
   freeform('Additional tag'),
   warning('Warning'),
   rating('Rating'),

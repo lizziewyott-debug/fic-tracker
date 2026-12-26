@@ -18,6 +18,7 @@ import '../../core/backup/backup_crypto.dart';
 import '../../core/backup/backup_locations.dart';
 import '../../core/backup/backup_service.dart';
 import '../../core/i18n/strings.dart';
+import '../common/problem_notice.dart';
 
 class BackupScreen extends StatefulWidget {
   const BackupScreen({super.key});
@@ -124,8 +125,8 @@ class _BackupScreenState extends State<BackupScreen> {
       }
       setState(() {
         _busy = false;
-        _status = tr('screen.settings.backup.screen.the_backup_failed_value1',
-            <String, String>{'value1': '$error'});
+        _status =
+            describeProblem(error, action: tr('error.action.backup')).message;
       });
     }
   }
@@ -270,9 +271,9 @@ class _BackupScreenState extends State<BackupScreen> {
       }
       ScaffoldMessenger.of(context).showSnackBar(
         SnackBar(
-            content: Text(tr(
-                'screen.settings.backup.screen.the_folder_cannot_be_used_value1',
-                <String, String>{'value1': '$error'}))),
+            content: Text(
+                describeProblem(error, action: tr('error.action.backup'))
+                    .message)),
       );
     }
   }
@@ -297,9 +298,9 @@ class _BackupScreenState extends State<BackupScreen> {
       await _previewThenRestore(path);
     } on Object catch (error) {
       if (mounted) {
-        await _showMessage(tr(
-            'screen.export.import.screen.the_file_could_not_be_read',
-            <String, String>{'value1': '$error'}));
+        await _showMessage(
+            describeProblem(error, action: tr('error.action.restore_backup'))
+                .message);
       }
     }
   }
@@ -426,15 +427,64 @@ class _BackupScreenState extends State<BackupScreen> {
         return;
       }
       setState(() => _busy = false);
-      await _showMessage(error.message);
+      await _showMessage(
+          describeProblem(error, action: tr('error.action.restore_backup'))
+              .message);
     } on Object catch (error) {
       if (!mounted) {
         return;
       }
       setState(() => _busy = false);
-      await _showMessage(tr(
-          'screen.settings.backup.screen.the_backup_could_not_be_restored',
-          <String, String>{'value1': '$error'}));
+      await _showMessage(
+          describeProblem(error, action: tr('error.action.restore_backup'))
+              .message);
+    }
+  }
+
+  Future<void> _testRestore(BackupInfo info) async {
+    if (_busy) {
+      return;
+    }
+    final AppScope scope = AppScope.of(context);
+    setState(() => _busy = true);
+    String? password;
+    try {
+      final BackupPreview preview =
+          await scope.backupService.preview(info.path);
+      if (!mounted) {
+        return;
+      }
+      if (preview.isEncrypted && !preview.canRestore) {
+        setState(() => _busy = false);
+        password = await _askPassword(
+          title: tr('screen.settings.backup.screen.this_backup_is_locked'),
+          message: tr(
+              'screen.settings.backup.screen.type_the_password_that_was_used'),
+        );
+        if (password == null || !mounted) {
+          return;
+        }
+        setState(() => _busy = true);
+      }
+      final TestRestoreResult result =
+          await scope.backupService.testRestore(info.path, password: password);
+      if (!mounted) {
+        return;
+      }
+      setState(() => _busy = false);
+      await showDialog<void>(
+        context: context,
+        builder: (BuildContext dialogContext) =>
+            _TestRestoreDialog(result: result),
+      );
+    } on Object catch (error) {
+      if (!mounted) {
+        return;
+      }
+      setState(() => _busy = false);
+      await _showMessage(
+          describeProblem(error, action: tr('error.action.test_restore'))
+              .message);
     }
   }
 
@@ -975,6 +1025,12 @@ class _BackupScreenState extends State<BackupScreen> {
                   label: Text(tr('screen.settings.backup.screen.check')),
                 ),
                 TextButton.icon(
+                  key: ValueKey<String>('test-restore-${info.fileName}'),
+                  onPressed: _busy ? null : () => _testRestore(info),
+                  icon: const Icon(Icons.science_outlined, size: 18),
+                  label: Text(tr('backup.test_restore.button')),
+                ),
+                TextButton.icon(
                   onPressed:
                       _busy ? null : () => _previewThenRestore(info.path),
                   icon: const Icon(Icons.restore, size: 18),
@@ -985,6 +1041,99 @@ class _BackupScreenState extends State<BackupScreen> {
           ],
         ),
       ),
+    );
+  }
+}
+
+class _TestRestoreDialog extends StatelessWidget {
+  const _TestRestoreDialog({required this.result});
+
+  final TestRestoreResult result;
+
+  @override
+  Widget build(BuildContext context) {
+    final ThemeData theme = Theme.of(context);
+    return AlertDialog(
+      key: const ValueKey<String>('test-restore-result'),
+      title: Text(tr('backup.test_restore.title')),
+      content: SizedBox(
+        width: 420,
+        child: SingleChildScrollView(
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: <Widget>[
+              if (result.ok) ...<Widget>[
+                Text(
+                  tr('backup.test_restore.passed'),
+                  key: const ValueKey<String>('test-restore-summary'),
+                  style: theme.textTheme.bodyMedium
+                      ?.copyWith(fontWeight: FontWeight.w600),
+                ),
+                const SizedBox(height: 8),
+                _PreviewRow(
+                  tr('backup.test_restore.fics'),
+                  '${result.workCount}',
+                ),
+                _PreviewRow(
+                  tr('backup.test_restore.tags'),
+                  '${result.tagCount}',
+                ),
+                _PreviewRow(
+                  tr('backup.test_restore.shelves'),
+                  '${result.shelfCount}',
+                ),
+                _PreviewRow(
+                  tr('backup.test_restore.authors'),
+                  '${result.authorCount}',
+                ),
+                _PreviewRow(
+                  tr('backup.test_restore.settings'),
+                  '${result.settingsCount}',
+                ),
+                _PreviewRow(
+                  tr('backup.test_restore.integrity'),
+                  result.integrity.isEmpty
+                      ? tr('backup.test_restore.integrity_ok')
+                      : result.integrity,
+                ),
+              ] else ...<Widget>[
+                ProblemNotice(
+                  key: const ValueKey<String>('test-restore-problem'),
+                  problem: PlainProblem(
+                    whatHappened:
+                        result.problem ?? tr('backup.test_restore.failed'),
+                    whatIsSafe: tr('error.safe.library'),
+                    whatToTry: tr('error.try.retry'),
+                  ),
+                  doing: tr('error.action.test_restore'),
+                ),
+              ],
+              const SizedBox(height: 10),
+              Text(
+                result.tempDeleted
+                    ? tr('backup.test_restore.temp_deleted')
+                    : tr('backup.test_restore.temp_left'),
+                key: const ValueKey<String>('test-restore-temp'),
+                style: theme.textTheme.bodySmall,
+              ),
+              const SizedBox(height: 4),
+              Text(
+                tr('backup.test_restore.library_untouched'),
+                key: const ValueKey<String>('test-restore-untouched'),
+                style: theme.textTheme.bodySmall,
+              ),
+            ],
+          ),
+        ),
+      ),
+      actions: <Widget>[
+        FilledButton(
+          key: const ValueKey<String>('test-restore-close'),
+          onPressed: () => Navigator.of(context).pop(),
+          child: Text(tr('common.close')),
+        ),
+      ],
     );
   }
 }

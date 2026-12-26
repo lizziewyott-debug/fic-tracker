@@ -163,7 +163,7 @@ class _WorkStage2CardState extends State<WorkStage2Card> {
       if (mounted) {
         setState(() => _busy = false);
         _say(tr('screen.work.work.stage2.card.the_audio_file_could_not_be',
-            <String, String>{'value1': '$error'}));
+            <String, String>{'value1': describeProblem(error).message}));
       }
     }
   }

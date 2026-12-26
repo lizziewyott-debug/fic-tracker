@@ -5,6 +5,7 @@ import 'package:flutter/material.dart';
 import 'package:intl/intl.dart';
 
 import '../../app.dart';
+import '../../core/library/library_display.dart';
 import '../../core/models/tag.dart';
 import '../../core/models/work.dart';
 import '../../theme/palettes.dart';
@@ -22,6 +23,7 @@ class WorkCard extends StatelessWidget {
     this.onLongPress,
     this.extra = const <(String, String)>[],
     this.goneFromAo3 = false,
+    this.rowSize = LibraryRowSize.roomy,
   });
 
   final Work work;
@@ -40,6 +42,9 @@ class WorkCard extends StatelessWidget {
   /// True when the last check found that AO3 no longer shows this work.
   final bool goneFromAo3;
 
+  /// Compact cards use less padding and leave out the extra column line.
+  final LibraryRowSize rowSize;
+
   @override
   Widget build(BuildContext context) {
     final ThemeData theme = Theme.of(context);
@@ -52,6 +57,8 @@ class WorkCard extends StatelessWidget {
       button: true,
       selected: selected,
       label: describeWorkForScreenReader(work, goneFromAo3: goneFromAo3),
+      onTap: onTap,
+      onLongPress: onLongPress,
       child: ExcludeSemantics(
         child: Material(
           color: palette.surface,
@@ -70,7 +77,9 @@ class WorkCard extends StatelessWidget {
                   width: (selected || bulkSelected) ? 2 : 1,
                 ),
               ),
-              padding: const EdgeInsets.fromLTRB(14, 12, 14, 12),
+              padding: rowSize == LibraryRowSize.compact
+                  ? const EdgeInsets.fromLTRB(10, 7, 10, 7)
+                  : const EdgeInsets.fromLTRB(14, 12, 14, 12),
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 mainAxisSize: MainAxisSize.min,
@@ -96,7 +105,7 @@ class WorkCard extends StatelessWidget {
                       ],
                     ],
                   ),
-                  const SizedBox(height: 2),
+                  SizedBox(height: rowSize == LibraryRowSize.compact ? 0 : 2),
                   Text(
                     tr('screen.reader.reader.details.panel.by_value1',
                         <String, String>{'value1': work.authorLine}),
@@ -105,7 +114,7 @@ class WorkCard extends StatelessWidget {
                     style: theme.textTheme.bodySmall
                         ?.copyWith(color: palette.mutedText),
                   ),
-                  const SizedBox(height: 8),
+                  SizedBox(height: rowSize == LibraryRowSize.compact ? 4 : 8),
                   Wrap(
                     spacing: 6,
                     runSpacing: 6,
@@ -129,7 +138,7 @@ class WorkCard extends StatelessWidget {
                             })),
                     ],
                   ),
-                  const SizedBox(height: 8),
+                  SizedBox(height: rowSize == LibraryRowSize.compact ? 4 : 8),
                   Wrap(
                     spacing: 10,
                     runSpacing: 4,
@@ -209,7 +218,8 @@ class WorkCard extends StatelessWidget {
                       ],
                     ),
                   ],
-                  if (extra.isNotEmpty) ...<Widget>[
+                  if (extra.isNotEmpty &&
+                      rowSize == LibraryRowSize.roomy) ...<Widget>[
                     const SizedBox(height: 6),
                     Wrap(
                       spacing: 12,

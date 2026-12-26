@@ -9,6 +9,7 @@ import 'dart:convert';
 /// What a sync was asked to do.
 enum SyncKind {
   importAll('Import all bookmarks'),
+  bookmarksOnly('Import bookmarks only'),
   routine('Sync'),
   full('Full sync'),
   history('Import history'),
@@ -161,6 +162,7 @@ class SyncOutcome {
       if (noticesMade > 0) '$noticesMade notice${noticesMade == 1 ? '' : 's'}',
       if (worksSeen > 0 &&
           (kind == SyncKind.importAll ||
+              kind == SyncKind.bookmarksOnly ||
               kind == SyncKind.routine ||
               kind == SyncKind.full))
         '$worksSeen bookmarks read, $bookmarksWithTags with bookmark tags',
@@ -315,6 +317,7 @@ class SyncSettings {
     this.importHistory = false,
     this.importMarkedForLater = false,
     this.checkFollowedAuthors = false,
+    this.weeklyFull = true,
   });
 
   /// 0 turns automatic sync off.
@@ -331,6 +334,9 @@ class SyncSettings {
   final bool importMarkedForLater;
   final bool checkFollowedAuthors;
 
+  /// Run a full check once a week, even when routine syncs are light.
+  final bool weeklyFull;
+
   SyncSettings copyWith({
     int? everyHours,
     bool? syncOnOpen,
@@ -340,6 +346,7 @@ class SyncSettings {
     bool? importHistory,
     bool? importMarkedForLater,
     bool? checkFollowedAuthors,
+    bool? weeklyFull,
   }) {
     return SyncSettings(
       everyHours: everyHours ?? this.everyHours,
@@ -350,6 +357,7 @@ class SyncSettings {
       importHistory: importHistory ?? this.importHistory,
       importMarkedForLater: importMarkedForLater ?? this.importMarkedForLater,
       checkFollowedAuthors: checkFollowedAuthors ?? this.checkFollowedAuthors,
+      weeklyFull: weeklyFull ?? this.weeklyFull,
     );
   }
 
@@ -363,6 +371,7 @@ class SyncSettings {
       'importHistory': importHistory,
       'importMarkedForLater': importMarkedForLater,
       'checkFollowedAuthors': checkFollowedAuthors,
+      'weeklyFull': weeklyFull,
     };
   }
 
@@ -392,6 +401,7 @@ class SyncSettings {
           flag('importMarkedForLater', defaults.importMarkedForLater),
       checkFollowedAuthors:
           flag('checkFollowedAuthors', defaults.checkFollowedAuthors),
+      weeklyFull: flag('weeklyFull', defaults.weeklyFull),
     );
   }
 

@@ -102,7 +102,7 @@ class _RelatedWorksCardState extends State<RelatedWorksCard> {
           <String, String>{'value1': error.message}));
     } on Object catch (error) {
       _fail(tr('screen.work.related.works.card.the_page_could_not_be_read',
-          <String, String>{'value1': '$error'}));
+          <String, String>{'value1': describeProblem(error).message}));
     }
   }
 

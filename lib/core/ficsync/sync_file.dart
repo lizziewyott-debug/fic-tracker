@@ -67,6 +67,24 @@ const Set<String> kSharedSettingKeys = <String>{
   // device speaks the same language. The Windows extras and a profile PIN do
   // not: they belong to one computer and to one person.
   'app.language',
+  // Saved bookmark tag presets travel with the library. Local Undo history
+  // stays on the device that made the change, like the activity log.
+  'tag.presets',
+  // Library display, remembered screen filters, Bingo cards and WIP marks
+  // travel with the library. Local UI state stays with the files themselves.
+  'library.display',
+  'library.layouts',
+  'library.screenPrefs',
+  'bingo.cards',
+  'bingo.templates',
+  'wip.flags',
+  'wip.hiatusDays',
+  // My private reviews, review categories and reading challenges travel with
+  // the library. They still leave the device only in my own backup, export or
+  // sync file.
+  'work.reviews',
+  'review.categories',
+  'reading.challenges',
 };
 
 /// Settings that must never leave the device, even if a future key starts with

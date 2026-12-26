@@ -162,14 +162,16 @@ class SignInFlow {
         } on Object catch (error) {
           _finish(Ao3SignInResult.failed(tr(
               'screen.auth.sign.in.screen.the_session_could_not_be_saved',
-              <String, String>{'value1': '$error'})));
+              <String, String>{'value1': describeProblem(error).message})));
           return;
         }
       }
       _finish(Ao3SignInResult.signedIn(session));
     } on Object catch (error) {
       if (!auto) {
-        message.value = 'The sign-in could not be read: $error';
+        message.value = 'The sign-in could not be read. '
+            '${describeProblem(error).whatIsSafe} '
+            '${describeProblem(error).whatToTry}';
       }
     } finally {
       _checking = false;

@@ -131,7 +131,7 @@ class _PodficPlayerScreenState extends State<PodficPlayerScreen> {
       if (mounted) {
         setState(() => _problem = tr(
             'screen.work.podfic.player.screen.this_file_could_not_be_played',
-            <String, String>{'value1': '$error'}));
+            <String, String>{'value1': describeProblem(error).message}));
       }
     }
     if (!mounted) {

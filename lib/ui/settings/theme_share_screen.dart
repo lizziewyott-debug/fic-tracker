@@ -136,7 +136,7 @@ class ThemeShareScreen extends StatelessWidget {
       ScaffoldMessenger.of(context).showSnackBar(SnackBar(
         content: Text(tr(
             'screen.settings.theme.share.screen.the_theme_file_could_not_be',
-            <String, String>{'value1': '$error'})),
+            <String, String>{'value1': describeProblem(error).message})),
       ));
     }
   }

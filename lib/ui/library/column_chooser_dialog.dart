@@ -156,6 +156,7 @@ class _ColumnChooserDialogState extends State<_ColumnChooserDialog> {
   @override
   Widget build(BuildContext context) {
     final ThemeData theme = Theme.of(context);
+    final bool largeText = MediaQuery.textScalerOf(context).scale(14) > 18;
     return CallbackShortcuts(
       bindings: <ShortcutActivator, VoidCallback>{
         const SingleActivator(LogicalKeyboardKey.escape): () =>
@@ -270,27 +271,58 @@ class _ColumnChooserDialogState extends State<_ColumnChooserDialog> {
                   ),
                 ),
                 const SizedBox(height: 6),
-                Wrap(
-                  spacing: 8,
-                  runSpacing: 4,
-                  children: <Widget>[
-                    TextButton.icon(
-                      key: const ValueKey<String>('add-custom-column'),
-                      onPressed: _addColumn,
-                      icon: const Icon(Icons.add, size: 18),
-                      label: Text(tr(
-                          'screen.library.column.chooser.dialog.add_my_own_column')),
-                    ),
-                    TextButton(
-                      key: const ValueKey<String>('reset-columns'),
-                      onPressed: () {
-                        setState(() => _config = ColumnConfig.defaults());
-                      },
-                      child: Text(tr(
-                          'screen.library.column.chooser.dialog.reset_to_default')),
-                    ),
-                  ],
-                ),
+                if (largeText)
+                  Row(
+                    children: <Widget>[
+                      Expanded(
+                        child: TextButton.icon(
+                          key: const ValueKey<String>('add-custom-column'),
+                          onPressed: _addColumn,
+                          icon: const Icon(Icons.add, size: 18),
+                          label: Text(
+                            tr('screen.library.column.chooser.dialog.add_my_own_column'),
+                            maxLines: 1,
+                            overflow: TextOverflow.ellipsis,
+                          ),
+                        ),
+                      ),
+                      Expanded(
+                        child: TextButton(
+                          key: const ValueKey<String>('reset-columns'),
+                          onPressed: () {
+                            setState(() => _config = ColumnConfig.defaults());
+                          },
+                          child: Text(
+                            tr('screen.library.column.chooser.dialog.reset_to_default'),
+                            maxLines: 1,
+                            overflow: TextOverflow.ellipsis,
+                          ),
+                        ),
+                      ),
+                    ],
+                  )
+                else
+                  Wrap(
+                    spacing: 8,
+                    runSpacing: 4,
+                    children: <Widget>[
+                      TextButton.icon(
+                        key: const ValueKey<String>('add-custom-column'),
+                        onPressed: _addColumn,
+                        icon: const Icon(Icons.add, size: 18),
+                        label: Text(tr(
+                            'screen.library.column.chooser.dialog.add_my_own_column')),
+                      ),
+                      TextButton(
+                        key: const ValueKey<String>('reset-columns'),
+                        onPressed: () {
+                          setState(() => _config = ColumnConfig.defaults());
+                        },
+                        child: Text(tr(
+                            'screen.library.column.chooser.dialog.reset_to_default')),
+                      ),
+                    ],
+                  ),
               ],
             ),
           ),

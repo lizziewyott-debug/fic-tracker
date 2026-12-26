@@ -10,6 +10,7 @@
 library;
 
 import 'dart:async';
+import 'dart:convert';
 import 'dart:io';
 
 import 'package:flutter/foundation.dart';
@@ -44,7 +45,9 @@ import 'bookmark_import_store.dart';
 import 'bookmark_mapper.dart';
 import 'bookmark_status.dart';
 import 'status_choice_store.dart';
+import 'sync_checkpoint.dart';
 import 'sync_models.dart';
+import 'sync_report.dart';
 
 /// Sync stopped because I pressed Stop.
 class _Stopped implements Exception {
@@ -62,7 +65,15 @@ class SyncService extends ChangeNotifier {
     BookmarkConflictDao? conflictDao,
     this.diagnosticsFolder,
     SampleRemovalService? removalService,
+    List<Duration>? retryDelays,
+    this.awaitFix = false,
   })  : _removal = removalService,
+        retryDelays = retryDelays ??
+            const <Duration>[
+              Duration(seconds: 2),
+              Duration(seconds: 4),
+              Duration(seconds: 8),
+            ],
         _source = source,
         _sessionStore = sessionStore,
         _workDao = workDao,
@@ -102,6 +113,13 @@ class SyncService extends ChangeNotifier {
   /// Records import batches and removes only chosen sample or batch fics.
   final SampleRemovalService? _removal;
 
+  /// Waits between tries after a temporary network error.
+  final List<Duration> retryDelays;
+
+  /// When true, a sign-in page or browser check waits for the Fix it button
+  /// and then carries on by itself. Start-up sets this for the app.
+  final bool awaitFix;
+
   final Ao3Parser _parser = const Ao3Parser();
   final BookmarkMapper _mapper = const BookmarkMapper();
 
@@ -112,6 +130,18 @@ class SyncService extends ChangeNotifier {
   bool _paused = false;
   bool _cancelled = false;
   Completer<void>? _resume;
+  Completer<bool>? _fixWaiter;
+  bool _needsFix = false;
+  String? _fixKind;
+
+  /// True while the app waits for me to sign in or finish an AO3 check.
+  bool get needsFix => _needsFix;
+
+  /// 'signIn' or 'check' while [needsFix] is true.
+  String? get fixKind => _fixKind;
+
+  /// My AO3 user name, found on the signed-in page or saved in the session.
+  Future<String?> signedInName() => signedInUsername();
 
   /// The run in progress, so a pause can offer status choices for what it has
   /// read so far.
@@ -129,7 +159,7 @@ class SyncService extends ChangeNotifier {
   /// request at a time, at least 5 seconds apart, and AO3's "retry later" is
   /// obeyed. It changes nothing in the library.
   Future<ParsedWorkDetails> readWorkPage(String ao3Id) async {
-    final String html = await _source.page(Ao3Urls.workPage(ao3Id));
+    final String html = await _readPage(Ao3Urls.workPage(ao3Id));
     return _parser.parseWorkPage(html);
   }
 
@@ -139,7 +169,7 @@ class SyncService extends ChangeNotifier {
   /// at least 5 seconds apart, and AO3's "retry later" is obeyed. It changes
   /// nothing, on AO3 or in the library.
   Future<String> readWorkPageHtml(String ao3Id) {
-    return _source.page(Ao3Urls.workPage(ao3Id));
+    return _readPage(Ao3Urls.workPage(ao3Id));
   }
 
   /// Reads one page of an author's works, for the author catalog.
@@ -148,7 +178,7 @@ class SyncService extends ChangeNotifier {
   /// at least 5 seconds apart, and AO3's "retry later" is obeyed. It changes
   /// nothing, on AO3 or in the library.
   Future<String> readAuthorCatalogPage(String authorName, {int page = 1}) {
-    return _source.page(Ao3Urls.authorCatalogPage(authorName, page: page));
+    return _readPage(Ao3Urls.authorCatalogPage(authorName, page: page));
   }
 
   /// Reads one tag's page on AO3, to learn AO3's main tag for that name.
@@ -156,7 +186,7 @@ class SyncService extends ChangeNotifier {
   /// It uses the same queue and the same limits as every other AO3 read. It
   /// changes nothing, and it is only read when I ask for it.
   Future<String> readTagPage(String tagName) {
-    return _source.page(Ao3Urls.tagPage(tagName));
+    return _readPage(Ao3Urls.tagPage(tagName));
   }
 
   // --------------------------------------------------------------- settings
@@ -239,7 +269,48 @@ class SyncService extends ChangeNotifier {
       return;
     }
     _cancelled = true;
+    final Completer<bool>? fix = _fixWaiter;
+    _fixWaiter = null;
+    _needsFix = false;
+    _fixKind = null;
+    if (fix != null && !fix.isCompleted) {
+      fix.complete(false);
+    }
     resume();
+  }
+
+  /// Called by the Fix it button after I signed in or finished an AO3 check.
+  /// The sync carries on by itself from where it stopped.
+  void continueAfterFix() {
+    if (!_needsFix) {
+      return;
+    }
+    _needsFix = false;
+    _fixKind = null;
+    final Completer<bool>? waiter = _fixWaiter;
+    _fixWaiter = null;
+    if (waiter != null && !waiter.isCompleted) {
+      waiter.complete(true);
+    }
+    notifyListeners();
+  }
+
+  Future<void> _waitForFix(String kind, String message) async {
+    _needsFix = true;
+    _fixKind = kind;
+    _fixWaiter = Completer<bool>();
+    _progress = _progress?.copyWith(message: message);
+    notifyListeners();
+    final bool carryOn = await _fixWaiter!.future;
+    _needsFix = false;
+    _fixKind = null;
+    _fixWaiter = null;
+    if (!carryOn) {
+      _cancelled = true;
+      throw const _Stopped();
+    }
+    _progress = _progress?.copyWith(message: 'Continuing sync');
+    notifyListeners();
   }
 
   /// Waits while paused and stops when I pressed Stop.
@@ -337,6 +408,9 @@ class SyncService extends ChangeNotifier {
     return record?.startedAt;
   }
 
+  /// When a full check last finished. The weekly check uses this.
+  Future<DateTime?> lastFullCheckAt() => _syncDao.lastFullCheckAt();
+
   Future<List<SyncRunRecord>> recentRuns({int limit = 20}) {
     return _syncDao.recentRuns(limit: limit);
   }
@@ -359,12 +433,17 @@ class SyncService extends ChangeNotifier {
   /// goes.
   Future<SyncOutcome> importAll() => _run(SyncKind.importAll, _workImport);
 
+  /// Imports every bookmark page, and no fic detail pages. The first-time
+  /// guide uses this when I choose "Only bookmarks".
+  Future<SyncOutcome> importBookmarksOnly() =>
+      _run(SyncKind.bookmarksOnly, _workBookmarksOnly);
+
   /// A short sync, or a full one that also catches edits and removals.
   Future<SyncOutcome> syncNow({bool full = false}) {
     if (full) {
       return _run(SyncKind.full, _workImport);
     }
-    return _run(SyncKind.routine, _workRoutine);
+    return _run(SyncKind.routine, _workUnified);
   }
 
   Future<SyncOutcome> importHistory() => _run(SyncKind.history, _workHistory);
@@ -453,57 +532,100 @@ class SyncService extends ChangeNotifier {
     await _loadAnswered(run);
     int? runId;
     SyncOutcome outcome;
-    try {
-      // Inside the try, so a database that cannot record the run ends the run
-      // here instead of leaving it marked as running until a restart.
-      runId = await _syncDao.startRun(kind);
-      await _backupBefore(run);
-      await body(run);
-      outcome = run.toOutcome();
-    } on Ao3NeedsSignIn {
-      await _presentBrowser();
-      outcome = run.toOutcome(signIn: true);
-    } on _Stopped {
-      outcome = run.toOutcome(wasStopped: true);
-    } on Ao3Challenge catch (error) {
-      // Nothing was read, and nothing is flagged: the library stays as it is.
-      await _presentBrowser();
-      outcome = run.toOutcome(
-        error: 'AO3 asked for a browser check, so the app stopped. Open AO3 '
-                'in the app and finish the check. ${error.message ?? ''}'
-            .trim(),
-      );
-    } on Ao3Blocked {
-      // A block is not a missing fic: every work stays as it is.
-      await _presentBrowser();
-      outcome = run.toOutcome(
-        error: 'AO3 refused this request. The app will wait longer before it '
-            'tries again. Nothing was changed.',
-      );
-    } on Ao3SessionLimit catch (error) {
-      outcome = run.toOutcome(
-        error: 'This app session reached its limit of ${error.limit} AO3 '
-            'requests. Nothing was changed. Open Fic Tracker again to start a '
-            'new session.',
-      );
-    } on Ao3RateLimited catch (error) {
-      await _presentBrowser();
-      outcome = run.toOutcome(
-        error: 'AO3 asked the app to slow down. Try again later. '
-                '${error.message ?? ''}'
-            .trim(),
-      );
-    } on Ao3NotFound catch (error) {
-      outcome = run.toOutcome(
-        error: 'AO3 did not show the page the app asked for. Nothing was '
-            'changed.${error.url == null ? '' : ' (${error.url})'}',
-      );
-    } on Ao3NetworkError catch (error) {
-      outcome = run.toOutcome(error: error.message);
-    } on Ao3ParseException catch (error) {
-      outcome = run.toOutcome(error: error.message);
-    } on Object catch (error) {
-      outcome = run.toOutcome(error: '$error');
+    bool afterFix = false;
+    while (true) {
+      try {
+        if (runId == null) {
+          // Inside the try, so a database that cannot record the run ends the
+          // run here instead of leaving it marked as running until a restart.
+          runId = await _syncDao.startRun(kind);
+          await _backupBefore(run);
+        }
+        await body(run);
+        outcome = run.toOutcome();
+        break;
+      } on Ao3NeedsSignIn {
+        await _presentBrowser();
+        if (awaitFix) {
+          try {
+            await _waitForFix('signIn',
+                'Sign in to AO3. Sync will continue by itself after you sign in.');
+            afterFix = true;
+            continue;
+          } on _Stopped {
+            outcome = run.toOutcome(wasStopped: true);
+            break;
+          }
+        }
+        outcome = run.toOutcome(signIn: true);
+        break;
+      } on _Stopped {
+        outcome = run.toOutcome(wasStopped: true);
+        break;
+      } on Ao3Challenge catch (error) {
+        // Nothing is flagged on a check page: the library stays as it is.
+        await _presentBrowser();
+        if (awaitFix) {
+          try {
+            await _waitForFix(
+                'check',
+                'AO3 needs a quick check in the browser. Finish it there, '
+                    'then sync will continue by itself.');
+            afterFix = true;
+            continue;
+          } on _Stopped {
+            outcome = run.toOutcome(wasStopped: true);
+            break;
+          }
+        }
+        outcome = run.toOutcome(
+          error: 'AO3 asked for a browser check, so the app stopped. Open AO3 '
+                  'in the app and finish the check. ${error.message ?? ''}'
+              .trim(),
+        );
+        break;
+      } on Ao3Blocked {
+        // A block is not a missing fic: every work stays as it is.
+        await _presentBrowser();
+        outcome = run.toOutcome(
+          error: 'AO3 refused this request. The app will wait longer before it '
+              'tries again. Nothing was changed.',
+        );
+        break;
+      } on Ao3SessionLimit catch (error) {
+        outcome = run.toOutcome(
+          error: 'This app session reached its limit of ${error.limit} AO3 '
+              'requests. Nothing was changed. Open Fic Tracker again to start a '
+              'new session.',
+        );
+        break;
+      } on Ao3RateLimited catch (error) {
+        await _presentBrowser();
+        outcome = run.toOutcome(
+          error: 'AO3 asked the app to slow down. Try again later. '
+                  '${error.message ?? ''}'
+              .trim(),
+        );
+        break;
+      } on Ao3NotFound catch (error) {
+        outcome = run.toOutcome(
+          error: 'AO3 did not show the page the app asked for. Nothing was '
+              'changed.${error.url == null ? '' : ' (${error.url})'}',
+        );
+        break;
+      } on Ao3NetworkError catch (error) {
+        outcome = run.toOutcome(error: error.message);
+        break;
+      } on Ao3ParseException catch (error) {
+        outcome = run.toOutcome(error: error.message);
+        break;
+      } on Object catch (error) {
+        outcome = run.toOutcome(error: '$error');
+        break;
+      }
+    }
+    if (afterFix) {
+      run.message = run.message ?? 'Sync continued after the AO3 check.';
     }
     await _forgetAnsweredRemoved(run);
     await _finishBatch(run);
@@ -511,6 +633,52 @@ class SyncService extends ChangeNotifier {
     run.stopped = outcome.stopped;
 
     final bool pausedAtEnd = _paused && !_cancelled;
+    final String runState = pausedAtEnd
+        ? 'paused'
+        : outcome.needsSignIn || outcome.error != null
+            ? 'failed'
+            : outcome.stopped
+                ? 'stopped'
+                : 'done';
+    if (outcome.error == null &&
+        !outcome.needsSignIn &&
+        (run.pagesRead > 0 || run.worksSeen > 0 || run.changes.isNotEmpty)) {
+      try {
+        await SyncReportStore(_settingsDao).add(buildSyncReport(
+          kind: kind,
+          startedAt: run.startedAt,
+          finishedAt: outcome.finishedAt ?? DateTime.now(),
+          worksSeen: outcome.worksSeen,
+          worksNew: outcome.worksNew,
+          worksChanged: outcome.worksChanged,
+          worksFlagged: outcome.worksFlagged,
+          pagesRead: outcome.pagesRead,
+          changes: run.changes,
+          health: SyncHealthReport(
+            pages: run.healthPages,
+            ao3Count: run.healthAo3Count,
+            totalFound: run.worksSeen,
+            totalWithTags: run.bookmarksWithTags,
+            unreadablePages: run.unreadablePages,
+            unreadableWorkPages: run.unreadableWorkPages,
+            problems: run.problems,
+            wholeList: kind == SyncKind.importAll ||
+                kind == SyncKind.bookmarksOnly ||
+                kind == SyncKind.full,
+          ),
+          state: runState,
+        ));
+      } on Object {
+        // A report is a record. A failure to write it does not change the run.
+      }
+    }
+    if (runState == 'done') {
+      try {
+        await SyncCheckpointStore(_settingsDao).clear();
+      } on Object {
+        // A stale checkpoint only means the next run reads a little more.
+      }
+    }
     _running = false;
     _paused = false;
     _cancelled = false;
@@ -555,16 +723,15 @@ class SyncService extends ChangeNotifier {
 
     if (runId != null) {
       try {
-        final String state = finalOutcome.paused
-            ? 'paused'
-            : finalOutcome.needsSignIn || finalOutcome.error != null
-                ? 'failed'
-                : finalOutcome.stopped
-                    ? 'stopped'
-                    : 'done';
         await _syncDao.finishRun(
           runId,
-          state: state,
+          state: finalOutcome.paused
+              ? 'paused'
+              : finalOutcome.needsSignIn || finalOutcome.error != null
+                  ? 'failed'
+                  : finalOutcome.stopped
+                      ? 'stopped'
+                      : 'done',
           pagesRead: finalOutcome.pagesRead,
           worksSeen: finalOutcome.worksSeen,
           worksNew: finalOutcome.worksNew,
@@ -694,6 +861,9 @@ class SyncService extends ChangeNotifier {
   }) async {
     run.source = source;
     run.label = label;
+    if (run.batchId != null) {
+      return;
+    }
     final SampleRemovalService? removal = _removal;
     if (removal == null) {
       return;
@@ -722,28 +892,60 @@ class SyncService extends ChangeNotifier {
   Future<void> _workImport(_Run run) async {
     await _startBatch(run,
         source: WorkSources.ao3Import, label: 'AO3 bookmarks');
-    await _readBookmarkList(run, allPages: true, resume: true);
-    _setProgress(SyncPhase.readingWorks, 0, run.worksSeen,
-        'Reading each work for its details');
-    await _readWorkPages(run, limit: run.worksSeen + 1, wipOnly: false);
+    final SyncCheckpointStore checkpoints = SyncCheckpointStore(_settingsDao);
+    SyncCheckpoint? saved = await checkpoints.load();
+    if (saved == null || !saved.isWorks) {
+      if (saved == null) {
+        await checkpoints.save(const SyncCheckpoint(phase: 'bookmarks'));
+      }
+      await _readBookmarkList(run, allPages: true, resume: true);
+      await checkpoints.save(const SyncCheckpoint(phase: 'works'));
+    }
+    _setProgressEta(SyncPhase.readingWorks, 0, 0, 'Checking fic details');
+    await _readWorkPages(run,
+        limit: run.worksSeen + 1, wipOnly: false, resume: true);
     if (_settings.checkFollowedAuthors) {
       await _workAuthors(run);
     }
   }
 
-  /// A routine sync: the first bookmark pages, then a small batch of WIPs.
-  Future<void> _workRoutine(_Run run) async {
+  /// One Sync tap: new bookmarks (stop at the first unchanged page), followed
+  /// WIPs for new chapters, and a small batch of fics to look for removals.
+  Future<void> _workUnified(_Run run) async {
     await _startBatch(run, source: WorkSources.ao3Import, label: 'AO3 sync');
-    await _readBookmarkList(
-      run,
-      allPages: false,
-      stopWhenNoNew: true,
-      maxPages: routineMaxPages,
-    );
-    await _readWorkPages(run, limit: routineWorkBatch, wipOnly: true);
+    final SyncCheckpointStore checkpoints = SyncCheckpointStore(_settingsDao);
+    SyncCheckpoint? saved = await checkpoints.load();
+    if (saved == null || !saved.isWorks) {
+      if (saved == null) {
+        await checkpoints.save(const SyncCheckpoint(phase: 'bookmarks'));
+      }
+      await _readBookmarkList(
+        run,
+        allPages: false,
+        stopWhenNoNew: true,
+        maxPages: routineMaxPages,
+        resume: true,
+        smartStop: true,
+      );
+      await checkpoints.save(const SyncCheckpoint(phase: 'works'));
+    }
+    _setProgressEta(
+        SyncPhase.readingWorks, 0, 0, 'Checking fics for new chapters');
+    await _readWorkPages(run,
+        limit: routineWorkBatch,
+        wipOnly: true,
+        resume: true,
+        rotatingFinished: true);
     if (_settings.checkFollowedAuthors) {
       await _workAuthors(run);
     }
+  }
+
+  /// First import with "Only bookmarks": every bookmark page, no fic pages.
+  Future<void> _workBookmarksOnly(_Run run) async {
+    await _startBatch(run,
+        source: WorkSources.ao3Import, label: 'AO3 bookmarks');
+    await _readBookmarkList(run, allPages: true, resume: true);
   }
 
   /// Imports the public bookmarks of another AO3 user. The caller confirms
@@ -776,13 +978,48 @@ class SyncService extends ChangeNotifier {
     });
   }
 
+  /// Tries again after a temporary network error, with longer waits each time.
+  Future<T> _retryNet<T>(Future<T> Function() call) async {
+    for (int attempt = 0;; attempt++) {
+      try {
+        return await call();
+      } on Ao3NetworkError {
+        if (attempt >= retryDelays.length) {
+          rethrow;
+        }
+        await Future<void>.delayed(retryDelays[attempt]);
+      }
+    }
+  }
+
+  /// How long still to go, in plain words. Each request waits at least the
+  /// AO3 gap, so this is a fair guess.
+  static String _eta(int done, int total) {
+    if (total <= 0 || done >= total) {
+      return '';
+    }
+    final int seconds = (total - done) * RequestGate.kMinimumGap.inSeconds;
+    if (seconds < 60) {
+      return 'Less than a minute left.';
+    }
+    final int minutes = (seconds / 60).round();
+    return 'About $minutes minute${minutes == 1 ? '' : 's'} left.';
+  }
+
+  void _setProgressEta(SyncPhase phase, int done, int total, String lead) {
+    final String eta = _eta(done, total);
+    _setProgress(phase, done, total, eta.isEmpty ? lead : '$lead. $eta');
+  }
+
   /// Reads [uri] in the signed-in browser when the source can show pages.
   Future<String> _readPage(Uri uri) {
     final Ao3PageSource source = _source;
-    if (source is Ao3ShownPageSource) {
-      return (source as Ao3ShownPageSource).shownPage(uri);
-    }
-    return source.page(uri);
+    return _retryNet<String>(() {
+      if (source is Ao3ShownPageSource) {
+        return (source as Ao3ShownPageSource).shownPage(uri);
+      }
+      return source.page(uri);
+    });
   }
 
   Future<void> _readBookmarkList(
@@ -794,6 +1031,7 @@ class SyncService extends ChangeNotifier {
     String? asUser,
     String? pseud,
     bool publicOnly = false,
+    bool smartStop = false,
   }) async {
     final BookmarkImportStore store = BookmarkImportStore(_settingsDao);
     BookmarkImportProgress saved = const BookmarkImportProgress();
@@ -810,8 +1048,14 @@ class SyncService extends ChangeNotifier {
     int page = resume && saved.started ? saved.page + 1 : 1;
     int? totalPages = resume && saved.started ? saved.totalPages : null;
     if (resume && saved.started) {
-      run.worksSeen += saved.seen;
-      run.bookmarksWithTags += saved.withTags;
+      // In the same run (after Fix it) these pages are already counted. A new
+      // run that resumes an older stopped import counts them fresh.
+      final bool alreadyCounted =
+          run.healthPages.any((SyncHealthPage page) => page.page == saved.page);
+      if (!alreadyCounted) {
+        run.worksSeen += saved.seen;
+        run.bookmarksWithTags += saved.withTags;
+      }
     }
     final String username = asUser ?? await _requireUsername();
     final String whose =
@@ -823,13 +1067,8 @@ class SyncService extends ChangeNotifier {
       final String progress = totalPages == null
           ? 'Reading $whose, page $page'
           : 'Reading $whose, page $page of $totalPages';
-      _setProgress(
-        SyncPhase.readingList,
-        run.worksSeen,
-        totalPages ?? 0,
-        '$progress · ${run.worksSeen} read, '
-        '${run.bookmarksWithTags} with bookmark tags',
-      );
+      _setProgressEta(
+          SyncPhase.readingList, page - 1, totalPages ?? 0, '$progress.');
       final String html = await _readPage(
         Ao3Urls.bookmarkPage(username, page, pseud: pseud),
       );
@@ -838,6 +1077,7 @@ class SyncService extends ChangeNotifier {
       final ParsedBookmarkPage parsed =
           _parser.parseBookmarkPage(html, page: page);
       if (parsed.isChallenge) {
+        _noteUnreadable(run, page, 'browser check');
         await _saveProblemPage(
           html,
           page: page,
@@ -847,6 +1087,7 @@ class SyncService extends ChangeNotifier {
         throw const Ao3Challenge();
       }
       if (parsed.isBlocked) {
+        _noteUnreadable(run, page, 'AO3 refused the page');
         await _saveProblemPage(
           html,
           page: page,
@@ -856,6 +1097,7 @@ class SyncService extends ChangeNotifier {
         throw const Ao3Blocked();
       }
       if (parsed.isRateLimited) {
+        _noteUnreadable(run, page, 'AO3 asked to slow down');
         await _saveProblemPage(
           html,
           page: page,
@@ -871,6 +1113,7 @@ class SyncService extends ChangeNotifier {
         );
       }
       if (parsed.isAdultNotice || parsed.isError) {
+        _noteUnreadable(run, page, 'warning or problem page');
         await _saveProblemPage(
           html,
           page: page,
@@ -884,6 +1127,7 @@ class SyncService extends ChangeNotifier {
         );
       }
       if (parsed.needsSignIn) {
+        _noteUnreadable(run, page, 'sign-in page');
         await _saveProblemPage(
           html,
           page: page,
@@ -893,6 +1137,7 @@ class SyncService extends ChangeNotifier {
         throw const Ao3NeedsSignIn();
       }
       if (parsed.notFound) {
+        _noteUnreadable(run, page, 'bookmarks page not found');
         final String? savedPath = await _saveProblemPage(
           html,
           page: page,
@@ -906,6 +1151,7 @@ class SyncService extends ChangeNotifier {
         );
       }
       if (parsed.unexpectedEmpty) {
+        _noteUnreadable(run, page, 'empty page with bookmarks expected');
         final String? savedPath = await _saveProblemPage(
           html,
           page: page,
@@ -920,30 +1166,53 @@ class SyncService extends ChangeNotifier {
       }
       totalPages = parsed.totalPages ?? totalPages;
       ao3SaidTotal = parsed.totalBookmarks ?? ao3SaidTotal;
+      run.healthAo3Count = ao3SaidTotal;
       final int foundOnPage = parsed.bookmarks.length;
       final int tagsOnPage = parsed.bookmarks
           .where((ParsedBookmark b) =>
               b.bookmarkTags.any((String t) => t.trim().isNotEmpty))
           .length;
+      run.healthPages.add(SyncHealthPage(
+        page: page,
+        found: foundOnPage,
+        withTags: tagsOnPage,
+      ));
       bool sawProjected = false;
-      for (final ParsedBookmark bookmark in parsed.bookmarks) {
-        await _checkpoint();
-        sawProjected = await _saveBookmark(run, bookmark) || sawProjected;
-        run.worksSeen++;
-        _setProgress(
-          SyncPhase.readingList,
-          run.worksSeen,
-          totalPages ?? 0,
-          '${totalPages == null ? 'Reading $whose, page $page' : 'Reading $whose, page $page of $totalPages'}'
-          ' · $foundOnPage found on this page, '
-          '${run.worksSeen} read in total, '
-          '$tagsOnPage with bookmark tags on this page, '
-          '${run.bookmarksWithTags} with bookmark tags'
-          '${parsed.totalBookmarks == null ? '' : ', AO3 says ${parsed.totalBookmarks}'}',
-        );
+      bool cachedPage = false;
+      Map<String, dynamic> cache = const <String, dynamic>{};
+      if (smartStop && !publicOnly) {
+        cache = await _loadPageCache();
+        final String key = '${username.toLowerCase()}:$page';
+        final String fingerprint = _pageFingerprint(
+            parsed.bookmarks, parsed.totalPages, parsed.totalBookmarks);
+        cachedPage = cache[key] == fingerprint;
+        if (!cachedPage) {
+          for (final ParsedBookmark bookmark in parsed.bookmarks) {
+            await _checkpoint();
+            sawProjected = await _saveBookmark(run, bookmark) || sawProjected;
+            run.worksSeen++;
+          }
+          cache[key] = fingerprint;
+          await _savePageCache(cache);
+        } else {
+          run.worksSeen += parsed.bookmarks.length;
+          run.bookmarksWithTags += tagsOnPage;
+        }
+      } else {
+        for (final ParsedBookmark bookmark in parsed.bookmarks) {
+          await _checkpoint();
+          sawProjected = await _saveBookmark(run, bookmark) || sawProjected;
+          run.worksSeen++;
+        }
       }
+      _setProgressEta(
+        SyncPhase.readingList,
+        page,
+        totalPages ?? 0,
+        '${totalPages == null ? 'Reading $whose, page $page' : 'Reading $whose, page $page of $totalPages'}.',
+      );
       if (parsed.bookmarks.isEmpty) {
-        if (resume && allPages) {
+        if (resume) {
           await store.clear();
         }
         break;
@@ -973,10 +1242,19 @@ class SyncService extends ChangeNotifier {
         }
         break;
       }
+      // A short sync ends by design after a few pages or at the first
+      // unchanged page. That is not a stopped run, so the next sync starts
+      // again at page 1.
       if (!allPages && maxPages != null && page >= maxPages) {
+        if (resume) {
+          await store.clear();
+        }
         break;
       }
       if (stopWhenNoNew && !sawProjected) {
+        if (resume) {
+          await store.clear();
+        }
         break;
       }
       page++;
@@ -987,6 +1265,8 @@ class SyncService extends ChangeNotifier {
     // A routine sync reads only the first page or two, so its total is not
     // comparable with AO3's count for the whole list.
     if (allPages && ao3SaidTotal != null && run.worksSeen != ao3SaidTotal) {
+      run.problems.add('Found ${run.worksSeen} bookmarks but AO3 says '
+          '$ao3SaidTotal.');
       run.message = 'Done: ${run.worksSeen} bookmarks read, '
           '${run.bookmarksWithTags} with bookmark tags. Found '
           '${run.worksSeen} bookmarks but AO3 says $ao3SaidTotal. Nothing was '
@@ -1264,6 +1544,12 @@ class SyncService extends ChangeNotifier {
         run.untaggedWorkIds.add(newId);
       }
       run.worksNew++;
+      _addChange(run,
+          workId: newId,
+          ao3Id: bookmark.ao3Id,
+          title: work.title,
+          types: <SyncChangeType>{SyncChangeType.newFic},
+          details: <String>['New fic in your library']);
       return true;
     }
 
@@ -1312,6 +1598,7 @@ class SyncService extends ChangeNotifier {
     }
     await _saveConflicts(existing, bookmark, conflicts);
     await _chapterNotice(run, existing, ready);
+    _recordWorkDiff(run, existing, ready);
     return false;
   }
 
@@ -1388,85 +1675,158 @@ class SyncService extends ChangeNotifier {
     _Run run, {
     required int limit,
     required bool wipOnly,
+    bool resume = false,
+    bool rotatingFinished = false,
   }) async {
-    final List<WorkRef> refs =
-        await _syncDao.worksNeedingDetails(limit: limit, wipOnly: wipOnly);
-    int done = 0;
-    for (final WorkRef ref in refs) {
+    final SyncCheckpointStore checkpoints = SyncCheckpointStore(_settingsDao);
+    List<WorkRef> refs;
+    int start = 0;
+    if (resume) {
+      final SyncCheckpoint? checkpoint = await checkpoints.load();
+      if (checkpoint != null &&
+          checkpoint.isWorks &&
+          checkpoint.workAo3Ids.isNotEmpty) {
+        final List<WorkRef> savedRefs = <WorkRef>[];
+        for (final String ao3Id in checkpoint.workAo3Ids) {
+          final Work? work = await _workDao.findByAo3Id(ao3Id);
+          if (work != null && work.id != null) {
+            savedRefs.add(WorkRef(
+              id: work.id!,
+              ao3Id: ao3Id,
+              chaptersPosted: work.chaptersPosted,
+            ));
+          }
+        }
+        refs = savedRefs;
+        start = checkpoint.workIndex.clamp(0, refs.length);
+      } else {
+        refs = await _workQueue(limit, wipOnly, rotatingFinished);
+        await checkpoints.save(SyncCheckpoint(
+          phase: 'works',
+          workAo3Ids: <String>[for (final WorkRef ref in refs) ref.ao3Id],
+          workIndex: 0,
+        ));
+      }
+    } else {
+      refs = await _workQueue(limit, wipOnly, rotatingFinished);
+    }
+    final List<String> queueIds = <String>[
+      for (final WorkRef ref in refs) ref.ao3Id
+    ];
+    int done = start;
+    for (int i = start; i < refs.length; i++) {
+      final WorkRef ref = refs[i];
       await _checkpoint();
-      _setProgress(
-        SyncPhase.readingWorks,
-        done,
-        refs.length,
-        'Reading work ${done + 1} of ${refs.length}',
+      _setProgressEta(SyncPhase.readingWorks, done, refs.length,
+          'Checking fic ${done + 1} of ${refs.length}.');
+      await _readOneWork(run, ref);
+      done = i + 1;
+      if (resume) {
+        await checkpoints.save(SyncCheckpoint(
+          phase: 'works',
+          workAo3Ids: queueIds,
+          workIndex: done,
+        ));
+      }
+    }
+    _setProgress(SyncPhase.readingWorks, done, refs.length, 'Fic checks done');
+  }
+
+  /// The fic pages for this run: followed WIPs, plus (for a quick sync) a few
+  /// older finished fics, so a fic AO3 removed is found over a few syncs.
+  Future<List<WorkRef>> _workQueue(
+      int limit, bool wipOnly, bool rotatingFinished) async {
+    final List<WorkRef> refs = <WorkRef>[
+      ...await _syncDao.worksNeedingDetails(limit: limit, wipOnly: wipOnly),
+    ];
+    if (!rotatingFinished) {
+      return refs;
+    }
+    final Set<String> seen = <String>{
+      for (final WorkRef ref in refs) ref.ao3Id,
+    };
+    final List<WorkRef> extra =
+        await _syncDao.worksNeedingDetails(limit: 5, wipOnly: false);
+    for (final WorkRef ref in extra) {
+      if (refs.length >= limit + 5) {
+        break;
+      }
+      if (seen.add(ref.ao3Id)) {
+        refs.add(ref);
+      }
+    }
+    return refs;
+  }
+
+  /// Reads one fic page and saves what changed. A missing page is flagged,
+  /// never deleted. A page the app cannot read only gets a read stamp.
+  Future<void> _readOneWork(_Run run, WorkRef ref) async {
+    String? html;
+    try {
+      html = await _retryNet<String?>(
+          () => _source.maybeMissingPage(Ao3Urls.workPage(ref.ao3Id)));
+    } on Ao3NotFound {
+      await _flagMissing(run, ref);
+      return;
+    }
+    if (html == null) {
+      await _flagMissing(run, ref);
+      return;
+    }
+    run.pagesRead++;
+    ParsedWorkDetails details;
+    try {
+      details = _parser.parseWorkPage(html);
+    } on Ao3ParseException {
+      // Stamp the read. Without it this work keeps coming to the head of the
+      // queue and uses a 5-second AO3 request on every sync, and the works
+      // behind it are never reached.
+      run.unreadableWorkPages++;
+      run.problems.add('A fic page could not be read.');
+      await _workDao.updateFields(
+        ref.id,
+        <String, Object?>{
+          'ao3_fetched_at': DateTime.now().millisecondsSinceEpoch,
+        },
       );
-      String? html;
-      try {
-        html = await _source.maybeMissingPage(Ao3Urls.workPage(ref.ao3Id));
-      } on Ao3NotFound {
-        await _flagMissing(run, ref);
-        done++;
-        continue;
-      }
-      if (html == null) {
-        await _flagMissing(run, ref);
-        done++;
-        continue;
-      }
-      run.pagesRead++;
-      ParsedWorkDetails details;
-      try {
-        details = _parser.parseWorkPage(html);
-      } on Ao3ParseException {
-        // Stamp the read. Without it this work keeps coming to the head of the
-        // queue and uses a 5-second AO3 request on every sync, and the works
-        // behind it are never reached.
+      return;
+    }
+    if (details.isDeleted) {
+      await _flagMissing(run, ref);
+      return;
+    }
+    final Work? work = await _workDao.findById(ref.id);
+    if (work != null) {
+      final Work merged = _mapper.mergeDetails(work, details);
+      if (_signature(work) != _signature(merged)) {
+        await _workDao.update(merged);
+        run.worksChanged++;
+      } else {
         await _workDao.updateFields(
           ref.id,
           <String, Object?>{
             'ao3_fetched_at': DateTime.now().millisecondsSinceEpoch,
           },
         );
-        done++;
-        continue;
       }
-      if (details.isDeleted) {
-        await _flagMissing(run, ref);
-        done++;
-        continue;
+      if (work.isDeletedOnAo3) {
+        // AO3 showed the work today, so it is not removed. The flag may have
+        // come from a page the app could not read, and it must not stay.
+        await _workDao.updateFields(
+          ref.id,
+          <String, Object?>{'is_deleted_on_ao3': 0},
+        );
       }
-      final Work? work = await _workDao.findById(ref.id);
-      if (work != null) {
-        final Work merged = _mapper.mergeDetails(work, details);
-        if (_signature(work) != _signature(merged)) {
-          await _workDao.update(merged);
-          run.worksChanged++;
-        } else {
-          await _workDao.updateFields(
-            ref.id,
-            <String, Object?>{
-              'ao3_fetched_at': DateTime.now().millisecondsSinceEpoch,
-            },
-          );
-        }
-        if (work.isDeletedOnAo3) {
-          // AO3 showed the work today, so it is not removed. The flag may have
-          // come from a page the app could not read, and it must not stay.
-          await _workDao.updateFields(
-            ref.id,
-            <String, Object?>{'is_deleted_on_ao3': 0},
-          );
-        }
-        await _chapterNotice(run, work, merged);
-      }
-      done++;
+      await _chapterNotice(run, work, merged);
+      _recordWorkDiff(run, work, merged);
     }
-    _setProgress(SyncPhase.readingWorks, done, refs.length, 'Works read');
   }
 
   /// AO3 no longer shows a work. The row stays; it is only flagged.
   Future<void> _flagMissing(_Run run, WorkRef ref) async {
     final DateTime now = DateTime.now();
+    final Work? work = await _workDao.findById(ref.id);
+    final bool wasFlagged = work?.isDeletedOnAo3 ?? false;
     await _workDao.updateFields(ref.id, <String, Object?>{
       'is_deleted_on_ao3': 1,
       'hidden_at': now.millisecondsSinceEpoch,
@@ -1476,6 +1836,14 @@ class SyncService extends ChangeNotifier {
       'ao3_fetched_at': now.millisecondsSinceEpoch,
     });
     run.worksFlagged++;
+    if (!wasFlagged) {
+      _addChange(run,
+          workId: ref.id,
+          ao3Id: ref.ao3Id,
+          title: work?.title ?? 'A bookmarked fic',
+          types: <SyncChangeType>{SyncChangeType.hiddenOrDeleted},
+          details: <String>['No longer shown on AO3']);
+    }
     if (_settings.notices) {
       final bool exists = await _syncDao.noticeExists(
         kind: NoticeKind.workDeleted,
@@ -1483,7 +1851,6 @@ class SyncService extends ChangeNotifier {
         detail: 'AO3 no longer shows this work',
       );
       if (!exists) {
-        final Work? work = await _workDao.findById(ref.id);
         await _syncDao.addNotice(Notice(
           kind: NoticeKind.workDeleted,
           workId: ref.id,
@@ -1762,6 +2129,168 @@ class SyncService extends ChangeNotifier {
     notifyListeners();
   }
 
+  /// Notes a page that could not be read for the import health report.
+  static void _noteUnreadable(_Run run, int page, String reason) {
+    run.unreadablePages++;
+    run.problems.add('Bookmark page $page: $reason.');
+    run.healthPages.add(SyncHealthPage(
+      page: page,
+      found: 0,
+      withTags: 0,
+      unreadable: true,
+      note: reason,
+    ));
+  }
+
+  /// A short mark of what a bookmark page holds. A routine sync uses it to
+  /// skip the saves for a page that did not change since the last sync.
+  static String _pageFingerprint(
+    List<ParsedBookmark> bookmarks,
+    int? totalPages,
+    int? totalBookmarks,
+  ) {
+    return jsonEncode(<Object?>[
+      totalPages,
+      totalBookmarks,
+      for (final ParsedBookmark b in bookmarks)
+        <Object?>[
+          b.ao3Id,
+          b.title,
+          b.wordCount,
+          b.chaptersPosted,
+          b.chaptersTotal,
+          b.lastUpdated?.millisecondsSinceEpoch,
+          b.summary,
+          <String>[
+            for (final ParsedTag t in b.tags) '${t.kind.name}:${t.name}'
+          ],
+          b.bookmarkTags,
+          b.bookmarkNotes,
+        ],
+    ]);
+  }
+
+  Future<Map<String, dynamic>> _loadPageCache() async {
+    try {
+      final String? raw = await _settingsDao.read('sync.pageCache');
+      if (raw == null || raw.trim().isEmpty) {
+        return <String, dynamic>{};
+      }
+      final Object? decoded = jsonDecode(raw);
+      if (decoded is Map<String, dynamic>) {
+        return decoded;
+      }
+    } on Object {
+      // A broken cache only means the next page is read in full.
+    }
+    return <String, dynamic>{};
+  }
+
+  Future<void> _savePageCache(Map<String, dynamic> cache) async {
+    try {
+      while (cache.length > 60) {
+        cache.remove(cache.keys.first);
+      }
+      await _settingsDao.write('sync.pageCache', jsonEncode(cache));
+    } on Object {
+      // The cache is only a shortcut.
+    }
+  }
+
+  static void _addChange(
+    _Run run, {
+    int? workId,
+    String? ao3Id,
+    required String title,
+    required Set<SyncChangeType> types,
+    required List<String> details,
+  }) {
+    final SyncFicChange change = SyncFicChange(
+      workId: workId,
+      ao3Id: ao3Id,
+      title: title,
+      types: types,
+      details: details,
+    );
+    final int at = run.changes.indexWhere((SyncFicChange old) {
+      if (workId != null && old.workId == workId) {
+        return true;
+      }
+      return ao3Id != null && ao3Id.isNotEmpty && old.ao3Id == ao3Id;
+    });
+    if (at >= 0) {
+      run.changes[at] = run.changes[at].merged(change);
+    } else {
+      run.changes.add(change);
+    }
+  }
+
+  static String _cleanTag(String value) =>
+      value.replaceAll(RegExp(r'[\s\u00A0]+'), ' ').trim().toLowerCase();
+
+  static Set<String> _tagSet(Work work) {
+    return <String>{
+      for (final Tag tag in work.tags) _cleanTag(tag.name),
+    };
+  }
+
+  /// Notes what changed on a fic between two copies (new chapter, word count,
+  /// tags, summary, or removal from AO3).
+  static void _recordWorkDiff(_Run run, Work before, Work after) {
+    final Set<SyncChangeType> types = <SyncChangeType>{};
+    final List<String> details = <String>[];
+    final int wasChapters = before.chaptersPosted ?? 0;
+    final int nowChapters = after.chaptersPosted ?? 0;
+    if (nowChapters > wasChapters) {
+      types.add(SyncChangeType.newChapter);
+      details.add('Chapter $nowChapters (was $wasChapters)');
+    }
+    final int wasWords = before.wordCount ?? 0;
+    final int nowWords = after.wordCount ?? 0;
+    if (wasWords != nowWords) {
+      types.add(SyncChangeType.wordCount);
+      details.add('$wasWords to $nowWords words');
+    }
+    final Set<String> wasTags = _tagSet(before);
+    final Set<String> nowTags = _tagSet(after);
+    if (wasTags.length != nowTags.length || !wasTags.containsAll(nowTags)) {
+      final List<String> added = nowTags.toList()..sort();
+      final List<String> gone = wasTags.toList()..sort();
+      final List<String> newOnes = <String>[
+        for (final String tag in added)
+          if (!wasTags.contains(tag)) tag,
+      ];
+      final List<String> oldOnes = <String>[
+        for (final String tag in gone)
+          if (!nowTags.contains(tag)) tag,
+      ];
+      if (newOnes.isNotEmpty || oldOnes.isNotEmpty) {
+        types.add(SyncChangeType.tags);
+        final String detail = <String>[
+          if (newOnes.isNotEmpty) 'Added: ${newOnes.join(', ')}',
+          if (oldOnes.isNotEmpty) 'Removed: ${oldOnes.join(', ')}',
+        ].join('. ');
+        details.add(detail);
+      }
+    }
+    if ((before.summary ?? '').trim() != (after.summary ?? '').trim()) {
+      types.add(SyncChangeType.summary);
+      details.add('Summary changed');
+    }
+    if (!before.isDeletedOnAo3 && after.isDeletedOnAo3) {
+      types.add(SyncChangeType.hiddenOrDeleted);
+      details.add('No longer shown on AO3');
+    }
+    if (types.isNotEmpty) {
+      _addChange(run,
+          workId: after.id ?? before.id,
+          ao3Id: after.ao3Id,
+          title: after.title,
+          types: types,
+          details: details);
+    }
+  }
+
   static bool _looksMarkedForLater(ParsedBookmark bookmark) {
     return bookmark.bookmarkTags
         .any((String tag) => tag.toLowerCase() == 'marked for later');
@@ -1814,6 +2343,12 @@ class _Run {
   int bookmarksWithTags = 0;
   int noticesMade = 0;
   int pagesRead = 0;
+  int unreadablePages = 0;
+  int unreadableWorkPages = 0;
+  int? healthAo3Count;
+  final List<SyncHealthPage> healthPages = <SyncHealthPage>[];
+  final List<String> problems = <String>[];
+  final List<SyncFicChange> changes = <SyncFicChange>[];
   String? message;
   bool needsSignIn = false;
   bool stopped = false;

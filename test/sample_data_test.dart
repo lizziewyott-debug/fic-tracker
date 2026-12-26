@@ -12,6 +12,7 @@ const List<TagKind> _expectedKindOrder = <TagKind>[
   TagKind.character,
   TagKind.rating,
   TagKind.warning,
+  TagKind.category,
   TagKind.freeform,
   TagKind.bookmark,
   TagKind.customLabel,

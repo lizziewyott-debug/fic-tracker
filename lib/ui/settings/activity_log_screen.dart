@@ -106,7 +106,7 @@ class _ActivityLogScreenState extends State<ActivityLogScreen> {
       if (mounted) {
         await _say(tr(
             'screen.settings.activity.log.screen.the_log_could_not_be_saved',
-            <String, String>{'value1': '$error'}));
+            <String, String>{'value1': describeProblem(error).message}));
       }
     }
   }
@@ -158,6 +158,46 @@ class _ActivityLogScreenState extends State<ActivityLogScreen> {
   @override
   Widget build(BuildContext context) {
     final ThemeData theme = Theme.of(context);
+    final bool largeText = MediaQuery.textScalerOf(context).scale(14) > 18;
+    final Widget searchField = TextField(
+      key: const ValueKey<String>('activity-search'),
+      controller: _search,
+      decoration: InputDecoration(
+        labelText: tr('screen.settings.activity.log.screen.search_the_log'),
+        prefixIcon: const Icon(Icons.search),
+        isDense: true,
+      ),
+      onChanged: (String _) => _load(),
+    );
+    final Widget kindPicker = DropdownButton<ActivityKind?>(
+      key: const ValueKey<String>('activity-kind'),
+      value: _kind,
+      isExpanded: largeText,
+      hint: Text(tr('screen.downloads.storage.screen.all')),
+      items: <DropdownMenuItem<ActivityKind?>>[
+        DropdownMenuItem<ActivityKind?>(
+          value: null,
+          child: Text(
+            tr('screen.downloads.storage.screen.all'),
+            maxLines: 1,
+            overflow: TextOverflow.ellipsis,
+          ),
+        ),
+        for (final ActivityKind kind in ActivityKind.values)
+          DropdownMenuItem<ActivityKind?>(
+            value: kind,
+            child: Text(
+              kind.label,
+              maxLines: 1,
+              overflow: TextOverflow.ellipsis,
+            ),
+          ),
+      ],
+      onChanged: (ActivityKind? value) {
+        setState(() => _kind = value);
+        _load();
+      },
+    );
     return Scaffold(
       appBar: AppBar(
         title: Text(tr('screen.settings.activity.log.screen.activity_log')),
@@ -184,44 +224,18 @@ class _ActivityLogScreenState extends State<ActivityLogScreen> {
             tr('screen.settings.activity.log.screen.every_sync_import_bulk_change_bookmark'),
           ),
           const SizedBox(height: 10),
-          Row(
-            children: <Widget>[
-              Expanded(
-                child: TextField(
-                  key: const ValueKey<String>('activity-search'),
-                  controller: _search,
-                  decoration: InputDecoration(
-                    labelText: tr(
-                        'screen.settings.activity.log.screen.search_the_log'),
-                    prefixIcon: const Icon(Icons.search),
-                    isDense: true,
-                  ),
-                  onChanged: (String _) => _load(),
-                ),
-              ),
-              const SizedBox(width: 8),
-              DropdownButton<ActivityKind?>(
-                key: const ValueKey<String>('activity-kind'),
-                value: _kind,
-                hint: Text(tr('screen.downloads.storage.screen.all')),
-                items: <DropdownMenuItem<ActivityKind?>>[
-                  DropdownMenuItem<ActivityKind?>(
-                    value: null,
-                    child: Text(tr('screen.downloads.storage.screen.all')),
-                  ),
-                  for (final ActivityKind kind in ActivityKind.values)
-                    DropdownMenuItem<ActivityKind?>(
-                      value: kind,
-                      child: Text(kind.label),
-                    ),
-                ],
-                onChanged: (ActivityKind? value) {
-                  setState(() => _kind = value);
-                  _load();
-                },
-              ),
-            ],
-          ),
+          if (largeText) ...<Widget>[
+            searchField,
+            const SizedBox(height: 8),
+            SizedBox(width: double.infinity, child: kindPicker),
+          ] else
+            Row(
+              children: <Widget>[
+                Expanded(child: searchField),
+                const SizedBox(width: 8),
+                kindPicker,
+              ],
+            ),
           const SizedBox(height: 10),
           if (_loading)
             const Center(

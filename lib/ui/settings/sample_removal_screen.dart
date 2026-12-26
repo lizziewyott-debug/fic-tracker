@@ -8,6 +8,7 @@ import 'package:flutter/material.dart';
 import 'package:intl/intl.dart';
 
 import '../../app.dart';
+import '../../core/errors/plain_problem.dart';
 import '../../core/library/sample_removal.dart';
 import '../../core/models/work.dart';
 import '../../core/safety/activity_log.dart';
@@ -84,7 +85,9 @@ class _SampleRemovalScreenState extends State<SampleRemovalScreen> {
       setState(() {
         _loading = false;
         _messageOk = false;
-        _message = 'The sample list could not be read: $error';
+        _message = 'The sample list could not be read. '
+            '${describeProblem(error).whatIsSafe} '
+            '${describeProblem(error).whatToTry}';
       });
     }
   }
@@ -208,7 +211,11 @@ class _SampleRemovalScreenState extends State<SampleRemovalScreen> {
         return;
       }
       setState(() => _busy = false);
-      _say('Nothing was removed: $error', ok: false);
+      _say(
+          'Nothing was removed. '
+          '${describeProblem(error).whatIsSafe} '
+          '${describeProblem(error).whatToTry}',
+          ok: false);
     }
   }
 
@@ -234,7 +241,11 @@ class _SampleRemovalScreenState extends State<SampleRemovalScreen> {
         return;
       }
       setState(() => _busy = false);
-      _say('Undo did not finish: $error', ok: false);
+      _say(
+          'Undo did not finish. '
+          '${describeProblem(error).whatIsSafe} '
+          '${describeProblem(error).whatToTry}',
+          ok: false);
     }
   }
 
@@ -258,7 +269,11 @@ class _SampleRemovalScreenState extends State<SampleRemovalScreen> {
             .map((RemovalPreviewItem i) => i.work.id!));
       });
     } on Object catch (error) {
-      _say('The import batch could not be read: $error', ok: false);
+      _say(
+          'The import batch could not be read. '
+          '${describeProblem(error).whatIsSafe} '
+          '${describeProblem(error).whatToTry}',
+          ok: false);
     }
   }
 
@@ -284,7 +299,11 @@ class _SampleRemovalScreenState extends State<SampleRemovalScreen> {
     } on Object catch (error) {
       if (mounted) {
         setState(() => _busy = false);
-        _say('The search did not finish: $error', ok: false);
+        _say(
+            'The search did not finish. '
+            '${describeProblem(error).whatIsSafe} '
+            '${describeProblem(error).whatToTry}',
+            ok: false);
       }
     }
   }

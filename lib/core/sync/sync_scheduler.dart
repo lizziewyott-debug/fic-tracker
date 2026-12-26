@@ -65,9 +65,18 @@ class SyncScheduler {
         return;
       }
     }
+    // Once a week, when the weekly full check is on, do a full check instead
+    // of the short sync. A full check reads changed fics and fics that may be
+    // gone.
+    bool full = false;
+    if (settings.weeklyFull) {
+      final DateTime? lastFull = await _service.lastFullCheckAt();
+      full = lastFull == null ||
+          DateTime.now().difference(lastFull) >= const Duration(days: 7);
+    }
     // The "Only on Wi-Fi" switch is checked inside the sync, which waits and
     // says why. A tick that finds no Wi-Fi does nothing, and the next one tries
     // again, so a phone on mobile data never sends a request.
-    await _service.syncNow();
+    await _service.syncNow(full: full);
   }
 }

@@ -137,7 +137,7 @@ class _SearchScreenState extends State<SearchScreen>
         _searching = false;
         _problem = tr(
             'screen.search.search.screen.the_search_could_not_finish_value1',
-            <String, String>{'value1': '$error'});
+            <String, String>{'value1': describeProblem(error).message});
       });
     }
   }
@@ -187,7 +187,7 @@ class _SearchScreenState extends State<SearchScreen>
           _indexing = false;
           _problem = tr(
               'screen.search.search.screen.the_saved_files_could_not_be',
-              <String, String>{'value1': '$error'});
+              <String, String>{'value1': describeProblem(error).message});
         });
       }
     }

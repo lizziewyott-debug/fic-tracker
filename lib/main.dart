@@ -10,6 +10,7 @@ import 'dart:io';
 import 'package:flutter/material.dart';
 import 'package:path_provider/path_provider.dart';
 
+import 'core/profiles/portable_mode.dart';
 import 'core/profiles/profile_store.dart';
 import 'startup.dart';
 
@@ -19,7 +20,14 @@ Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
 
   final Directory support = await getApplicationSupportDirectory();
-  final ProfileStore store = ProfileStore(rootFolder: support.path);
+  final AppDataRoot dataRoot = resolveAppDataRoot(
+    executablePath: Platform.resolvedExecutable,
+    supportPath: support.path,
+  );
+  if (dataRoot.portable) {
+    await Directory(dataRoot.path).create(recursive: true);
+  }
+  final ProfileStore store = ProfileStore(rootFolder: dataRoot.path);
 
   Profile first;
   try {
@@ -34,5 +42,10 @@ Future<void> main() async {
     );
   }
 
-  runApp(ProfileGate(store: store, appVersion: kAppVersion, first: first));
+  runApp(ProfileGate(
+    store: store,
+    appVersion: kAppVersion,
+    first: first,
+    portable: dataRoot.portable,
+  ));
 }

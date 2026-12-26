@@ -97,7 +97,7 @@ class _TagPageScreenState extends State<TagPageScreen> {
           _loading = false;
           _problem = tr(
               'screen.browse.tag.page.screen.this_page_could_not_be_read',
-              <String, String>{'value1': '$error'});
+              <String, String>{'value1': describeProblem(error).message});
         });
       }
     }

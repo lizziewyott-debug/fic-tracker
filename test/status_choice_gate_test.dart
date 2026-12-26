@@ -104,6 +104,16 @@ void main() {
       appVersion: '1.1.0-test',
       first: first,
     ));
+    // Home is the main page now. Close the tour, then open the Library.
+    final Finder skip = find.byKey(const ValueKey<String>('tour-skip'));
+    await waitFor(tester, skip, what: 'the tour');
+    await tester.tap(skip);
+    await settleAsync(tester, rounds: 20);
+    final Finder library =
+        find.byKey(const ValueKey<String>('rail-page-library_all'));
+    await waitFor(tester, library, what: 'the Library link');
+    await tester.ensureVisible(library);
+    await tester.tap(library);
     await waitFor(tester, find.byType(LibraryScreen), what: 'the library');
     return tester.widget<AppScope>(find.byType(AppScope));
   }

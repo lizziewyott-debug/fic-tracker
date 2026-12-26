@@ -9,6 +9,7 @@ import 'package:flutter/material.dart';
 import '../../core/updates/update_controller.dart';
 import '../../core/updates/update_service.dart';
 import '../../core/i18n/strings.dart';
+import '../common/problem_notice.dart';
 
 /// Watches the controller and opens the question when a newer version appears.
 class UpdatePrompt extends StatefulWidget {
@@ -147,15 +148,15 @@ class _UpdateDialogState extends State<_UpdateDialog> {
                   ],
                   if (_problem != null) ...<Widget>[
                     const SizedBox(height: 12),
-                    Text(
-                      _problem!,
-                      style: TextStyle(
-                        color: Theme.of(context).colorScheme.error,
+                    ProblemNotice(
+                      key: const ValueKey<String>('update-problem'),
+                      problem: PlainProblem(
+                        whatHappened: _problem!,
+                        whatIsSafe: tr(
+                            'screen.updates.update.prompt.the_version_you_have_still_works'),
+                        whatToTry: tr('error.try.connection'),
                       ),
-                    ),
-                    const SizedBox(height: 6),
-                    Text(
-                      tr('screen.updates.update.prompt.the_version_you_have_still_works'),
+                      doing: tr('error.action.update'),
                     ),
                   ],
                   if (_finished && _problem == null) ...<Widget>[

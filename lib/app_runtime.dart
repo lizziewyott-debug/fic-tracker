@@ -72,6 +72,7 @@ class AppRuntime {
     required this.updates,
     required this.libraryRevision,
     this.startupNotice,
+    this.portable = false,
   });
 
   final Profile profile;
@@ -95,6 +96,10 @@ class AppRuntime {
   final UpdateController updates;
   final ValueNotifier<int> libraryRevision;
   final String? startupNotice;
+
+  /// True when the app runs from the portable Windows zip and keeps data next
+  /// to the program.
+  final bool portable;
 
   bool _closed = false;
 
@@ -137,6 +142,7 @@ Future<AppRuntime> openAppRuntime({
   WindowsHost? windowsHost,
   bool enableSync = true,
   bool safeMode = false,
+  bool portable = false,
 }) async {
   final String root = profiles.folderFor(profile.id);
   await Directory(root).create(recursive: true);
@@ -154,8 +160,11 @@ Future<AppRuntime> openAppRuntime({
   await language.load();
   L10n.controller = language;
 
-  final WindowsExtras windowsExtras =
-      WindowsExtras(settings: settings, host: windowsHost);
+  final WindowsExtras windowsExtras = WindowsExtras(
+    settings: settings,
+    host: windowsHost,
+    portable: portable,
+  );
   await windowsExtras.load();
   WindowsExtras.shared = windowsExtras;
 
@@ -269,6 +278,7 @@ Future<AppRuntime> openAppRuntime({
     conflictDao: BookmarkConflictDao(database),
     diagnosticsFolder: Directory(p.join(root, 'diagnostics')),
     removalService: removalService,
+    awaitFix: true,
   );
   final Connectivity connectivity = Connectivity();
   Future<bool> onWifi() async {
@@ -342,23 +352,29 @@ Future<AppRuntime> openAppRuntime({
       return;
     }
     final DownloadSettings downloadSettings = downloads.settings;
-    List<Work> works = const <Work>[];
-    DownloadSource kind = DownloadSource.autoNew;
-    if (downloadSettings.autoDownloadNew) {
-      works = await downloads.worksWithoutFiles(limit: 20);
-    } else if (downloadSettings.autoDownloadUpdated) {
-      kind = DownloadSource.autoUpdated;
-      works = await downloads.worksWithOldFiles(limit: 10);
+    final List<Work> newWorks = downloadSettings.autoDownloadNew
+        ? await downloads.worksWithoutFiles(limit: 20)
+        : const <Work>[];
+    final List<Work> updatedWorks = downloadSettings.autoDownloadUpdated
+        ? await downloads.worksWithOldFiles(limit: 10)
+        : const <Work>[];
+    // Both switches can be on. Each job waits its turn in the queue.
+    if (newWorks.isNotEmpty) {
+      final int jobId = await downloadQueue.createJob(
+        works: newWorks,
+        formats: downloadSettings.formats,
+        kind: DownloadSource.autoNew,
+      );
+      unawaited(downloadQueue.start(jobId));
     }
-    if (works.isEmpty) {
-      return;
+    if (updatedWorks.isNotEmpty) {
+      final int jobId = await downloadQueue.createJob(
+        works: updatedWorks,
+        formats: downloadSettings.formats,
+        kind: DownloadSource.autoUpdated,
+      );
+      unawaited(downloadQueue.start(jobId));
     }
-    final int jobId = await downloadQueue.createJob(
-      works: works,
-      formats: downloadSettings.formats,
-      kind: kind,
-    );
-    unawaited(downloadQueue.start(jobId));
   };
 
   try {
@@ -376,6 +392,16 @@ Future<AppRuntime> openAppRuntime({
     service: UpdateService(currentVersion: appVersion),
     settings: settings,
     folder: Directory(p.join(root, 'updates')),
+    backupBeforeUpdate: () async {
+      final BackupInfo info = await backups.createBackup(
+        note: tr('rollback.backup_before_update_note'),
+      );
+      if (!info.isVerified) {
+        throw BackupException(
+            info.note ?? tr('rollback.backup_before_update_failed'));
+      }
+      return info.path;
+    },
   );
   await updates.load();
   if (Platform.isAndroid) {
@@ -413,6 +439,7 @@ Future<AppRuntime> openAppRuntime({
     updates: updates,
     libraryRevision: ValueNotifier<int>(0),
     startupNotice: startupNotice,
+    portable: portable,
   );
   return runtime;
 }

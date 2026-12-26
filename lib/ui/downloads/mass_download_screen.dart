@@ -113,7 +113,7 @@ class _MassDownloadScreenState extends State<MassDownloadScreen> {
         SnackBar(
           content: Text(tr(
               'screen.downloads.mass.download.screen.the_list_of_fics_could_not',
-              <String, String>{'value1': '$error'})),
+              <String, String>{'value1': describeProblem(error).message})),
         ),
       );
       return;

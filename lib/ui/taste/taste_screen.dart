@@ -311,6 +311,8 @@ class _Chips extends StatelessWidget {
                     'value1': tag.name,
                     'value2': tag.average.toStringAsFixed(1)
                   }),
+              onTap: () => openLibraryForTag(chipContext, tag.name),
+              onLongPress: () => showTagMenu(chipContext, tag.name),
               child: ExcludeSemantics(
                 child: GestureDetector(
                   onLongPress: () => showTagMenu(chipContext, tag.name),

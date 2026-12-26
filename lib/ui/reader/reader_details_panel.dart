@@ -30,7 +30,7 @@ class ReaderDetailsPanel extends StatelessWidget {
     } on Object catch (error) {
       problem = tr(
           'screen.reader.reader.details.panel.the_library_could_not_be_read',
-          <String, String>{'value1': '$error'});
+          <String, String>{'value1': describeProblem(error).message});
     }
     if (!context.mounted) {
       return;
@@ -164,11 +164,13 @@ class _PanelBody extends StatelessWidget {
                   Icon(group.icon,
                       size: 15, color: theme.colorScheme.onSurfaceVariant),
                   const SizedBox(width: 6),
-                  Text(
-                    group.label,
-                    style: theme.textTheme.labelLarge?.copyWith(
-                      color: theme.colorScheme.onSurfaceVariant,
-                      fontWeight: FontWeight.w600,
+                  Expanded(
+                    child: Text(
+                      group.label,
+                      style: theme.textTheme.labelLarge?.copyWith(
+                        color: theme.colorScheme.onSurfaceVariant,
+                        fontWeight: FontWeight.w600,
+                      ),
                     ),
                   ),
                 ],
@@ -231,6 +233,8 @@ class _TagChip extends StatelessWidget {
       label: tr(
           'screen.reader.reader.details.panel.value1_tap_to_show_every_fic',
           <String, String>{'value1': label}),
+      onTap: () => openLibraryForTag(context, label, bookmark: bookmark),
+      onLongPress: () => showTagMenu(context, label, bookmark: bookmark),
       onTapHint:
           tr('screen.reader.reader.details.panel.show_fics_with_this_tag'),
       child: ExcludeSemantics(
@@ -247,15 +251,16 @@ class _TagChip extends StatelessWidget {
               padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 8),
               child: ConstrainedBox(
                 constraints: const BoxConstraints(minHeight: 24),
-                child: Row(
-                  mainAxisSize: MainAxisSize.min,
+                child: Wrap(
+                  crossAxisAlignment: WrapCrossAlignment.center,
+                  spacing: 4,
+                  runSpacing: 2,
                   children: <Widget>[
                     Text(
                       label,
                       style: theme.textTheme.bodySmall
                           ?.copyWith(color: scheme.onSurface),
                     ),
-                    const SizedBox(width: 4),
                     Icon(Icons.filter_alt_outlined,
                         size: 13, color: scheme.onSurfaceVariant),
                   ],

@@ -148,7 +148,7 @@ class _SyncDevicesScreenState extends State<SyncDevicesScreen> {
         _busy = false;
         _status = tr(
             'screen.sync.sync.devices.screen.the_file_was_not_written_value1',
-            <String, String>{'value1': '$error'});
+            <String, String>{'value1': describeProblem(error).message});
       });
     }
   }
@@ -173,7 +173,7 @@ class _SyncDevicesScreenState extends State<SyncDevicesScreen> {
       if (mounted) {
         setState(() => _status = tr(
             'screen.sync.sync.devices.screen.the_folder_was_not_changed_value1',
-            <String, String>{'value1': '$error'}));
+            <String, String>{'value1': describeProblem(error).message}));
       }
     }
   }
@@ -256,7 +256,7 @@ class _SyncDevicesScreenState extends State<SyncDevicesScreen> {
       }
       setState(() {
         _busy = false;
-        _status = '$error';
+        _status = describeProblem(error).message;
       });
     }
   }
@@ -460,7 +460,7 @@ class _SyncDevicesScreenState extends State<SyncDevicesScreen> {
         _busy = false;
         _status = tr(
             'screen.sync.sync.devices.screen.the_import_was_not_undone_value1',
-            <String, String>{'value1': '$error'});
+            <String, String>{'value1': describeProblem(error).message});
       });
     }
   }

@@ -82,7 +82,7 @@ class _StatusChoiceScreenState extends State<StatusChoiceScreen> {
       setState(() {
         _loading = false;
         _error = tr('screen.status.choice.load_error',
-            <String, String>{'value1': '$error'});
+            <String, String>{'value1': describeProblem(error).message});
       });
     }
   }
@@ -155,7 +155,7 @@ class _StatusChoiceScreenState extends State<StatusChoiceScreen> {
       setState(() {
         _saving = false;
         _error = tr('screen.status.choice.save_error',
-            <String, String>{'value1': '$error'});
+            <String, String>{'value1': describeProblem(error).message});
       });
       return;
     }

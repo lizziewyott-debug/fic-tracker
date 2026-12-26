@@ -112,7 +112,7 @@ class _ProfilesScreenState extends State<ProfilesScreen> {
       await _afterChange();
     } on Object catch (error) {
       _say(tr('screen.settings.profiles.screen.the_profile_could_not_be_made',
-          <String, String>{'value1': '$error'}));
+          <String, String>{'value1': describeProblem(error).message}));
     }
   }
 

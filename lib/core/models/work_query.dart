@@ -29,10 +29,12 @@ class WorkQuery {
     this.excludedTags = const <String>{},
     this.bookmarkTags = const <String>{},
     this.excludedBookmarkTags = const <String>{},
+    this.workIds = const <int>{},
     this.tagMatchAll = true,
     this.favoritesOnly = false,
     this.downloadedOnly = false,
     this.showDeleted = false,
+    this.deletedOnly = false,
     this.priority,
     this.sort = WorkSort.updated,
     this.ascending = false,
@@ -64,6 +66,9 @@ class WorkQuery {
   /// Works with any of these bookmark tags are left out.
   final Set<String> excludedBookmarkTags;
 
+  /// Only these fic ids. Used by "open Library filtered to changed fics".
+  final Set<int> workIds;
+
   /// True means "all of these"; false means "any of these", for [tags].
   final bool tagMatchAll;
 
@@ -72,6 +77,9 @@ class WorkQuery {
 
   /// Show works that AO3 removed or I hid. They are flagged in the list.
   final bool showDeleted;
+
+  /// Show only works that AO3 removed (not hidden ones).
+  final bool deletedOnly;
 
   final Priority? priority;
 
@@ -90,8 +98,11 @@ class WorkQuery {
       excludedTags.isNotEmpty ||
       bookmarkTags.isNotEmpty ||
       excludedBookmarkTags.isNotEmpty ||
+      workIds.isNotEmpty ||
       favoritesOnly ||
       downloadedOnly ||
+      showDeleted ||
+      deletedOnly ||
       priority != null;
 
   WorkQuery copyWith({
@@ -105,10 +116,12 @@ class WorkQuery {
     Set<String>? excludedTags,
     Set<String>? bookmarkTags,
     Set<String>? excludedBookmarkTags,
+    Set<int>? workIds,
     bool? tagMatchAll,
     bool? favoritesOnly,
     bool? downloadedOnly,
     bool? showDeleted,
+    bool? deletedOnly,
     Priority? priority,
     bool clearPriority = false,
     WorkSort? sort,
@@ -126,10 +139,12 @@ class WorkQuery {
       excludedTags: excludedTags ?? this.excludedTags,
       bookmarkTags: bookmarkTags ?? this.bookmarkTags,
       excludedBookmarkTags: excludedBookmarkTags ?? this.excludedBookmarkTags,
+      workIds: workIds ?? this.workIds,
       tagMatchAll: tagMatchAll ?? this.tagMatchAll,
       favoritesOnly: favoritesOnly ?? this.favoritesOnly,
       downloadedOnly: downloadedOnly ?? this.downloadedOnly,
       showDeleted: showDeleted ?? this.showDeleted,
+      deletedOnly: deletedOnly ?? this.deletedOnly,
       priority: clearPriority ? null : (priority ?? this.priority),
       sort: sort ?? this.sort,
       ascending: ascending ?? this.ascending,

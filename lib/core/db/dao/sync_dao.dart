@@ -99,6 +99,30 @@ class SyncDao {
     return rows.map(SyncRunRecord.fromMap).toList();
   }
 
+  /// When a full check last finished, from a full sync or a first import.
+  Future<DateTime?> lastFullCheckAt() async {
+    final List<Map<String, Object?>> rows = await _db.query(
+      'sync_runs',
+      columns: <String>['started_at'],
+      where: 'kind IN (?, ?) AND state = ?',
+      whereArgs: <Object?>[
+        SyncKind.full.name,
+        SyncKind.importAll.name,
+        'done',
+      ],
+      orderBy: 'started_at DESC',
+      limit: 1,
+    );
+    if (rows.isEmpty) {
+      return null;
+    }
+    final Object? value = rows.first['started_at'];
+    if (value is! int) {
+      return null;
+    }
+    return DateTime.fromMillisecondsSinceEpoch(value);
+  }
+
   // ---------------------------------------------------------------- notices
 
   Future<void> addNotice(Notice notice) async {

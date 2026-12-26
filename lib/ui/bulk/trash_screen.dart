@@ -112,21 +112,20 @@ class _TrashScreenState extends State<TrashScreen> {
                   ),
                   const SizedBox(height: 8),
                 ],
-                Row(
-                  children: <Widget>[
-                    FilledButton.icon(
-                      key: const ValueKey<String>('trash-restore-all'),
-                      onPressed:
-                          _busy || _fics.isEmpty ? null : () => _restore(_fics),
-                      icon: const Icon(Icons.restore, size: 18),
-                      label: Text(
-                        _fics.isEmpty
-                            ? tr('screen.bulk.trash.screen.nothing_to_put_back')
-                            : tr('screen.bulk.trash.screen.put_all_value1_back',
-                                <String, String>{'value1': '${_fics.length}'}),
-                      ),
+                Align(
+                  alignment: Alignment.centerLeft,
+                  child: FilledButton.icon(
+                    key: const ValueKey<String>('trash-restore-all'),
+                    onPressed:
+                        _busy || _fics.isEmpty ? null : () => _restore(_fics),
+                    icon: const Icon(Icons.restore, size: 18),
+                    label: Text(
+                      _fics.isEmpty
+                          ? tr('screen.bulk.trash.screen.nothing_to_put_back')
+                          : tr('screen.bulk.trash.screen.put_all_value1_back',
+                              <String, String>{'value1': '${_fics.length}'}),
                     ),
-                  ],
+                  ),
                 ),
                 const SizedBox(height: 10),
                 for (final Work work in _fics)

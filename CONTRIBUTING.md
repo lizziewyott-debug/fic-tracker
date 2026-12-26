@@ -110,6 +110,47 @@ password, a backup place that is missing and a half-saved copy, a restore from
 a chosen folder, the comparison of an old and a new copy, the health check and
 safe mode.
 
+Stage 8 adds `test/stage8_*_test.dart` with made-up data for Home widgets
+(including Favorite tags and Fandoms), every side rail and Sync button state,
+simplified sync, tag renames, sync reports, page-level resume, rollback, test
+restore, local `.ficsync` transfer, portable Windows data paths, and the
+automated accessibility checks below. Keep these tests with the features they
+cover. Do not replace an older test file with a new one.
+
+## Accessibility checks
+
+Every screen must work with no mouse:
+
+- Reach every action with Tab, see where focus is, and activate it with Enter
+  or Space. Dialogs keep focus inside until they close.
+- Give buttons and icons a plain label or tooltip, and announce progress and
+  results to screen readers with `Semantics` or `SemanticsService.announce`.
+- Use only the theme colours from `AppPalette`. Body and muted text must stay at
+  4.5:1 or better against their background and cards. `test/theme_contrast_test.dart`
+  checks every theme and status colour.
+- Let text grow to at least twice the normal size. Use `Wrap`, `Expanded` or
+  scrolling instead of fixed-width rows that clip. The Stage 8 layout tests
+  pump the main screens at large text and fail on overflow.
+
+Run `flutter test test/theme_contrast_test.dart` and the Stage 8 accessibility
+tests before a pull request. No real screen reader is available in the test
+environment, so say in your pull request what you tried on a real device.
+
+## Portable Windows copy
+
+The release workflow makes an extra file, `FicTracker-Portable.zip`, beside the
+installer and APK. It is the same Windows build with a `portable.txt` marker
+next to `fic_tracker.exe` and a short `Portable-Readme.txt`. When the marker is
+present on Windows, `lib/core/profiles/portable_mode.dart` puts every profile,
+database, backup and download in `FicTrackerData` next to the app. The copy does
+not use the installer, AppData or the start-with-Windows registry entry.
+
+The stable file names are `FicTracker-Setup.exe`, `FicTracker.apk` and
+`FicTracker-Portable.zip`. Keep them stable so README links keep working. The
+release workflow writes `SHA256SUMS.txt` with the versioned files, and
+`.github/workflows/readme-release.yml` adds the portable zip and its checksum
+to the README download table automatically.
+
 ## Pre-release versions
 
 A version with a hyphen in its name is a pre-release, for example
@@ -177,6 +218,7 @@ the two files disagree.
 
 - The three commands in "Run the tests" pass.
 - The change uses made-up data in every test.
+- New and changed screens pass the accessibility checks above.
 - A new menu word goes into `assets/i18n/en.json`, and `python3
   tool/generate_strings.py` has been run.
 - A new package or font is in [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md).

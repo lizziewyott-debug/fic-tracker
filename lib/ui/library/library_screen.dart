@@ -8,6 +8,7 @@
 library;
 
 import 'dart:async';
+import 'dart:convert';
 
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
@@ -22,6 +23,8 @@ import '../../core/org/org_store.dart';
 import '../../core/library/bulk_actions.dart';
 import '../../core/library/bulk_edit.dart';
 import '../../core/library/library_columns.dart';
+import '../../core/library/library_display.dart';
+import '../../core/library/library_screen_prefs.dart';
 import '../../core/library/selection.dart';
 import '../../core/models/work_query.dart';
 import '../../theme/palettes.dart';
@@ -36,7 +39,10 @@ import 'bulk_edit_bar.dart';
 import 'column_chooser_dialog.dart';
 import 'column_values.dart';
 import 'library_controller.dart';
+import 'library_display_dialog.dart';
+import 'quick_filter_bar.dart';
 import 'saved_search_store.dart';
+import 'work_cover_card.dart';
 import 'saved_searches_sheet.dart';
 import 'tag_filter_bar.dart';
 import 'work_card.dart';
@@ -44,11 +50,15 @@ import 'work_row.dart';
 import '../../core/i18n/strings.dart';
 
 class LibraryScreen extends StatefulWidget {
-  const LibraryScreen({super.key, this.initialQuery});
+  const LibraryScreen({super.key, this.initialQuery, this.screenId});
 
   /// A filter to start with, such as one tag from a work page. Back returns to
   /// the screen that opened this one.
   final WorkQuery? initialQuery;
+
+  /// Which shell page this is, such as `library.reading`. When set, the sort
+  /// and filters are remembered for this screen. Null leaves them unremembered.
+  final String? screenId;
 
   @override
   State<LibraryScreen> createState() => _LibraryScreenState();
@@ -94,6 +104,18 @@ class _LibraryScreenState extends State<LibraryScreen> {
   Map<String, Map<String, String>> _customValues =
       <String, Map<String, String>>{};
 
+  // Display choices: row size and grouping, plus saved layouts.
+  LibraryDisplayStore? _displayStore;
+  LibraryDisplay _display = const LibraryDisplay();
+
+  // Remembered sort and filters for this screen.
+  LibraryScreenPrefsStore? _prefsStore;
+  bool _prefsReady = false;
+  String _lastPrefsSignature = '';
+
+  // Bumped when saved filters change, so the quick filter bar reads them again.
+  int _savedFilterVersion = 0;
+
   @override
   void didChangeDependencies() {
     super.didChangeDependencies();
@@ -116,30 +138,47 @@ class _LibraryScreenState extends State<LibraryScreen> {
       if (!mounted) {
         return;
       }
-      final WorkQuery? start = widget.initialQuery;
-      if (start != null) {
-        await controller.setQuery(start);
-        return;
-      }
-      // The last chosen sort is used again next time.
       final LibraryColumnStore store = LibraryColumnStore(scope.settingsDao);
+      final LibraryDisplayStore displayStore =
+          LibraryDisplayStore(scope.settingsDao);
+      final LibraryScreenPrefsStore prefsStore =
+          LibraryScreenPrefsStore(scope.settingsDao);
       final ColumnConfig config = await store.load();
       final Map<String, Map<String, String>> values = await store.allValues();
-      if (mounted) {
-        setState(() {
-          _columnStore = store;
-          _columns = config;
-          _customValues = values;
-        });
+      final LibraryDisplay display = await displayStore.loadDisplay();
+      WorkQuery? start = widget.initialQuery;
+      if (widget.screenId != null) {
+        final WorkQuery? remembered = await prefsStore.load(widget.screenId!);
+        if (remembered != null) {
+          start = remembered;
+        }
       }
-      final String? saved = await scope.settingsDao.read(kTagSortKey);
-      if (saved != null && mounted) {
-        for (final WorkSort sort in WorkSort.values) {
-          if (sort.name == saved && sort != controller.query.sort) {
-            await controller.setSort(sort);
+      if (start != null) {
+        await controller.setQuery(start);
+      } else if (widget.screenId == null) {
+        // The last chosen sort is used again next time.
+        final String? saved = await scope.settingsDao.read(kTagSortKey);
+        if (saved != null && mounted) {
+          for (final WorkSort sort in WorkSort.values) {
+            if (sort.name == saved && sort != controller.query.sort) {
+              await controller.setSort(sort);
+            }
           }
         }
       }
+      if (!mounted) {
+        return;
+      }
+      setState(() {
+        _columnStore = store;
+        _displayStore = displayStore;
+        _prefsStore = prefsStore;
+        _columns = config;
+        _customValues = values;
+        _display = display;
+        _lastPrefsSignature = jsonEncode(libraryQueryToJson(controller.query));
+        _prefsReady = true;
+      });
     });
   }
 
@@ -185,6 +224,17 @@ class _LibraryScreenState extends State<LibraryScreen> {
         for (final Work work in current.works)
           if (work.id != null) work.id!,
       ]);
+    }
+    final LibraryController? latest = _controller;
+    if (_prefsReady &&
+        widget.screenId != null &&
+        latest != null &&
+        _prefsStore != null) {
+      final String signature = jsonEncode(libraryQueryToJson(latest.query));
+      if (signature != _lastPrefsSignature) {
+        _lastPrefsSignature = signature;
+        unawaited(_prefsStore!.save(widget.screenId!, latest.query));
+      }
     }
     final int length = _controller?.works.length ?? 0;
     setState(() {
@@ -571,6 +621,9 @@ class _LibraryScreenState extends State<LibraryScreen> {
       context,
       store: SavedSearchStore(scope.database.db),
     );
+    if (mounted) {
+      setState(() => _savedFilterVersion++);
+    }
     final LibraryController? controller = _controller;
     if (picked == null || !mounted || controller == null) {
       return;
@@ -578,6 +631,38 @@ class _LibraryScreenState extends State<LibraryScreen> {
     _search.clear();
     await controller.setQuery(picked.applyTo(controller.query));
     await scope.settingsDao.write(kTagSortKey, picked.sort.name);
+  }
+
+  Future<void> _openDisplay() async {
+    final LibraryDisplayStore? displayStore = _displayStore;
+    final LibraryColumnStore? columnStore = _columnStore;
+    if (displayStore == null || columnStore == null) {
+      return;
+    }
+    final LibraryDisplayChange? change = await showLibraryDisplayDialog(
+      context,
+      displayStore: displayStore,
+      columnStore: columnStore,
+      display: _display,
+      columns: _columns,
+    );
+    if (change == null || !mounted) {
+      return;
+    }
+    Map<String, Map<String, String>> values = _customValues;
+    if (change.columns != null) {
+      values = await columnStore.allValues();
+      if (!mounted) {
+        return;
+      }
+    }
+    setState(() {
+      _display = change.display;
+      if (change.columns != null) {
+        _columns = change.columns!;
+        _customValues = values;
+      }
+    });
   }
 
   Future<void> _chooseColumns() async {
@@ -653,6 +738,13 @@ class _LibraryScreenState extends State<LibraryScreen> {
             _moveSelection(1),
         const SingleActivator(LogicalKeyboardKey.arrowUp): () =>
             _moveSelection(-1),
+        if (_display.view ==
+            LibraryView.grid) ...<ShortcutActivator, VoidCallback>{
+          const SingleActivator(LogicalKeyboardKey.arrowRight): () =>
+              _moveSelection(1),
+          const SingleActivator(LogicalKeyboardKey.arrowLeft): () =>
+              _moveSelection(-1),
+        },
         const SingleActivator(LogicalKeyboardKey.enter): _openSelected,
         const SingleActivator(LogicalKeyboardKey.numpadEnter): _openSelected,
       },
@@ -669,12 +761,18 @@ class _LibraryScreenState extends State<LibraryScreen> {
               onSearchChanged: _onSearchChanged,
               onClearSearch: _clearSearch,
               onChooseColumns: _chooseColumns,
+              onChooseDisplay: _openDisplay,
               onOpenSaved: _openSavedSearches,
               onSearchEverything: _openSearchEverything,
               onSelectRule: _selectByRule,
             ),
             const SizedBox(height: 8),
             _StatusFilters(controller: controller),
+            QuickFilterBar(
+              key: ValueKey<String>('quick-filters-$_savedFilterVersion'),
+              controller: controller,
+              onSearchCleared: _search.clear,
+            ),
             if (_hasTagFilter(controller.query))
               TagFilterBar(controller: controller),
             if (_lastUndo != null && !_selection.isActive)
@@ -694,7 +792,8 @@ class _LibraryScreenState extends State<LibraryScreen> {
                 onClear: _clearSelection,
               ),
             Divider(height: 1, color: palette.border),
-            if (wide) const LibraryTableHeader(),
+            if (wide && _display.view == LibraryView.list)
+              const LibraryTableHeader(),
             Expanded(
               child: Focus(
                 focusNode: _listFocus,
@@ -795,6 +894,135 @@ class _LibraryScreenState extends State<LibraryScreen> {
       );
     }
 
+    final Map<int, int> indexById = <int, int>{
+      for (int i = 0; i < controller.works.length; i++)
+        if (controller.works[i].id != null) controller.works[i].id!: i,
+    };
+    if (_display.groupBy != LibraryGroupBy.none) {
+      final List<LibraryGroup> groups =
+          groupLibraryWorks(controller.works, _display.groupBy);
+      if (_display.view == LibraryView.grid) {
+        return ListView(
+          controller: _scroll,
+          padding: const EdgeInsets.fromLTRB(12, 0, 12, 24),
+          children: <Widget>[
+            for (final LibraryGroup group in groups) ...<Widget>[
+              _groupHeader(context, group),
+              LayoutBuilder(
+                builder: (BuildContext context, BoxConstraints box) {
+                  final int gridColumns = _gridColumns(box.maxWidth);
+                  final double cellWidth =
+                      (box.maxWidth - (gridColumns - 1) * 10) / gridColumns;
+                  return Wrap(
+                    spacing: 10,
+                    runSpacing: 10,
+                    children: <Widget>[
+                      for (final Work work in group.works)
+                        SizedBox(
+                          width: cellWidth,
+                          height: _kCoverCellHeight,
+                          child:
+                              _coverCard(controller, indexById[work.id] ?? 0),
+                        ),
+                    ],
+                  );
+                },
+              ),
+              const SizedBox(height: 10),
+            ],
+            if (controller.hasMore) const _LoadingMore(),
+          ],
+        );
+      }
+      if (wide) {
+        final List<Widget> entries = <Widget>[];
+        for (final LibraryGroup group in groups) {
+          entries.add(_groupHeader(context, group));
+          for (final Work work in group.works) {
+            final int index = indexById[work.id] ?? 0;
+            final Widget row = DragSelectItem(
+              controller: _drag,
+              id: work.id ?? -1,
+              child: WorkRow(
+                work: work,
+                selected: index == _selectedIndex,
+                bulkSelected: _selection.contains(work.id ?? -1),
+                goneFromAo3: _goneWorks.contains(work.id),
+                onLongPress: () => _toggleBulk(work),
+                extra: _extrasFor(work),
+                onTap: () => _onWorkTap(work),
+                rowSize: _display.rowSize,
+              ),
+            );
+            entries.add(index == _selectedIndex
+                ? KeyedSubtree(key: _selectedKey, child: row)
+                : row);
+          }
+        }
+        return ListView(
+          controller: _scroll,
+          padding: const EdgeInsets.only(bottom: 24),
+          children: <Widget>[
+            ...entries,
+            if (controller.hasMore) const _LoadingMore(),
+          ],
+        );
+      }
+      return ListView(
+        controller: _scroll,
+        padding: const EdgeInsets.fromLTRB(12, 12, 12, 24),
+        children: <Widget>[
+          for (final LibraryGroup group in groups) ...<Widget>[
+            _groupHeader(context, group),
+            LayoutBuilder(
+              builder: (BuildContext context, BoxConstraints box) {
+                final double width =
+                    (box.maxWidth - (columns - 1) * 10) / columns;
+                return Wrap(
+                  spacing: 10,
+                  runSpacing: 10,
+                  children: <Widget>[
+                    for (final Work work in group.works)
+                      SizedBox(
+                        width: width,
+                        child: _card(controller, indexById[work.id] ?? 0),
+                      ),
+                  ],
+                );
+              },
+            ),
+            const SizedBox(height: 10),
+          ],
+          if (controller.hasMore) const _LoadingMore(),
+        ],
+      );
+    }
+
+    if (_display.view == LibraryView.grid) {
+      return LayoutBuilder(
+        builder: (BuildContext context, BoxConstraints box) {
+          final int gridColumns = _gridColumns(box.maxWidth - 24);
+          return GridView.builder(
+            controller: _scroll,
+            padding: const EdgeInsets.fromLTRB(12, 12, 12, 24),
+            gridDelegate: SliverGridDelegateWithFixedCrossAxisCount(
+              crossAxisCount: gridColumns,
+              mainAxisSpacing: 10,
+              crossAxisSpacing: 10,
+              mainAxisExtent: _kCoverCellHeight,
+            ),
+            itemCount: controller.works.length + (controller.hasMore ? 1 : 0),
+            itemBuilder: (BuildContext context, int index) {
+              if (index >= controller.works.length) {
+                return const _LoadingMore();
+              }
+              return _coverCard(controller, index);
+            },
+          );
+        },
+      );
+    }
+
     if (wide) {
       return ListView.builder(
         controller: _scroll,
@@ -815,6 +1043,7 @@ class _LibraryScreenState extends State<LibraryScreen> {
               onLongPress: () => _toggleBulk(work),
               extra: _extrasFor(work),
               onTap: () => _onWorkTap(work),
+              rowSize: _display.rowSize,
             ),
           );
           return index == _selectedIndex
@@ -854,6 +1083,62 @@ class _LibraryScreenState extends State<LibraryScreen> {
     );
   }
 
+  static const double _kCoverCellHeight = 238;
+
+  int _gridColumns(double width) {
+    if (width >= 1100) {
+      return 5;
+    }
+    if (width >= 820) {
+      return 4;
+    }
+    if (width >= 560) {
+      return 3;
+    }
+    return 2;
+  }
+
+  Widget _coverCard(LibraryController controller, int index) {
+    if (index >= controller.works.length) {
+      return const SizedBox.shrink();
+    }
+    final Work work = controller.works[index];
+    final Widget card = DragSelectItem(
+      controller: _drag,
+      id: work.id ?? -1,
+      child: WorkCoverCard(
+        work: work,
+        selected: index == _selectedIndex,
+        bulkSelected: _selection.contains(work.id ?? -1),
+        goneFromAo3: _goneWorks.contains(work.id),
+        onLongPress: () => _toggleBulk(work),
+        onTap: () => _onWorkTap(work),
+      ),
+    );
+    return index == _selectedIndex
+        ? KeyedSubtree(key: _selectedKey, child: card)
+        : card;
+  }
+
+  Widget _groupHeader(BuildContext context, LibraryGroup group) {
+    final ThemeData theme = Theme.of(context);
+    final AppPalette palette =
+        AppScope.of(context).themes.paletteFor(theme.brightness);
+    return Container(
+      key: ValueKey<String>('library-group-${group.label}'),
+      width: double.infinity,
+      padding: const EdgeInsets.fromLTRB(12, 10, 12, 6),
+      color: palette.surfaceAlt,
+      child: Text(
+        '${group.label} (${group.works.length})',
+        style: theme.textTheme.labelLarge?.copyWith(
+          color: palette.text,
+          fontWeight: FontWeight.w700,
+        ),
+      ),
+    );
+  }
+
   Widget _card(LibraryController controller, int index) {
     if (index >= controller.works.length) {
       return const SizedBox.shrink();
@@ -870,6 +1155,7 @@ class _LibraryScreenState extends State<LibraryScreen> {
         onLongPress: () => _toggleBulk(work),
         extra: _extrasFor(work),
         onTap: () => _onWorkTap(work),
+        rowSize: _display.rowSize,
       ),
     );
     return index == _selectedIndex
@@ -906,6 +1192,7 @@ class _Toolbar extends StatelessWidget {
     required this.onSearchChanged,
     required this.onClearSearch,
     required this.onChooseColumns,
+    required this.onChooseDisplay,
     required this.onOpenSaved,
     required this.onSearchEverything,
     required this.onSelectRule,
@@ -919,6 +1206,7 @@ class _Toolbar extends StatelessWidget {
   final ValueChanged<String> onSearchChanged;
   final VoidCallback onClearSearch;
   final VoidCallback onChooseColumns;
+  final VoidCallback onChooseDisplay;
   final VoidCallback onOpenSaved;
   final VoidCallback onSearchEverything;
   final ValueChanged<String> onSelectRule;
@@ -937,7 +1225,7 @@ class _Toolbar extends StatelessWidget {
         children: <Widget>[
           Row(
             children: <Widget>[
-              if (wide) ...<Widget>[
+              if (wide && MediaQuery.sizeOf(context).width >= 1250) ...<Widget>[
                 Text(
                   tr('screen.app.my_library'),
                   style: theme.textTheme.titleLarge?.copyWith(
@@ -1036,19 +1324,55 @@ class _Toolbar extends StatelessWidget {
                 onPressed: onOpenSaved,
                 icon: const Icon(Icons.bookmark_outline, size: 20),
               ),
-              IconButton(
-                key: const ValueKey<String>('library-columns'),
-                tooltip: tr(
-                    'screen.library.library.screen.choose_which_columns_show'),
-                onPressed: onChooseColumns,
-                icon: const Icon(Icons.view_column_outlined, size: 20),
-              ),
+              if (compact)
+                PopupMenuButton<String>(
+                  key: const ValueKey<String>('library-display'),
+                  tooltip: tr('library.display.title'),
+                  icon:
+                      const Icon(Icons.dashboard_customize_outlined, size: 20),
+                  onSelected: (String value) {
+                    if (value == 'columns') {
+                      onChooseColumns();
+                    } else {
+                      onChooseDisplay();
+                    }
+                  },
+                  itemBuilder: (BuildContext context) =>
+                      <PopupMenuEntry<String>>[
+                    PopupMenuItem<String>(
+                      value: 'display',
+                      child: Text(tr('library.display.title')),
+                    ),
+                    PopupMenuItem<String>(
+                      key: const ValueKey<String>('library-columns'),
+                      value: 'columns',
+                      child: Text(tr(
+                          'screen.library.library.screen.choose_which_columns_show')),
+                    ),
+                  ],
+                )
+              else ...<Widget>[
+                IconButton(
+                  key: const ValueKey<String>('library-display'),
+                  tooltip: tr('library.display.title'),
+                  onPressed: onChooseDisplay,
+                  icon:
+                      const Icon(Icons.dashboard_customize_outlined, size: 20),
+                ),
+                IconButton(
+                  key: const ValueKey<String>('library-columns'),
+                  tooltip: tr(
+                      'screen.library.library.screen.choose_which_columns_show'),
+                  onPressed: onChooseColumns,
+                  icon: const Icon(Icons.view_column_outlined, size: 20),
+                ),
+              ],
             ],
           ),
           const SizedBox(height: 6),
           Row(
             children: <Widget>[
-              Flexible(
+              Expanded(
                 child: Text(
                   controller.total == 1 ? '1 fic' : '${controller.total} fics',
                   key: const Key('library-count'),
@@ -1076,19 +1400,20 @@ class _Toolbar extends StatelessWidget {
                   ),
                 ),
               ],
-              const Spacer(),
-              if (query.hasFilters)
-                TextButton.icon(
-                  onPressed: () {
-                    search.clear();
-                    controller.clearFilters();
-                  },
-                  icon: const Icon(Icons.filter_alt_off, size: 16),
-                  label:
-                      Text(tr('screen.library.library.screen.clear_filters')),
-                ),
             ],
           ),
+          if (query.hasFilters)
+            Align(
+              alignment: Alignment.centerLeft,
+              child: TextButton.icon(
+                onPressed: () {
+                  search.clear();
+                  controller.clearFilters();
+                },
+                icon: const Icon(Icons.filter_alt_off, size: 16),
+                label: Text(tr('screen.library.library.screen.clear_filters')),
+              ),
+            ),
         ],
       ),
     );
@@ -1221,25 +1546,6 @@ class _StatusFilters extends StatelessWidget {
                 visualDensity: VisualDensity.compact,
               ),
             ),
-          const VerticalDivider(width: 18, indent: 8, endIndent: 8),
-          Padding(
-            padding: const EdgeInsets.only(right: 6),
-            child: FilterChip(
-              label: Text(tr('screen.browse.tag.page.screen.favourites')),
-              selected: query.favoritesOnly,
-              onSelected: controller.setFavoritesOnly,
-              visualDensity: VisualDensity.compact,
-            ),
-          ),
-          Padding(
-            padding: const EdgeInsets.only(right: 6),
-            child: FilterChip(
-              label: Text(tr('screen.library.library.screen.downloaded')),
-              selected: query.downloadedOnly,
-              onSelected: controller.setDownloadedOnly,
-              visualDensity: VisualDensity.compact,
-            ),
-          ),
         ],
       ),
     );

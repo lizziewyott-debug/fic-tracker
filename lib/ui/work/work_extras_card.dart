@@ -129,7 +129,7 @@ class _WorkExtrasCardState extends State<WorkExtrasCard> {
       }
       setState(() => _reading = false);
       _say(tr('screen.work.work.extras.card.the_ao3_numbers_could_not_be',
-          <String, String>{'value1': '$error'}));
+          <String, String>{'value1': describeProblem(error).message}));
     }
   }
 

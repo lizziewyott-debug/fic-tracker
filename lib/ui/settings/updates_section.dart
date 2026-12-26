@@ -5,8 +5,11 @@ import 'package:flutter/material.dart';
 
 import '../../core/updates/update_controller.dart';
 import '../../core/updates/update_service.dart';
-import '../updates/update_prompt.dart';
 import '../../core/i18n/strings.dart';
+import '../common/problem_notice.dart';
+import '../updates/update_prompt.dart';
+import '../updates/whats_new_screen.dart';
+import 'rollback_screen.dart';
 
 class UpdatesSection extends StatelessWidget {
   const UpdatesSection({super.key, required this.updates});
@@ -86,13 +89,36 @@ class UpdatesSection extends StatelessWidget {
                         'screen.settings.updates.section.update_to_value1',
                         <String, String>{'value1': release.version})),
                   ),
+                OutlinedButton.icon(
+                  key: const ValueKey<String>('whats-new-button'),
+                  onPressed: () => WhatsNewScreen.open(context),
+                  icon: const Icon(Icons.new_releases_outlined, size: 18),
+                  label: Text(tr('whats_new.title')),
+                ),
+                OutlinedButton.icon(
+                  key: const ValueKey<String>('rollback-button'),
+                  onPressed: () => RollbackScreen.open(context),
+                  icon: const Icon(Icons.undo, size: 18),
+                  label: Text(tr('rollback.title')),
+                ),
               ],
             ),
             if (updates.checking) ...<Widget>[
               const SizedBox(height: 10),
               const LinearProgressIndicator(),
             ],
-            if (updates.message != null) ...<Widget>[
+            if (updates.message != null && updates.failed) ...<Widget>[
+              const SizedBox(height: 10),
+              ProblemNotice(
+                key: const ValueKey<String>('update-problem'),
+                problem: PlainProblem(
+                  whatHappened: updates.message!,
+                  whatIsSafe: tr('error.safe.update'),
+                  whatToTry: tr('error.try.connection'),
+                ),
+                doing: tr('error.action.update'),
+              ),
+            ] else if (updates.message != null) ...<Widget>[
               const SizedBox(height: 10),
               Text(
                 updates.message!,

@@ -111,7 +111,7 @@ class _ShelfImportScreenState extends State<ShelfImportScreen> {
       setState(() {
         _reading = false;
         _error = tr('screen.export.import.screen.the_file_could_not_be_read',
-            <String, String>{'value1': '$error'});
+            <String, String>{'value1': describeProblem(error).message});
       });
     }
   }
@@ -182,7 +182,7 @@ class _ShelfImportScreenState extends State<ShelfImportScreen> {
         _adding = false;
         _error = tr(
             'screen.share.shelf.import.screen.the_backup_before_the_import_failed',
-            <String, String>{'value1': '$error'});
+            <String, String>{'value1': describeProblem(error).message});
       });
       return;
     }
@@ -232,8 +232,11 @@ class _ShelfImportScreenState extends State<ShelfImportScreen> {
             <String, String>{'value1': entry.title}));
       } on Object catch (error) {
         _failed++;
-        _failures.add(tr('screen.common.report.widgets.value1_value2',
-            <String, String>{'value1': entry.title, 'value2': '$error'}));
+        _failures.add(tr(
+            'screen.common.report.widgets.value1_value2', <String, String>{
+          'value1': entry.title,
+          'value2': describeProblem(error).message
+        }));
       }
       if (!mounted) {
         return;

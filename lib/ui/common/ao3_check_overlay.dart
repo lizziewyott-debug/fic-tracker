@@ -167,7 +167,7 @@ class _Ao3CheckBarState extends State<Ao3CheckBar> {
         setState(() => _opening = false);
         _say(
           tr('screen.settings.ao3.check.the_browser_did_not_open',
-              <String, String>{'value1': '$error'}),
+              <String, String>{'value1': describeProblem(error).message}),
           ok: false,
         );
       }
@@ -246,7 +246,7 @@ class _Ao3CheckBarState extends State<Ao3CheckBar> {
     } on Object catch (error) {
       _say(
         tr('screen.settings.ao3.check.the_check_stopped_value1',
-            <String, String>{'value1': '$error'}),
+            <String, String>{'value1': describeProblem(error).message}),
         ok: false,
       );
     } finally {

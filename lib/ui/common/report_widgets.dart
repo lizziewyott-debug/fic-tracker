@@ -39,16 +39,18 @@ class SectionCard extends StatelessWidget {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: <Widget>[
-          Row(
+          Wrap(
+            alignment: WrapAlignment.spaceBetween,
+            crossAxisAlignment: WrapCrossAlignment.center,
+            spacing: 8,
+            runSpacing: 4,
             children: <Widget>[
-              Expanded(
-                child: Semantics(
-                  header: true,
-                  child: Text(
-                    title,
-                    style: theme.textTheme.titleMedium
-                        ?.copyWith(fontWeight: FontWeight.w700),
-                  ),
+              Semantics(
+                header: true,
+                child: Text(
+                  title,
+                  style: theme.textTheme.titleMedium
+                      ?.copyWith(fontWeight: FontWeight.w700),
                 ),
               ),
               if (trailing != null) trailing!,
@@ -93,30 +95,36 @@ class FigureRow extends StatelessWidget {
         crossAxisAlignment: CrossAxisAlignment.start,
         children: <Widget>[
           Expanded(
+            flex: 2,
             child: Text(label, style: theme.textTheme.bodyMedium),
           ),
           const SizedBox(width: 8),
-          Semantics(
-            label: tr('screen.common.report.widgets.value1_value2',
-                <String, String>{'value1': label, 'value2': value}),
-            child: ExcludeSemantics(
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.end,
-                children: <Widget>[
-                  Text(
-                    value,
-                    style: theme.textTheme.bodyMedium?.copyWith(
-                      fontWeight: FontWeight.w700,
-                      color: palette.text,
-                    ),
-                  ),
-                  if (note != null)
+          Flexible(
+            flex: 3,
+            child: Semantics(
+              label: tr('screen.common.report.widgets.value1_value2',
+                  <String, String>{'value1': label, 'value2': value}),
+              child: ExcludeSemantics(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.end,
+                  children: <Widget>[
                     Text(
-                      note!,
-                      style: theme.textTheme.bodySmall
-                          ?.copyWith(color: palette.mutedText),
+                      value,
+                      textAlign: TextAlign.end,
+                      style: theme.textTheme.bodyMedium?.copyWith(
+                        fontWeight: FontWeight.w700,
+                        color: palette.text,
+                      ),
                     ),
-                ],
+                    if (note != null)
+                      Text(
+                        note!,
+                        textAlign: TextAlign.end,
+                        style: theme.textTheme.bodySmall
+                            ?.copyWith(color: palette.mutedText),
+                      ),
+                  ],
+                ),
               ),
             ),
           ),

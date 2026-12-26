@@ -165,7 +165,10 @@ class LibraryController extends ChangeNotifier {
       }
       _error = tr(
           'screen.reader.reader.details.panel.the_library_could_not_be_read',
-          <String, String>{'value1': '$error'});
+          <String, String>{
+            'value1':
+                plainReason(error, action: tr('error.action.open_library'))
+          });
       _works = <Work>[];
       _total = 0;
     } finally {
@@ -201,7 +204,10 @@ class LibraryController extends ChangeNotifier {
       if (!_disposed && request == _requestId) {
         _error = tr(
             'screen.library.library.controller.more_fics_could_not_be_read',
-            <String, String>{'value1': '$error'});
+            <String, String>{
+              'value1':
+                  plainReason(error, action: tr('error.action.open_library'))
+            });
       }
     } finally {
       if (!_disposed && request == _requestId) {

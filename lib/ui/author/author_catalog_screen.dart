@@ -142,7 +142,7 @@ class _AuthorCatalogScreenState extends State<AuthorCatalogScreen>
           'screen.author.author.catalog.screen.ao3_could_not_be_reached_check');
     }
     return tr('screen.author.author.catalog.screen.the_page_could_not_be_read',
-        <String, String>{'value1': '$error'});
+        <String, String>{'value1': describeProblem(error).message});
   }
 
   List<AuthorCatalogRow> get _newRows => <AuthorCatalogRow>[
@@ -197,7 +197,7 @@ class _AuthorCatalogScreenState extends State<AuthorCatalogScreen>
         failed++;
         firstProblem ??= tr(
             'screen.author.author.catalog.screen.one_fic_could_not_be_read',
-            <String, String>{'value1': '$error'});
+            <String, String>{'value1': describeProblem(error).message});
       }
       if (!mounted) {
         return;

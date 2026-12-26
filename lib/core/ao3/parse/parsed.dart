@@ -198,6 +198,7 @@ class ParsedWorkDetails {
     this.fandoms = const <ParsedTag>[],
     this.relationships = const <ParsedTag>[],
     this.characters = const <ParsedTag>[],
+    this.categories = const <ParsedTag>[],
     this.freeformTags = const <ParsedTag>[],
     this.language,
     this.wordCount,
@@ -229,6 +230,7 @@ class ParsedWorkDetails {
   final List<ParsedTag> fandoms;
   final List<ParsedTag> relationships;
   final List<ParsedTag> characters;
+  final List<ParsedTag> categories;
   final List<ParsedTag> freeformTags;
   final String? language;
   final int? wordCount;
@@ -263,6 +265,7 @@ class ParsedWorkDetails {
         ...relationships,
         ...characters,
         ...warnings,
+        ...categories,
         ...freeformTags,
       ];
 

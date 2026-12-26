@@ -68,7 +68,7 @@ class _RemovedFicsScreenState extends State<RemovedFicsScreen> {
           _loading = false;
           _problem = tr(
               'screen.dashboard.removed.fics.screen.the_list_could_not_be_read',
-              <String, String>{'value1': '$error'});
+              <String, String>{'value1': describeProblem(error).message});
         });
       }
     }

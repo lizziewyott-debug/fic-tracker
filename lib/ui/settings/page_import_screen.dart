@@ -133,7 +133,7 @@ class _PageImportScreenState extends State<PageImportScreen> {
         _messageOk = false;
         _message = tr(
           'screen.settings.page.import.the_browser_could_not_open_value1',
-          <String, String>{'value1': '$error'},
+          <String, String>{'value1': describeProblem(error).message},
         );
       });
     }
@@ -224,7 +224,7 @@ class _PageImportScreenState extends State<PageImportScreen> {
       _lastUrl = page.url;
       _say(
         tr('screen.settings.page.import.the_page_could_not_be_imported',
-            <String, String>{'value1': '$error'}),
+            <String, String>{'value1': describeProblem(error).message}),
         ok: false,
       );
     } finally {

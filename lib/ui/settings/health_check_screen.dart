@@ -7,6 +7,7 @@ import '../../app.dart';
 import '../../core/safety/health_check.dart';
 import '../../theme/palettes.dart';
 import '../../core/i18n/strings.dart';
+import '../common/problem_notice.dart';
 
 class HealthCheckScreen extends StatefulWidget {
   const HealthCheckScreen({super.key});
@@ -74,9 +75,9 @@ class _HealthCheckScreenState extends State<HealthCheckScreen> {
     } on Object catch (error) {
       if (mounted) {
         ScaffoldMessenger.of(context).showSnackBar(SnackBar(
-            content: Text(tr(
-                'screen.settings.health.check.screen.the_fix_did_not_finish_value1',
-                <String, String>{'value1': '$error'}))));
+            content: Text(
+                describeProblem(error, action: tr('error.action.health_fix'))
+                    .message)));
       }
     }
     if (mounted) {
@@ -106,9 +107,8 @@ class _HealthCheckScreenState extends State<HealthCheckScreen> {
         return;
       }
       setState(() {
-        _error = tr(
-            'screen.settings.health.check.screen.the_checks_could_not_run_value1',
-            <String, String>{'value1': '$error'});
+        _error = describeProblem(error, action: tr('error.action.health_check'))
+            .message;
         _running = false;
       });
     }
@@ -148,7 +148,16 @@ class _HealthCheckScreenState extends State<HealthCheckScreen> {
           ),
           if (_error != null) ...<Widget>[
             const SizedBox(height: 12),
-            Text(_error!, key: const ValueKey<String>('health-error')),
+            ProblemNotice(
+              key: const ValueKey<String>('health-error'),
+              problem: PlainProblem(
+                whatHappened: _error!,
+                whatIsSafe: tr('error.safe.library'),
+                whatToTry: tr('error.try.check_again'),
+              ),
+              doing: tr('error.action.health_check'),
+              onRetry: _running ? null : _run,
+            ),
           ],
           if (report != null) ...<Widget>[
             const SizedBox(height: 12),

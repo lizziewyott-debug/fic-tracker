@@ -177,7 +177,7 @@ class Ao3Browser extends ChangeNotifier
     try {
       await controller.goBack();
     } on Object catch (error) {
-      _recordError('$error');
+      _recordError(describeProblem(error).message);
     }
   }
 
@@ -190,7 +190,7 @@ class Ao3Browser extends ChangeNotifier
     try {
       await controller.goForward();
     } on Object catch (error) {
-      _recordError('$error');
+      _recordError(describeProblem(error).message);
     }
   }
 
@@ -205,7 +205,7 @@ class Ao3Browser extends ChangeNotifier
       await controller.reload();
       notifyListeners();
     } on Object catch (error) {
-      _recordError('$error');
+      _recordError(describeProblem(error).message);
     }
   }
 
@@ -220,7 +220,7 @@ class Ao3Browser extends ChangeNotifier
       _loading = false;
       notifyListeners();
     } on Object catch (error) {
-      _recordError('$error');
+      _recordError(describeProblem(error).message);
     }
   }
 
@@ -339,7 +339,7 @@ class Ao3Browser extends ChangeNotifier
       notifyListeners();
       return true;
     } on Object catch (error) {
-      _recordError('$error');
+      _recordError(describeProblem(error).message);
       return false;
     }
   }
@@ -383,7 +383,7 @@ class Ao3Browser extends ChangeNotifier
     } on Object catch (error) {
       _initialized = false;
       _reason = tr('screen.common.ao3.browser.the_built_in_browser_is_not',
-          <String, String>{'value1': '$error'});
+          <String, String>{'value1': describeProblem(error).message});
       notifyListeners();
     }
   }
@@ -447,7 +447,7 @@ class Ao3Browser extends ChangeNotifier
       externalRequest.value = null;
       await controller.loadUrl(url);
     } on Object catch (error) {
-      _recordError('$error');
+      _recordError(describeProblem(error).message);
       return false;
     }
     // Wait for the page load, but never forever.

@@ -11,9 +11,12 @@ import '../about_screen.dart';
 import '../activity_log_screen.dart';
 import '../health_check_screen.dart';
 import '../privacy_screen.dart';
+import '../performance_check_screen.dart';
+import '../rollback_screen.dart';
 import '../safe_mode_screen.dart';
 import '../safety_screen.dart';
 import '../updates_section.dart';
+import '../../updates/whats_new_screen.dart';
 import '../../export/notes_export_screen.dart';
 import '../../help/help_screen.dart';
 import '../../../core/i18n/strings.dart';
@@ -77,6 +80,24 @@ List<Widget> settingsHelpPage(SettingsPageContext c) {
               onPressed: () => SafeModeScreen.open(context),
               icon: const Icon(Icons.health_and_safety_outlined, size: 18),
               label: Text(tr('screen.settings.safe.mode.screen.safe_mode')),
+            ),
+            OutlinedButton.icon(
+              key: const ValueKey<String>('open-whats-new'),
+              onPressed: () => WhatsNewScreen.open(context),
+              icon: const Icon(Icons.new_releases_outlined, size: 18),
+              label: Text(tr('whats_new.title')),
+            ),
+            OutlinedButton.icon(
+              key: const ValueKey<String>('open-rollback'),
+              onPressed: () => RollbackScreen.open(context),
+              icon: const Icon(Icons.undo, size: 18),
+              label: Text(tr('rollback.title')),
+            ),
+            OutlinedButton.icon(
+              key: const ValueKey<String>('open-performance-check'),
+              onPressed: () => PerformanceCheckScreen.open(context),
+              icon: const Icon(Icons.speed, size: 18),
+              label: Text(tr('performance.title')),
             ),
             OutlinedButton.icon(
               key: const ValueKey<String>('open-about'),

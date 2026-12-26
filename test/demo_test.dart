@@ -217,6 +217,12 @@ void main() {
       expect(find.byKey(const ValueKey<String>('demo-banner')), findsOneWidget);
       expect(find.textContaining('DEMO MODE'), findsOneWidget);
 
+      // Close the first-run tour, which sits over the app, then leave demo.
+      final Finder skip = find.byKey(const ValueKey<String>('tour-skip'));
+      if (skip.evaluate().isNotEmpty) {
+        await tester.tap(skip);
+        await tester.pumpAndSettle();
+      }
       await tester.tap(find.byKey(const ValueKey<String>('demo-leave')));
       await tester.pump();
       expect(left, 1);

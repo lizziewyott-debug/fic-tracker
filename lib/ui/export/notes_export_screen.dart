@@ -104,7 +104,7 @@ class _NotesExportScreenState extends State<NotesExportScreen> {
       if (mounted) {
         setState(() => _message = tr(
             'screen.export.notes.export.screen.the_preview_could_not_be_made',
-            <String, String>{'value1': '$error'}));
+            <String, String>{'value1': describeProblem(error).message}));
       }
       return null;
     } finally {
@@ -186,7 +186,7 @@ class _NotesExportScreenState extends State<NotesExportScreen> {
         await _say(
             tr('screen.export.notes.export.screen.the_file_could_not_be_saved'),
             tr('screen.export.notes.export.screen.this_device_would_not_open_save',
-                <String, String>{'value1': '$error'}));
+                <String, String>{'value1': describeProblem(error).message}));
       }
     }
   }

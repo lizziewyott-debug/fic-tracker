@@ -292,6 +292,7 @@ class WindowsExtras extends ChangeNotifier {
   WindowsExtras({
     required SettingsDao settings,
     WindowsHost? host,
+    this.portable = false,
   })  : _settings = settings,
         _host = host ?? const NoopWindowsHost();
 
@@ -303,6 +304,13 @@ class WindowsExtras extends ChangeNotifier {
 
   final SettingsDao _settings;
   final WindowsHost _host;
+
+  /// True when this is the portable Windows copy. That copy never writes the
+  /// start-with-Windows registry entry.
+  final bool portable;
+
+  /// Start with Windows is not offered in a portable copy.
+  bool get canStartWithWindows => !portable;
 
   WindowsExtraSettings _values = const WindowsExtraSettings();
   String? _problem;
@@ -339,14 +347,15 @@ class WindowsExtras extends ChangeNotifier {
 
   Future<void> load() async {
     final String? raw = await _settings.read(key);
-    _values = WindowsExtraSettings.fromJson(raw);
+    final WindowsExtraSettings saved = WindowsExtraSettings.fromJson(raw);
+    _values = portable ? saved.copyWith(startWithWindows: false) : saved;
     _loaded = true;
     notifyListeners();
   }
 
   /// Saves the switches and applies them at once.
   Future<void> save(WindowsExtraSettings next) async {
-    _values = next;
+    _values = portable ? next.copyWith(startWithWindows: false) : next;
     await _settings.write(key, _encode(next));
     notifyListeners();
     await apply();
@@ -396,7 +405,9 @@ class WindowsExtras extends ChangeNotifier {
         onShow: () => onTrayOpen?.call(),
         onQuit: () => onTrayQuit?.call(),
       );
-      await _host.setStartWithWindows(on: _values.startWithWindows);
+      if (!portable) {
+        await _host.setStartWithWindows(on: _values.startWithWindows);
+      }
       await _host.setHotkey(
         combination: quickAddHotKey,
         onPressed: () => onQuickAdd?.call(),

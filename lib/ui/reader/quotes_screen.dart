@@ -61,7 +61,7 @@ class _QuotesScreenState extends State<QuotesScreen> {
       setState(() {
         _loading = false;
         _error = tr('screen.reader.quotes.screen.your_quotes_could_not_be_read',
-            <String, String>{'value1': '$error'});
+            <String, String>{'value1': describeProblem(error).message});
       });
     }
   }

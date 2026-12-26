@@ -544,7 +544,12 @@ class WorkDao {
     final Map<String, List<String>> umbrella =
         asksTags ? await _umbrellaGroups() : <String, List<String>>{};
 
-    if (!query.showDeleted) {
+    if (query.deletedOnly) {
+      parts.add('w.is_deleted_on_ao3 = 1');
+      if (!query.showDeleted) {
+        parts.add('w.is_hidden = 0');
+      }
+    } else if (!query.showDeleted) {
       parts.add('w.is_deleted_on_ao3 = 0');
       parts.add('w.is_hidden = 0');
     }
@@ -553,6 +558,11 @@ class WorkDao {
     parts.add('NOT EXISTS (SELECT 1 FROM trash tr WHERE tr.work_id = w.id)');
     // A sample removed on another device carries a synced marker too.
     parts.add('w.sample_removed = 0');
+    if (query.workIds.isNotEmpty) {
+      final List<int> ids = query.workIds.take(900).toList()..sort();
+      parts.add('w.id IN (${List<String>.filled(ids.length, '?').join(',')})');
+      args.addAll(ids);
+    }
     final String? search = query.search?.trim();
     if (search != null && search.isNotEmpty) {
       final String like = '%${_escapeLike(search)}%';

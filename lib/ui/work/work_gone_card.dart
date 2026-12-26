@@ -127,7 +127,7 @@ class _WorkGoneCardState extends State<WorkGoneCard> {
       }
       setState(() => _checking = false);
       _say(tr('screen.work.work.gone.card.the_fic_was_not_checked_value1',
-          <String, String>{'value1': '$error'}));
+          <String, String>{'value1': describeProblem(error).message}));
     }
   }
 

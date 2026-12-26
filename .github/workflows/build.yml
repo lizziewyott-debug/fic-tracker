@@ -1,8 +1,8 @@
 name: Build Fic Tracker
 
 # Makes the files you can actually open: a signed Android APK, a Windows
-# installer and a Windows program folder in a zip. Nothing is published here;
-# a tag makes a release (see release.yml).
+# installer, a Windows program folder in a zip and a portable Windows zip.
+# Nothing is published here; a tag makes a release (see release.yml).
 on:
   workflow_dispatch:
   push:
@@ -103,9 +103,31 @@ jobs:
           Get-FileHash $file -Algorithm SHA256 | Format-List
       - name: Zip the program folder
         run: Compress-Archive -Path build\windows\x64\runner\Release\* -DestinationPath fic-tracker-windows.zip
+      - name: Make the portable zip
+        shell: pwsh
+        run: |
+          $stage = "portable-stage"
+          if (Test-Path $stage) { Remove-Item -Recurse -Force $stage }
+          New-Item -ItemType Directory -Force $stage | Out-Null
+          Copy-Item -Path build\windows\x64\runner\Release\* -Destination $stage -Recurse
+          Set-Content -Path "$stage\portable.txt" -Value "Fic Tracker portable copy" -Encoding ascii
+          $readme = @(
+            "Fic Tracker portable copy",
+            "",
+            "1. Unzip this whole folder to a place you can write to, such as Documents or a USB drive.",
+            "2. Run fic_tracker.exe. There is no installer and no administrator prompt.",
+            "3. Your library, settings, backups and downloads stay in the FicTrackerData folder next to fic_tracker.exe.",
+            "4. Keep portable.txt next to fic_tracker.exe. It tells the app to use that folder.",
+            "5. To move the app, move the whole folder. To remove it, delete the whole folder.",
+            "",
+            "This copy does not change Program Files, AppData or Windows startup."
+          )
+          Set-Content -Path "$stage\Portable-Readme.txt" -Value $readme -Encoding ascii
+          Compress-Archive -Path "$stage\*" -DestinationPath fic-tracker-portable.zip
       - uses: actions/upload-artifact@v4
         with:
           name: fic-tracker-windows
           path: |
             dist\fic-tracker-*-setup.exe
             fic-tracker-windows.zip
+            fic-tracker-portable.zip

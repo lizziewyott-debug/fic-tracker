@@ -99,7 +99,8 @@ jobs:
               stop("The release is a pre-release. The README keeps the last stable one.")
 
           wanted = {"FicTracker-Setup.exe": "Windows installer",
-                    "FicTracker.apk": "Android app"}
+                    "FicTracker.apk": "Android app",
+                    "FicTracker-Portable.zip": "Windows portable zip"}
           assets = {a["name"]: a for a in release.get("assets", [])}
           for name in wanted:
               if name not in assets:
@@ -136,7 +137,8 @@ jobs:
                   lines.append(f"| `{name}` ({label}) | {human(files[name]['size'])} "
                                f"| `{files[name]['sha256']}` |")
               lines += ["", "Check a download: in Windows PowerShell run "
-                        "`Get-FileHash .\\FicTracker-Setup.exe -Algorithm SHA256`; "
+                        "`Get-FileHash .\\FicTracker-Setup.exe -Algorithm SHA256` "
+                        "(or `Get-FileHash .\\FicTracker-Portable.zip -Algorithm SHA256`); "
                         "on Android or Linux run `sha256sum FicTracker.apk`."]
               return "\n".join(lines)
 

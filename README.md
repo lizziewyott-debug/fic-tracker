@@ -16,7 +16,7 @@ Your library stays on your device. There are no ads and no analytics.
 
 - [Windows installer](https://github.com/lizziewyott-debug/fic-tracker/releases/latest/download/FicTracker-Setup.exe) (`.exe`)
 - [Android app](https://github.com/lizziewyott-debug/fic-tracker/releases/latest/download/FicTracker.apk) (`.apk`)
-- [Portable Windows zip](https://github.com/lizziewyott-debug/fic-tracker/releases/latest/download/FicTracker-Windows.zip) (`.zip`, no install)
+- [Portable Windows zip](https://github.com/lizziewyott-debug/fic-tracker/releases/latest/download/FicTracker-Portable.zip) (`.zip`, no install, keeps your data beside the app)
 - [All releases and release notes](https://github.com/lizziewyott-debug/fic-tracker/releases)
 
 These links always point at the newest release. You never need to change them.
@@ -40,9 +40,19 @@ allow “Install unknown apps” for that app only. Play Protect may warn that t
 app is not from Google Play; choose **Install anyway**. After that the app
 updates itself from inside the app.
 
+**Windows portable:** unzip the whole folder into a place you can write to,
+such as Documents or a USB drive. Run `fic_tracker.exe` from there. There is no
+installer and no administrator prompt. Your library, settings, backups and
+downloads stay in the `FicTrackerData` folder next to `fic_tracker.exe`, and a
+bar at the top of the app says so. Keep `portable.txt` beside `fic_tracker.exe`.
+Move or remove the app by moving or deleting the whole folder. This copy does
+not add anything to Program Files, AppData or Windows startup.
+
 **Check the file:** in Windows PowerShell run
-`Get-FileHash .\FicTracker-Setup.exe -Algorithm SHA256`. On Android or Linux run
-`sha256sum FicTracker.apk`. The result must match the value in the release notes.
+`Get-FileHash .\FicTracker-Setup.exe -Algorithm SHA256` (for the portable zip use
+`Get-FileHash .\FicTracker-Portable.zip -Algorithm SHA256`). On Android or Linux
+run `sha256sum FicTracker.apk`. The result must match the value in the release
+notes.
 
 Full steps, including how to update and how to keep your library: [How to
 install](#how-to-install).
@@ -51,6 +61,22 @@ Fic Tracker is unofficial. There is no AO3 logo anywhere in the app or in these
 files.
 
 ## What works today
+
+**Home and the side rail**
+- Home is built from widgets you can show, hide, reorder and resize, with a
+  skippable tour the first time. On a phone each widget folds.
+- **Favorite tags** counts your own tags and bookmark tags, with ignore list,
+  synonyms, groups, pinning, hiding, renaming for display and "Why is this
+  listed?". **Fandoms** ranks by fic count, words read or average rating, marks
+  new fandoms this year, and respects blocked tags, spoilers and tag groups.
+- On Windows and tablets a collapsible side rail can be resized by dragging and
+  remembers its width. On phones there is a bottom bar with a **More** menu, and
+  the system Back button returns to Home. Labels and focus order work for
+  keyboard and screen readers.
+- A **Sync** button is always near the top. It shows "Sign in to sync",
+  "Complete AO3 check", "Needs attention", live progress and the last sync
+  time. Tap it to start, or open its menu for Quick sync, Full sync, report and
+  settings. Progress is announced to screen readers.
 
 **My library**
 - An empty library starts with three buttons: sign in to AO3, add a fic by its
@@ -97,6 +123,11 @@ files.
   old values back. The last ten batches are kept in Settings.
 - Merge copies of the same fic into one, with Undo. The tags and authors of
   every copy stay.
+- **Library layouts:** list or cover grid. Each grid cover is drawn from the
+  fic's first fandom and title letter. No cover art is downloaded and no AO3
+  logo is used. Group, tick and use the arrow keys in the grid too.
+- **Share a shelf** as Markdown or HTML for Tumblr or Discord, with a preview.
+  Private notes, reviews and ratings stay out unless you choose to add them.
 
 **Sync with AO3**
 - Sign in on AO3's own sign-in page inside the app. Your AO3 password is never
@@ -107,9 +138,23 @@ files.
 - Import all bookmarks, every page. Add one work by pasting its link.
 - Routine sync for new and changed works, and a full sync to catch edits and
   removals.
-- Sync when the app opens, and every 24 hours while it runs. You can change
-  this or turn it off. "Sync Now" starts a sync at once.
-- Progress, pause and resume. Last sync time, changes and errors are shown.
+- **One Sync action** reads your bookmarks, checks followed WIPs, finds hidden
+  or deleted fics, updates changes and downloads new updates if you turned that
+  on. Other tools live under **More options**.
+- A first-time **Connect to AO3** guide: sign in, confirm your name, choose
+  everything or bookmarks only, then start the first sync.
+- **Simple** sync settings have auto sync, how often, Wi-Fi only and download
+  new updates. Everything else is under **Advanced**.
+- One plain progress panel shows what is happening and the time left. Close it
+  while the sync runs, or pause and cancel. A sync report keeps a history, lists
+  what changed per fic with filters, shows import health, and saves a diagnostic
+  page without your user name. Open the Library filtered to changed fics.
+- **Page-level resume** continues from the exact bookmark or work page where a
+  stopped sync paused, so pages are never duplicated or restarted.
+- If sign-in expires or AO3 shows a check, one **Fix it** button opens the
+  browser and continues by itself. Temporary errors retry with longer waits.
+- Routine syncs skip unchanged cached pages; a full check runs weekly by
+  default and can be turned off.
 - Optional import of your AO3 History and your "Marked for Later" list.
   History works are not marked Read without your answer.
 - Wi-Fi only switch.
@@ -189,7 +234,7 @@ files.
 
 **Just for me**
 - Language: there is a language setting, and every one of the 58 screens reads
-  its words from a translation file, about 2,100 words in all. English is the
+  its words from a translation file, about 3,400 words in all. English is the
   only complete language, and the app says so. A half-finished translation is
   safe: a missing word shows in English. `docs/translations.md` shows how a
   translation is added.
@@ -235,6 +280,10 @@ files.
 - For a bulk change I first try one bookmark, then decide about the rest.
 - A failed edit waits as "Pending" until I send it again. Every accepted change
   has an Undo in the history.
+- Rename a bookmark tag everywhere on AO3 after a preview of every affected fic,
+  with the same save rules and gap between requests.
+- Tag presets, cleanup suggestions, usage counts and local tag changes with
+  Undo. Nothing changes on AO3 until you press "Save to AO3".
 
 **Updates**
 - Fic Tracker looks for a new version when it opens and once a day. You can
@@ -246,6 +295,13 @@ files.
   itself. On Android the phone's own installer opens, and you confirm it.
 - The check asks GitHub for the newest release and nothing else. No account is
   needed, and nothing about you or your library is sent.
+- **What's new** shows plain release notes after an update, and you can open
+  them again in Settings.
+- **Roll back** restores the backup made before the last update, then offers the
+  earlier version. Android shows the exact manual steps. **Test restore** checks
+  a backup in a temporary copy and reports its counts without touching your
+  library. A performance check tries 10,000 made-up fics and deletes them.
+- Errors say what happened, what is safe and what to try next.
 - A "Beta versions" switch is off by default. When you turn it on, the check
   can offer a pre-release before the main release. A pre-release is marked as
   such on GitHub and in the app, and it may have bugs. The switch can go back
@@ -348,8 +404,10 @@ files.
 - On Windows, AO3's sign-in lives in the built-in browser and is shared by all
   profiles. Separate AO3 sign-ins per profile work on Android.
 - Keyboard use and screen readers are built in (focus order, labels, tooltips
-  and text beside every colour), but no screen reader has been tried on a real
-  computer or phone yet. Check with yours and tell me what is wrong.
+  and text beside every colour), and automated checks cover contrast for all
+  30 built-in themes and large-text layouts on the main screens. No screen
+  reader has been tried on a real computer or phone yet. Check with yours and
+  tell me what is wrong.
 - Reading positions travel between devices, but story files travel only when
   you turn on "Include downloaded story files"; files from an import are put in
   a `sync-files` folder and are not linked to a work automatically.
@@ -363,6 +421,13 @@ Get the files from the [Releases page](../../releases).
 2. Open the file and follow the steps. It installs for the current user, so
    Windows does not ask for an administrator password.
 3. Open Fic Tracker from the Start menu.
+
+**Windows portable**
+1. Download `FicTracker-Portable.zip` and unzip the whole folder somewhere you
+   can write to.
+2. Run `fic_tracker.exe`. Your data stays in `FicTrackerData` next to it.
+3. To update, unzip a newer portable zip beside it and keep the
+   `FicTrackerData` folder. To remove it, delete the whole folder.
 
 **Android**
 1. Download `fic-tracker-<version>.apk`.

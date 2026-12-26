@@ -10,6 +10,7 @@ import '../../core/models/work.dart';
 import '../../core/org/org_store.dart';
 import '../../core/tags/tag_group_store.dart';
 import '../bulk/screen_selection.dart';
+import '../share/shelf_share_screen.dart';
 import '../work/work_detail_screen.dart';
 import '../../core/i18n/strings.dart';
 
@@ -159,7 +160,9 @@ class _OrganizeScreenState extends State<OrganizeScreen> {
               trailing: PopupMenuButton<String>(
                 tooltip: tr('screen.org.organize.screen.shelf_actions'),
                 onSelected: (String choice) async {
-                  if (choice == 'rename') {
+                  if (choice == 'share') {
+                    await ShelfShareScreen.open(context, _shelves[i]);
+                  } else if (choice == 'rename') {
                     await _renameShelf(_shelves[i]);
                   } else if (choice == 'delete') {
                     await _deleteShelf(_shelves[i]);
@@ -172,6 +175,8 @@ class _OrganizeScreenState extends State<OrganizeScreen> {
                   }
                 },
                 itemBuilder: (BuildContext _) => <PopupMenuEntry<String>>[
+                  PopupMenuItem<String>(
+                      value: 'share', child: Text(tr('shelves.screen.share'))),
                   PopupMenuItem<String>(
                       value: 'rename',
                       child: Text(
@@ -841,7 +846,17 @@ class _ShelfWorksScreenState extends State<_ShelfWorksScreen>
         if (work.id != null) work.id!,
     ]);
     return Scaffold(
-      appBar: AppBar(title: Text(widget.shelf.name)),
+      appBar: AppBar(
+        title: Text(widget.shelf.name),
+        actions: <Widget>[
+          IconButton(
+            key: const ValueKey<String>('shelf-works-share'),
+            tooltip: tr('shelves.screen.share'),
+            onPressed: () => ShelfShareScreen.open(context, widget.shelf),
+            icon: const Icon(Icons.share_outlined),
+          ),
+        ],
+      ),
       floatingActionButton: widget.shelf.isSmart
           ? null
           : FloatingActionButton.extended(

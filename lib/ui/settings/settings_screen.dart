@@ -192,8 +192,8 @@ class _SettingsScreenState extends State<SettingsScreen>
       setState(() {
         _backupRunning = false;
         _lastResultOk = false;
-        _lastResult = tr('screen.settings.settings.screen.backup_failed_value1',
-            <String, String>{'value1': '$error'});
+        _lastResult =
+            describeProblem(error, action: tr('error.action.backup')).message;
       });
     }
   }
@@ -228,9 +228,9 @@ class _SettingsScreenState extends State<SettingsScreen>
       }
       ScaffoldMessenger.of(context).showSnackBar(
         SnackBar(
-            content: Text(tr(
-                'screen.downloads.folder.picker.the_folder_could_not_be_chosen',
-                <String, String>{'value1': '$error'}))),
+            content: Text(
+                describeProblem(error, action: tr('error.action.choose_folder'))
+                    .message)),
       );
     }
   }
@@ -689,9 +689,9 @@ class _SampleDataDialogState extends State<_SampleDataDialog> {
       if (!mounted) {
         return;
       }
-      setState(() => _error = tr(
-          'screen.settings.settings.screen.the_sample_data_could_not_be',
-          <String, String>{'value1': '$error'}));
+      setState(() => _error =
+          describeProblem(error, action: tr('error.action.add_sample_data'))
+              .message);
     }
   }
 

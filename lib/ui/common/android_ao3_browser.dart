@@ -203,7 +203,7 @@ class AndroidAo3Browser extends ChangeNotifier
     } on Object catch (error) {
       _ready = false;
       _reason = tr('screen.common.ao3.browser.the_built_in_browser_is_not',
-          <String, String>{'value1': '$error'});
+          <String, String>{'value1': describeProblem(error).message});
       notifyListeners();
       return false;
     }
@@ -240,7 +240,7 @@ class AndroidAo3Browser extends ChangeNotifier
       await controller.loadRequest(uri);
     } on Object catch (error) {
       _reason = tr('screen.common.ao3.browser.the_ao3_page_did_not_open',
-          <String, String>{'value1': '$error'});
+          <String, String>{'value1': describeProblem(error).message});
       notifyListeners();
       return false;
     }

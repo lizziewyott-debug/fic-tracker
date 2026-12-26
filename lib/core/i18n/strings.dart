@@ -15,6 +15,8 @@ import '../db/dao/settings_dao.dart';
 import 'english_strings.dart';
 import 'language.dart';
 
+export '../errors/plain_problem.dart';
+
 /// Reads a file of the app's assets. A test passes its own reader.
 typedef StringReader = Future<String?> Function(String path);
 

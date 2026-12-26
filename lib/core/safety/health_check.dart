@@ -13,6 +13,7 @@ import '../backup/backup_service.dart';
 import '../db/app_database.dart';
 import '../db/dao/work_dao.dart';
 import '../db/schema.dart';
+import '../errors/plain_problem.dart';
 
 enum CheckState { pass, warn, fail }
 
@@ -136,7 +137,7 @@ class HealthCheck {
       return const HealthLine(
           'Library opens', CheckState.pass, 'The library is open.');
     } on Object catch (error) {
-      return HealthLine('Library opens', CheckState.fail, '$error',
+      return HealthLine('Library opens', CheckState.fail, plainReason(error),
           advice: 'Close Fic Tracker and open it again.');
     }
   }
@@ -154,7 +155,7 @@ class HealthCheck {
           'Found $found, expected $kSchemaVersion.',
           advice: 'Open Fic Tracker again so it can finish the update.');
     } on Object catch (error) {
-      return HealthLine('Library version', CheckState.fail, '$error');
+      return HealthLine('Library version', CheckState.fail, plainReason(error));
     }
   }
 
@@ -169,7 +170,8 @@ class HealthCheck {
           on ? 'Switched on.' : 'Switched off.',
           advice: on ? '' : 'Open Fic Tracker again to switch them on.');
     } on Object catch (error) {
-      return HealthLine('Links between tables', CheckState.fail, '$error');
+      return HealthLine(
+          'Links between tables', CheckState.fail, plainReason(error));
     }
   }
 
@@ -185,7 +187,8 @@ class HealthCheck {
       return HealthLine('Library contents', CheckState.fail, answer,
           advice: 'Restore your newest backup from Settings, then Backups.');
     } on Object catch (error) {
-      return HealthLine('Library contents', CheckState.fail, '$error');
+      return HealthLine(
+          'Library contents', CheckState.fail, plainReason(error));
     }
   }
 
@@ -222,7 +225,7 @@ class HealthCheck {
             : null,
       );
     } on Object catch (error) {
-      return HealthLine('Backups', CheckState.fail, '$error',
+      return HealthLine('Backups', CheckState.fail, plainReason(error),
           advice: 'Choose a backup folder in Settings.');
     }
   }
@@ -235,7 +238,7 @@ class HealthCheck {
       places = await backups.places();
     } on Object catch (error) {
       return <HealthLine>[
-        HealthLine('Backup places', CheckState.warn, '$error',
+        HealthLine('Backup places', CheckState.warn, plainReason(error),
             advice: 'Open Settings, then Backups, and look at the places.'),
       ];
     }
@@ -344,7 +347,8 @@ class HealthCheck {
         lines.add(HealthLine(
             'Downloads folder', CheckState.pass, 'Readable, $count file(s).'));
       } on Object catch (error) {
-        lines.add(HealthLine('Downloads folder', CheckState.warn, '$error',
+        lines.add(HealthLine(
+            'Downloads folder', CheckState.warn, plainReason(error),
             advice: 'Choose a new downloads folder in Settings.'));
       }
     }
@@ -378,7 +382,8 @@ class HealthCheck {
             'Every saved file is where the library expects it.'));
       }
     } on Object catch (error) {
-      lines.add(HealthLine('Saved story files', CheckState.warn, '$error'));
+      lines.add(
+          HealthLine('Saved story files', CheckState.warn, plainReason(error)));
     }
     return lines;
   }
@@ -408,7 +413,7 @@ class HealthCheck {
         advice: 'Sync again when AO3 is reachable. Nothing else changed.',
       );
     } on Object catch (error) {
-      return HealthLine('Last sync', CheckState.warn, '$error');
+      return HealthLine('Last sync', CheckState.warn, plainReason(error));
     }
   }
 
@@ -429,7 +434,7 @@ class HealthCheck {
         advice: 'Open a fic and add its title. The app does not invent one.',
       );
     } on Object catch (error) {
-      return HealthLine('Fic titles', CheckState.warn, '$error');
+      return HealthLine('Fic titles', CheckState.warn, plainReason(error));
     }
   }
 
@@ -460,7 +465,7 @@ class HealthCheck {
         ),
       );
     } on Object catch (error) {
-      return HealthLine('Fic links', CheckState.warn, '$error');
+      return HealthLine('Fic links', CheckState.warn, plainReason(error));
     }
   }
 
@@ -493,7 +498,7 @@ class HealthCheck {
         ),
       );
     } on Object catch (error) {
-      return HealthLine('Tag names', CheckState.warn, '$error');
+      return HealthLine('Tag names', CheckState.warn, plainReason(error));
     }
   }
 
@@ -510,7 +515,8 @@ class HealthCheck {
           mb < 200 ? CheckState.warn : CheckState.pass, '$mb MB free.',
           advice: mb < 200 ? 'Free some space before you download.' : '');
     } on Object catch (error) {
-      return HealthLine('Space left on the disk', CheckState.warn, '$error');
+      return HealthLine(
+          'Space left on the disk', CheckState.warn, plainReason(error));
     }
   }
 }

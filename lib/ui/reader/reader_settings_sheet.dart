@@ -34,6 +34,41 @@ class _ReaderSettingsSheetState extends State<_ReaderSettingsSheet> {
 
   void _set(ReaderSettings next) => setState(() => _settings = next);
 
+  String _nightLabel(ReaderNightMode mode) {
+    switch (mode) {
+      case ReaderNightMode.off:
+        return tr('screen.reader.reader.settings.sheet.night_off');
+      case ReaderNightMode.schedule:
+        return tr('screen.reader.reader.settings.sheet.night_schedule');
+      case ReaderNightMode.system:
+        return tr('screen.reader.reader.settings.sheet.night_system');
+    }
+  }
+
+  String _clock(int minutes) {
+    final int safe = minutes.clamp(0, 1439);
+    return '${(safe ~/ 60).toString().padLeft(2, '0')}:${(safe % 60).toString().padLeft(2, '0')}';
+  }
+
+  Future<void> _pickNightTime({required bool start}) async {
+    final int current =
+        start ? _settings.nightStartMinutes : _settings.nightEndMinutes;
+    final TimeOfDay? picked = await showTimePicker(
+      context: context,
+      initialTime: TimeOfDay(hour: current ~/ 60, minute: current % 60),
+      helpText: start
+          ? tr('screen.reader.reader.settings.sheet.night_starts')
+          : tr('screen.reader.reader.settings.sheet.night_ends'),
+    );
+    if (picked == null || !mounted) {
+      return;
+    }
+    final int minutes = picked.hour * 60 + picked.minute;
+    _set(start
+        ? _settings.copyWith(nightStartMinutes: minutes)
+        : _settings.copyWith(nightEndMinutes: minutes));
+  }
+
   @override
   Widget build(BuildContext context) {
     final ThemeData theme = Theme.of(context);
@@ -107,28 +142,25 @@ class _ReaderSettingsSheetState extends State<_ReaderSettingsSheet> {
             Text(tr('screen.reader.reader.settings.sheet.how_the_story_moves'),
                 style: theme.textTheme.titleSmall),
             const SizedBox(height: 6),
-            SegmentedButton<ReaderFlow>(
-              segments: <ButtonSegment<ReaderFlow>>[
-                ButtonSegment<ReaderFlow>(
-                  value: ReaderFlow.scroll,
-                  icon: const Icon(Icons.swap_vert),
-                  label: Text(
-                      tr('screen.reader.reader.settings.sheet.one_chapter')),
-                ),
-                ButtonSegment<ReaderFlow>(
-                  value: ReaderFlow.pages,
-                  icon: const Icon(Icons.swipe),
-                  label:
-                      Text(tr('screen.reader.reader.settings.sheet.one_page')),
-                ),
+            Wrap(
+              spacing: 8,
+              runSpacing: 8,
+              children: <Widget>[
+                for (final ReaderFlow flow in ReaderFlow.values)
+                  ChoiceChip(
+                    key: ValueKey<String>('reader-flow-${flow.name}'),
+                    avatar: Icon(
+                      flow == ReaderFlow.scroll ? Icons.swap_vert : Icons.swipe,
+                      size: 18,
+                    ),
+                    label: Text(flow == ReaderFlow.scroll
+                        ? tr('screen.reader.reader.settings.sheet.one_chapter')
+                        : tr('screen.reader.reader.settings.sheet.one_page')),
+                    selected: _settings.flow == flow,
+                    onSelected: (bool _) =>
+                        _set(_settings.copyWith(flow: flow)),
+                  ),
               ],
-              selected: <ReaderFlow>{_settings.flow},
-              showSelectedIcon: false,
-              onSelectionChanged: (Set<ReaderFlow> value) {
-                if (value.isNotEmpty) {
-                  _set(_settings.copyWith(flow: value.first));
-                }
-              },
             ),
             const SizedBox(height: 6),
             Text(
@@ -178,6 +210,66 @@ class _ReaderSettingsSheetState extends State<_ReaderSettingsSheet> {
                   _set(_settings.copyWith(rulerOn: value)),
             ),
             const Divider(height: 24),
+            Text(tr('screen.reader.reader.settings.sheet.night_mode'),
+                style: theme.textTheme.titleSmall),
+            const SizedBox(height: 4),
+            Text(
+              tr('screen.reader.reader.settings.sheet.night_mode_note'),
+              style: theme.textTheme.bodySmall,
+            ),
+            const SizedBox(height: 6),
+            Wrap(
+              spacing: 8,
+              runSpacing: 8,
+              children: <Widget>[
+                for (final ReaderNightMode mode in ReaderNightMode.values)
+                  ChoiceChip(
+                    key: ValueKey<String>('reader-night-${mode.name}'),
+                    label: Text(_nightLabel(mode)),
+                    selected: _settings.nightMode == mode,
+                    onSelected: (bool _) =>
+                        _set(_settings.copyWith(nightMode: mode)),
+                  ),
+              ],
+            ),
+            if (_settings.nightMode == ReaderNightMode.schedule) ...<Widget>[
+              const SizedBox(height: 8),
+              Row(
+                children: <Widget>[
+                  Expanded(
+                    child: OutlinedButton(
+                      key: const ValueKey<String>('reader-night-start'),
+                      onPressed: () => _pickNightTime(start: true),
+                      child: Text(tr(
+                        'screen.reader.reader.settings.sheet.night_starts_value1',
+                        <String, String>{
+                          'value1': _clock(_settings.nightStartMinutes),
+                        },
+                      )),
+                    ),
+                  ),
+                  const SizedBox(width: 8),
+                  Expanded(
+                    child: OutlinedButton(
+                      key: const ValueKey<String>('reader-night-end'),
+                      onPressed: () => _pickNightTime(start: false),
+                      child: Text(tr(
+                        'screen.reader.reader.settings.sheet.night_ends_value1',
+                        <String, String>{
+                          'value1': _clock(_settings.nightEndMinutes),
+                        },
+                      )),
+                    ),
+                  ),
+                ],
+              ),
+              const SizedBox(height: 4),
+              Text(
+                tr('screen.reader.reader.settings.sheet.night_times_can_go_over_midnight'),
+                style: theme.textTheme.bodySmall,
+              ),
+            ],
+            const Divider(height: 24),
             Text(tr('screen.reader.reader.settings.sheet.reading_speed'),
                 style: theme.textTheme.titleSmall),
             _SliderRow(
@@ -196,7 +288,11 @@ class _ReaderSettingsSheetState extends State<_ReaderSettingsSheet> {
               style: theme.textTheme.bodySmall,
             ),
             const SizedBox(height: 16),
-            Row(
+            Wrap(
+              alignment: WrapAlignment.end,
+              crossAxisAlignment: WrapCrossAlignment.center,
+              spacing: 8,
+              runSpacing: 8,
               children: <Widget>[
                 TextButton(
                   onPressed: () => setState(
@@ -205,12 +301,10 @@ class _ReaderSettingsSheetState extends State<_ReaderSettingsSheet> {
                   child: Text(tr(
                       'screen.reader.reader.settings.sheet.back_to_the_usual')),
                 ),
-                const Spacer(),
                 OutlinedButton(
                   onPressed: () => Navigator.of(context).pop(),
                   child: Text(tr('common.cancel')),
                 ),
-                const SizedBox(width: 8),
                 FilledButton(
                   key: const ValueKey<String>('reader-settings-save'),
                   onPressed: () => Navigator.of(context).pop(_settings),

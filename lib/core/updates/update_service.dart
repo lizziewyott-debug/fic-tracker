@@ -12,6 +12,8 @@ import 'dart:io';
 import 'package:crypto/crypto.dart';
 import 'package:http/http.dart' as http;
 
+import '../i18n/strings.dart';
+
 /// Where new versions are published.
 class UpdateSource {
   const UpdateSource({
@@ -143,14 +145,9 @@ class UpdateService {
         },
       ).timeout(const Duration(seconds: 20));
     } on TimeoutException {
-      throw const UpdateException(
-        'GitHub did not answer in time. Check your connection and try again.',
-      );
-    } on Object catch (error) {
-      throw UpdateException(
-        'The update check could not reach GitHub. Check your connection and '
-        'try again. ($error)',
-      );
+      throw UpdateException(tr('error.update.timeout'));
+    } on Object {
+      throw UpdateException(tr('error.update.no_connection'));
     }
 
     // A repository with no releases, or a private one, answers 404.
@@ -158,15 +155,18 @@ class UpdateService {
       return null;
     }
     if (response.statusCode != 200) {
-      throw UpdateException(
-          'GitHub answered with status ${response.statusCode}.');
+      throw UpdateException(tr('error.update.no_release_info'));
     }
 
-    final Object? decoded = jsonDecode(response.body);
+    final Object? decoded;
+    try {
+      decoded = jsonDecode(response.body);
+    } on Object {
+      throw UpdateException(tr('error.update.bad_answer'));
+    }
     if (includeBeta) {
       if (decoded is! List) {
-        throw const UpdateException(
-            'GitHub sent something the app did not read.');
+        throw UpdateException(tr('error.update.bad_answer'));
       }
       AppRelease? newest;
       for (final Object? entry in decoded) {
@@ -185,22 +185,68 @@ class UpdateService {
       return newest;
     }
     if (decoded is! Map<String, Object?>) {
-      throw const UpdateException(
-          'GitHub sent something the app did not read.');
+      throw UpdateException(tr('error.update.bad_answer'));
     }
     return releaseFromJson(decoded);
   }
 
+  /// Finds the release for one exact version, even when it is older than this
+  /// copy. Used only for rolling back.
+  Future<AppRelease?> releaseForVersion(String version) async {
+    final http.Response response;
+    try {
+      response = await _client.get(
+        source.allReleases,
+        headers: const <String, String>{
+          'accept': 'application/vnd.github+json',
+          'user-agent': 'FicTracker',
+        },
+      ).timeout(const Duration(seconds: 20));
+    } on TimeoutException {
+      throw UpdateException(tr('error.update.timeout'));
+    } on Object {
+      throw UpdateException(tr('error.update.no_connection'));
+    }
+    if (response.statusCode == 404) {
+      return null;
+    }
+    if (response.statusCode != 200) {
+      throw UpdateException(tr('error.update.no_release_info'));
+    }
+    final Object? decoded;
+    try {
+      decoded = jsonDecode(response.body);
+    } on Object {
+      throw UpdateException(tr('error.update.bad_answer'));
+    }
+    if (decoded is! List) {
+      throw UpdateException(tr('error.update.bad_answer'));
+    }
+    for (final Object? entry in decoded) {
+      if (entry is! Map<String, Object?> || entry['draft'] == true) {
+        continue;
+      }
+      final AppRelease? release = _parseRelease(entry, onlyNewer: false);
+      if (release != null && compareVersions(release.version, version) == 0) {
+        return release;
+      }
+    }
+    return null;
+  }
+
   /// Turns one release from GitHub into what the app needs. Kept public so a
   /// saved answer can be tested without the network.
-  AppRelease? releaseFromJson(Map<String, Object?> json) {
+  AppRelease? releaseFromJson(Map<String, Object?> json) => _parseRelease(json);
+
+  AppRelease? _parseRelease(Map<String, Object?> json,
+      {bool onlyNewer = true}) {
     final String tag = '${json['tag_name'] ?? ''}'.trim();
     if (tag.isEmpty) {
       return null;
     }
     final String version =
         tag.startsWith('v') || tag.startsWith('V') ? tag.substring(1) : tag;
-    if (compareVersions(version, currentVersion) <= 0) {
+    if (onlyNewer && compareVersions(version, currentVersion) <= 0) {
       return null;
     }
 
@@ -270,18 +316,12 @@ class UpdateService {
           .send(http.Request('GET', file.url))
           .timeout(const Duration(seconds: 30));
     } on TimeoutException {
-      throw const UpdateException(
-        'The download did not start in time. Check your connection and try '
-        'again.',
-      );
-    } on Object catch (error) {
-      throw UpdateException('The download could not start. ($error)');
+      throw UpdateException(tr('error.update.download_start_timeout'));
+    } on Object {
+      throw UpdateException(tr('error.update.download_start'));
     }
     if (response.statusCode != 200) {
-      throw UpdateException(
-        'The download did not start. GitHub answered with status '
-        '${response.statusCode}.',
-      );
+      throw UpdateException(tr('error.update.download_start'));
     }
 
     final int total =
@@ -295,13 +335,12 @@ class UpdateService {
         onProgress?.call(received, total);
       }
       await sink.flush();
-    } on Object catch (error) {
+    } on Object {
       await sink.close();
       if (part.existsSync()) {
         await part.delete();
       }
-      throw UpdateException(
-          'The download stopped before it finished. ($error)');
+      throw UpdateException(tr('error.update.download_stopped'));
     }
     await sink.close();
 
@@ -309,9 +348,7 @@ class UpdateService {
       if (part.existsSync()) {
         await part.delete();
       }
-      throw const UpdateException(
-        'The download was not complete, so it was thrown away. Try again.',
-      );
+      throw UpdateException(tr('error.update.incomplete'));
     }
 
     final String? expected = file.sha256;
@@ -321,10 +358,7 @@ class UpdateService {
         if (part.existsSync()) {
           await part.delete();
         }
-        throw const UpdateException(
-          'The downloaded file did not match its check, so it was thrown away. '
-          'Nothing was installed and your library was not touched.',
-        );
+        throw UpdateException(tr('error.update.file_hash'));
       }
     }
 
@@ -341,9 +375,7 @@ class UpdateService {
   Future<void> startInstaller(File file) async {
     if (Platform.isWindows) {
       if (!file.path.toLowerCase().endsWith('.exe')) {
-        throw const UpdateException(
-          'The Windows update file is missing from the release.',
-        );
+        throw UpdateException(tr('error.update.windows_missing'));
       }
       await Process.start(
         file.path,
@@ -355,10 +387,7 @@ class UpdateService {
     if (Platform.isAndroid) {
       final UpdateInstaller? installer = installOpener;
       if (installer == null) {
-        throw const UpdateException(
-          'This phone cannot open the installer from the app. Open the file '
-          'from your Downloads folder instead.',
-        );
+        throw UpdateException(tr('error.update.android_no_installer'));
       }
       final String? problem = await installer(file.path);
       if (problem != null) {
@@ -366,7 +395,7 @@ class UpdateService {
       }
       return;
     }
-    throw const UpdateException('Updates are for Windows and Android.');
+    throw UpdateException(tr('error.update.not_supported'));
   }
 
   /// Set by the app at start-up, because opening an installer is Android

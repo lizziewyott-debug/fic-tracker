@@ -30,6 +30,7 @@ import '../models/work.dart';
 import '../org/org_store.dart';
 import '../sync/status_choice_store.dart';
 import 'bulk_edit.dart';
+import 'last_bulk_undo.dart';
 import 'library_columns.dart';
 import 'pick_hide.dart';
 
@@ -196,6 +197,7 @@ class BulkActions {
 
   Future<BulkRun> _finish(BulkRun run, {bool remember = true}) async {
     if (remember && run.changed) {
+      LastBulkUndo.remember(run.undo);
       await history.add(BulkHistoryEntry(
         label: run.label,
         count: run.count,
@@ -205,8 +207,8 @@ class BulkActions {
         await ActivityLog(rootFolder: p.dirname(_database.filePath)).add(
           kind: ActivityKind.bulk,
           action: 'bulk change: ${run.label}',
-          summary: '${run.summary} The selection bar can undo this until you '
-              'close the app.',
+          summary: '${run.summary} The selection bar or Home can undo this '
+              'until you close the app.',
         );
       } on Object {
         // The batch itself is the important part.

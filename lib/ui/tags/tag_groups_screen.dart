@@ -65,7 +65,7 @@ class _TagGroupsScreenState extends State<TagGroupsScreen> {
           _loading = false;
           _problem = tr(
               'screen.tags.tag.groups.screen.your_tag_groups_could_not_be',
-              <String, String>{'value1': '$error'});
+              <String, String>{'value1': describeProblem(error).message});
         });
       }
     }

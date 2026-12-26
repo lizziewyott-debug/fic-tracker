@@ -32,11 +32,16 @@ class ProfileGate extends StatefulWidget {
     required this.store,
     required this.appVersion,
     required this.first,
+    this.portable = false,
   });
 
   final ProfileStore store;
   final String appVersion;
   final Profile first;
+
+  /// True when this is the portable Windows copy that keeps data next to
+  /// the app.
+  final bool portable;
 
   @override
   State<ProfileGate> createState() => _ProfileGateState();
@@ -168,6 +173,7 @@ class _ProfileGateState extends State<ProfileGate> {
         appVersion: widget.appVersion,
         windowsHost: icon == null ? null : TrayWindowsHost(trayIconPath: icon),
         safeMode: safeOn,
+        portable: widget.portable,
       );
       if (!_demo) {
         await safe.markOpenedOk();
@@ -370,6 +376,7 @@ class _ProfileGateState extends State<ProfileGate> {
         windowsHost: null,
         // A made-up library asks AO3 nothing: no timer, no sync on open.
         enableSync: false,
+        portable: widget.portable,
       );
       await DemoLibrary.fill(runtime.database);
       runtime.libraryRevision.value++;
@@ -475,6 +482,7 @@ class _ProfileGateState extends State<ProfileGate> {
         onLeaveDemo: _leaveDemo,
         language: runtime.language,
         windowsExtras: runtime.windowsExtras,
+        portable: runtime.portable,
       );
     }
     if (_locked) {

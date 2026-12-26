@@ -434,7 +434,7 @@ class _BookmarkTagEditScreenState extends State<BookmarkTagEditScreen> {
           store,
           plannedId,
           tr('screen.tags.bookmark.tag.edit.screen.the_change_did_not_finish_value1',
-              <String, String>{'value1': '$error'}));
+              <String, String>{'value1': describeProblem(error).message}));
       return false;
     }
   }

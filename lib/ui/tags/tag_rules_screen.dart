@@ -89,7 +89,7 @@ class _TagRulesScreenState extends State<TagRulesScreen> {
       }
       setState(() => _loading = false);
       _say(tr('screen.tags.tag.rules.screen.the_tag_list_could_not_be',
-          <String, String>{'value1': '$error'}));
+          <String, String>{'value1': describeProblem(error).message}));
     }
   }
 
@@ -194,7 +194,7 @@ class _TagRulesScreenState extends State<TagRulesScreen> {
         SnackBar(
             content: Text(tr(
                 'screen.tags.tag.rules.screen.the_names_could_not_be_merged',
-                <String, String>{'value1': '$error'}))),
+                <String, String>{'value1': describeProblem(error).message}))),
       );
     }
   }
@@ -234,7 +234,7 @@ class _TagRulesScreenState extends State<TagRulesScreen> {
       if (mounted) {
         setState(() => _groupError = tr(
             'screen.tags.tag.rules.screen.the_group_could_not_be_saved',
-            <String, String>{'value1': '$error'}));
+            <String, String>{'value1': describeProblem(error).message}));
       }
     }
   }
@@ -304,7 +304,7 @@ class _TagRulesScreenState extends State<TagRulesScreen> {
       _checkFailed(
           merge.fromKey,
           tr('screen.tags.tag.rules.screen.the_tag_page_could_not_be',
-              <String, String>{'value1': '$error'}));
+              <String, String>{'value1': describeProblem(error).message}));
     }
   }
 

@@ -96,6 +96,8 @@ class ShareReview {
     this.liked = '',
     this.notWorked = '',
     this.writtenAt,
+    this.ratings = const <String, int>{},
+    this.notes = const <String, String>{},
   });
 
   final ReviewVerdict? verdict;
@@ -103,12 +105,16 @@ class ShareReview {
   final String liked;
   final String notWorked;
   final DateTime? writtenAt;
+  final Map<String, int> ratings;
+  final Map<String, String> notes;
 
   bool get isEmpty =>
       verdict == null &&
       readAgain == null &&
       liked.trim().isEmpty &&
-      notWorked.trim().isEmpty;
+      notWorked.trim().isEmpty &&
+      ratings.isEmpty &&
+      notes.values.every((String note) => note.trim().isEmpty);
 
   WorkReview toReview() => WorkReview(
         verdict: verdict,
@@ -116,6 +122,8 @@ class ShareReview {
         liked: liked,
         notWorked: notWorked,
         writtenAt: writtenAt,
+        ratings: ratings,
+        notes: notes,
       );
 
   Map<String, Object?> toJson() => <String, Object?>{
@@ -125,6 +133,9 @@ class ShareReview {
         if (notWorked.trim().isNotEmpty) 'notWorked': notWorked,
         if (writtenAt != null)
           'writtenAt': writtenAt!.toUtc().toIso8601String(),
+        if (ratings.isNotEmpty) 'ratings': ratings,
+        if (notes.values.any((String note) => note.trim().isNotEmpty))
+          'notes': notes,
       };
 
   static ShareReview fromReview(WorkReview review) => ShareReview(
@@ -133,11 +144,36 @@ class ShareReview {
         liked: review.liked,
         notWorked: review.notWorked,
         writtenAt: review.writtenAt,
+        ratings: review.ratings,
+        notes: review.notes,
       );
 
   static ShareReview? fromJson(Object? value) {
     if (value is! Map<String, Object?>) {
       return null;
+    }
+    final Map<String, int> ratings = <String, int>{};
+    final Object? rawRatings = value['ratings'];
+    if (rawRatings is Map) {
+      for (final MapEntry<Object?, Object?> entry in rawRatings.entries) {
+        if (entry.key is String && entry.value is num) {
+          final int stars = (entry.value! as num).toInt();
+          if (stars >= 1 && stars <= 5) {
+            ratings[entry.key! as String] = stars;
+          }
+        }
+      }
+    }
+    final Map<String, String> notes = <String, String>{};
+    final Object? rawNotes = value['notes'];
+    if (rawNotes is Map) {
+      for (final MapEntry<Object?, Object?> entry in rawNotes.entries) {
+        if (entry.key is String &&
+            entry.value is String &&
+            (entry.value! as String).trim().isNotEmpty) {
+          notes[entry.key! as String] = entry.value! as String;
+        }
+      }
     }
     return ShareReview(
       verdict: ReviewVerdict.fromName(value['verdict']),
@@ -146,6 +182,8 @@ class ShareReview {
       liked: (value['liked'] as String?) ?? '',
       notWorked: (value['notWorked'] as String?) ?? '',
       writtenAt: DateTime.tryParse((value['writtenAt'] as String?) ?? ''),
+      ratings: ratings,
+      notes: notes,
     );
   }
 }

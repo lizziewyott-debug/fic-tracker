@@ -108,7 +108,7 @@ class _DuplicatesScreenState extends State<DuplicatesScreen> {
           <String, String>{'value1': error.message}));
     } on Object catch (error) {
       _say(tr('screen.duplicates.duplicates.screen.the_merge_did_not_finish_so',
-          <String, String>{'value1': '$error'}));
+          <String, String>{'value1': describeProblem(error).message}));
     } finally {
       if (mounted) {
         setState(() => _busy = false);

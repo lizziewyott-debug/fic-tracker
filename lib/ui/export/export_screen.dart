@@ -11,6 +11,7 @@ import '../../core/export/csv_export.dart';
 import '../../core/export/export_rows.dart';
 import '../../core/export/sheets_export.dart';
 import '../../core/export/xlsx_writer.dart';
+import '../../core/main_screens/challenges.dart';
 import '../../core/models/work.dart';
 import '../../core/reviews/review_export.dart';
 import '../../core/reviews/work_review.dart';
@@ -18,7 +19,7 @@ import '../../theme/palettes.dart';
 import '../downloads/folder_picker.dart';
 import '../../core/i18n/strings.dart';
 
-enum ExportKind { csv, reviews, excel, sheets }
+enum ExportKind { csv, reviews, challenges, excel, sheets }
 
 class ExportScreen extends StatefulWidget {
   const ExportScreen({super.key});
@@ -38,6 +39,8 @@ class _ExportScreenState extends State<ExportScreen> {
   String? _error;
   List<Work> _works = const <Work>[];
   Map<int, WorkReview> _reviews = const <int, WorkReview>{};
+  List<ReviewCategory> _categories = kBuiltInReviewCategories;
+  List<ReadingChallenge> _challenges = const <ReadingChallenge>[];
 
   @override
   void didChangeDependencies() {
@@ -52,12 +55,18 @@ class _ExportScreenState extends State<ExportScreen> {
     final List<Work> works = await scope.workDao.all();
     final Map<int, WorkReview> reviews =
         await ReviewStore(scope.settingsDao).all();
+    final List<ReviewCategory> categories =
+        await ReviewCategoryStore(scope.settingsDao).all();
+    final List<ReadingChallenge> challenges =
+        await ChallengesStore(scope.settingsDao).all();
     if (!mounted) {
       return;
     }
     setState(() {
       _works = works;
       _reviews = reviews;
+      _categories = categories;
+      _challenges = challenges;
     });
   }
 
@@ -69,6 +78,8 @@ class _ExportScreenState extends State<ExportScreen> {
         return 'fic-tracker-$day.csv';
       case ExportKind.reviews:
         return 'fic-tracker-reviews-$day.csv';
+      case ExportKind.challenges:
+        return 'fic-tracker-challenges-$day.csv';
       case ExportKind.excel:
         return 'fic-tracker-$day.xlsx';
       case ExportKind.sheets:
@@ -103,10 +114,16 @@ class _ExportScreenState extends State<ExportScreen> {
       final File file = File(path);
       switch (kind) {
         case ExportKind.csv:
-          await file.writeAsString(csvFor(_works, reviews: _reviews));
+          await file.writeAsString(
+              csvFor(_works, reviews: _reviews, categories: _categories));
         case ExportKind.reviews:
           await file.writeAsString(
-            reviewsCsv(reviewEntries(_works, _reviews)),
+            reviewsCsv(reviewEntries(_works, _reviews),
+                categories: _categories),
+          );
+        case ExportKind.challenges:
+          await file.writeAsString(
+            challengesCsv(challengeProgress(_challenges, _works)),
           );
         case ExportKind.excel:
           await file.writeAsBytes(_excelBytes());
@@ -140,7 +157,7 @@ class _ExportScreenState extends State<ExportScreen> {
       setState(() {
         _busy = false;
         _error = tr('screen.export.export.screen.the_file_could_not_be_written',
-            <String, String>{'value1': '$error'});
+            <String, String>{'value1': describeProblem(error).message});
       });
     }
   }
@@ -173,7 +190,7 @@ class _ExportScreenState extends State<ExportScreen> {
               SheetCell.text(header, bold: true),
           ],
           for (final List<ExportCell> row
-              in exportRows(_works, reviews: _reviews))
+              in exportRows(_works, reviews: _reviews, categories: _categories))
             <SheetCell>[
               for (final ExportCell cell in row)
                 if (cell.number != null)
@@ -206,7 +223,8 @@ class _ExportScreenState extends State<ExportScreen> {
     final ThemeData theme = Theme.of(context);
     final AppPalette palette =
         AppScope.of(context).themes.paletteFor(theme.brightness);
-    final List<List<ExportCell>> rows = exportRows(_works, reviews: _reviews);
+    final List<List<ExportCell>> rows =
+        exportRows(_works, reviews: _reviews, categories: _categories);
     return Scaffold(
       appBar: AppBar(
           title: Text(tr('screen.export.data.file.screen.export_my_library'))),
@@ -230,6 +248,12 @@ class _ExportScreenState extends State<ExportScreen> {
             tr('screen.export.export.screen.export_my_reviews'),
             tr('screen.export.export.screen.one_csv_table_of_the_reviews'),
             ExportKind.reviews,
+            palette,
+          ),
+          _button(
+            tr('screen.export.export.screen.export_my_challenges'),
+            tr('screen.export.export.screen.one_csv_table_of_the_challenges'),
+            ExportKind.challenges,
             palette,
           ),
           _button(

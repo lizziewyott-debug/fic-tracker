@@ -330,7 +330,7 @@ class _WorkEditScreenState extends State<WorkEditScreen> {
         SnackBar(
             content: Text(tr(
                 'screen.work.work.edit.screen.the_changes_were_not_saved_value1',
-                <String, String>{'value1': '$error'}))),
+                <String, String>{'value1': describeProblem(error).message}))),
       );
     }
   }

@@ -241,25 +241,31 @@ class _ReadingCalendarScreenState extends State<ReadingCalendarScreen> {
           key: ValueKey<String>('day-${dayKey(day)}'),
           borderRadius: BorderRadius.circular(8),
           onTap: () => _showDay(day),
-          child: Column(
-            mainAxisAlignment: MainAxisAlignment.center,
-            children: <Widget>[
-              Text(
-                '${day.day}',
-                style: theme.textTheme.bodyMedium?.copyWith(
-                  color: hasReading
-                      ? theme.colorScheme.onPrimaryContainer
-                      : theme.colorScheme.onSurfaceVariant,
-                ),
-              ),
-              if (hasReading)
-                Text(
-                  '$count',
-                  style: theme.textTheme.labelSmall?.copyWith(
-                    color: theme.colorScheme.onPrimaryContainer,
+          child: Center(
+            child: FittedBox(
+              fit: BoxFit.scaleDown,
+              child: Column(
+                mainAxisSize: MainAxisSize.min,
+                mainAxisAlignment: MainAxisAlignment.center,
+                children: <Widget>[
+                  Text(
+                    '${day.day}',
+                    style: theme.textTheme.bodyMedium?.copyWith(
+                      color: hasReading
+                          ? theme.colorScheme.onPrimaryContainer
+                          : theme.colorScheme.onSurfaceVariant,
+                    ),
                   ),
-                ),
-            ],
+                  if (hasReading)
+                    Text(
+                      '$count',
+                      style: theme.textTheme.labelSmall?.copyWith(
+                        color: theme.colorScheme.onPrimaryContainer,
+                      ),
+                    ),
+                ],
+              ),
+            ),
           ),
         ),
       ),

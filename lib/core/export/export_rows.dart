@@ -71,6 +71,8 @@ const List<String> kExportHeaders = <String>[
   'What I liked',
   'What did not work',
   'Review written',
+  'Category ratings',
+  'Category notes',
 ];
 
 String _names(Iterable<Tag> tags) => tags.map((Tag t) => t.name).join(' | ');
@@ -81,11 +83,35 @@ List<Tag> _ofKind(Work work, TagKind kind) =>
 /// One row per work, in the same order as [kExportHeaders].
 ///
 /// [reviews] adds my own review of a work to its row. A work with no review
-/// leaves those five cells blank.
+/// leaves those cells blank. [categories] gives the names for the category
+/// rating and note columns.
 List<List<ExportCell>> exportRows(
   List<Work> works, {
   Map<int, WorkReview> reviews = const <int, WorkReview>{},
+  List<ReviewCategory> categories = kBuiltInReviewCategories,
 }) {
+  String ratingText(WorkReview? review) {
+    if (review == null || review.ratings.isEmpty) {
+      return '';
+    }
+    return review.ratings.entries
+        .map((MapEntry<String, int> entry) =>
+            '${reviewCategoryName(entry.key, categories)}: ${entry.value}/5')
+        .join(' | ');
+  }
+
+  String noteText(WorkReview? review) {
+    if (review == null || review.notes.isEmpty) {
+      return '';
+    }
+    return review.notes.entries
+        .where(
+            (MapEntry<String, String> entry) => entry.value.trim().isNotEmpty)
+        .map((MapEntry<String, String> entry) =>
+            '${reviewCategoryName(entry.key, categories)}: ${entry.value.trim().replaceAll('\n', ' ')}')
+        .join(' | ');
+  }
+
   return <List<ExportCell>>[
     for (final Work work in works)
       <ExportCell>[
@@ -165,6 +191,8 @@ List<List<ExportCell>> exportRows(
             work.id == null ? '' : (reviews[work.id]?.notWorked ?? '')),
         ExportCell.text(
             formatDayIso(work.id == null ? null : reviews[work.id]?.writtenAt)),
+        ExportCell.text(work.id == null ? '' : ratingText(reviews[work.id])),
+        ExportCell.text(work.id == null ? '' : noteText(reviews[work.id])),
       ],
   ];
 }

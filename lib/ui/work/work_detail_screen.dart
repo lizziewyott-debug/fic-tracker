@@ -121,7 +121,7 @@ class _WorkDetailScreenState extends State<WorkDetailScreen> {
         _work = null;
         _error = tr(
             'screen.reader.reader.details.panel.the_library_could_not_be_read',
-            <String, String>{'value1': '$error'});
+            <String, String>{'value1': describeProblem(error).message});
         _loading = false;
       });
     }
@@ -889,7 +889,7 @@ class _WorkDetailScreenState extends State<WorkDetailScreen> {
         SnackBar(
             content: Text(tr(
                 'screen.work.work.detail.screen.the_file_could_not_be_chosen',
-                <String, String>{'value1': '$error'}))),
+                <String, String>{'value1': describeProblem(error).message}))),
       );
     }
   }
@@ -1251,25 +1251,33 @@ class _TappableTag extends StatelessWidget {
                   })
             : tr('screen.work.work.detail.screen.show_fics_tagged_value1',
                 <String, String>{'value1': name}));
+    void openTag() => _opensPage
+        ? TagPageScreen.open(
+            context,
+            name,
+            isShip: kind == TagKind.relationship,
+          )
+        : openLibraryForTag(context, name, bookmark: bookmark);
+    void more() => showTagMenu(context, name, bookmark: bookmark);
     return Semantics(
       button: true,
       label: what,
-      child: Tooltip(
-        message: tr('screen.work.work.detail.screen.value1_hold_for_more',
-            <String, String>{'value1': what}),
-        child: GestureDetector(
-          onTap: () => _opensPage
-              ? TagPageScreen.open(
-                  context,
-                  name,
-                  isShip: kind == TagKind.relationship,
-                )
-              : openLibraryForTag(context, name, bookmark: bookmark),
-          onLongPress: () => showTagMenu(context, name, bookmark: bookmark),
-          onSecondaryTap: () => showTagMenu(context, name, bookmark: bookmark),
-          child: MouseRegion(
-            cursor: SystemMouseCursors.click,
-            child: TagPill(label: label, emphasis: emphasis),
+      onTap: openTag,
+      onLongPress: more,
+      child: ExcludeSemantics(
+        child: Tooltip(
+          message: tr('screen.work.work.detail.screen.value1_hold_for_more',
+              <String, String>{'value1': what}),
+          excludeFromSemantics: true,
+          child: InkWell(
+            borderRadius: BorderRadius.circular(12),
+            onTap: openTag,
+            onLongPress: more,
+            onSecondaryTap: more,
+            child: MouseRegion(
+              cursor: SystemMouseCursors.click,
+              child: TagPill(label: label, emphasis: emphasis),
+            ),
           ),
         ),
       ),

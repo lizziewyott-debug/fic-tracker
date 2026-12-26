@@ -8,6 +8,7 @@ import 'dart:convert';
 
 import 'package:sqflite/sqflite.dart';
 
+import '../../core/models/enums.dart';
 import '../../core/models/work_query.dart';
 import '../../core/i18n/strings.dart';
 
@@ -22,6 +23,13 @@ class SavedSearch {
     required this.excludedTags,
     this.bookmarkTags = const <String>{},
     this.excludedBookmarkTags = const <String>{},
+    this.statuses = const <ReadingStatus>{},
+    this.workStatuses = const <WorkStatus>{},
+    this.fandoms = const <String>{},
+    this.favoritesOnly = false,
+    this.downloadedOnly = false,
+    this.showDeleted = false,
+    this.deletedOnly = false,
     required this.tagMatchAll,
     required this.sort,
     required this.ascending,
@@ -46,17 +54,34 @@ class SavedSearch {
   /// My bookmark tags a work must not have.
   final Set<String> excludedBookmarkTags;
 
+  /// Quick filters I saved with the search.
+  final Set<ReadingStatus> statuses;
+  final Set<WorkStatus> workStatuses;
+  final Set<String> fandoms;
+  final bool favoritesOnly;
+  final bool downloadedOnly;
+  final bool showDeleted;
+  final bool deletedOnly;
+
   final bool tagMatchAll;
   final WorkSort sort;
   final bool ascending;
 
   /// The query this search stands for, kept on top of [base].
   WorkQuery applyTo(WorkQuery base) => base.copyWith(
+        clearSearch: true,
         allTags: allTags,
         tags: anyTags,
         excludedTags: excludedTags,
         bookmarkTags: bookmarkTags,
         excludedBookmarkTags: excludedBookmarkTags,
+        statuses: statuses,
+        workStatuses: workStatuses,
+        fandoms: fandoms,
+        favoritesOnly: favoritesOnly,
+        downloadedOnly: downloadedOnly,
+        showDeleted: showDeleted,
+        deletedOnly: deletedOnly,
         tagMatchAll: tagMatchAll,
         sort: sort,
         ascending: ascending,
@@ -80,6 +105,25 @@ class SavedSearch {
       if (excludedBookmarkTags.isNotEmpty)
         tr('screen.library.saved.search.store.not_bookmark_tags_value1',
             <String, String>{'value1': _join(excludedBookmarkTags)}),
+      if (statuses.isNotEmpty)
+        tr('screen.library.saved.search.store.status_value1', <String, String>{
+          'value1': (statuses.map((ReadingStatus s) => s.label).toList()
+                ..sort())
+              .join(', '),
+        }),
+      if (workStatuses.isNotEmpty)
+        tr(
+            'screen.library.saved.search.store.work_status_value1',
+            <String, String>{
+              'value1': (workStatuses.map((WorkStatus s) => s.label).toList()
+                    ..sort())
+                  .join(', '),
+            }),
+      if (favoritesOnly) tr('screen.library.saved.search.store.favorites_only'),
+      if (downloadedOnly)
+        tr('screen.library.saved.search.store.downloaded_only'),
+      if (deletedOnly) tr('screen.library.saved.search.store.deleted_only'),
+      if (showDeleted) tr('screen.library.saved.search.store.show_deleted'),
       tr('screen.library.library.screen.sort_value1',
           <String, String>{'value1': sort.label}),
     ];
@@ -131,6 +175,13 @@ class SavedSearch {
       excludedTags: _strings(map['excludedTags']),
       bookmarkTags: _strings(map['bookmarkTags']),
       excludedBookmarkTags: _strings(map['excludedBookmarkTags']),
+      statuses: _enums(map['statuses'], ReadingStatus.values),
+      workStatuses: _enums(map['workStatuses'], WorkStatus.values),
+      fandoms: _strings(map['fandoms']),
+      favoritesOnly: map['favoritesOnly'] == true,
+      downloadedOnly: map['downloadedOnly'] == true,
+      showDeleted: map['showDeleted'] == true,
+      deletedOnly: map['deletedOnly'] == true,
       tagMatchAll: matchAll is bool ? matchAll : true,
       sort: sortName is String
           ? WorkSort.values.firstWhere(
@@ -140,6 +191,18 @@ class SavedSearch {
           : const WorkQuery().sort,
       ascending: map['ascending'] is bool ? map['ascending']! as bool : true,
     );
+  }
+
+  static Set<T> _enums<T extends Enum>(Object? value, List<T> values) {
+    if (value is! List) {
+      return <T>{};
+    }
+    return <T>{
+      for (final Object? item in value)
+        if (item is String)
+          for (final T v in values)
+            if (v.name == item) v,
+    };
   }
 
   static Set<String> _strings(Object? value) {
@@ -183,6 +246,17 @@ class SavedSearchStore {
         'excludedTags': query.excludedTags.toList(),
         'bookmarkTags': query.bookmarkTags.toList(),
         'excludedBookmarkTags': query.excludedBookmarkTags.toList(),
+        'statuses': <String>[
+          for (final ReadingStatus s in query.statuses) s.name,
+        ],
+        'workStatuses': <String>[
+          for (final WorkStatus s in query.workStatuses) s.name,
+        ],
+        'fandoms': query.fandoms.toList(),
+        'favoritesOnly': query.favoritesOnly,
+        'downloadedOnly': query.downloadedOnly,
+        'showDeleted': query.showDeleted,
+        'deletedOnly': query.deletedOnly,
         'tagMatchAll': query.tagMatchAll,
         'sort': query.sort.name,
         'ascending': query.ascending,

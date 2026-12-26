@@ -72,6 +72,52 @@ class AboutScreen extends StatelessWidget {
               key: const ValueKey<String>('about-version'),
               style: TextStyle(color: palette.mutedText)),
           const SizedBox(height: 16),
+          if (scope.portable) ...<Widget>[
+            Container(
+              key: const ValueKey<String>('about-portable'),
+              padding: const EdgeInsets.all(12),
+              decoration: BoxDecoration(
+                color: Theme.of(context).colorScheme.primaryContainer,
+                borderRadius: BorderRadius.circular(10),
+              ),
+              child: Row(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: <Widget>[
+                  Icon(Icons.folder_outlined,
+                      size: 20,
+                      color: Theme.of(context).colorScheme.onPrimaryContainer),
+                  const SizedBox(width: 10),
+                  Expanded(
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: <Widget>[
+                        Text(
+                          tr('about.portable.title'),
+                          style: TextStyle(
+                            fontWeight: FontWeight.w700,
+                            color: Theme.of(context)
+                                .colorScheme
+                                .onPrimaryContainer,
+                          ),
+                        ),
+                        const SizedBox(height: 4),
+                        Text(
+                          tr('about.portable.body',
+                              <String, String>{'value1': scope.rootFolder}),
+                          style: TextStyle(
+                            color: Theme.of(context)
+                                .colorScheme
+                                .onPrimaryContainer,
+                          ),
+                        ),
+                      ],
+                    ),
+                  ),
+                ],
+              ),
+            ),
+            const SizedBox(height: 16),
+          ],
           Text(
             tr('screen.settings.about.screen.an_app_to_keep_read_and'),
           ),

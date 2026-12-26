@@ -5,6 +5,7 @@ import 'package:flutter/material.dart';
 import 'package:intl/intl.dart';
 
 import '../../app.dart';
+import '../../core/library/library_display.dart';
 import '../../core/models/work.dart';
 import '../../theme/palettes.dart';
 import '../../theme/status_colors.dart';
@@ -85,6 +86,7 @@ class WorkRow extends StatelessWidget {
     this.onLongPress,
     this.extra = const <(String, String)>[],
     this.goneFromAo3 = false,
+    this.rowSize = LibraryRowSize.roomy,
   });
 
   final Work work;
@@ -104,6 +106,9 @@ class WorkRow extends StatelessWidget {
   /// True when the last check found that AO3 no longer shows this work.
   final bool goneFromAo3;
 
+  /// Compact rows use less height and leave out the extra column line.
+  final LibraryRowSize rowSize;
+
   @override
   Widget build(BuildContext context) {
     final ThemeData theme = Theme.of(context);
@@ -115,6 +120,8 @@ class WorkRow extends StatelessWidget {
       button: true,
       selected: selected,
       label: describeWorkForScreenReader(work, goneFromAo3: goneFromAo3),
+      onTap: onTap,
+      onLongPress: onLongPress,
       child: ExcludeSemantics(
         child: Material(
           color: (selected || bulkSelected)
@@ -124,8 +131,11 @@ class WorkRow extends StatelessWidget {
             onTap: onTap,
             onLongPress: onLongPress,
             child: Container(
-              constraints: const BoxConstraints(minHeight: 56),
-              padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 8),
+              constraints: BoxConstraints(
+                  minHeight: rowSize == LibraryRowSize.compact ? 40 : 56),
+              padding: EdgeInsets.symmetric(
+                  horizontal: rowSize == LibraryRowSize.compact ? 10 : 14,
+                  vertical: rowSize == LibraryRowSize.compact ? 4 : 8),
               decoration: BoxDecoration(
                 border: Border(
                   bottom:
@@ -240,7 +250,7 @@ class WorkRow extends StatelessWidget {
                         ],
                       ),
                     ),
-                  if (extra.isNotEmpty)
+                  if (extra.isNotEmpty && rowSize == LibraryRowSize.roomy)
                     Padding(
                       padding: const EdgeInsets.only(top: 4, left: 2),
                       child: Wrap(

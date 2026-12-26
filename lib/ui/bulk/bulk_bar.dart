@@ -723,7 +723,7 @@ class _BulkBarState extends State<BulkBar> {
         label: label,
         failed: <int, String>{
           for (final Work work in _works)
-            if (work.id != null) work.id!: '$error',
+            if (work.id != null) work.id!: describeProblem(error).message,
         },
       );
     }

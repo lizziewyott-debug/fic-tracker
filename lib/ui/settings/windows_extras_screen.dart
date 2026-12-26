@@ -89,6 +89,7 @@ class _WindowsExtrasScreenState extends State<WindowsExtrasScreen> {
   @override
   Widget build(BuildContext context) {
     final ThemeData theme = Theme.of(context);
+    final AppScope scope = AppScope.of(context);
     final WindowsExtras? extras = _extras;
     if (extras == null || !extras.isLoaded) {
       return Scaffold(
@@ -110,6 +111,23 @@ class _WindowsExtrasScreenState extends State<WindowsExtrasScreen> {
             tr('screen.settings.windows.extras.screen.these_extras_work_on_windows_only'),
             style: theme.textTheme.bodyMedium,
           ),
+          if (scope.portable) ...<Widget>[
+            const SizedBox(height: 10),
+            Container(
+              key: const ValueKey<String>('windows-portable-note'),
+              padding: const EdgeInsets.all(10),
+              decoration: BoxDecoration(
+                color: theme.colorScheme.primaryContainer,
+                borderRadius: BorderRadius.circular(8),
+              ),
+              child: Text(
+                tr('windows.extras.portable.note'),
+                style: theme.textTheme.bodySmall?.copyWith(
+                  color: theme.colorScheme.onPrimaryContainer,
+                ),
+              ),
+            ),
+          ],
           if (!extras.isWindows) ...<Widget>[
             const SizedBox(height: 10),
             Container(
@@ -143,14 +161,17 @@ class _WindowsExtrasScreenState extends State<WindowsExtrasScreen> {
             key: const ValueKey<String>('windows-start'),
             contentPadding: EdgeInsets.zero,
             value: values.startWithWindows,
-            onChanged: _busy
+            onChanged: _busy || !extras.canStartWithWindows
                 ? null
                 : (bool on) =>
                     _change(() => extras.setStartWithWindows(on: on)),
             title: Text(
                 tr('screen.settings.windows.extras.screen.start_with_windows')),
             subtitle: Text(
-              tr('screen.settings.windows.extras.screen.windows_opens_fic_tracker_when_you'),
+              extras.portable
+                  ? tr('windows.extras.portable.start_note')
+                  : tr(
+                      'screen.settings.windows.extras.screen.windows_opens_fic_tracker_when_you'),
             ),
           ),
           SwitchListTile(

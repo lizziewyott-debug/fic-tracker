@@ -107,19 +107,59 @@ void main() {
     tester.view.devicePixelRatio = 1;
     addTearDown(tester.view.reset);
 
+    // Waits for a widget to go away, such as the demo banner after leaving.
+    Future<void> waitGone(Finder gone) async {
+      final Stopwatch clock = Stopwatch()..start();
+      for (int i = 0; i < 1500; i++) {
+        if (gone.evaluate().isEmpty) {
+          await settleAsync(tester, rounds: 20);
+          return;
+        }
+        await tester.runAsync(
+          () => Future<void>.delayed(const Duration(milliseconds: 20)),
+        );
+        await tester.pump(const Duration(milliseconds: 10));
+        if (clock.elapsed > const Duration(seconds: 40)) {
+          break;
+        }
+      }
+      fail('Still found $gone after 40s');
+    }
+
+    // Skips the short tour and opens the Library from the side rail.
+    Future<void> openLibrary(Finder ready) async {
+      await settleAsync(tester, rounds: 60);
+      final Finder skip = find.byKey(const ValueKey<String>('tour-skip'));
+      if (skip.evaluate().isNotEmpty) {
+        await tester.tap(skip);
+        await settleAsync(tester, rounds: 30);
+      }
+      final Finder library =
+          find.byKey(const ValueKey<String>('rail-page-library_all'));
+      await waitFor(tester, library);
+      await tester.ensureVisible(library);
+      await tester.tap(library);
+      await waitFor(tester, ready);
+    }
+
     await tester.pumpWidget(ProfileGate(
       store: store,
       appVersion: '1.1.0-test',
       first: first,
     ));
-    await waitFor(tester, find.text(mineTitle));
+    // Home is the main page now. The Library is one tap away on the rail.
+    await waitFor(tester, find.byKey(const ValueKey<String>('shell-tour')));
+    await openLibrary(find.text(mineTitle));
     expect(shownTitles(tester), <String>[mineTitle]);
     final State mineScreen = tester.state(find.byType(LibraryScreen));
     final Key? mineKey = tester.widget(find.byType(FicTrackerApp)).key;
 
     // Settings has the way in, as a new person would find it.
-    await waitFor(tester, find.byIcon(Icons.settings_outlined));
-    await tester.tap(find.byIcon(Icons.settings_outlined).last);
+    final Finder settings =
+        find.byKey(const ValueKey<String>('rail-page-settings'));
+    await waitFor(tester, settings);
+    await tester.ensureVisible(settings);
+    await tester.tap(settings);
     await waitFor(tester, find.byKey(const ValueKey<String>('quick-demo')));
 
     await tester.tap(find.byKey(const ValueKey<String>('quick-demo')));
@@ -127,7 +167,8 @@ void main() {
 
     await tester.tap(find.byKey(const ValueKey<String>('demo-switch')));
     await waitFor(tester, find.byKey(const ValueKey<String>('demo-banner')));
-    await waitFor(tester, find.byType(WorkRow));
+    await waitGone(find.text(mineTitle));
+    await openLibrary(find.byType(WorkRow));
 
     // A fresh list: no fic of mine, and every row is a made-up fic.
     expect(find.byKey(const ValueKey<String>('demo-banner')), findsOneWidget);
@@ -148,8 +189,11 @@ void main() {
     }
 
     // Back out of demo mode: my own list returns, and not the demo one.
+    await tester
+        .ensureVisible(find.byKey(const ValueKey<String>('demo-leave')));
     await tester.tap(find.byKey(const ValueKey<String>('demo-leave')));
-    await waitFor(tester, find.text(mineTitle));
+    await waitGone(find.byKey(const ValueKey<String>('demo-banner')));
+    await openLibrary(find.text(mineTitle));
 
     expect(find.byKey(const ValueKey<String>('demo-banner')), findsNothing);
     expect(shownTitles(tester), <String>[mineTitle]);

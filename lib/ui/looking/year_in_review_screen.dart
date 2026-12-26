@@ -123,7 +123,7 @@ class _YearInReviewScreenState extends State<YearInReviewScreen> {
         SnackBar(
             content: Text(tr(
                 'screen.looking.year.in.review.screen.the_picture_could_not_be_saved',
-                <String, String>{'value1': '$error'}))),
+                <String, String>{'value1': describeProblem(error).message}))),
       );
     } finally {
       if (mounted) {
@@ -141,6 +141,37 @@ class _YearInReviewScreenState extends State<YearInReviewScreen> {
       rereads: _rereads,
       hidden: _hidden,
     );
+    final Widget yearPicker = DropdownButtonFormField<int>(
+      key: const ValueKey<String>('review-year'),
+      initialValue: _years.contains(_year) ? _year : _years.first,
+      decoration: InputDecoration(
+        labelText: tr('screen.looking.year.in.review.screen.year'),
+        border: const OutlineInputBorder(),
+        isDense: true,
+      ),
+      items: _years
+          .map(
+            (int year) => DropdownMenuItem<int>(
+              value: year,
+              child: Text('$year'),
+            ),
+          )
+          .toList(),
+      onChanged: (int? value) {
+        if (value != null) {
+          setState(() => _year = value);
+        }
+      },
+    );
+    final Widget saveButton = FilledButton.icon(
+      key: const ValueKey<String>('save-review-picture'),
+      onPressed: _saving ? null : () => _savePicture(review),
+      icon: const Icon(Icons.image_outlined),
+      label: Text(_saving
+          ? tr('screen.looking.year.in.review.screen.saving')
+          : tr('screen.looking.year.in.review.screen.save_as_picture')),
+    );
+    final bool largeText = MediaQuery.textScalerOf(context).scale(14) > 18;
     return Scaffold(
       appBar: AppBar(title: Text(tr('settings.organize.year'))),
       body: _loading
@@ -151,48 +182,18 @@ class _YearInReviewScreenState extends State<YearInReviewScreen> {
                 child: ListView(
                   padding: const EdgeInsets.fromLTRB(16, 16, 16, 32),
                   children: <Widget>[
-                    Row(
-                      children: <Widget>[
-                        Expanded(
-                          child: DropdownButtonFormField<int>(
-                            key: const ValueKey<String>('review-year'),
-                            initialValue:
-                                _years.contains(_year) ? _year : _years.first,
-                            decoration: InputDecoration(
-                              labelText: tr(
-                                  'screen.looking.year.in.review.screen.year'),
-                              border: const OutlineInputBorder(),
-                              isDense: true,
-                            ),
-                            items: _years
-                                .map(
-                                  (int year) => DropdownMenuItem<int>(
-                                    value: year,
-                                    child: Text('$year'),
-                                  ),
-                                )
-                                .toList(),
-                            onChanged: (int? value) {
-                              if (value != null) {
-                                setState(() => _year = value);
-                              }
-                            },
-                          ),
-                        ),
-                        const SizedBox(width: 12),
-                        FilledButton.icon(
-                          key: const ValueKey<String>('save-review-picture'),
-                          onPressed:
-                              _saving ? null : () => _savePicture(review),
-                          icon: const Icon(Icons.image_outlined),
-                          label: Text(_saving
-                              ? tr(
-                                  'screen.looking.year.in.review.screen.saving')
-                              : tr(
-                                  'screen.looking.year.in.review.screen.save_as_picture')),
-                        ),
-                      ],
-                    ),
+                    if (largeText) ...<Widget>[
+                      yearPicker,
+                      const SizedBox(height: 8),
+                      Align(alignment: Alignment.centerLeft, child: saveButton),
+                    ] else
+                      Row(
+                        children: <Widget>[
+                          Expanded(child: yearPicker),
+                          const SizedBox(width: 12),
+                          saveButton,
+                        ],
+                      ),
                     const SizedBox(height: 16),
                     RepaintBoundary(
                       key: _pictureKey,

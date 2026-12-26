@@ -25,12 +25,14 @@ String csvField(String value) {
 String csvFor(
   List<Work> works, {
   Map<int, WorkReview> reviews = const <int, WorkReview>{},
+  List<ReviewCategory> categories = kBuiltInReviewCategories,
 }) {
   final StringBuffer buffer = StringBuffer();
   buffer.write('\uFEFF');
   buffer.write(kExportHeaders.map(csvField).join(','));
   buffer.write('\r\n');
-  for (final List<ExportCell> row in exportRows(works, reviews: reviews)) {
+  for (final List<ExportCell> row
+      in exportRows(works, reviews: reviews, categories: categories)) {
     buffer.write(
       row
           .map((ExportCell cell) =>

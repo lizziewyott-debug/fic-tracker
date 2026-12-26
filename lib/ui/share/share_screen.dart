@@ -146,7 +146,7 @@ class _ShareScreenState extends State<ShareScreen> {
       setState(() {
         _busy = false;
         _error = tr('screen.export.export.screen.the_file_could_not_be_written',
-            <String, String>{'value1': '$error'});
+            <String, String>{'value1': describeProblem(error).message});
       });
     }
   }
@@ -201,7 +201,7 @@ class _ShareScreenState extends State<ShareScreen> {
       setState(() {
         _busy = false;
         _error = tr('screen.export.import.screen.the_file_could_not_be_read',
-            <String, String>{'value1': '$error'});
+            <String, String>{'value1': describeProblem(error).message});
       });
     }
   }
@@ -281,7 +281,7 @@ class _ShareScreenState extends State<ShareScreen> {
       setState(() {
         _busy = false;
         _error = tr('screen.share.share.screen.the_fics_could_not_be_added',
-            <String, String>{'value1': '$error'});
+            <String, String>{'value1': describeProblem(error).message});
       });
     }
   }

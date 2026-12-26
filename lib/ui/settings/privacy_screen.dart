@@ -70,7 +70,7 @@ class _PrivacyScreenState extends State<PrivacyScreen> {
       if (mounted) {
         setState(() => _note = tr(
             'screen.settings.privacy.screen.the_sizes_could_not_be_read',
-            <String, String>{'value1': '$error'}));
+            <String, String>{'value1': describeProblem(error).message}));
       }
     }
   }
@@ -172,7 +172,7 @@ class _PrivacyScreenState extends State<PrivacyScreen> {
         _busy = false;
         _note = tr(
             'screen.settings.privacy.screen.the_erase_did_not_finish_value1',
-            <String, String>{'value1': '$error'});
+            <String, String>{'value1': describeProblem(error).message});
       });
     }
   }

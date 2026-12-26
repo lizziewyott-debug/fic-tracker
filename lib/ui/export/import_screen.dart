@@ -77,7 +77,7 @@ class _ImportScreenState extends State<ImportScreen> {
       setState(() {
         _busy = false;
         _error = tr('screen.export.import.screen.the_file_could_not_be_read',
-            <String, String>{'value1': '$error'});
+            <String, String>{'value1': describeProblem(error).message});
       });
     }
   }
@@ -138,7 +138,7 @@ class _ImportScreenState extends State<ImportScreen> {
         _busy = false;
         _error = tr(
             'screen.export.import.screen.the_import_stopped_value1_the_backup',
-            <String, String>{'value1': '$error'});
+            <String, String>{'value1': describeProblem(error).message});
       });
     }
   }

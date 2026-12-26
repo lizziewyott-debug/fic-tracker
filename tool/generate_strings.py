@@ -7,6 +7,8 @@
 #
 # A test fails when the two files differ, so this can never drift.
 import json
+import shutil
+import subprocess
 import sys
 
 def dart_string(value):
@@ -45,8 +47,18 @@ def main():
     for key in keys:
         lines.append("  '%s'," % key)
     lines.append('};')
-    with open('lib/core/i18n/english_strings.dart', 'w', encoding='utf-8') as out:
+    target = 'lib/core/i18n/english_strings.dart'
+    with open(target, 'w', encoding='utf-8') as out:
         out.write('\n'.join(lines) + '\n')
+    # Keep the generated file in the shape that `dart format` expects, so the
+    # format check in CI stays clean after every regeneration.
+    dart = shutil.which('dart')
+    if dart:
+        subprocess.run(
+            [dart, 'format', target],
+            check=True,
+            stdout=subprocess.DEVNULL,
+        )
     print('Wrote %d keys.' % len(keys))
 
 

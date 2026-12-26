@@ -91,7 +91,7 @@ class _CommandPaletteScreenState extends State<CommandPaletteScreen> {
           _loading = false;
           _problem = tr(
               'screen.command.command.palette.screen.the_palette_could_not_be_read',
-              <String, String>{'value1': '$error'});
+              <String, String>{'value1': describeProblem(error).message});
         });
       }
     }

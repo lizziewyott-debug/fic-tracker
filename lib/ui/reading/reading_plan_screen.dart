@@ -97,7 +97,7 @@ class _ReadingPlanScreenState extends State<ReadingPlanScreen> {
           _loading = false;
           _problem = tr(
               'screen.reading.reading.plan.screen.the_plans_could_not_be_read',
-              <String, String>{'value1': '$error'});
+              <String, String>{'value1': describeProblem(error).message});
         });
       }
     }

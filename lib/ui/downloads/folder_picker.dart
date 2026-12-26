@@ -42,7 +42,7 @@ Future<String?> pickWritableFolder(
         SnackBar(
             content: Text(tr(
                 'screen.downloads.folder.picker.the_folder_could_not_be_chosen',
-                <String, String>{'value1': '$error'}))),
+                <String, String>{'value1': describeProblem(error).message}))),
       );
     }
     return null;

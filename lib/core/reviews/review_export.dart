@@ -4,7 +4,8 @@ library;
 import '../export/csv_export.dart';
 import 'work_review.dart';
 
-/// The column headings of the reviews file, in order.
+/// The column headings of the reviews file, in order, before the category
+/// columns. Each category adds a stars column and a note column after these.
 const List<String> kReviewHeaders = <String>[
   'Title',
   'Authors',
@@ -26,11 +27,51 @@ String _date(DateTime? value) {
   return '${value.year}-$month-$day';
 }
 
-/// One row per review, newest first, in the same order as [kReviewHeaders].
-String reviewsCsv(List<ReviewEntry> entries) {
+/// Every category that needs columns: the given list plus any category id used
+/// on a review that is not in the list yet.
+List<ReviewCategory> _categoriesFor(
+  List<ReviewEntry> entries,
+  List<ReviewCategory>? categories,
+) {
+  final List<ReviewCategory> result = <ReviewCategory>[
+    for (final ReviewCategory category
+        in categories ?? kBuiltInReviewCategories)
+      category,
+  ];
+  final Set<String> known = <String>{
+    for (final ReviewCategory category in result) category.id,
+  };
+  for (final ReviewEntry entry in entries) {
+    final Set<String> used = <String>{
+      ...entry.review.ratings.keys,
+      ...entry.review.notes.keys,
+    };
+    for (final String id in used) {
+      if (known.add(id)) {
+        result.add(ReviewCategory(id: id, name: reviewCategoryName(id)));
+      }
+    }
+  }
+  return result;
+}
+
+/// One row per review, newest first. The first columns follow [kReviewHeaders];
+/// after them each category has a stars column and a note column.
+String reviewsCsv(
+  List<ReviewEntry> entries, {
+  List<ReviewCategory>? categories,
+}) {
+  final List<ReviewCategory> columns = _categoriesFor(entries, categories);
+  final List<String> headers = <String>[
+    ...kReviewHeaders,
+    for (final ReviewCategory category in columns) ...<String>[
+      '${category.name} stars',
+      '${category.name} note',
+    ],
+  ];
   final StringBuffer buffer = StringBuffer();
   buffer.write('\uFEFF');
-  buffer.write(kReviewHeaders.map(csvField).join(','));
+  buffer.write(headers.map(csvField).join(','));
   buffer.write('\r\n');
   for (final ReviewEntry entry in entries) {
     final WorkReview review = entry.review;
@@ -48,6 +89,10 @@ String reviewsCsv(List<ReviewEntry> entries) {
       review.liked,
       review.notWorked,
       _date(review.writtenAt),
+      for (final ReviewCategory category in columns) ...<String>[
+        review.ratingFor(category.id)?.toString() ?? '',
+        review.noteFor(category.id),
+      ],
     ].map(csvField).join(','));
     buffer.write('\r\n');
   }

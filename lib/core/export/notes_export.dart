@@ -100,6 +100,8 @@ class NotesExporter {
     final Map<int, WorkReview> reviews = request.includeReviews
         ? await ReviewStore(_settings).all()
         : const <int, WorkReview>{};
+    final List<ReviewCategory> categories =
+        await ReviewCategoryStore(_settings).all();
 
     final List<_FicNotes> rows = <_FicNotes>[];
     int highlights = 0;
@@ -140,8 +142,8 @@ class NotesExporter {
       reviews: reviewCount,
     );
     final String text = request.format == NotesExportFormat.markdown
-        ? _markdown(rows)
-        : _csv(rows);
+        ? _markdown(rows, categories)
+        : _csv(rows, categories);
     final DateTime now = DateTime.now();
     final String stamp = '${now.year}'
         '${now.month.toString().padLeft(2, '0')}'
@@ -196,7 +198,40 @@ class NotesExporter {
   static String _authors(Work work) =>
       work.authors.map((Author author) => author.name).join(', ');
 
-  String _markdown(List<_FicNotes> rows) {
+  List<String> _categoryLines(
+      WorkReview review, List<ReviewCategory> categories) {
+    final List<ReviewCategory> all = <ReviewCategory>[...categories];
+    final Set<String> known = <String>{
+      for (final ReviewCategory c in all) c.id
+    };
+    for (final String id in <String>{
+      ...review.ratings.keys,
+      ...review.notes.keys,
+    }) {
+      if (known.add(id)) {
+        all.add(ReviewCategory(id: id, name: reviewCategoryName(id)));
+      }
+    }
+    final List<String> lines = <String>[];
+    for (final ReviewCategory category in all) {
+      final int? stars = review.ratingFor(category.id);
+      final String note = review.noteFor(category.id).trim();
+      if (stars == null && note.isEmpty) {
+        continue;
+      }
+      final StringBuffer line = StringBuffer(category.name);
+      if (stars != null) {
+        line.write(': $stars/5');
+      }
+      if (note.isNotEmpty) {
+        line.write(stars == null ? ': $note' : ' - $note');
+      }
+      lines.add(line.toString());
+    }
+    return lines;
+  }
+
+  String _markdown(List<_FicNotes> rows, List<ReviewCategory> categories) {
     final StringBuffer out = StringBuffer();
     out.writeln('# My notes and highlights');
     out.writeln();
@@ -239,6 +274,9 @@ class NotesExporter {
         if (review.notWorked.trim().isNotEmpty) {
           out.writeln('- What did not work: ${review.notWorked.trim()}');
         }
+        for (final String line in _categoryLines(review, categories)) {
+          out.writeln('- $line');
+        }
         if (review.writtenAt != null) {
           out.writeln('- Written: ${_date(review.writtenAt)}');
         }
@@ -265,7 +303,7 @@ class NotesExporter {
     return out.toString();
   }
 
-  String _csv(List<_FicNotes> rows) {
+  String _csv(List<_FicNotes> rows, List<ReviewCategory> categories) {
     final StringBuffer out = StringBuffer();
     out.write('\uFEFF');
     out.writeln(<String>[
@@ -302,6 +340,7 @@ class NotesExporter {
             'What I liked: ${review.liked.trim()}',
           if (review.notWorked.trim().isNotEmpty)
             'What did not work: ${review.notWorked.trim()}',
+          ..._categoryLines(review, categories),
         ];
         out.writeln(<String>[
           work.title,

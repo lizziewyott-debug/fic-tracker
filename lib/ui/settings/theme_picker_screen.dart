@@ -113,10 +113,12 @@ class _PalettePreview extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return Semantics(
+      key: ValueKey<String>('theme-${palette.id}'),
       button: true,
       selected: selected,
       label: tr('screen.settings.theme.picker.screen.value1_theme',
           <String, String>{'value1': palette.name}),
+      onTap: onTap,
       excludeSemantics: true,
       child: InkWell(
         onTap: onTap,

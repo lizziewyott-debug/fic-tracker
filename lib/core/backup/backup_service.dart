@@ -25,6 +25,7 @@ import 'package:sqflite/sqflite.dart';
 
 import '../db/app_database.dart';
 import '../db/dao/settings_dao.dart';
+import '../errors/plain_problem.dart';
 import '../models/enums.dart';
 import '../safety/activity_log.dart';
 import 'backup_crypto.dart';
@@ -113,6 +114,31 @@ class BackupPreview {
   final String? problem;
 
   bool get canRestore => isVerified && problem == null;
+}
+
+/// What one test restore found in a temporary copy of a backup.
+class TestRestoreResult {
+  const TestRestoreResult({
+    required this.ok,
+    this.workCount = 0,
+    this.authorCount = 0,
+    this.tagCount = 0,
+    this.shelfCount = 0,
+    this.settingsCount = 0,
+    this.integrity = '',
+    this.problem,
+    this.tempDeleted = false,
+  });
+
+  final bool ok;
+  final int workCount;
+  final int authorCount;
+  final int tagCount;
+  final int shelfCount;
+  final int settingsCount;
+  final String integrity;
+  final String? problem;
+  final bool tempDeleted;
 }
 
 /// One place that a backup was saved to.
@@ -575,6 +601,106 @@ class BackupService {
     );
   }
 
+  /// Restores a backup into a temporary folder, checks its counts and its
+  /// integrity, reports the result, and deletes the temporary copy. The real
+  /// library and its files are never opened for writing or changed.
+  Future<TestRestoreResult> testRestore(
+    String path, {
+    String? password,
+  }) async {
+    TestRestoreResult result;
+    try {
+      final _Checked check = await _inspect(
+        await File(path).readAsBytes(),
+        path: path,
+        password: password,
+      );
+      final Uint8List? bytes = check.sqliteBytes;
+      if (!check.info.isVerified || bytes == null) {
+        result = TestRestoreResult(
+          ok: false,
+          problem: check.info.note ??
+              'This backup did not pass its check, so it cannot be tested.',
+        );
+        return result;
+      }
+      final Directory temp =
+          await Directory.systemTemp.createTemp('fic_test_restore_');
+      try {
+        final String tempPath = p.join(temp.path, 'test.sqlite');
+        await File(tempPath).writeAsBytes(bytes, flush: true);
+        final Database probe = await _database.factory.openDatabase(
+          tempPath,
+          options: OpenDatabaseOptions(
+            readOnly: true,
+            singleInstance: false,
+          ),
+        );
+        try {
+          final List<Map<String, Object?>> integrityRows =
+              await probe.rawQuery('PRAGMA integrity_check');
+          final String integrity = integrityRows.isEmpty
+              ? ''
+              : '${integrityRows.first.values.first ?? ''}';
+          Future<int> count(String table) async {
+            final List<Map<String, Object?>> rows =
+                await probe.rawQuery('SELECT COUNT(*) AS n FROM $table');
+            return (rows.isEmpty ? null : rows.first['n']) as int? ?? 0;
+          }
+
+          final int works = await count('works');
+          final int authors = await count('authors');
+          final int tags = await count('tags');
+          final int shelves = await count('shelves');
+          final int settings = await count('settings');
+          final bool ok = integrity.toLowerCase() == 'ok';
+          result = TestRestoreResult(
+            ok: ok,
+            workCount: works,
+            authorCount: authors,
+            tagCount: tags,
+            shelfCount: shelves,
+            settingsCount: settings,
+            integrity: integrity,
+            problem: ok
+                ? null
+                : 'The library inside this backup did not pass its own check.',
+          );
+        } finally {
+          await probe.close();
+        }
+      } on Object catch (error) {
+        result = TestRestoreResult(
+          ok: false,
+          problem: describeProblem(error).whatHappened,
+        );
+      }
+      bool deleted = false;
+      try {
+        await temp.delete(recursive: true);
+        deleted = !temp.existsSync();
+      } on Object {
+        deleted = false;
+      }
+      return TestRestoreResult(
+        ok: result.ok,
+        workCount: result.workCount,
+        authorCount: result.authorCount,
+        tagCount: result.tagCount,
+        shelfCount: result.shelfCount,
+        settingsCount: result.settingsCount,
+        integrity: result.integrity,
+        problem: result.problem,
+        tempDeleted: deleted,
+      );
+    } on Object catch (error) {
+      return TestRestoreResult(
+        ok: false,
+        problem: describeProblem(error).whatHappened,
+      );
+    }
+  }
+
   Future<_Checked> _inspect(
     Uint8List bytes, {
     required String path,
@@ -607,8 +733,11 @@ class BackupService {
           info: fail('That password did not open this backup. Nothing was '
               'changed.'),
         );
-      } on Object catch (error) {
-        return _Checked(info: fail('This backup cannot be read: $error'));
+      } on Object {
+        return _Checked(
+          info: fail('This backup could not be unlocked. The file may be '
+              'damaged.'),
+        );
       }
     }
 
@@ -631,8 +760,8 @@ class BackupService {
       sqliteBytes = Uint8List.fromList(dbFile.content as List<int>);
     } on BackupException catch (error) {
       return _Checked(info: fail(error.message));
-    } on Object catch (error) {
-      return _Checked(info: fail('The backup file is damaged: $error'));
+    } on Object {
+      return _Checked(info: fail('The backup file is damaged.'));
     }
 
     if (manifest['format'] != _formatName) {
@@ -710,9 +839,9 @@ class BackupService {
       } finally {
         await probe.close();
       }
-    } on Object catch (error) {
+    } on Object {
       return _Checked(
-        info: fail('The library inside this backup did not open: $error'),
+        info: fail('The library inside this backup did not open.'),
       );
     } finally {
       await temp.delete(recursive: true);
@@ -973,10 +1102,7 @@ class BackupService {
     if (text.startsWith('BackupException: ')) {
       return text.substring('BackupException: '.length);
     }
-    if (text.startsWith('FileSystemException: ')) {
-      return 'The folder cannot be used: ${text.substring('FileSystemException: '.length)}';
-    }
-    return text;
+    return describeProblem(error).whatHappened;
   }
 
   static String _stampFor(DateTime time) {

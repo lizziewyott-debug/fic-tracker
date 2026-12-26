@@ -7,6 +7,7 @@ import 'dart:io';
 import 'package:flutter/material.dart';
 
 import '../../core/ao3/ao3_urls.dart';
+import '../../core/errors/plain_problem.dart';
 import '../common/android_ao3_browser.dart';
 import '../common/ao3_browser.dart';
 import '../common/ao3_browser_controls.dart';
@@ -201,7 +202,9 @@ class _BrowserCheckScreenState extends State<BrowserCheckScreen> {
       if (mounted) {
         setState(() {
           _messageOk = false;
-          _message = 'The check could not finish: $error';
+          _message = 'The check could not finish. '
+              '${describeProblem(error).whatIsSafe} '
+              '${describeProblem(error).whatToTry}';
         });
       }
     } finally {

@@ -192,6 +192,7 @@ class Ao3Parser {
       fandoms: _tagGroup(doc, 'dd.fandom', TagKind.fandom),
       relationships: _tagGroup(doc, 'dd.relationship', TagKind.relationship),
       characters: _tagGroup(doc, 'dd.character', TagKind.character),
+      categories: _tagGroup(doc, 'dd.category', TagKind.category),
       freeformTags: _tagGroup(doc, 'dd.freeform', TagKind.freeform),
       language: _textOrNull(doc.querySelector('dd.language')),
       wordCount: _numberOf(_textOrNull(doc.querySelector('dd.words'))),
@@ -1044,6 +1045,9 @@ class Ao3Parser {
     }
     if (classes.contains('warnings') || classes.contains('warning')) {
       return TagKind.warning;
+    }
+    if (classes.contains('categories') || classes.contains('category')) {
+      return TagKind.category;
     }
     if (classes.contains('freeforms') || classes.contains('freeform')) {
       return TagKind.freeform;

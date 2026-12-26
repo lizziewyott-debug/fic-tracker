@@ -11,6 +11,8 @@ import 'dart:io';
 import 'package:flutter/foundation.dart';
 
 import '../db/dao/settings_dao.dart';
+import '../i18n/strings.dart';
+import 'rollback.dart';
 import 'update_service.dart';
 
 class UpdateController extends ChangeNotifier {
@@ -18,6 +20,7 @@ class UpdateController extends ChangeNotifier {
     required this.service,
     required SettingsDao settings,
     required Directory folder,
+    this.backupBeforeUpdate,
   })  : _settings = settings,
         _folder = folder;
 
@@ -35,6 +38,10 @@ class UpdateController extends ChangeNotifier {
   final SettingsDao _settings;
   final Directory _folder;
 
+  /// Makes a backup before an installer starts and returns its path. Null in
+  /// small tests that do not need a backup.
+  final Future<String?> Function()? backupBeforeUpdate;
+
   bool _autoCheck = true;
   bool _beta = false;
   bool _loaded = false;
@@ -42,6 +49,7 @@ class UpdateController extends ChangeNotifier {
   bool _downloading = false;
   double _progress = 0;
   String? _message;
+  bool _failed = false;
   DateTime? _lastCheckedAt;
   AppRelease? _available;
   AppRelease? _prompt;
@@ -60,6 +68,9 @@ class UpdateController extends ChangeNotifier {
 
   /// A plain sentence about the last check, for the settings screen.
   String? get message => _message;
+
+  /// True when [message] explains a problem rather than a normal status.
+  bool get failed => _failed;
 
   DateTime? get lastCheckedAt => _lastCheckedAt;
   AppRelease? get available => _available;
@@ -160,8 +171,9 @@ class UpdateController extends ChangeNotifier {
       return _available;
     }
     _checking = true;
+    _failed = false;
     if (!auto) {
-      _message = 'Checking for updates...';
+      _message = tr('updates.checking');
     }
     notifyListeners();
     try {
@@ -178,18 +190,20 @@ class UpdateController extends ChangeNotifier {
         // GitHub says "not found" both for the newest version and for a
         // repository with no release yet, so this sentence is true either way.
         _message = _beta
-            ? 'No newer version was found, beta channel included. This copy '
-                'is version ${service.currentVersion}.'
-            : 'No newer version was found. This copy is version '
-                '${service.currentVersion}.';
+            ? tr('updates.no_newer_beta',
+                <String, String>{'value1': service.currentVersion})
+            : tr('updates.no_newer',
+                <String, String>{'value1': service.currentVersion});
       } else {
         _message = null;
         _prompt = release;
       }
     } on UpdateException catch (error) {
       _message = error.message;
+      _failed = true;
     } on Object catch (error) {
-      _message = 'The update check failed: $error';
+      _message = plainReason(error, action: tr('error.action.check_updates'));
+      _failed = true;
     }
     _checking = false;
     notifyListeners();
@@ -215,7 +229,8 @@ class UpdateController extends ChangeNotifier {
     }
     final ReleaseFile? file = release.fileForThisDevice;
     if (file == null) {
-      _message = 'This release has no file for this device.';
+      _message = tr('error.update.no_file_device');
+      _failed = true;
       notifyListeners();
       return false;
     }
@@ -223,8 +238,9 @@ class UpdateController extends ChangeNotifier {
       return false;
     }
     _downloading = true;
+    _failed = false;
     _progress = 0;
-    _message = 'Downloading ${file.name}...';
+    _message = tr('updates.downloading', <String, String>{'value1': file.name});
     notifyListeners();
     try {
       await _clearOldFiles();
@@ -243,24 +259,49 @@ class UpdateController extends ChangeNotifier {
         },
       );
       _progress = 1;
-      _message = 'Starting the installer...';
+      if (backupBeforeUpdate != null) {
+        _message = tr('updates.making_backup');
+        notifyListeners();
+        try {
+          final String? backupPath = await backupBeforeUpdate!();
+          if (backupPath == null || backupPath.isEmpty) {
+            throw StateError('no backup');
+          }
+          await RollbackStore(_settings).saveLastInstall(InstallRecord(
+            fromVersion: service.currentVersion,
+            toVersion: release.version,
+            backupPath: backupPath,
+            at: DateTime.now(),
+          ));
+        } on Object catch (error) {
+          _failed = true;
+          _message = plainReason(error,
+              action: tr('error.action.backup_before_update'));
+          _downloading = false;
+          _progress = 0;
+          notifyListeners();
+          return false;
+        }
+      }
+      _message = tr('updates.starting_installer');
       notifyListeners();
       await service.startInstaller(saved);
       _downloading = false;
       if (Platform.isWindows) {
-        _message = 'Fic Tracker is closing so the new version can be '
-            'installed. It starts again by itself in a moment.';
+        _message = tr('updates.closing_for_install');
         notifyListeners();
         await Future<void>.delayed(const Duration(seconds: 1));
         exit(0);
       }
-      _message = 'The phone opened the installer. Confirm it to finish.';
+      _message = tr('updates.phone_opened_installer');
       notifyListeners();
       return true;
     } on UpdateException catch (error) {
       _message = error.message;
+      _failed = true;
     } on Object catch (error) {
-      _message = 'The update did not finish: $error';
+      _message = plainReason(error, action: tr('error.action.install_update'));
+      _failed = true;
     }
     _downloading = false;
     _progress = 0;

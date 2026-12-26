@@ -134,7 +134,7 @@ class _Ao3ScreenState extends State<Ao3Screen> {
         _messageOk = false;
         _message = tr(
             'screen.settings.ao3.screen.the_ao3_settings_could_not_be',
-            <String, String>{'value1': '$error'});
+            <String, String>{'value1': describeProblem(error).message});
       });
     }
   }
@@ -523,7 +523,7 @@ class _Ao3ScreenState extends State<Ao3Screen> {
     } on Object catch (error) {
       _say(
           tr('screen.settings.ao3.screen.the_check_stopped_value1',
-              <String, String>{'value1': '$error'}),
+              <String, String>{'value1': describeProblem(error).message}),
           ok: false);
     } finally {
       if (mounted) {
@@ -1534,6 +1534,7 @@ class _Ao3ScreenState extends State<Ao3Screen> {
   static String _kindLabel(SyncKind kind) {
     switch (kind) {
       case SyncKind.importAll:
+      case SyncKind.bookmarksOnly:
         return tr('help.import.topic');
       case SyncKind.routine:
         return tr('screen.settings.ao3.screen.routine_sync');

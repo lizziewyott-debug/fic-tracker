@@ -80,17 +80,38 @@ jobs:
           Copy-Item build\app\outputs\flutter-apk\app-release.apk "out\fic-tracker-$v.apk"
           Copy-Item "dist\fic-tracker-$v-setup.exe" "out\fic-tracker-$v-setup.exe"
           Compress-Archive -Path build\windows\x64\runner\Release\* -DestinationPath "out\fic-tracker-$v-windows.zip"
+          # The versioned portable zip keeps its data in FicTrackerData next to
+          # the exe. A stable copy with the same bytes goes out below.
+          $stage = "portable-stage"
+          if (Test-Path $stage) { Remove-Item -Recurse -Force $stage }
+          New-Item -ItemType Directory -Force $stage | Out-Null
+          Copy-Item -Path build\windows\x64\runner\Release\* -Destination $stage -Recurse
+          Set-Content -Path "$stage\portable.txt" -Value "Fic Tracker portable copy" -Encoding ascii
+          $readme = @(
+            "Fic Tracker portable copy",
+            "",
+            "1. Unzip this whole folder to a place you can write to, such as Documents or a USB drive.",
+            "2. Run fic_tracker.exe. There is no installer and no administrator prompt.",
+            "3. Your library, settings, backups and downloads stay in the FicTrackerData folder next to fic_tracker.exe.",
+            "4. Keep portable.txt next to fic_tracker.exe. It tells the app to use that folder.",
+            "5. To move the app, move the whole folder. To remove it, delete the whole folder.",
+            "",
+            "This copy does not change Program Files, AppData or Windows startup."
+          )
+          Set-Content -Path "$stage\Portable-Readme.txt" -Value $readme -Encoding ascii
+          Compress-Archive -Path "$stage\*" -DestinationPath "out\fic-tracker-$v-portable.zip"
           # Stable names, so the README links never change between releases.
           Copy-Item "out\fic-tracker-$v-setup.exe" "out\FicTracker-Setup.exe"
           Copy-Item "out\fic-tracker-$v.apk" "out\FicTracker.apk"
           Copy-Item "out\fic-tracker-$v-windows.zip" "out\FicTracker-Windows.zip"
+          Copy-Item "out\fic-tracker-$v-portable.zip" "out\FicTracker-Portable.zip"
           $apksigner = Get-ChildItem "$env:ANDROID_HOME\build-tools\*\apksigner.bat" | Sort-Object FullName | Select-Object -Last 1
           & $apksigner.FullName verify --print-certs "out\fic-tracker-$v.apk"
           Get-ChildItem out | Get-FileHash -Algorithm SHA256 | Format-Table -AutoSize
           # The checksums go in the release too, so a person can check a file
           # without a browser. Stable name, like the files themselves.
           $sums = @()
-          foreach ($f in @("out/fic-tracker-$v-setup.exe", "out/fic-tracker-$v.apk", "out/fic-tracker-$v-windows.zip")) {
+          foreach ($f in @("out/fic-tracker-$v-setup.exe", "out/fic-tracker-$v.apk", "out/fic-tracker-$v-windows.zip", "out/fic-tracker-$v-portable.zip")) {
             if (Test-Path $f) {
               $h = (Get-FileHash $f -Algorithm SHA256).Hash.ToLower()
               $sums += "$h  $(Split-Path $f -Leaf)"
@@ -106,7 +127,7 @@ jobs:
         run: |
           $tag = "${{ steps.version.outputs.tag }}"
           $notes = "tool/release_notes/${{ steps.version.outputs.version }}.md"
-          $args = @($tag, "out/fic-tracker-${{ steps.version.outputs.version }}.apk", "out/fic-tracker-${{ steps.version.outputs.version }}-setup.exe", "out/fic-tracker-${{ steps.version.outputs.version }}-windows.zip", "out/FicTracker-Setup.exe", "out/FicTracker.apk", "out/FicTracker-Windows.zip", "out/SHA256SUMS.txt", "out/FicTracker-SHA256SUMS.txt", "--title", "Fic Tracker ${{ steps.version.outputs.version }}")
+          $args = @($tag, "out/fic-tracker-${{ steps.version.outputs.version }}.apk", "out/fic-tracker-${{ steps.version.outputs.version }}-setup.exe", "out/fic-tracker-${{ steps.version.outputs.version }}-windows.zip", "out/fic-tracker-${{ steps.version.outputs.version }}-portable.zip", "out/FicTracker-Setup.exe", "out/FicTracker.apk", "out/FicTracker-Windows.zip", "out/FicTracker-Portable.zip", "out/SHA256SUMS.txt", "out/FicTracker-SHA256SUMS.txt", "--title", "Fic Tracker ${{ steps.version.outputs.version }}")
           if (Test-Path $notes) { $args += @("--notes-file", $notes) } else { $args += "--generate-notes" }
           # A version with a hyphen, such as 1.2.0-beta.1, is a pre-release.
           # GitHub then marks it as one, and /releases/latest keeps pointing

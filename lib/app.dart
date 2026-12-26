@@ -1,8 +1,6 @@
 /// The app widget, the shared scope and the start-up notice bar.
 library;
 
-import 'dart:ui' show AppExitResponse;
-
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 
@@ -15,7 +13,6 @@ import 'core/downloads/download_queue.dart';
 import 'core/downloads/download_service.dart';
 import 'core/downloads/download_store.dart';
 import 'core/reader/reader_store.dart';
-import 'core/ficsync/sync_service.dart';
 import 'core/i18n/strings.dart';
 import 'core/profiles/profile_store.dart';
 import 'core/sync/sync_service.dart';
@@ -23,14 +20,14 @@ import 'core/updates/update_controller.dart';
 import 'core/windows/windows_extras.dart';
 import 'theme/app_theme.dart';
 import 'theme/theme_controller.dart';
-import 'ui/library/library_screen.dart';
 import 'ui/command/command_palette_screen.dart';
 import 'ui/common/android_ao3_browser.dart';
 import 'ui/common/ao3_browser.dart';
 import 'ui/common/ao3_check_overlay.dart';
 import 'ui/auth/sign_in_screen.dart';
 import 'ui/updates/update_prompt.dart';
-import 'ui/settings/settings_screen.dart';
+import 'ui/updates/whats_new_screen.dart';
+import 'ui/shell/app_shell.dart';
 
 /// Everything the screens need, passed down through the widget tree.
 class AppScope extends InheritedWidget {
@@ -57,6 +54,7 @@ class AppScope extends InheritedWidget {
     this.windowsExtras,
     this.demoMode = false,
     this.safeMode = false,
+    this.portable = false,
     this.onEnterDemo,
     this.onLeaveDemo,
     required this.downloads,
@@ -121,6 +119,10 @@ class AppScope extends InheritedWidget {
   /// downloads and add-ons off.
   final bool safeMode;
 
+  /// True when this is the portable Windows copy that keeps data in the
+  /// folder next to the app.
+  final bool portable;
+
   /// Turns demo mode on, and takes me back to my own library.
   final Future<void> Function()? onEnterDemo;
   final Future<void> Function()? onLeaveDemo;
@@ -153,7 +155,8 @@ class AppScope extends InheritedWidget {
         oldWidget.startupNotice != startupNotice ||
         oldWidget.themes != themes ||
         oldWidget.profile?.id != profile?.id ||
-        oldWidget.profiles.length != profiles.length;
+        oldWidget.profiles.length != profiles.length ||
+        oldWidget.portable != portable;
   }
 }
 
@@ -181,6 +184,7 @@ class FicTrackerApp extends StatelessWidget {
     this.windowsExtras,
     this.demoMode = false,
     this.safeMode = false,
+    this.portable = false,
     this.onEnterDemo,
     this.onLeaveDemo,
     required this.downloads,
@@ -214,6 +218,10 @@ class FicTrackerApp extends StatelessWidget {
   final WindowsExtras? windowsExtras;
   final bool demoMode;
   final bool safeMode;
+
+  /// True when this is the portable Windows copy that keeps data in the
+  /// folder next to the app.
+  final bool portable;
   final Future<void> Function()? onEnterDemo;
   final Future<void> Function()? onLeaveDemo;
 
@@ -247,6 +255,7 @@ class FicTrackerApp extends StatelessWidget {
       windowsExtras: windowsExtras,
       demoMode: demoMode,
       safeMode: safeMode,
+      portable: portable,
       onEnterDemo: onEnterDemo,
       onLeaveDemo: onLeaveDemo,
       child: _withLanguage(
@@ -255,7 +264,10 @@ class FicTrackerApp extends StatelessWidget {
           builder: (BuildContext context, Widget? child) {
             final Widget shell = updates == null
                 ? const HomeShell()
-                : UpdatePrompt(updates: updates!, child: const HomeShell());
+                : WhatsNewPrompt(
+                    child: UpdatePrompt(
+                        updates: updates!, child: const HomeShell()),
+                  );
             Widget home = demoMode
                 ? Column(
                     children: <Widget>[
@@ -268,6 +280,14 @@ class FicTrackerApp extends StatelessWidget {
               home = Column(
                 children: <Widget>[
                   const SafeModeBanner(),
+                  Expanded(child: home),
+                ],
+              );
+            }
+            if (portable) {
+              home = Column(
+                children: <Widget>[
+                  const PortableBanner(),
                   Expanded(child: home),
                 ],
               );
@@ -396,6 +416,39 @@ class SafeModeBanner extends StatelessWidget {
   }
 }
 
+/// The label a portable Windows copy shows above every screen.
+class PortableBanner extends StatelessWidget {
+  const PortableBanner({super.key});
+
+  @override
+  Widget build(BuildContext context) {
+    final ColorScheme colors = Theme.of(context).colorScheme;
+    return Material(
+      key: const ValueKey<String>('portable-banner'),
+      color: colors.primaryContainer,
+      child: SafeArea(
+        bottom: false,
+        child: Padding(
+          padding: const EdgeInsets.fromLTRB(12, 6, 12, 6),
+          child: Row(
+            children: <Widget>[
+              Icon(Icons.folder_outlined,
+                  size: 18, color: colors.onPrimaryContainer),
+              const SizedBox(width: 8),
+              Expanded(
+                child: Text(
+                  tr('portable.banner'),
+                  style: TextStyle(color: colors.onPrimaryContainer),
+                ),
+              ),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+}
+
 /// The one navigator. A hotkey or a tray menu can open a dialog with it, when
 /// no screen is asking.
 final GlobalKey<NavigatorState> appNavigatorKey =
@@ -439,197 +492,16 @@ class _NavigatorReadyWatcherState extends State<_NavigatorReadyWatcher> {
   Widget build(BuildContext context) => widget.child;
 }
 
-/// The two places in stage 1: the library and the settings.
-class HomeShell extends StatefulWidget {
+/// The app shell: Home and Library plus the rail, phone bar and Sync button.
+class HomeShell extends StatelessWidget {
   const HomeShell({super.key});
 
   @override
-  State<HomeShell> createState() => _HomeShellState();
+  Widget build(BuildContext context) => const AppShell();
 }
 
-class _HomeShellState extends State<HomeShell> {
-  int _index = 0;
-  bool _noticeShown = false;
-  late final AppLifecycleListener _lifecycle;
-
-  static final List<String> _titles = <String>[
-    tr('screen.app.my_library'),
-    tr('screen.app.settings')
-  ];
-
-  /// The page name, and the profile name when it says something new: with
-  /// more than one profile, or when this one has a name of its own.
-  String _titleFor(BuildContext context, String page) {
-    final AppScope scope = AppScope.of(context);
-    final String? name = scope.profile?.name.trim();
-    if (name == null || name.isEmpty) {
-      return page;
-    }
-    final bool saysSomething = scope.profiles.length > 1 || name != 'Main';
-    return saysSomething
-        ? tr('screen.app.value1_value2',
-            <String, String>{'value1': page, 'value2': name})
-        : page;
-  }
-
-  @override
-  void initState() {
-    super.initState();
-    WidgetsBinding.instance.addPostFrameCallback((_) => _showStartupNotice());
-    // Windows reads AO3 inside the built-in browser, so start it early.
-    if (Ao3Browser.supported) {
-      Ao3Browser.instance.ensureStarted();
-    }
-    // A sync file can be written when the app closes, when I turned that on.
-    _lifecycle = AppLifecycleListener(
-      onStateChange: (AppLifecycleState state) {
-        if (state == AppLifecycleState.paused ||
-            state == AppLifecycleState.detached) {
-          _writeSyncFileOnClose();
-        }
-      },
-      onExitRequested: () async {
-        await _writeSyncFileOnClose();
-        return AppExitResponse.exit;
-      },
-    );
-  }
-
-  @override
-  void dispose() {
-    _lifecycle.dispose();
-    super.dispose();
-  }
-
-  /// Writes the sync file if the switch is on. A failure is quiet on purpose:
-  /// closing the app must never wait on it or lose data.
-  Future<void> _writeSyncFileOnClose() async {
-    if (!mounted) {
-      return;
-    }
-    final AppScope scope = AppScope.of(context);
-    try {
-      final SyncFileService service = SyncFileService(
-        database: scope.database,
-        workDao: scope.workDao,
-        backups: scope.backupService,
-        rootFolder: scope.rootFolder,
-        appVersion: scope.appVersion,
-      );
-      await service.exportIfEnabled();
-    } on Object {
-      // Nothing is lost: the library is already saved.
-    }
-  }
-
-  void _showStartupNotice() {
-    if (_noticeShown || !mounted) {
-      return;
-    }
-    final String? notice = AppScope.of(context).startupNotice;
-    if (notice == null || notice.isEmpty) {
-      return;
-    }
-    _noticeShown = true;
-    final ThemeData theme = Theme.of(context);
-    ScaffoldMessenger.of(context).showSnackBar(
-      SnackBar(
-        content: Text(notice),
-        duration: const Duration(seconds: 12),
-        backgroundColor: theme.colorScheme.errorContainer,
-        showCloseIcon: true,
-      ),
-    );
-  }
-
-  @override
-  Widget build(BuildContext context) {
-    final bool wide = MediaQuery.sizeOf(context).width >= 900;
-    List<Widget> pages = <Widget>[
-      const LibraryScreen(),
-      const SettingsScreen()
-    ];
-
-    final Widget body = IndexedStack(index: _index, children: pages);
-
-    if (wide) {
-      return Scaffold(
-        body: Row(
-          children: <Widget>[
-            NavigationRail(
-              selectedIndex: _index,
-              onDestinationSelected: (int value) =>
-                  setState(() => _index = value),
-              labelType: NavigationRailLabelType.all,
-              leading: Padding(
-                padding: const EdgeInsets.symmetric(vertical: 12),
-                child: Column(
-                  mainAxisSize: MainAxisSize.min,
-                  children: <Widget>[
-                    const _AppMark(),
-                    const SizedBox(height: 6),
-                    IconButton(
-                      key: const ValueKey<String>('open-command-palette-wide'),
-                      tooltip: tr('screen.app.quick_actions_ctrl'),
-                      onPressed: () => CommandPaletteScreen.open(context),
-                      icon: const Icon(Icons.bolt),
-                    ),
-                  ],
-                ),
-              ),
-              destinations: <NavigationRailDestination>[
-                NavigationRailDestination(
-                  icon: const Icon(Icons.local_library_outlined),
-                  selectedIcon: const Icon(Icons.local_library),
-                  label: Text(tr('screen.app.library')),
-                ),
-                NavigationRailDestination(
-                  icon: const Icon(Icons.settings_outlined),
-                  selectedIcon: const Icon(Icons.settings),
-                  label: Text(tr('screen.app.settings')),
-                ),
-              ],
-            ),
-            const VerticalDivider(width: 1),
-            Expanded(child: body),
-          ],
-        ),
-      );
-    }
-
-    return Scaffold(
-      appBar: AppBar(
-        title: Text(_titleFor(context, _titles[_index])),
-        actions: <Widget>[
-          IconButton(
-            key: const ValueKey<String>('open-command-palette'),
-            tooltip: tr('screen.app.quick_actions'),
-            onPressed: () => CommandPaletteScreen.open(context),
-            icon: const Icon(Icons.bolt),
-          ),
-        ],
-      ),
-      body: body,
-      bottomNavigationBar: NavigationBar(
-        selectedIndex: _index,
-        onDestinationSelected: (int value) => setState(() => _index = value),
-        destinations: <NavigationDestination>[
-          NavigationDestination(
-            icon: const Icon(Icons.local_library_outlined),
-            selectedIcon: const Icon(Icons.local_library),
-            label: tr('screen.app.library'),
-          ),
-          NavigationDestination(
-            icon: const Icon(Icons.settings_outlined),
-            selectedIcon: const Icon(Icons.settings),
-            label: tr('screen.app.settings'),
-          ),
-        ],
-      ),
-    );
-  }
-}
-
+// Kept for the app's own mark; the shell draws the same mark.
+// ignore: unused_element
 class _AppMark extends StatelessWidget {
   const _AppMark();
 

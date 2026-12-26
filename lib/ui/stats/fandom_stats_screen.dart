@@ -101,13 +101,17 @@ class _FandomStatsScreenState extends State<FandomStatsScreen> {
             children: <Widget>[
               DropdownButtonFormField<String?>(
                 initialValue: _picked,
+                isExpanded: true,
                 decoration: InputDecoration(
                     labelText: tr('screen.stats.fandom.stats.screen.fandom')),
                 items: <DropdownMenuItem<String?>>[
                   DropdownMenuItem<String?>(
                     value: null,
                     child: Text(
-                        tr('screen.stats.fandom.stats.screen.all_fandoms')),
+                      tr('screen.stats.fandom.stats.screen.all_fandoms'),
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                    ),
                   ),
                   for (final FandomStat stat in _stats)
                     DropdownMenuItem<String?>(

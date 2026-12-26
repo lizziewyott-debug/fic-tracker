@@ -53,7 +53,7 @@ class _SavedSearchesSheetState extends State<_SavedSearchesSheet> {
       }
       setState(() => _error = tr(
           'screen.library.saved.searches.sheet.your_saved_searches_could_not_be',
-          <String, String>{'value1': '$error'}));
+          <String, String>{'value1': describeProblem(error).message}));
     }
   }
 
@@ -137,17 +137,21 @@ class _SavedSearchesSheetState extends State<_SavedSearchesSheet> {
                 child: Center(child: CircularProgressIndicator()),
               )
             else if (_error != null)
-              Padding(
-                padding: const EdgeInsets.all(20),
-                child:
-                    Text(_error!, style: TextStyle(color: palette.mutedText)),
+              Flexible(
+                child: SingleChildScrollView(
+                  padding: const EdgeInsets.all(20),
+                  child:
+                      Text(_error!, style: TextStyle(color: palette.mutedText)),
+                ),
               )
             else if (searches!.isEmpty)
-              Padding(
-                padding: const EdgeInsets.fromLTRB(20, 8, 20, 28),
-                child: Text(
-                  tr('screen.library.saved.searches.sheet.you_have_no_saved_searches_yet'),
-                  style: TextStyle(color: palette.mutedText, height: 1.45),
+              Flexible(
+                child: SingleChildScrollView(
+                  padding: const EdgeInsets.fromLTRB(20, 8, 20, 28),
+                  child: Text(
+                    tr('screen.library.saved.searches.sheet.you_have_no_saved_searches_yet'),
+                    style: TextStyle(color: palette.mutedText, height: 1.45),
+                  ),
                 ),
               )
             else

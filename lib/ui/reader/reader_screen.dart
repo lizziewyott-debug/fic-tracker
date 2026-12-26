@@ -17,6 +17,7 @@ import '../../core/downloads/download_models.dart';
 import '../../core/models/enums.dart';
 import '../../core/models/work.dart';
 import '../../core/reader/book.dart';
+import '../../core/reader/reader_colours.dart';
 import '../../core/reader/reader_controller.dart';
 import '../../core/reader/reader_fonts.dart';
 import '../../core/reader/reader_pager.dart';
@@ -102,6 +103,7 @@ class _ReaderScreenState extends State<ReaderScreen> {
   bool _missing = false;
   String? _selected;
   Timer? _saveTimer;
+  Timer? _nightTimer;
 
   /// Where the reading ruler is while I drag it. Null when I am not dragging.
   double? _rulerDrag;
@@ -136,7 +138,7 @@ class _ReaderScreenState extends State<ReaderScreen> {
           SnackBar(
               content: Text(tr(
                   'screen.reader.reader.details.panel.the_library_could_not_be_read',
-                  <String, String>{'value1': '$error'}))),
+                  <String, String>{'value1': describeProblem(error).message}))),
         );
       }
       return;
@@ -155,8 +157,26 @@ class _ReaderScreenState extends State<ReaderScreen> {
     }
     _shownFlow = controller.settings.flow;
     setState(() {});
+    _syncNightTimer();
     WidgetsBinding.instance.addPostFrameCallback((_) {
       _jumpToStart(controller);
+    });
+  }
+
+  /// Refreshes the colours while a scheduled night mode is on, so the page
+  /// turns warm and dim at the chosen time without leaving the story.
+  void _syncNightTimer() {
+    _nightTimer?.cancel();
+    _nightTimer = null;
+    final ReaderController? controller = _controller;
+    if (controller == null ||
+        controller.settings.nightMode != ReaderNightMode.schedule) {
+      return;
+    }
+    _nightTimer = Timer.periodic(const Duration(seconds: 30), (_) {
+      if (mounted) {
+        setState(() {});
+      }
     });
   }
 
@@ -197,6 +217,7 @@ class _ReaderScreenState extends State<ReaderScreen> {
       }
     }
     _saveTimer?.cancel();
+    _nightTimer?.cancel();
     _pager.dispose();
     _scroll.dispose();
     _keyboard.dispose();
@@ -854,6 +875,7 @@ class _ReaderScreenState extends State<ReaderScreen> {
     if (!mounted) {
       return;
     }
+    _syncNightTimer();
     if (next.flow != _shownFlow) {
       setState(() => _shownFlow = next.flow);
       WidgetsBinding.instance
@@ -884,8 +906,8 @@ class _ReaderScreenState extends State<ReaderScreen> {
     return AnimatedBuilder(
       animation: controller,
       builder: (BuildContext context, Widget? child) {
-        final _ReaderColours colours =
-            _ReaderColours.of(context, controller.settings);
+        final ReaderColours colours =
+            ReaderColours.of(context, controller.settings);
         return CallbackShortcuts(
           bindings: <ShortcutActivator, VoidCallback>{
             const SingleActivator(LogicalKeyboardKey.arrowRight): () =>
@@ -945,7 +967,7 @@ class _ReaderScreenState extends State<ReaderScreen> {
   AppBar _appBar(
     BuildContext context,
     ReaderController controller,
-    _ReaderColours colours,
+    ReaderColours colours,
   ) {
     final Work work = controller.work;
     final BookChapter? chapter = controller.chapter;
@@ -1076,7 +1098,7 @@ class _ReaderScreenState extends State<ReaderScreen> {
   Widget _body(
     BuildContext context,
     ReaderController controller,
-    _ReaderColours colours,
+    ReaderColours colours,
   ) {
     if (controller.loading) {
       return Center(child: CircularProgressIndicator(color: colours.accent));
@@ -1198,7 +1220,7 @@ class _ReaderScreenState extends State<ReaderScreen> {
   Widget _pageView(
     BuildContext context,
     ReaderController controller,
-    _ReaderColours colours,
+    ReaderColours colours,
     ReaderPage page,
   ) {
     final ReaderSettings settings = controller.settings;
@@ -1237,7 +1259,7 @@ class _ReaderScreenState extends State<ReaderScreen> {
   Widget _chapterScroll(
     BuildContext context,
     ReaderController controller,
-    _ReaderColours colours,
+    ReaderColours colours,
     int chapterIndex,
   ) {
     final BookDocument book = controller.book!;
@@ -1291,7 +1313,7 @@ class _ReaderScreenState extends State<ReaderScreen> {
   }
 
   /// A plain line about this copy, for example "PDF: text only".
-  Widget _fileNote(String note, _ReaderColours colours) {
+  Widget _fileNote(String note, ReaderColours colours) {
     return Padding(
       padding: const EdgeInsets.only(top: 8),
       child: Row(
@@ -1312,7 +1334,7 @@ class _ReaderScreenState extends State<ReaderScreen> {
 
   Widget _blockWidget(
     ReaderController controller,
-    _ReaderColours colours,
+    ReaderColours colours,
     BookBlock block,
     int chapterIndex,
     int paragraphIndex,
@@ -1348,7 +1370,7 @@ class _ReaderScreenState extends State<ReaderScreen> {
 
   TextStyle _style(
     ReaderSettings settings,
-    _ReaderColours colours,
+    ReaderColours colours,
     BookBlockStyle block,
   ) {
     final String? family = ReaderFonts.family(settings.font);
@@ -1380,7 +1402,7 @@ class _ReaderScreenState extends State<ReaderScreen> {
   Widget _bottomBar(
     BuildContext context,
     ReaderController controller,
-    _ReaderColours colours,
+    ReaderColours colours,
   ) {
     final bool open = controller.isOpen;
     final String place = controller.pages.isEmpty
@@ -1480,54 +1502,6 @@ class _ReaderScreenState extends State<ReaderScreen> {
   }
 }
 
-/// The colours the reader draws with: my theme, or sepia, or high contrast.
-class _ReaderColours {
-  const _ReaderColours({
-    required this.background,
-    required this.panel,
-    required this.text,
-    required this.muted,
-    required this.accent,
-  });
-
-  final Color background;
-  final Color panel;
-  final Color text;
-  final Color muted;
-  final Color accent;
-
-  static _ReaderColours of(BuildContext context, ReaderSettings settings) {
-    final ThemeData theme = Theme.of(context);
-    final bool dark = theme.brightness == Brightness.dark;
-    if (settings.highContrast) {
-      return _ReaderColours(
-        background: dark ? Colors.black : Colors.white,
-        panel: dark ? const Color(0xFF111111) : const Color(0xFFF2F2F2),
-        text: dark ? Colors.white : Colors.black,
-        muted: dark ? const Color(0xFFDDDDDD) : const Color(0xFF333333),
-        accent: dark ? const Color(0xFFFFD24A) : const Color(0xFF6A2C4F),
-      );
-    }
-    if (settings.sepia) {
-      return const _ReaderColours(
-        background: Color(0xFFF4ECD8),
-        panel: Color(0xFFEADFC5),
-        text: Color(0xFF3B3226),
-        muted: Color(0xFF6B5D49),
-        accent: Color(0xFF8A5A2B),
-      );
-    }
-    final ColorScheme scheme = theme.colorScheme;
-    return _ReaderColours(
-      background: scheme.surface,
-      panel: scheme.surfaceContainerHighest,
-      text: scheme.onSurface,
-      muted: scheme.onSurfaceVariant,
-      accent: scheme.primary,
-    );
-  }
-}
-
 /// Says why a file would not open, and what to do next.
 class _ProblemView extends StatelessWidget {
   const _ProblemView({
@@ -1539,7 +1513,7 @@ class _ProblemView extends StatelessWidget {
 
   final BookOpenException problem;
   final Work work;
-  final _ReaderColours colours;
+  final ReaderColours colours;
   final Future<void> Function() onDownload;
 
   @override

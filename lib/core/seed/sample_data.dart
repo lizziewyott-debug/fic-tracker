@@ -124,6 +124,14 @@ class SampleData {
     'Explicit',
   ];
 
+  static const List<String> categories = <String>[
+    'F/M',
+    'M/M',
+    'F/F',
+    'Gen',
+    'Multi',
+  ];
+
   static const List<String> _languages = <String>[
     'English',
     'English',
@@ -366,6 +374,16 @@ class SampleData {
     for (final String warning
         in _pickDistinct(random, warnings, warningCount)) {
       add(warning, TagKind.warning);
+    }
+
+    // Categories: one or two, such as F/M or M/M.
+    final String category = categories[random.nextInt(categories.length)];
+    add(category, TagKind.category);
+    if (random.nextInt(100) < 15) {
+      final String second = categories[random.nextInt(categories.length)];
+      if (second != category) {
+        add(second, TagKind.category);
+      }
     }
 
     // Freeform tags.
