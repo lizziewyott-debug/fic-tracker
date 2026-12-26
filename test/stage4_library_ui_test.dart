@@ -159,11 +159,14 @@ void main() {
     await _waitFor(tester, find.byType(TextField));
     await tester.enterText(find.byType(TextField).last, 'Compact by fandom');
     await tester.tap(find.widgetWithText(FilledButton, 'Save'));
+    await _waitGone(tester, find.widgetWithText(FilledButton, 'Save'));
     await settleAsync(tester, rounds: 30);
     await _waitFor(tester, find.text('Compact by fandom'));
 
     await tester
         .tap(find.byKey(const ValueKey<String>('library-display-done')));
+    await _waitGone(
+        tester, find.byKey(const ValueKey<String>('library-display-done')));
     await settleAsync(tester, rounds: 30);
 
     final WorkRow firstRow = tester.widget<WorkRow>(find.byType(WorkRow).first);
@@ -188,10 +191,13 @@ void main() {
     // Put grouping back to none and apply the saved layout again.
     await tester.tap(find.byKey(const ValueKey<String>('library-display')));
     await _waitFor(tester, find.byKey(const ValueKey<String>('group-by-none')));
+    await tester.pump(const Duration(milliseconds: 300));
     await tester.tap(find.byKey(const ValueKey<String>('group-by-none')));
-    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 200));
     await tester
         .tap(find.byKey(const ValueKey<String>('library-display-done')));
+    await _waitGone(
+        tester, find.byKey(const ValueKey<String>('library-display-done')));
     await settleAsync(tester, rounds: 30);
     await _waitGone(
         tester, find.byKey(const ValueKey<String>('library-group-Sea Tales')));
@@ -199,6 +205,7 @@ void main() {
     await tester.tap(find.byKey(const ValueKey<String>('library-display')));
     await _waitFor(tester,
         find.byKey(ValueKey<String>('apply-layout-${layouts.single.id}')));
+    await tester.pump(const Duration(milliseconds: 300));
     await tester
         .tap(find.byKey(ValueKey<String>('apply-layout-${layouts.single.id}')));
     await settleAsync(tester, rounds: 30);
