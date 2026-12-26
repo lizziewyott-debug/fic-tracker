@@ -90,6 +90,23 @@ void main() {
     );
   }
 
+  /// Waits for a widget with real time, so a slow machine only makes it later.
+  Future<void> waitFor(
+    WidgetTester tester,
+    Finder finder, {
+    int rounds = 500,
+  }) async {
+    for (int i = 0; i < rounds; i++) {
+      if (finder.evaluate().isNotEmpty) {
+        return;
+      }
+      await tester.runAsync(
+          () => Future<void>.delayed(const Duration(milliseconds: 20)));
+      await tester.pump(const Duration(milliseconds: 20));
+    }
+    fail('Timed out waiting for $finder');
+  }
+
   /// Lets real database work finish under the test clock.
   Future<void> pumpWork(WidgetTester tester, {int rounds = 40}) async {
     for (int i = 0; i < rounds; i++) {
@@ -278,7 +295,7 @@ void main() {
     expect(find.textContaining('Nothing is deleted'), findsOneWidget);
 
     await tester.tap(find.text('Put back'));
-    await pumpWork(tester);
+    await waitFor(tester, find.byKey(const ValueKey<String>('trash-note')));
     expect(find.byKey(const ValueKey<String>('trash-note')), findsOneWidget);
   });
 }

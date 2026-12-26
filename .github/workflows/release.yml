@@ -62,7 +62,8 @@ jobs:
           "FIC_KEY_ALIAS=${{ secrets.ANDROID_KEY_ALIAS }}" >> $env:GITHUB_ENV
           "FIC_KEY_PASSWORD=${{ secrets.ANDROID_KEY_PASSWORD }}" >> $env:GITHUB_ENV
       - run: flutter pub get
-      - run: flutter test
+      - name: Run the tests one at a time so a busy Windows runner keeps up
+        run: flutter test --concurrency=1
       - name: Build the APK
         run: flutter build apk --release
       - name: Build the Windows program
