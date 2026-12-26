@@ -17,6 +17,23 @@ import 'package:sqflite_common_ffi/sqflite_ffi.dart';
 
 import 'test_support.dart';
 
+/// Waits for a widget after a slow save or dialog, on any machine.
+Future<void> waitFor(
+  WidgetTester tester,
+  Finder finder, {
+  int rounds = 500,
+}) async {
+  for (int i = 0; i < rounds; i++) {
+    if (finder.evaluate().isNotEmpty) {
+      return;
+    }
+    await tester
+        .runAsync(() => Future<void>.delayed(const Duration(milliseconds: 20)));
+    await tester.pump(const Duration(milliseconds: 20));
+  }
+  fail('Timed out waiting for $finder');
+}
+
 class _FakeSource implements Ao3PageSource, Ao3FormPoster {
   _FakeSource(this.tagsByBookmark);
 
@@ -261,7 +278,7 @@ void main() {
 
     await tester
         .tap(find.byKey(const ValueKey<String>('status-ao3-preview-save')));
-    await settleAsync(tester, rounds: 40);
+    await waitFor(tester, find.text('Statuses saved'));
 
     expect(source.reads, hasLength(1));
     expect(source.posts, hasLength(1));
@@ -341,7 +358,7 @@ void main() {
     expect(source.posts, isEmpty);
 
     await tester.tap(find.byKey(ValueKey<String>('status-test-$first')));
-    await settleAsync(tester, rounds: 40);
+    await waitFor(tester, find.text('The test worked'));
 
     expect(find.text('The test worked'), findsOneWidget);
     expect(source.posts, hasLength(1));
@@ -349,7 +366,7 @@ void main() {
 
     await tester
         .tap(find.byKey(const ValueKey<String>('status-test-continue')));
-    await settleAsync(tester, rounds: 40);
+    await waitFor(tester, find.text('Statuses saved'));
 
     expect(source.posts, hasLength(2));
     expect(source.posts.last.$2['bookmark[tag_string]'], 'tag two, Read');
@@ -418,7 +435,7 @@ void main() {
         .tap(find.byKey(const ValueKey<String>('status-ao3-preview-save')));
     await settleAsync(tester, rounds: 30);
     await tester.tap(find.byKey(ValueKey<String>('status-test-$first')));
-    await settleAsync(tester, rounds: 60);
+    await waitFor(tester, find.text('Statuses saved'));
 
     expect(source.posts, hasLength(1));
     expect(source.posts.single.$2['bookmark[tag_string]'], 'tag two, Read');
