@@ -12,6 +12,32 @@ import 'package:flutter_test/flutter_test.dart';
 
 import 'test_support.dart';
 
+Future<void> _waitFor(WidgetTester tester, Finder finder,
+    {int rounds = 400}) async {
+  for (int i = 0; i < rounds; i++) {
+    if (finder.evaluate().isNotEmpty) {
+      return;
+    }
+    await tester
+        .runAsync(() => Future<void>.delayed(const Duration(milliseconds: 20)));
+    await tester.pump(const Duration(milliseconds: 20));
+  }
+  fail('Timed out waiting for $finder');
+}
+
+Future<void> _waitGone(WidgetTester tester, Finder finder,
+    {int rounds = 400}) async {
+  for (int i = 0; i < rounds; i++) {
+    if (finder.evaluate().isEmpty) {
+      return;
+    }
+    await tester
+        .runAsync(() => Future<void>.delayed(const Duration(milliseconds: 20)));
+    await tester.pump(const Duration(milliseconds: 20));
+  }
+  fail('Timed out waiting for $finder to go');
+}
+
 void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
 
@@ -82,7 +108,9 @@ void main() {
         .tap(find.byKey(const ValueKey<String>('home-pref-hide-titles')));
     await tester.pump();
     await tester.tap(find.byKey(const ValueKey<String>('home-customize-done')));
-    await settleAsync(tester, rounds: 60);
+    await _waitGone(tester,
+        find.byKey(const ValueKey<String>('home-widget-continue_reading')));
+    await settleAsync(tester, rounds: 20);
 
     final HomeLayout saved = await loadLayout();
     expect(saved.visibleIds.contains(HomeWidgetId.continueReading), isFalse);
@@ -99,7 +127,9 @@ void main() {
     await tester.tap(find.byKey(const ValueKey<String>('home-reset-layout')));
     await tester.pump();
     await tester.tap(find.byKey(const ValueKey<String>('home-customize-done')));
-    await settleAsync(tester, rounds: 60);
+    await _waitFor(tester,
+        find.byKey(const ValueKey<String>('home-widget-continue_reading')));
+    await settleAsync(tester, rounds: 20);
     expect((await loadLayout()).visibleIds, HomeWidgetId.values);
     expect(find.byKey(const ValueKey<String>('home-widget-continue_reading')),
         findsOneWidget);

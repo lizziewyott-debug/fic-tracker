@@ -68,7 +68,7 @@ jobs:
       - name: Run the tests
         shell: pwsh
         run: |
-          flutter test --file-reporter=json:test-results.json
+          flutter test --concurrency=1 --file-reporter=json:test-results.json
           $testExit = $LASTEXITCODE
           if ($testExit -eq 0) { exit 0 }
           # Flutter returned exit code 1 after every test passed. Check the
