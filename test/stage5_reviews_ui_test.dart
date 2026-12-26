@@ -167,6 +167,8 @@ void main() {
       await tester.pump(const Duration(milliseconds: 20));
     }
     expect(custom, isNotNull);
+    await waitFor(tester,
+        find.byKey(ValueKey<String>('review-category-${custom!.id}-star-5')));
 
     await tester.tap(
         find.byKey(ValueKey<String>('review-category-${custom!.id}-star-5')));
