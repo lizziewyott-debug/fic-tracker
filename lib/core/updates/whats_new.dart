@@ -37,6 +37,19 @@ String _cleanVersion(String version) {
 /// Every release this build knows about, newest first.
 List<ReleaseNote> releaseNotes() => <ReleaseNote>[
       ReleaseNote(
+        version: '1.6.0',
+        date: tr('whats_new.1_6_0.date'),
+        title: tr('whats_new.1_6_0.title'),
+        items: <String>[
+          tr('whats_new.1_6_0.item_1'),
+          tr('whats_new.1_6_0.item_2'),
+          tr('whats_new.1_6_0.item_3'),
+          tr('whats_new.1_6_0.item_4'),
+          tr('whats_new.1_6_0.item_5'),
+          tr('whats_new.1_6_0.item_6'),
+        ],
+      ),
+      ReleaseNote(
         version: '1.5.0',
         date: tr('whats_new.1_5_0.date'),
         title: tr('whats_new.1_5_0.title'),

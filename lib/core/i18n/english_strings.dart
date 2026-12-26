@@ -4707,6 +4707,20 @@ const Map<String, String> kEnglishStrings = <String, String>{
   'whats_new.1_5_0.item_7':
       'Home, grid covers, shelf sharing and the earlier library improvements stay in place.',
   'whats_new.1_5_0.title': 'Updates, backups and clearer messages',
+  'whats_new.1_6_0.date': '26 December 2026',
+  'whats_new.1_6_0.item_1':
+      'Choose how many bookmark pages to import at a time: 1, 2, 3, 5, 10, 20, your own number, or All.',
+  'whats_new.1_6_0.item_2':
+      'Import stops after that many pages and saves its place after every page. You can continue later from the same spot, even after closing the app.',
+  'whats_new.1_6_0.item_3':
+      'New bookmarks at the top are read first. Removed bookmarks are reported, and the import steps back instead of skipping them.',
+  'whats_new.1_6_0.item_4':
+      'The progress panel, the Sync button and the Home Needs attention list show how many pages are left and how many bookmarks are in your library.',
+  'whats_new.1_6_0.item_5':
+      'Import the next pages, import all remaining pages, jump to a page, or start over from page 1. Starting over never deletes anything.',
+  'whats_new.1_6_0.item_6':
+      'A partial import never marks a fic as deleted, hidden or missing. Missing bookmarks are checked only after a complete pass.',
+  'whats_new.1_6_0.title': 'Page-limited bookmark imports',
   'whats_new.after_update_title': 'What\'s new in {value1}',
   'whats_new.current_version': 'You have version {value1}.',
   'whats_new.no_notes': 'There are no notes for this version.',
@@ -8183,6 +8197,14 @@ const Set<String> kStringKeys = <String>{
   'whats_new.1_5_0.item_6',
   'whats_new.1_5_0.item_7',
   'whats_new.1_5_0.title',
+  'whats_new.1_6_0.date',
+  'whats_new.1_6_0.item_1',
+  'whats_new.1_6_0.item_2',
+  'whats_new.1_6_0.item_3',
+  'whats_new.1_6_0.item_4',
+  'whats_new.1_6_0.item_5',
+  'whats_new.1_6_0.item_6',
+  'whats_new.1_6_0.title',
   'whats_new.after_update_title',
   'whats_new.current_version',
   'whats_new.no_notes',

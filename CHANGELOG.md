@@ -4,7 +4,7 @@ Every release is listed here, newest first. Each entry says what you can do now
 that you could not do before, in plain words. The app is Fic Tracker; a story
 saved in it is called a fic.
 
-## 1.6.0 — unreleased (next release)
+## 1.6.0 — 26 December 2026
 
 Bookmark imports can now run a set number of pages at a time. The library
 schema moves to version 15 by adding a skipped count to sync history; existing
