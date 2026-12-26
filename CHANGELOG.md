@@ -4,10 +4,39 @@ Every release is listed here, newest first. Each entry says what you can do now
 that you could not do before, in plain words. The app is Fic Tracker; a story
 saved in it is called a fic.
 
-## Unreleased
+## 1.5.0 — 26 December 2026
 
-Reading status from AO3 bookmark tags.
+Home, simpler sync, bookmark tag tools, library layouts, reviews, reliability
+work and a portable Windows copy.
 
+**Home and the side rail**
+- New Home page with 31 widgets, including Favorite tags and Fandoms. Show,
+  hide, reorder and resize widgets; reset to the default layout; use compact,
+  e-ink, hide-titles and one-column phone modes. Each profile keeps its own
+  layout.
+- Favorite tags uses your ignore list, tag groups, canonical names and
+  ratings. Pin, hide, rename for display, add a tag by hand, or read "Why is
+  this listed?". Original tags never change.
+- Fandoms ranks by fic count, words read or average rating, marks new fandoms
+  this year and respects blocked tags and spoilers.
+- New app shell with a collapsible, resizable side rail that remembers its
+  width. Phones get a bottom bar with a More menu and working Back. Search,
+  command palette, profile switcher, pinned and recent pages are built in.
+- Sync button in all states, with a menu, progress ring, closeable progress
+  panel and screen-reader announcements. A short, skippable tour shows the
+  rail the first time.
+
+**Simpler sync and AO3 bookmark statuses**
+- One Sync action reads bookmarks, checks followed WIPs, finds hidden or
+  deleted fics, updates changes and downloads new updates when enabled.
+- Connect to AO3 guide, Simple and Advanced sync settings, one plain progress
+  panel, page-level resume without duplicates, and one Fix it step for expired
+  sign-in or AO3 checks. Temporary errors retry with longer waits.
+- Routine sync skips unchanged cached pages, with a weekly full check on by
+  default.
+- Sync report keeps a history, lists changes per fic with filters, shows
+  import health, saves a diagnostic page without your username, and opens the
+  Library filtered to changed fics.
 - New Pending reading status. Import and sync set the reading status from
   your AO3 bookmark tags when a tag names one, for example Reading, Reread, To
   Be Read, On Hold, Dropped or Pending. A bookmark with no status tag and no
@@ -27,6 +56,58 @@ Reading status from AO3 bookmark tags.
   already has a status tag on AO3 is not changed. A failed tag save stays
   Pending in Bookmark tags. Bulk Undo also puts back the status and forgets a
   status choice it made.
+
+**Bookmark tag tools**
+- Rename a bookmark tag everywhere after a preview and count of every
+  affected fic. Apply only in the app, or save to AO3 with a preview, a live
+  test on one bookmark, progress, Pause and Cancel. Local changes have Undo.
+- Cleanup suggestions find near-duplicate tags by capital letters, spacing,
+  punctuation or a small typo. Never merge without confirmation.
+- Tag usage list with filters and sorting, tag presets that can be applied to
+  many fics, tag history, and the activity log. AO3 changes wait until you
+  confirm them. No bookmark or fic is deleted.
+
+**Library, Bingo and WIP**
+- Display options: list or cover grid, compact or roomy rows, grouping by
+  fandom, author or series, and saved layouts. Sort and filters are remembered
+  per Library screen.
+- Quick filter bar for Unread, WIP, Downloaded, Favourites and Gone from AO3,
+  and saved filters that apply in one tap.
+- Cover grid draws each cover from the fic's first fandom and title letter. No
+  cover art is downloaded and no AO3 logo is used. Grouping, selection,
+  keyboard arrows and screen reader labels work in the grid.
+- Several named Reading Bingo cards for different years, with automatic marks,
+  manual overrides, templates and a Past years archive. Old cards keep their
+  marks as your own marks.
+- WIP Tracker can snooze, mute and mark a fic Possibly on hiatus. These marks
+  stay in the app and never change AO3 status.
+
+**Reading, reviews and challenges**
+- Private reviews by category: Plot, Characters and Prose have stars and notes,
+  and you can add your own categories. Category data is in reviews CSV,
+  library CSV/Excel, notes export, share files, backups and sync files.
+- Night mode in the reader: off, set times that can cross midnight, or follow
+  the system dark mode. High contrast still wins, and sepia returns in the day.
+- Custom reading challenges by number of fics, words or fics from a fandom,
+  with a year, progress bar, Done! mark and a challenges CSV export.
+
+**Shelf sharing and updates**
+- Share a shelf as Markdown or HTML with a live preview. Private bookmark
+  tags, ratings, reviews and notes stay out unless you tick them.
+- What's new opens once after an update and can be opened again later.
+- Roll back restores the pre-update backup and offers the earlier release.
+  Windows does it in the app; Android shows the manual uninstall and reinstall
+  steps. Test restore checks a backup in a temporary copy without touching the
+  library. A performance check tries 10,000 made-up fics and deletes them.
+- Errors now say what happened, what is safe and what to try next. Report a
+  Problem copies a short report with no fics, notes or account details.
+
+**Portable copy and accessibility**
+- New `FicTracker-Portable.zip` keeps all data in `FicTrackerData` beside the
+  app. It uses no installer, AppData entry or Windows startup entry.
+- Fixed large-text layouts across the app and added automated checks for all
+  30 themes, every shell page, the main dialogs and the main controls with
+  screen readers. No real screen reader was tried on a device yet.
 
 ## 1.4.0 — 18 December 2026
 
