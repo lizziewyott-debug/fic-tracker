@@ -158,7 +158,7 @@ void main() {
     ));
     // Home is the main page now. The Library is one tap away on the rail.
     await waitFor(tester, find.byKey(const ValueKey<String>('shell-tour')));
-    await openLibrary(find.text(mineTitle));
+    await openLibrary(find.byType(WorkRow));
     expect(shownTitles(tester), <String>[mineTitle]);
     final State mineScreen = tester.state(find.byType(LibraryScreen));
     final Key? mineKey = tester.widget(find.byType(FicTrackerApp)).key;
@@ -202,7 +202,7 @@ void main() {
         .ensureVisible(find.byKey(const ValueKey<String>('demo-leave')));
     await tester.tap(find.byKey(const ValueKey<String>('demo-leave')));
     await waitGone(find.byKey(const ValueKey<String>('demo-banner')));
-    await openLibrary(find.text(mineTitle));
+    await openLibrary(find.byType(WorkRow));
 
     expect(find.byKey(const ValueKey<String>('demo-banner')), findsNothing);
     expect(shownTitles(tester), <String>[mineTitle]);
