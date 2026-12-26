@@ -77,7 +77,14 @@ jobs:
           $done = @($events | Where-Object { $_.type -eq 'done' }) | Select-Object -Last 1
           $bad = @($events | Where-Object { $_.type -eq 'testDone' -and $_.result -notin @('success', 'skipped') })
           $errors = @($events | Where-Object { $_.type -eq 'error' })
+          $names = @{}
+          foreach ($event in $events) {
+            if ($event.type -eq 'testStart') { $names[[string]$event.test.id] = $event.test.name }
+          }
           Write-Host "flutter test exited with $testExit; done.success=$($done.success); failed tests=$($bad.Count); errors=$($errors.Count)"
+          foreach ($failedTest in $bad) {
+            Write-Host "  result=$($failedTest.result) hidden=$($failedTest.hidden) skipped=$($failedTest.skipped) test=$($names[[string]$failedTest.testID])"
+          }
           if ($done -and $done.success -and $bad.Count -eq 0 -and $errors.Count -eq 0) { exit 0 }
           exit $testExit
       - name: Build the APK
