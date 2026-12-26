@@ -130,6 +130,9 @@ class _WorkReviewCardState extends State<WorkReviewCard> {
     _dirty = false;
     if (store != null && id != null) {
       await store.save(id, _review);
+      if (!mounted) {
+        return;
+      }
       widget.onChanged?.call();
     }
   }
@@ -170,6 +173,9 @@ class _WorkReviewCardState extends State<WorkReviewCard> {
       work.id!,
       <String, Object?>{'personal_rating': next == 0 ? null : next},
     );
+    if (!mounted) {
+      return;
+    }
     scope.libraryRevision.value++;
     widget.onChanged?.call();
   }
