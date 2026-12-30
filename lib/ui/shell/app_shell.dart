@@ -176,6 +176,13 @@ class _AppShellState extends State<AppShell> {
     _loadBadges();
   }
 
+  /// Goes back to Home, the same place the phone Back button goes.
+  void _goBack() {
+    if (_page != ShellPageId.home) {
+      _select(ShellPageId.home);
+    }
+  }
+
   Future<void> _phoneOpen(ShellPageId page) async {
     if (page == ShellPageId.home || page == ShellPageId.libraryAll) {
       _select(page);
@@ -830,6 +837,15 @@ class _AppShellState extends State<AppShell> {
       () => _update(_state.withRail(expanded: !expanded)),
       key: const ValueKey<String>('rail-toggle'),
     );
+    final Widget backButton = _page == ShellPageId.home
+        ? const SizedBox.shrink()
+        : _railHeaderButton(
+            context,
+            Icons.arrow_back,
+            tr('common.back'),
+            _goBack,
+            key: const ValueKey<String>('shell-back'),
+          );
     Widget profileWidget = const SizedBox.shrink();
     if (showProfile) {
       final Widget label = expanded
@@ -914,6 +930,7 @@ class _AppShellState extends State<AppShell> {
           if (expanded)
             Row(
               children: <Widget>[
+                if (_page != ShellPageId.home) backButton,
                 const SizedBox(width: 4),
                 mark,
                 const SizedBox(width: 8),
@@ -931,6 +948,7 @@ class _AppShellState extends State<AppShell> {
           else
             Column(
               children: <Widget>[
+                if (_page != ShellPageId.home) backButton,
                 mark,
                 const SizedBox(height: 2),
                 toggle,
@@ -1550,6 +1568,14 @@ class _AppShellState extends State<AppShell> {
   PreferredSizeWidget _phoneTopBar(BuildContext context) {
     final String title = _titleFor(context, tr(_page.titleKey));
     return AppBar(
+      leading: _page == ShellPageId.home
+          ? null
+          : IconButton(
+              key: const ValueKey<String>('shell-back'),
+              tooltip: tr('common.back'),
+              onPressed: _goBack,
+              icon: const Icon(Icons.arrow_back),
+            ),
       title: Text(title, overflow: TextOverflow.ellipsis),
       actions: const <Widget>[
         SyncBarButton(),

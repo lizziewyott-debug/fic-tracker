@@ -317,6 +317,31 @@ void main() {
         findsOneWidget);
     expect(
         find.byKey(const ValueKey<String>('rail-page-help')), findsOneWidget);
+    expect(find.byKey(const ValueKey<String>('shell-back')), findsNothing);
+
+    // A page opened from the rail has a Back button that returns to Home.
+    final Finder settings =
+        find.byKey(const ValueKey<String>('rail-page-settings'));
+    await tester.ensureVisible(settings);
+    await tester.tap(settings);
+    await _waitFor(
+        tester,
+        () => find
+            .byKey(const ValueKey<String>('quick-demo'))
+            .evaluate()
+            .isNotEmpty);
+    expect(find.byKey(const ValueKey<String>('shell-back')), findsOneWidget);
+    await tester.tap(find.byKey(const ValueKey<String>('shell-back')));
+    await _waitFor(
+        tester,
+        () => find
+            .byKey(const ValueKey<String>('quick-demo'))
+            .evaluate()
+            .isEmpty);
+    expect(find.byKey(const ValueKey<String>('shell-back')), findsNothing);
+    expect(find.byKey(const ValueKey<String>('rail-section-home')),
+        findsOneWidget);
+    await settleAsync(tester, rounds: 40);
 
     // Drag the edge to make the rail wider, and the width is saved.
     await tester.drag(find.byKey(const ValueKey<String>('rail-resize-handle')),
@@ -351,6 +376,27 @@ void main() {
     await settleAsync(tester, rounds: 60);
     expect(find.byType(NavigationBar), findsOneWidget);
     expect(find.byKey(const ValueKey<String>('app-rail')), findsNothing);
+    expect(find.byKey(const ValueKey<String>('shell-back')), findsNothing);
+
+    // The Library tab has a Back button that returns to Home.
+    await tester.tap(find.descendant(
+      of: find.byType(NavigationBar),
+      matching: find.text('All fics'),
+    ));
+    await _waitFor(
+        tester,
+        () => find
+            .byKey(const ValueKey<String>('shell-back'))
+            .evaluate()
+            .isNotEmpty);
+    await tester.tap(find.byKey(const ValueKey<String>('shell-back')));
+    await _waitFor(
+        tester,
+        () => find
+            .byKey(const ValueKey<String>('shell-back'))
+            .evaluate()
+            .isEmpty);
+    await settleAsync(tester, rounds: 40);
     await tester.tap(find.text('More options'));
     await settleAsync(tester, rounds: 40);
     expect(find.byKey(const ValueKey<String>('more-list')), findsOneWidget);
