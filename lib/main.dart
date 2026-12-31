@@ -14,7 +14,7 @@ import 'core/profiles/portable_mode.dart';
 import 'core/profiles/profile_store.dart';
 import 'startup.dart';
 
-const String kAppVersion = '1.6.0';
+const String kAppVersion = '1.6.1';
 
 Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
