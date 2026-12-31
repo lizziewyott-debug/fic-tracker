@@ -22,13 +22,13 @@ Your library stays on your device. There are no ads and no analytics.
 These links always point at the newest release. You never need to change them.
 
 <!-- release-info:start -->
-**Latest: v1.6.0 · 27 December 2026**
+**Latest: v1.6.1 · 31 December 2026**
 
 | File | Size | SHA-256 |
 | --- | --- | --- |
-| `FicTracker-Setup.exe` | 14,914,952 bytes (14.2 MiB) | `fef3aeb042f538a3db42f1d81278b2abc2e75b40fcd0e32fd42e295b9dc33816` |
-| `FicTracker.apk` | 81,633,113 bytes (77.9 MiB) | `fe62c8076bd13e3018e56fd14c51a752aa854ffa10f4275cd344c63b3ab65c70` |
-| `FicTracker-Portable.zip` | 18,611,886 bytes (17.7 MiB) | `8f63daeedc71dbb6c041b9c4138b6ad8e87d15000aa01918f348398d74299613` |
+| `FicTracker-Setup.exe` | 14,916,313 bytes (14.2 MiB) | `497e27fd41ac3619d0f20f2f7f0ded5f4ad371e787930c137a215f00a6b1ab3a` |
+| `FicTracker.apk` | 81,633,341 bytes (77.9 MiB) | `1b15002533b3f79bcad4cd765af000a8303a961a868fdf85fb79847caa75db70` |
+| `FicTracker-Portable.zip` | 18,608,195 bytes (17.7 MiB) | `b13c177ff47a8ed5f837a4d339b93355672a682a4272ef8145236f91d8f12482` |
 <!-- release-info:end -->
 
 **Windows:** run `FicTracker-Setup.exe`. If Windows says “Windows protected your
