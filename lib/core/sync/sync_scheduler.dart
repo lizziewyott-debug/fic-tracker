@@ -51,6 +51,11 @@ class SyncScheduler {
       _firstCheckDone = true;
       return;
     }
+    // Without an AO3 sign-in an automatic sync cannot read anything. It must
+    // not start a run or open the built-in browser over the shell.
+    if (!await _service.isSignedIn()) {
+      return;
+    }
     final bool first = !_firstCheckDone;
     _firstCheckDone = true;
     if (first && !settings.syncOnOpen) {

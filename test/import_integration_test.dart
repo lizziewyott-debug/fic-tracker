@@ -162,6 +162,13 @@ void main() {
         activityLog: ActivityLog(rootFolder: root.path),
       );
 
+  Future<void> waitForNeedsFix(SyncService service) async {
+    final Stopwatch clock = Stopwatch()..start();
+    while (!service.needsFix && clock.elapsed < const Duration(seconds: 10)) {
+      await Future<void>.delayed(const Duration(milliseconds: 10));
+    }
+  }
+
   test('automatic import uses the signed-in browser name and records a batch',
       () async {
     final String html = _onePage(_fixture('bookmarks_skin_default.html'));
@@ -240,6 +247,144 @@ void main() {
     expect(batches.single.finishedAt, isNotNull,
         reason: 'a failed run still closes its import batch');
     expect(batches.single.total, 0);
+  });
+
+  test('Fix it waiting for sign-in keeps the browser hidden until asked',
+      () async {
+    final _FakeBrowser browser = _FakeBrowser(<String, String>{});
+    final WebViewPageSource source = WebViewPageSource(
+      channel: browser,
+      gate: RequestGate(minimumGap: Duration.zero),
+      pollInterval: Duration.zero,
+    );
+    final SyncService service = SyncService(
+      source: source,
+      sessionStore: _Session(null),
+      workDao: library.workDao,
+      syncDao: SyncDao(library.database),
+      settings: library.settings,
+      removalService: removal(),
+      awaitFix: true,
+    );
+
+    final Future<SyncOutcome> running = service.syncNow();
+    await waitForNeedsFix(service);
+    expect(service.needsFix, isTrue);
+    expect(service.fixKind, 'signIn');
+    expect(browser.presented, isFalse,
+        reason: 'the Fix it button opens the browser when the person asks');
+
+    service.cancel();
+    final SyncOutcome outcome = await running;
+    expect(outcome.stopped, isTrue);
+    expect(browser.presented, isFalse);
+  });
+
+  test(
+      'Fix it waiting for a browser check keeps the browser hidden until asked',
+      () async {
+    const String challenge = '<html><body><div class="cf-chl">Just a moment...'
+        '</div><a href="/users/logout">Log Out</a></body></html>';
+    final _FakeBrowser browser = _FakeBrowser(
+      <String, String>{
+        Ao3Urls.bookmarkPage('test_reader.7', 1).toString(): challenge,
+      },
+      name: 'test_reader.7',
+    );
+    final WebViewPageSource source = WebViewPageSource(
+      channel: browser,
+      gate: RequestGate(minimumGap: Duration.zero),
+      pollInterval: Duration.zero,
+    );
+    final SyncService service = SyncService(
+      source: source,
+      sessionStore: _Session(null),
+      workDao: library.workDao,
+      syncDao: SyncDao(library.database),
+      settings: library.settings,
+      removalService: removal(),
+      awaitFix: true,
+    );
+
+    final Future<SyncOutcome> running = service.importAll();
+    await waitForNeedsFix(service);
+    expect(service.needsFix, isTrue);
+    expect(service.fixKind, 'check');
+    expect(browser.presented, isFalse,
+        reason: 'the Fix it button opens the browser when the person asks');
+
+    service.cancel();
+    final SyncOutcome outcome = await running;
+    expect(outcome.stopped, isTrue);
+    expect(browser.presented, isFalse);
+  });
+
+  test('a blocked AO3 page stops import and keeps the browser hidden',
+      () async {
+    const String blocked = '<html><body><h1>Access Denied</h1>'
+        '<p>You have been blocked from this site.</p></body></html>';
+    final _FakeBrowser browser = _FakeBrowser(
+      <String, String>{
+        Ao3Urls.bookmarkPage('test_reader.7', 1).toString(): blocked,
+      },
+      name: 'test_reader.7',
+    );
+    final WebViewPageSource source = WebViewPageSource(
+      channel: browser,
+      gate: RequestGate(minimumGap: Duration.zero),
+      pollInterval: Duration.zero,
+    );
+    final SyncService service = SyncService(
+      source: source,
+      sessionStore: _Session(null),
+      workDao: library.workDao,
+      syncDao: SyncDao(library.database),
+      settings: library.settings,
+      removalService: removal(),
+      awaitFix: true,
+    );
+
+    final SyncOutcome outcome = await service.importAll();
+
+    expect(outcome.error, contains('AO3 refused'));
+    expect(browser.presented, isFalse,
+        reason: 'a full-screen browser without a close button must not open');
+    expect(service.needsFix, isFalse);
+    expect(await library.workDao.all(), isEmpty);
+  });
+
+  test('a rate-limited AO3 page stops import and keeps the browser hidden',
+      () async {
+    const String limited = '<html><body><h1>Please try again later</h1>'
+        '<p>AO3 asked the app to slow down.</p></body></html>';
+    final _FakeBrowser browser = _FakeBrowser(
+      <String, String>{
+        Ao3Urls.bookmarkPage('test_reader.7', 1).toString(): limited,
+      },
+      name: 'test_reader.7',
+    );
+    final WebViewPageSource source = WebViewPageSource(
+      channel: browser,
+      gate: RequestGate(minimumGap: Duration.zero),
+      pollInterval: Duration.zero,
+    );
+    final SyncService service = SyncService(
+      source: source,
+      sessionStore: _Session(null),
+      workDao: library.workDao,
+      syncDao: SyncDao(library.database),
+      settings: library.settings,
+      removalService: removal(),
+      awaitFix: true,
+    );
+
+    final SyncOutcome outcome = await service.importAll();
+
+    expect(outcome.error, contains('slow down'));
+    expect(browser.presented, isFalse,
+        reason: 'a full-screen browser without a close button must not open');
+    expect(service.needsFix, isFalse);
+    expect(await library.workDao.all(), isEmpty);
   });
 
   test('saved pages use the same reader and mark their source and batch',

@@ -412,6 +412,22 @@ void main() {
     expect(runs.first.state, 'done');
   });
 
+  test('the scheduler does not start an automatic sync without a sign-in',
+      () async {
+    await openWith(standardPages());
+    await service.loadSettings();
+    session.session = null;
+    final SyncScheduler scheduler =
+        SyncScheduler(service, checkEvery: const Duration(hours: 1))..start();
+    await Future<void>.delayed(const Duration(milliseconds: 100));
+    scheduler.stop();
+    expect(service.isRunning, isFalse);
+    expect(service.needsFix, isFalse);
+    expect(service.lastOutcome, isNull);
+    expect(await service.recentRuns(limit: 5), isEmpty);
+    expect(source.requested, isEmpty);
+  });
+
   test('work page resume never starts over and report has each changed fic',
       () async {
     final Map<String, String> pages = standardPages();

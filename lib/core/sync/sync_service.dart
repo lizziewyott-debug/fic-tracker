@@ -402,7 +402,9 @@ class SyncService extends ChangeNotifier {
     }
   }
 
-  /// Shows the signed-in browser when AO3 asks for a check, block or sign-in.
+  /// Shows the signed-in browser after a failed run that does not wait for
+  /// Fix it. Blocked and rate-limited pages never show it: that full-screen
+  /// browser has no close button.
   Future<void> _presentBrowser() async {
     final Ao3PageSource source = _source;
     if (source is WebViewPageSource) {
@@ -669,7 +671,6 @@ class SyncService extends ChangeNotifier {
         outcome = run.toOutcome();
         break;
       } on Ao3NeedsSignIn {
-        await _presentBrowser();
         if (awaitFix) {
           try {
             await _waitForFix('signIn',
@@ -681,6 +682,7 @@ class SyncService extends ChangeNotifier {
             break;
           }
         }
+        await _presentBrowser();
         outcome = run.toOutcome(signIn: true);
         break;
       } on _Stopped {
@@ -688,7 +690,6 @@ class SyncService extends ChangeNotifier {
         break;
       } on Ao3Challenge catch (error) {
         // Nothing is flagged on a check page: the library stays as it is.
-        await _presentBrowser();
         if (awaitFix) {
           try {
             await _waitForFix(
@@ -702,6 +703,7 @@ class SyncService extends ChangeNotifier {
             break;
           }
         }
+        await _presentBrowser();
         outcome = run.toOutcome(
           error: 'AO3 asked for a browser check, so the app stopped. Open AO3 '
                   'in the app and finish the check. ${error.message ?? ''}'
@@ -710,7 +712,6 @@ class SyncService extends ChangeNotifier {
         break;
       } on Ao3Blocked {
         // A block is not a missing fic: every work stays as it is.
-        await _presentBrowser();
         outcome = run.toOutcome(
           error: 'AO3 refused this request. The app will wait longer before it '
               'tries again. Nothing was changed.',
@@ -724,7 +725,6 @@ class SyncService extends ChangeNotifier {
         );
         break;
       } on Ao3RateLimited catch (error) {
-        await _presentBrowser();
         outcome = run.toOutcome(
           error: 'AO3 asked the app to slow down. Try again later. '
                   '${error.message ?? ''}'
