@@ -67,7 +67,8 @@ void main() {
     expect(releaseNotesFor('1.5.0').single.version, '1.5.0');
     expect(
         releaseNotesFor('1.5.0').single.items.length, greaterThanOrEqualTo(5));
-    expect(releaseNotesFor('9.9.9').first.version, '1.6.0',
+    expect(releaseNotesFor('1.6.1').single.version, '1.6.1');
+    expect(releaseNotesFor('9.9.9').first.version, '1.6.1',
         reason: 'an unknown version falls back to the newest notes');
   });
 

@@ -4,6 +4,30 @@ Every release is listed here, newest first. Each entry says what you can do now
 that you could not do before, in plain words. The app is Fic Tracker; a story
 saved in it is called a fic.
 
+## 1.6.1 — 31 December 2026
+
+This patch fixes two Windows problems. A fresh launch with no AO3 sign-in stays
+on the library instead of showing the built-in AO3 browser over it. A Back
+button also returns to Home from every other page. There is no database change.
+
+**The AO3 browser stays hidden when it should**
+- Automatic sync no longer starts when no AO3 sign-in is saved. A fresh launch
+  stays on the shell and shows **Sign in to sync**.
+- If sign-in expires or AO3 asks for a browser check, the built-in browser stays
+  hidden until you press **Fix it**. It then opens, and sync continues by
+  itself.
+- Blocked and rate-limited AO3 pages stop the sync with a plain message. They
+  no longer open the full-screen browser, which has no close button. Nothing in
+  the library is changed.
+- Tests cover no automatic sync while signed out, the hidden browser during
+  both **Fix it** waits, and blocked and rate-limited pages. A Windows check
+  starts from a clean app data folder and asserts the browser stays hidden and
+  no sync run starts.
+
+**Windows shell Back button**
+- A Back button appears in the side rail header or narrow top bar on pages
+  other than Home. It returns to Home, like the Android Back action.
+
 ## 1.6.0 — 26 December 2026
 
 Bookmark imports can now run a set number of pages at a time. The library

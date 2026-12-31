@@ -72,8 +72,9 @@ files.
   new fandoms this year, and respects blocked tags, spoilers and tag groups.
 - On Windows and tablets a collapsible side rail can be resized by dragging and
   remembers its width. On phones there is a bottom bar with a **More** menu, and
-  the system Back button returns to Home. Labels and focus order work for
-  keyboard and screen readers.
+  the system Back button returns to Home. On Windows a Back button in the side
+  rail header or top bar returns to Home from every other page. Labels and focus
+  order work for keyboard and screen readers.
 - A **Sync** button is always near the top. It shows "Sign in to sync",
   "Complete AO3 check", "Needs attention", live progress and the last sync
   time. Tap it to start, or open its menu for Quick sync, Full sync, report and
@@ -180,7 +181,10 @@ files.
 - **Page-level resume** continues from the exact bookmark or work page where a
   stopped sync paused, so pages are never duplicated or restarted.
 - If sign-in expires or AO3 shows a check, one **Fix it** button opens the
-  browser and continues by itself. Temporary errors retry with longer waits.
+  browser and continues by itself. The browser stays hidden until you press
+  **Fix it**. Automatic sync does not start until an AO3 sign-in is saved.
+  Blocked or rate-limited pages stop with a plain message and do not open the
+  browser. Temporary errors retry with longer waits.
 - Routine syncs skip unchanged cached pages; a full check runs weekly by
   default and can be turned off.
 - Optional import of your AO3 History and your "Marked for Later" list.

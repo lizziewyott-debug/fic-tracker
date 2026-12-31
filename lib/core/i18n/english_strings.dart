@@ -4721,6 +4721,18 @@ const Map<String, String> kEnglishStrings = <String, String>{
   'whats_new.1_6_0.item_6':
       'A partial import never marks a fic as deleted, hidden or missing. Missing bookmarks are checked only after a complete pass.',
   'whats_new.1_6_0.title': 'Page-limited bookmark imports',
+  'whats_new.1_6_1.date': '31 December 2026',
+  'whats_new.1_6_1.item_1':
+      'On Windows, the app now opens on the library when there is no AO3 sign-in. Automatic sync waits until you sign in.',
+  'whats_new.1_6_1.item_2':
+      'If AO3 needs a sign-in or a browser check, the browser stays hidden until you press Fix it.',
+  'whats_new.1_6_1.item_3':
+      'Blocked or rate-limited AO3 pages show a plain message and do not open the full-screen browser.',
+  'whats_new.1_6_1.item_4':
+      'A Back button in the side rail and top bar returns to Home from every other page.',
+  'whats_new.1_6_1.item_5':
+      'Your library, notes, tags, settings and reading places stay as they are. No database change.',
+  'whats_new.1_6_1.title': 'Windows fixes for sync and Back',
   'whats_new.after_update_title': 'What\'s new in {value1}',
   'whats_new.current_version': 'You have version {value1}.',
   'whats_new.no_notes': 'There are no notes for this version.',
@@ -8205,6 +8217,13 @@ const Set<String> kStringKeys = <String>{
   'whats_new.1_6_0.item_5',
   'whats_new.1_6_0.item_6',
   'whats_new.1_6_0.title',
+  'whats_new.1_6_1.date',
+  'whats_new.1_6_1.item_1',
+  'whats_new.1_6_1.item_2',
+  'whats_new.1_6_1.item_3',
+  'whats_new.1_6_1.item_4',
+  'whats_new.1_6_1.item_5',
+  'whats_new.1_6_1.title',
   'whats_new.after_update_title',
   'whats_new.current_version',
   'whats_new.no_notes',
